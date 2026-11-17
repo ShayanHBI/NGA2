@@ -602,7 +602,7 @@ contains
                   exit nucleation
                end if
                ! if (pL_nuc.gt.this%p_cav) exit nucleation  ! metastable but not deep enough to nucleate ! debug
-               if (pL_nuc.gt.this%p_cav) then
+               if (pL_nuc.ge.this%get_p_cav(TL_nuc)) then
                   if (dbg_cell) print*,'cavitation rejected: metastable but pL_nuc>p_cav, not deep enough yet'
                   exit nucleation
                end if

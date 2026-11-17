@@ -1071,8 +1071,8 @@ contains
       call amrex_finalize()
    end subroutine finalize_amrex
 
-   !> Rebuild a multifab and set to zero
-   subroutine mfab_rebuild(mf,ba,dm,nc,ng)
+   !> Rebuild a multifab and set to zero (cell-centered unless nodal is given)
+   subroutine mfab_rebuild(mf,ba,dm,nc,ng,nodal)
       use amrex_amr_module, only: amrex_multifab,amrex_multifab_build,amrex_multifab_destroy, &
       &                           amrex_boxarray,amrex_distromap
       implicit none
@@ -1080,8 +1080,9 @@ contains
       type(amrex_boxarray), intent(in) :: ba
       type(amrex_distromap), intent(in) :: dm
       integer, intent(in) :: nc,ng
+      logical, dimension(3), intent(in), optional :: nodal
       call amrex_multifab_destroy(mf)
-      call amrex_multifab_build(mf=mf,ba=ba,dm=dm,nc=nc,ng=ng)
+      call amrex_multifab_build(mf=mf,ba=ba,dm=dm,nc=nc,ng=ng,nodal=nodal)
       call mf%setval(0.0_WP)
    end subroutine mfab_rebuild
 

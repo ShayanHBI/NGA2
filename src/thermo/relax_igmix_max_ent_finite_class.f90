@@ -191,7 +191,7 @@ contains
    subroutine finite_stage_C(this,st,D,J,dt,dm,ierr)
       implicit none
       class(relax_igmix_max_ent_finite), intent(inout) :: this
-      type(phasic_state),                     intent(in)    :: st
+      type(phasic_state),                intent(in)    :: st
       real(WP), dimension(3,3),          intent(in)    :: D,J
       real(WP),                          intent(in)    :: dt
       real(WP),                          intent(out)   :: dm

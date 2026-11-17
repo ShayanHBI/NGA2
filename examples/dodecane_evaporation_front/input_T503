@@ -1,0 +1,65 @@
+# Simoes-Moreira & Shepherd dodecane evaporation front, T_test = 503.0 K (Pelanti 2022 Sec. 8.2.3 setup), SI units
+# AMR grid
+Base nx       : 2800
+Base ny       : 1
+Base nz       : 1
+Max level     : 0
+Domain length : 1.4
+
+# Regridding parameters (inert at Max level 0)
+Regrid nsteps      : 10
+Tag density error  : 0.6
+Tag pressure error : 0.3
+Tag Ducros value   : 0.5
+
+# Liquid at p_sat(T_test) on the left, vapor at 1 mbar on the right, both at T_test and at rest
+Left pressure      : 1.970376e+05
+Left density       : 5.468576e+02
+Right pressure     : 1.000000e+02
+Right density      : 4.064651e-03
+Interface location : 0.75025
+# Liquid pressure ramp toward the interface along the left-state isentrope, width in cells (0: sharp)
+Interface ramp width : 4
+
+# EOS: Pelanti & Shyue 2014 Table 2 (stiffened gas = NASG with zero covolume); air is the zero-mass carrier
+Liquid gamma    : 2.35
+Liquid pinf     : 400000000.0
+Liquid covolume : 0
+Liquid cv       : 1077.7
+Liquid q        : -775269.0
+Liquid qp       : 0.0
+Vapor gamma     : 1.025
+Vapor cv        : 1956.45
+Vapor q         : -237547.0
+Vapor qp        : -24400.0
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : pTg
+# Pure phases never nucleate (metastable liquid ahead of the front, as in Pelanti 2022 and Le Metayer et al. 2005)
+Cavitation pressure threshold      : -1e30
+Condensation temperature tolerance : 1e30
+
+# Transport properties and subgrid models (physical transport off)
+Liquid viscosity                 : 0
+Gas viscosity                    : 0
+Liquid thermal conductivity      : 0
+Gas thermal conductivity         : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient : 0
+Max viscous CFL                  : 0.5
+Use Vreman                       : .false.
+Surface tension                  : 0
+
+# Time integration
+Max dt     : 1e-7
+Max CFL    : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time   : 5e-4
+
+# Output
+Output period     : 1e-5
+Checkpoint period : 1
+Restart from      :

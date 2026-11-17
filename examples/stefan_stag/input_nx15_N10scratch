@@ -1,0 +1,54 @@
+# One-phase Stefan problem (Welch & Wilson 2000 Sec. 4), staggered solver, SI units: heated wall at x=0, vapor layer, saturated liquid
+
+# AMR grid (single level; blocking factor 1 so that 25 cells are allowed)
+Base nx               : 15
+Base ny               : 1
+Base nz               : 1
+Max level             : 0
+AMReX blocking factor : 1
+Domain length         : 1.2e-3
+
+# Saturation temperature, wall superheat, vapor thickness at the start (sets t0)
+Saturation temperature  : 500
+Wall superheat          : 5
+Initial vapor thickness : 0
+Wall heating time       : 0
+
+# EOS fitted with eos_check 10 100 4e4: h_lg, cp_v, k_v x10 (same St, alpha_v), c_l=100, psat=0.4 bar
+Liquid gamma : 1.05
+Liquid pinf  : 1.864761904761906e6
+Liquid cv    : 380.9523809523810
+Liquid q     : 7.0e5
+Liquid qp    : 9849.252850781297
+Vapor gamma  : 1.008064516129032
+Vapor cv     : 1984
+Vapor q      : 0
+Vapor qp     : 0
+Air gamma    : 1.4
+Air cv       : 718
+
+# Conductivities (the liquid stays at Tsat in the one-phase problem); conduction into interface cells
+Liquid thermal conductivity : 0
+Gas thermal conductivity    : 10
+Conduction into mixed cells : .true.
+Interface distance conduction : .true.
+
+# Relaxation: pTg at instantaneous rates; no cavitation of liquid at psat (p_cav=0), no condensation seeds in the vapor
+Relaxation type                    : pTg
+Cavitation pressure threshold      : 1e30
+Cavitation superheat tolerance     : 1
+Condensation temperature tolerance : 1e30
+VF relaxation band                 : 0.49
+Sliver fraction                    : 1e-2
+
+# Time integration
+Max dt        : 1e-6
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 5e-3
+
+# Output
+Output period  : 5e-4
+Monitor period : 1e-5
+Run label      : N10scratch

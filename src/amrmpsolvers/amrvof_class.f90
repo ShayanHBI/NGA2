@@ -41,6 +41,10 @@ module amrvof_class
 
       ! Ghost cell count
       integer :: nover=2
+      integer :: nover_old=-1  !< Ghost cells of the old state (VFold, CLold, CGold, PLICold), <0 uses nover; advance_vof expects nover
+
+      ! Overwrite VF with the PLIC volume in reset_moments (.false.: keep the transported VF, barycenters only)
+      logical :: reset_vf=.true.
 
       ! VF: cell-centered amrdata at all levels
       type(amrdata) :: VF,VFold
@@ -272,8 +276,10 @@ contains
       ! Store amrgrid pointer
       this%amr=>amr
       ! Initialize VF/VFold as amrdata (all levels, used for tagging + average-down)
-      call this%VF%initialize   (amr,name='VF'   ,ncomp=1,ng=this%nover,interp=interp_const); this%VF%parent   =>this
-      call this%VFold%initialize(amr,name='VFold',ncomp=1,ng=this%nover,interp=interp_const); this%VFold%parent=>this
+      if (this%nover_old.lt.0) this%nover_old=this%nover
+      this%nover_old=min(this%nover_old,this%nover)
+      call this%VF%initialize   (amr,name='VF'   ,ncomp=1,ng=this%nover    ,interp=interp_const); this%VF%parent   =>this
+      call this%VFold%initialize(amr,name='VFold',ncomp=1,ng=this%nover_old,interp=interp_const); this%VFold%parent=>this
       ! Initialize surface mesh for visualization
       if (this%calculate_curv) then
          this%smesh=surfmesh(nvar=1,name=trim(this%name)//'_plic')
@@ -346,9 +352,9 @@ contains
          call mfab_rebuild(this%CL     ,ba,dm,nc=3,ng=this%nover)
          call mfab_rebuild(this%CG     ,ba,dm,nc=3,ng=this%nover)
          call mfab_rebuild(this%PLIC   ,ba,dm,nc=4,ng=this%nover)
-         call mfab_rebuild(this%CLold  ,ba,dm,nc=3,ng=this%nover)
-         call mfab_rebuild(this%CGold  ,ba,dm,nc=3,ng=this%nover)
-         call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover)
+         call mfab_rebuild(this%CLold  ,ba,dm,nc=3,ng=this%nover_old)
+         call mfab_rebuild(this%CGold  ,ba,dm,nc=3,ng=this%nover_old)
+         call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover_old)
          if (this%calculate_curv) then
             call mfab_rebuild(this%curv,ba,dm,nc=1,ng=this%nover)
             call mfab_rebuild(this%SD  ,ba,dm,nc=1,ng=this%nover)
@@ -374,9 +380,9 @@ contains
          call mfab_rebuild(this%CL,     ba,dm,nc=3,ng=this%nover)
          call mfab_rebuild(this%CG,     ba,dm,nc=3,ng=this%nover)
          call mfab_rebuild(this%PLIC,   ba,dm,nc=4,ng=this%nover)
-         call mfab_rebuild(this%CLold,  ba,dm,nc=3,ng=this%nover)
-         call mfab_rebuild(this%CGold,  ba,dm,nc=3,ng=this%nover)
-         call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover)
+         call mfab_rebuild(this%CLold,  ba,dm,nc=3,ng=this%nover_old)
+         call mfab_rebuild(this%CGold,  ba,dm,nc=3,ng=this%nover_old)
+         call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover_old)
          if (this%calculate_curv) then
             call mfab_rebuild(this%curv,ba,dm,nc=1,ng=this%nover)
             call mfab_rebuild(this%SD  ,ba,dm,nc=1,ng=this%nover)
@@ -473,9 +479,9 @@ contains
                call this%SD  %move(SD_new)
             end if
             ! Rebuild empty old multifabs
-            call mfab_rebuild(this%CLold,  ba,dm,nc=3,ng=this%nover)
-            call mfab_rebuild(this%CGold,  ba,dm,nc=3,ng=this%nover)
-            call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover)
+            call mfab_rebuild(this%CLold,  ba,dm,nc=3,ng=this%nover_old)
+            call mfab_rebuild(this%CGold,  ba,dm,nc=3,ng=this%nover_old)
+            call mfab_rebuild(this%PLICold,ba,dm,nc=4,ng=this%nover_old)
          end block remake_finest
       end if
    end subroutine on_remake
@@ -612,9 +618,9 @@ contains
       ! Copy VF to VFold
       call this%VFold%copy(src=this%VF)
       ! Copy CL, CG, and PLIC
-      call this%CLold%copy  (srcmf=this%CL  ,srccomp=1,dstcomp=1,nc=3,ng=this%nover)
-      call this%CGold%copy  (srcmf=this%CG  ,srccomp=1,dstcomp=1,nc=3,ng=this%nover)
-      call this%PLICold%copy(srcmf=this%PLIC,srccomp=1,dstcomp=1,nc=4,ng=this%nover)
+      call this%CLold%copy  (srcmf=this%CL  ,srccomp=1,dstcomp=1,nc=3,ng=this%nover_old)
+      call this%CGold%copy  (srcmf=this%CG  ,srccomp=1,dstcomp=1,nc=3,ng=this%nover_old)
+      call this%PLICold%copy(srcmf=this%PLIC,srccomp=1,dstcomp=1,nc=4,ng=this%nover_old)
    end subroutine store_old
 
    !> Unified ghost fill: VF at all levels, CL/CG/PLIC at maxlvl
@@ -1262,7 +1268,7 @@ contains
             ! Cut hex by plane
             call cut_hex_vol(hex,plane,vol_liq,vol_gas,bary_liq,bary_gas)
             ! Update VF and barycenters
-            pVF(i,j,k,1)=vol_liq/cell_vol
+            if (this%reset_vf) pVF(i,j,k,1)=vol_liq/cell_vol
             pCL(i,j,k,1:3)=bary_liq
             pCG(i,j,k,1:3)=bary_gas
          end do; end do; end do

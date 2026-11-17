@@ -40,6 +40,14 @@ module relax_igmix_sg_class
    integer, parameter :: PTgrelax=3   !< Mechanical + thermal + chemical/phase change
    integer, parameter :: PThybrid=4   !< Mechanical below Tratmax temperature contrast, mechanical+thermal above
 
+   !> Case-supplied cavitation threshold as a function of the liquid temperature
+   abstract interface
+      real(WP) function p_cav_func(T)
+         import :: WP
+         real(WP), intent(in) :: T
+      end function p_cav_func
+   end interface
+
    type, extends(thermorelax) :: relax_igmix_sg
       class(stiffened_gas), pointer :: liq => null()
       class(igmix),         pointer :: gas => null()
@@ -64,7 +72,9 @@ module relax_igmix_sg_class
       real(WP) :: pv_min     =1.0e-8_WP    !< Vapor partial-pressure floor for the dry-edge reseed in activate_chem
       logical  :: do_nucleate=.true.       !< Seed opposite phase in near-pure metastable cells (cavitation/condensation)
       real(WP) :: p_cav=huge(1.0_WP)       !< Cavitation delay: nucleate only when pL < p_cav (default: nucleate at p_sat)
+      procedure(p_cav_func), pointer, nopass :: user_p_cav=>null() !< Optional p_cav(T_l), replaces p_cav when set
       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+      real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
       logical  :: nucleated=.false.        !< Result of the last apply: a nucleation seed was created and kept
       logical  :: chem_guard=.true.        !< Decline phase change when the reducing phase starts below Y_small (pTg_relax)
@@ -107,6 +117,7 @@ module relax_igmix_sg_class
       procedure :: get_psat
       procedure :: get_pvsat
       procedure :: get_xv
+      procedure :: get_p_cav
    end type relax_igmix_sg
 
 contains
@@ -699,7 +710,7 @@ contains
                   exit nucleation
                end if
                ! if (pL_nuc.gt.this%p_cav) exit nucleation  ! metastable but not deep enough to nucleate ! debug
-               if (pL_nuc.gt.this%p_cav) then
+               if (pL_nuc.ge.this%get_p_cav(TL_nuc)) then
                   if (dbg_cell) print*,'cavitation rejected: metastable but pL_nuc>p_cav, not deep enough yet'
                   exit nucleation
                end if
@@ -1476,6 +1487,18 @@ contains
          & +rhoA0*this%gas%get_e_from_p_T(p=p_-Pjump,T=T_,y=y)-rhoe0
       end subroutine resid_all_liquid
    end subroutine pTg_relax
+
+   !> Cavitation threshold at liquid temperature T: the case function if set, the constant p_cav otherwise
+   real(WP) function get_p_cav(this,T)
+      implicit none
+      class(relax_igmix_sg), intent(in) :: this
+      real(WP), intent(in) :: T
+      if (associated(this%user_p_cav)) then
+         get_p_cav=this%user_p_cav(T)
+      else
+         get_p_cav=this%p_cav
+      end if
+   end function get_p_cav
 
    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
    real(WP) function pTsat(this,pl_,pv_,T_)

@@ -1,0 +1,74 @@
+# Water cavitation tube (Pelanti 2022, Sec. 8.2.1), staggered solver, SI units, starting from pure liquid
+
+# AMR grid: 10.24 m tube so the liquid rarefactions (4.7 m by 3 ms) never reach the ends; base dx=4e-3 m, finest 5e-4 m
+Base nx       : 51200 !2560
+Base ny       : 1
+Base nz       : 1
+Max level     : 0
+Domain length : 10.24
+Regrid nsteps : 10
+# Width of the window around the expansion location kept at the finest level (gas and nucleating liquid are always refined)
+Refined window width : 1
+
+# Initial state: pure liquid, velocity -u left and +u right of the expansion location (a cell face)
+Initial pressure    : 1e5
+Initial temperature : 353
+Expansion velocity  : 2
+Expansion location  : 5.12
+# Width in finest-level cells of the tanh velocity ramp around the expansion location (0: sharp jump)
+Velocity ramp width : 0
+
+# EOS: Pelanti 2022 Table 3 (NASG water, ideal-gas vapor) with gamma=cp/cv of Le Metayer & Saurel 2016 Table V; air is the zero-mass carrier
+Liquid gamma    : 1.1869806094182827
+Liquid pinf     : 7.028e8
+Liquid covolume : 6.61e-4
+Liquid cv       : 3610
+Liquid q        : -1177788
+Liquid qp       : 0
+Vapor gamma     : 1.4670157068062828
+Vapor cv        : 955
+Vapor q         : 2077616
+Vapor qp        : 14317
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg); every cell relaxes whole (no split-remix)
+Relaxation type       : pTg
+Whole-cell relaxation : .true.
+# Bulk face internal energy: WENO of the midpoint cell rhoe (.true.) or EOS at the WENO density and pressure (.false.)
+Interpolate phasic rhoe : .false.
+# Nucleated cells: PLIC normal along x with the gas facing the expansion location (.false.: random normal)
+Seed normal toward expansion : .true.
+# Liquid pressure [Pa] below which a pure-liquid cell cavitates; superheat and condensation tolerances [K]
+Cavitation pressure threshold      : 1e30
+Cavitation superheat tolerance     : 0
+Condensation temperature tolerance : 0
+# Finite relaxation rates (Pelanti 2022); omit a line for instantaneous. Closure: energy_split (Pelanti) or restore_faster_eq
+# Thermal relaxation rate    : 2000
+# Chemical relaxation rate   : 1e-4
+Finite-rate closure : energy_split
+
+# Transport properties and subgrid models (physical transport off)
+Liquid viscosity                      : 0
+Gas viscosity                         : 0
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 0
+Max viscous CFL                       : 0.5
+
+# Time integration
+Max dt        : 6e-8 ! 1.5e-7
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 1e-4
+
+# Output
+Output period     : 1e-5
+Checkpoint period : 1.5e-3
+Restart from      : 
+
+# Run label appended to the case name (keep it short); sliver gas fraction (0: off)
+Run label       : base
+Sliver fraction : 0

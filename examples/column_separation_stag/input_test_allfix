@@ -1,0 +1,69 @@
+# Two water columns pulled apart in a closed tube (staggered solver), SI units: cavity at the center, water hammer at the walls
+
+# AMR grid (tube centered on x=0, walls at both ends)
+Base nx       : 2000
+Base ny       : 1
+Base nz       : 1
+Max level     : 0
+Domain length : 1
+Regrid nsteps : 10
+
+# Initial state: pure liquid water, u=-U0 for x<0 and u=+U0 for x>0
+Initial pressure    : 1e5
+Initial temperature : 300
+Column velocity     : 10
+
+# EOS: Pelanti 2022 Table 3 (NASG liquid water, ideal-gas vapor, 300-500 K); air is the zero-mass carrier
+Liquid gamma    : 1.187
+Liquid pinf     : 7.028e8
+Liquid covolume : 6.61e-4
+Liquid cv       : 3610
+Liquid q        : -1177788
+Liquid qp       : 0
+Vapor gamma     : 1.467
+Vapor cv        : 955
+Vapor q         : 2077616
+Vapor qp        : 14317
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : pTg
+# Liquid pressure [Pa] below which a pure-liquid cell cavitates; condensation tolerance [K]
+Cavitation pressure threshold      : 1e30
+Condensation temperature tolerance : 0
+# Finite relaxation rates (Pelanti 2022); omit a line for instantaneous
+# Mechanical relaxation rate : 1.0
+# Thermal relaxation rate    : 2000
+# Chemical relaxation rate   : 1e-4
+
+# Transport properties and subgrid models (physical transport off)
+Liquid viscosity                      : 0
+Gas viscosity                         : 0
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 0
+Max viscous CFL                       : 0.5
+
+# Time integration
+Max dt        : 1e-6
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 1.2e-3
+
+# Output
+Output period     : 1e-5
+Checkpoint period : 1
+Restart from      :
+
+# Run label appended to the case name (plotfiles, restarts); sliver gas fraction (default 1e-2, 0: off)
+Run label       : allfix
+Sliver fraction : 1e-2
+# Split-remix remix mode: rigid (additive), rigidM or rigidMT (additive, then whole-cell p or pT relaxation)
+Remix mode      : rigidMT
+# Sliver cells: gas work at the post-sliver gas pressure instead of the midpoint gas pressure
+Sliver gas work : .true.
+# After relaxation, a mixed cell with a non-positive phasic mass becomes pure in the other phase
+Empty phase cleanup : .true.

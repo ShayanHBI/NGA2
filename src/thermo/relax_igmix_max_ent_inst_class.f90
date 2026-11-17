@@ -42,6 +42,8 @@ module relax_igmix_max_ent_inst_class
       integer  :: itmax_half=60
       !> Vapor mole fraction seeded into a dry gas before the chemical stage
       real(WP) :: xv_dry_seed=1.0e-10_WP
+      !> pTg: an unseeded near-pure mixed cell is relaxed whole instead of returned for split-remix
+      logical  :: relax_near_pure=.false.
       !> Diagnostics: iterations of the last stages, and pivots K^M,K^T,K^C at their start (eq. stiff_def)
       integer  :: it_M=0,it_T=0,it_C=0
       real(WP) :: KM=0.0_WP,KT=0.0_WP,KC=0.0_WP
@@ -69,6 +71,7 @@ module relax_igmix_max_ent_inst_class
       procedure :: relax_M
       procedure :: relax_MT
       procedure :: relax_C
+      procedure :: complete_evaporation
       procedure :: liq_v_from_p_T
       procedure :: nucleate
       procedure :: get_entropy
@@ -141,7 +144,7 @@ contains
          ! Near-pure cells are relaxed here only if seeded; the others are returned unchanged for the split-remix reactor
          if (VF.lt.VF_nuc.or.VF.gt.1.0_WP-VF_nuc) then
             if (this%do_nucleate) call this%nucleate(VF,Q,Pjump,this%nucleated)
-            if (.not.this%nucleated) then
+            if (.not.this%nucleated.and.(.not.this%relax_near_pure.or..not.mixture)) then
                ! A pure cell that is not seeded is the maximum of S (eq. nuc_cond)
                ier=RELAX_DEGENERATE
                if (VF.lt.VFlo.or.VF.gt.VFhi) ier=RELAX_OK
@@ -688,6 +691,7 @@ contains
       real(WP), dimension(3) :: dx,K
       real(WP) :: u,ut,lo,hi,VFt
       integer :: it,ih
+      logical :: done
       call this%get_state(VF,Q,Pjump,st,ierr)
       if (ierr.ne.RELAX_OK) return
       ! A dry gas is seeded along d_C (tex: Dilute vapor), then F_M=F_T=0 restored
@@ -719,6 +723,15 @@ contains
             hi=u
          end if
          ut=u+dx(3)/st%mv
+         ! Newton asks for more mass than the liquid holds: the maximum of S may be the boundary m_l=0
+         if (ut-u.ge.log(1.0_WP+st%ml/st%mv)) then
+            call this%complete_evaporation(VF,Q,Pjump,done)
+            if (done) then
+               this%it_C=it
+               ierr=RELAX_OK
+               return
+            end if
+         end if
          if (ut.le.lo.or.ut.ge.hi) ut=0.5_WP*(lo+hi)
          ! Trial: mass with E~,V~ holding F_M,F_T to first order, then F_M=F_T=0 restored; the liquid gives at most m_l
          do ih=0,this%itmax_half
@@ -739,6 +752,32 @@ contains
       end do
       ierr=RELAX_FAILED
    end subroutine relax_C
+
+   !> Complete evaporation: pure gas with all the water as vapor (V_g=1, E_l+E_g+p_j*V_l kept) is the maximum of S
+   !> if it has a state and a liquid seed at (p_g+p_j,T_g) would not grow (g_l>=g_v)
+   subroutine complete_evaporation(this,VF,Q,Pjump,done)
+      implicit none
+      class(relax_igmix_max_ent_inst), intent(in)    :: this
+      real(WP),                        intent(inout) :: VF
+      real(WP), dimension(:),          intent(inout) :: Q
+      real(WP),                        intent(in)    :: Pjump
+      logical,                         intent(out)   :: done
+      type(phasic_state) :: st
+      real(WP) :: gl
+      integer :: iV,ier
+      done=.false.
+      iV=this%iVQ()
+      st%Vg=1.0_WP; st%Eg=Q(3)+Q(4)+Pjump*VF
+      st%ma=Q(2)-min(Q(iV),Q(2)); st%mv=min(Q(iV),Q(2))+Q(1)
+      call this%gas_state(st,ier)
+      if (ier.ne.RELAX_OK) return
+      if (this%liq_v_from_p_T(st%pg+Pjump,st%Tg).le.0.0_WP) return
+      gl=this%liq%get_g_from_p_T(p=st%pg+Pjump,T=st%Tg,y=[1.0_WP])
+      if (gl.lt.st%gv) return
+      Q(2)=st%mv+st%ma; Q(iV)=st%mv; Q(4)=st%Eg
+      Q(1)=0.0_WP; Q(3)=0.0_WP; VF=0.0_WP
+      done=.true.
+   end subroutine complete_evaporation
 
    !> Seed the opposite phase in a metastable near-pure cell (tex Nucleation): superheated liquid (p_vsat(p_l,T_l)>p_l-p_j,
    !> p_l<p_cav) gets vapor at (p_vsat,T_l); supersaturated gas (T_g<T_sat(p_g+p_j,p_v)-Tctol) gets liquid at (p_g+p_j,T_g).
@@ -765,8 +804,14 @@ contains
          call this%liq_state(st,ier)
          if (ier.ne.RELAX_OK) return
          pvs=this%get_pvsat(st%pl,st%Tl)
-         if (pvs.le.st%pl-Pjump.or.st%pl.gt.this%p_cav) return
+         if (pvs.le.st%pl-Pjump.or.st%pl.ge.this%get_p_cav(st%Tl)) return
+         ! Superheat tolerance: the liquid must remain superheated at T_l-Tstol
+         if (this%Tstol.gt.0.0_WP) then
+            if (this%get_pvsat(st%pl,st%Tl-this%Tstol).le.st%pl-Pjump) return
+         end if
          rhov=this%gas%get_rho_from_p_T(p=pvs,T=st%Tl,y=vapor())
+         ! A vapor seed denser than the liquid is outside the coexistence of the equation-of-state pair
+         if (rhov.ge.st%ml/st%Vl) return
          ev  =this%gas%get_e_from_p_T  (p=pvs,T=st%Tl,y=vapor())
          sv  =this%gas%get_s_from_p_T  (p=pvs,T=st%Tl,y=vapor())
          ! Seed limit (eqs. nuc_a, nuc_dA, nuc_cap); the liquid gives A^-1*sigma=[v_v,e_v-p_j*v_v,1] per unit mass
@@ -789,6 +834,8 @@ contains
          call this%get_Tsat(st%pg+Pjump,pv,st%Tg,Tsat,conv,it)
          if (.not.conv.or.st%Tg.gt.Tsat-this%Tctol) return
          rhol=1.0_WP/this%liq_v_from_p_T(st%pg+Pjump,st%Tg)
+         ! A liquid seed lighter than the gas is outside the coexistence of the equation-of-state pair
+         if (rhol.le.(st%mv+st%ma)/st%Vg) return
          el  =this%liq%get_e_from_p_T  (p=st%pg+Pjump,T=st%Tg,y=[1.0_WP])
          sl  =this%liq%get_s_from_p_T  (p=st%pg+Pjump,T=st%Tg,y=[1.0_WP])
          ! Seed limit (eqs. nuc_a, nuc_dA, nuc_cap); the gas gives A*sigma=[v_l,e_l+p_j*v_l,1] per unit mass

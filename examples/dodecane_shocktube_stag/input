@@ -1,0 +1,72 @@
+# Dodecane liquid-vapor shock tube (Pelanti 2022, Sec. 8.2.2), staggered solver, SI units, pure phases on either side
+
+# AMR grid
+Base nx       : 2048
+Base ny       : 1
+Base nz       : 1
+Max level     : 0
+Domain length : 1
+
+# Regridding parameters (inert at Max level 0)
+Regrid nsteps      : 10
+Tag density error  : 0.6
+Tag pressure error : 0.3
+Tag Ducros value   : 0.5
+
+# Initial state at rest: liquid left of the interface, vapor right of it
+Left pressure      : 1e8
+Left density       : 500
+Right pressure     : 1e5
+Right density      : 2
+Interface location : 0.750244140625
+# Liquid pressure ramp toward the interface along the left-state isentrope, width in cells (0: sharp)
+Interface ramp width : 4.096
+
+# EOS: Pelanti 2022 Table 4 (NASG liquid dodecane, ideal-gas vapor dodecane) with gamma=cp/cv of Le Metayer & Saurel 2016 Table III; air is the zero-mass carrier
+Liquid gamma    : 1.2065560821484992
+Liquid pinf     : 1.681e8
+Liquid covolume : 7.51e-4
+Liquid cv       : 2532
+Liquid q        : -996054
+Liquid qp       : 0
+Vapor gamma     : 1.0211081794195251
+Vapor cv        : 2274
+Vapor q         : -384592
+Vapor qp        : -4301
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : pTg
+# Liquid pressure [Pa] below which a pure-liquid cell cavitates; condensation tolerance [K]
+Cavitation pressure threshold      : 2.55e5
+Condensation temperature tolerance : 0
+# Finite relaxation rates (Pelanti 2022); omit a line for instantaneous
+# Mechanical relaxation rate : 1.0
+# Thermal relaxation rate    : 2000
+# Chemical relaxation rate   : 1e-4
+
+# Transport properties and subgrid models (physical transport off)
+Liquid viscosity                 : 0
+Gas viscosity                    : 0
+Liquid thermal conductivity      : 0
+Gas thermal conductivity         : 0
+# Artificial bulk viscosity (0: off); the second coefficient is the shear-to-bulk ratio
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient : 0
+Max viscous CFL                  : 0.5
+Use Vreman                       : .false.
+Surface tension                  : 0
+
+# Time integration
+Max dt     : 1e-7
+Max CFL    : 0.5
+# Iterative midpoint sub-iterations, and the staggered phase fraction below which band momentum uses CTU
+Subiterations : 3
+CTU alpha     : 0.5
+Max time   : 4.73e-4
+
+# Output
+Output period     : 4.73e-6
+Checkpoint period : 1
+Restart from      :

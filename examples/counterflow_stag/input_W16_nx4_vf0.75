@@ -1,0 +1,38 @@
+# Planar two-fluid stagnation counterflow (staggered solver), SI units: gas enters at y-high, liquid at y-low, symmetry at x=0
+# Measures the cell strain du/dx next to a flat interface against the exact similarity solution (similarity.py)
+
+# AMR grid (single level); x in [0,W], y in [-H,H] in gas viscous lengths delta_g=sqrt(nu_g/a_g); ny=2*H/W*nx
+Base nx                      : 4
+Max level                    : 0
+AMReX blocking factor        : 4
+AMReX max grid size          : 8
+Domain width / delta_g       : 16
+Domain half height / delta_g : 16
+# Liquid volume fraction of the interface cell (the interface lies inside row ny/2)
+Interface cell VF            : 0.75
+
+# Fluids: air-water density and viscosity ratios; fictitious sound speeds (gas Mach ~0.1) set the EOS pair at T
+Temperature        : 300
+Gas density        : 1.16
+Gas sound speed    : 20
+Gas viscosity      : 1.85e-5
+Liquid density     : 997
+Liquid sound speed : 2
+Liquid gamma       : 2
+Liquid viscosity   : 8.5e-4
+# Gas outer strain rate a_g [1/s]; a_l=a_g*sqrt(rho_g/rho_l)
+Gas strain rate    : 1000
+# Similarity table written by: python similarity.py input
+Similarity file    : similarity.dat
+
+# Time integration (1/a_l ~ 0.029 s)
+Max dt        : 1e-5
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 0.1
+
+# Output
+Output period  : 1e-2
+Monitor period : 1e-3
+Run label      : W16

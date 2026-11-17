@@ -1,0 +1,51 @@
+# One-phase Stefan problem (Welch & Wilson 2000 Sec. 4), staggered solver, SI units: heated wall at x=0, vapor layer, saturated liquid
+
+# AMR grid (single level; blocking factor 1 so that 25 cells are allowed)
+Base nx               : 100
+Base ny               : 1
+Base nz               : 1
+Max level             : 0
+AMReX blocking factor : 1
+Domain length         : 1.2e-3
+
+# Saturation temperature, wall superheat, vapor thickness at the start (sets t0)
+Saturation temperature  : 500
+Wall superheat          : 5
+Initial vapor thickness : 4e-4
+
+# EOS fitted to the Welch & Wilson film-boiling fluid (eos_check/: rho_l=200, rho_v=5, cp_l=400, cp_v=200, h_lg=1e4, Tsat=500 K at 1.0135e5 Pa, c_l=400)
+Liquid gamma : 1.8
+Liquid pinf  : 1.767642777777778e7
+Liquid cv    : 222.2222222222222
+Liquid q     : -1.1e5
+Liquid qp    : 1237.526939189342
+Vapor gamma  : 1.254233036498181
+Vapor cv     : 159.46
+Vapor q      : 0
+Vapor qp     : 0
+Air gamma    : 1.4
+Air cv       : 718
+
+# Conductivities (the liquid stays at Tsat in the one-phase problem); conduction into interface cells
+Liquid thermal conductivity : 0
+Gas thermal conductivity    : 1
+Conduction into mixed cells : .true.
+
+# Relaxation: pTg at instantaneous rates; no cavitation of liquid at psat (p_cav=0), no condensation seeds in the vapor
+Relaxation type                    : pTg
+Cavitation pressure threshold      : 0
+Condensation temperature tolerance : 1e30
+VF relaxation band                 : 0.49
+Sliver fraction                    : 1e-2
+
+# Time integration
+Max dt        : 1e-6
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 5e-3
+
+# Output
+Output period  : 5e-4
+Monitor period : 1e-5
+Run label      :
