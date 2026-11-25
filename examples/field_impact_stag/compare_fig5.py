@@ -27,9 +27,9 @@ yt.set_log_level("error")
 
 # Runs to compare, one column each: (relaxation type -> amrviz/field_impact_stag_relax_<type>, label)
 CASES = [
-    # ("p_nasg", r"M relaxation"),
-    # ("pT_nasg", r"MT relaxation"),
-    ("pTg_nasg", r"MTC relaxation"),
+    ("p_nasg", r"M relaxation"),
+    ("pT_nasg", r"MT relaxation"),
+    ("pTg_nasgf", r"MTC relaxation"),
 ]
 INPUT_FILE = "input"     # Impact velocity is read from here; each run's wall gap is measured from its t=0 plotfile
 
@@ -54,7 +54,6 @@ VIEW_Y = (-1.5e-3, 11.0e-3)            # vertical window, y above the undisturbe
 # phi = exp(-CONTRAST * |grad(rho_k)| / NORM_k) per phase k, rho_k the phasic density smoothed within phase k only.
 # NORM_k is a high percentile of |grad(rho_k)| over all shown frames, so the contrast is the same in every frame.
 CONTRAST_L = 2.5
-CONTRAST_G = 4.0
 GRAD_NORM_PERCENTILE = 99.5
 VF_MASK_THRESHOLD = 1.0e-3     # pure gas: VF < thr, pure liquid: VF > 1-thr; mixed cells are left blank under the PLIC
 SMOOTH_CELLS = 0.5             # coarse-level pixels blurred by this many of their own cells (removes the AMR staircase)
@@ -62,7 +61,13 @@ SMOOTH_CELLS = 0.5             # coarse-level pixels blurred by this many of the
 SHOW_INTERFACE = True
 INTERFACE_LINEWIDTH = 0.6
 
+# --- font sizes [pt]; the figure margins grow with them ---
+TITLE_FONTSIZE = 16.0          # column titles (Field et al. / case labels)
+TICK_FONTSIZE = 14.0           # axis tick numbers
+LETTER_FONTSIZE = 28.0         # frame letters a-j
+
 OUTPUT = "schlieren_fig5_" + "_".join(c for c, _ in CASES) + ".pdf"
+FRAMES_PER_PDF = 5             # with several CASES, frames per PDF (OUTPUT gets a _a-e suffix); None: all in one PDF
 
 # ============================================================================
 # End of user configuration
@@ -72,14 +77,14 @@ CM_TO_IN = 1.0 / 2.54
 plt.rcParams.update({
     "text.usetex": True,
     "font.family": "serif",
-    "font.size": 9.0,
+    "font.size": TITLE_FONTSIZE,
     "axes.linewidth": 0.8,
     "xtick.direction": "in",
     "ytick.direction": "in",
     "xtick.major.size": 2.5,
     "ytick.major.size": 2.5,
-    "xtick.labelsize": 7.0,
-    "ytick.labelsize": 7.0,
+    "xtick.labelsize": TICK_FONTSIZE,
+    "ytick.labelsize": TICK_FONTSIZE,
 })
 
 
@@ -292,10 +297,9 @@ def sim_panel(plt_path, vtp_path, gap, V):
     liq = VF > 1.0 - VF_MASK_THRESHOLD
     gas = VF < VF_MASK_THRESHOLD
     gL = phase_gradient(np.array(frb["boxlib", "RHOL"]), liq, level, max_level, d)
-    gG = phase_gradient(np.array(frb["boxlib", "RHOG"]), gas, level, max_level, d)
     segs = extract_plic_segments(vtp_path) if SHOW_INTERFACE else np.empty((0, 2, 2))
     segs = segs - np.array([0.0, shift])
-    return dict(t=t, liq=liq, gas=gas, gL=gL, gG=gG, segs=segs,
+    return dict(t=t, liq=liq, gas=gas, gL=gL, segs=segs,
                 extent=[VIEW_X[0], VIEW_X[1], y_lo - shift, y_hi - shift], wall=-shift)
 
 
@@ -358,11 +362,9 @@ def fit_frame_times(paper_h, sim_t, sim_h):
     return ta, dt, n, h, tau
 
 
-def schlieren(p, normL, normG):
-    phi = np.ones_like(p["gL"])
-    phi = np.where(p["liq"], np.exp(-CONTRAST_L * p["gL"] / normL), phi)
-    phi = np.where(p["gas"], np.exp(-CONTRAST_G * p["gG"] / normG), phi)
-    return phi
+def schlieren(p, normL):
+    """Liquid schlieren only; gas and mixed cells are white."""
+    return np.where(p["liq"], np.exp(-CONTRAST_L * p["gL"] / normL), 1.0)
 
 
 # ---------------------------------------------------------------------------- figure
@@ -417,63 +419,60 @@ for case, label in CASES:
 
 # Phasic norms over every shown frame of every case
 allL = np.concatenate([p["gL"][p["liq"]] for col in columns for p in col if p is not None and p["liq"].any()])
-allG = np.concatenate([p["gG"][p["gas"]] for col in columns for p in col if p is not None and p["gas"].any()])
 normL = max(np.percentile(allL, GRAD_NORM_PERCENTILE), np.finfo(float).tiny)
-normG = max(np.percentile(allG, GRAD_NORM_PERCENTILE), np.finfo(float).tiny)
-print(f"Gradient norms: liquid {normL:.3e}, gas {normG:.3e} kg/m^4")
+print(f"Liquid gradient norm {normL:.3e} kg/m^4")
 
 # Layout: one group per frame = paper + cases; a single case wraps into two groups per row like Fig. 5
 ncol_group = 1 + len(CASES)
 ngroups = 2 if len(CASES) == 1 else 1
-nrows = int(np.ceil(len(FRAMES) / ngroups))
 PANEL_W = 3.9 * CM_TO_IN if ngroups == 2 else 4.2 * CM_TO_IN
 PANEL_H = PANEL_W * (VIEW_Y[1] - VIEW_Y[0]) / (VIEW_X[1] - VIEW_X[0])
 GAP_IN, GROUP_GAP_IN, ROW_GAP_IN = 0.04, 0.22, 0.30
-LEFT_IN, BOTTOM_IN, TOP_IN = 0.40, 0.40, 0.45
+LEFT_IN, BOTTOM_IN, TOP_IN = 0.12 + 1.4 * TICK_FONTSIZE / 72, 0.10 + 1.4 * TICK_FONTSIZE / 72, 0.15 + 1.6 * TITLE_FONTSIZE / 72
 fig_w = LEFT_IN + ngroups * (ncol_group * PANEL_W + (ncol_group - 1) * GAP_IN) + (ngroups - 1) * GROUP_GAP_IN + 0.10
-fig_h = BOTTOM_IN + nrows * PANEL_H + (nrows - 1) * ROW_GAP_IN + TOP_IN
-fig = plt.figure(figsize=(fig_w, fig_h))
 ext_mm = [1e3 * v for v in (*VIEW_X, *VIEW_Y)]
+chunk = FRAMES_PER_PDF if (ngroups == 1 and FRAMES_PER_PDF) else len(FRAMES)
+for k0 in range(0, len(FRAMES), chunk):
+    frames_pdf = range(k0, min(k0 + chunk, len(FRAMES)))
+    out = OUTPUT if chunk == len(FRAMES) else OUTPUT.replace(".pdf", f"_{FRAMES[frames_pdf[0]]}-{FRAMES[frames_pdf[-1]]}.pdf")
+    nrows = int(np.ceil(len(frames_pdf) / ngroups))
+    fig_h = BOTTOM_IN + nrows * PANEL_H + (nrows - 1) * ROW_GAP_IN + TOP_IN
+    fig = plt.figure(figsize=(fig_w, fig_h))
 
-for n, letter in enumerate(FRAMES):
-    row, grp = divmod(n, ngroups)
-    y_in = BOTTOM_IN + (nrows - 1 - row) * (PANEL_H + ROW_GAP_IN)
-    x0_in = LEFT_IN + grp * (ncol_group * PANEL_W + (ncol_group - 1) * GAP_IN + GROUP_GAP_IN)
-    for c in range(ncol_group):
-        ax = fig.add_axes([(x0_in + c * (PANEL_W + GAP_IN)) / fig_w, y_in / fig_h, PANEL_W / fig_w, PANEL_H / fig_h])
-        if c == 0:
-            ax.imshow(paper[n], cmap="gray", vmin=0.0, vmax=1.0, extent=ext_mm, interpolation="antialiased")
-            ax.text(0.04, 0.05, letter, transform=ax.transAxes, color="white", fontsize=9, fontweight="bold")
-            ax.text(0.96, 0.05, rf"${(ta + n * dt) * 1e6:.2f}\,\mu$s", transform=ax.transAxes, ha="right",
-                    color="white", fontsize=6.5)
-            if row == 0:
-                ax.set_title(r"Field \textit{et al.} (1989)", fontsize=8, pad=3)
-        else:
-            p = columns[c - 1][n]
-            ax.set_facecolor("0.5")
-            if p is None:
-                ax.text(0.5, 0.5, r"not reached", transform=ax.transAxes, ha="center", va="center", fontsize=7)
+    for n in frames_pdf:
+        letter = FRAMES[n]
+        row, grp = divmod(n - k0, ngroups)
+        y_in = BOTTOM_IN + (nrows - 1 - row) * (PANEL_H + ROW_GAP_IN)
+        x0_in = LEFT_IN + grp * (ncol_group * PANEL_W + (ncol_group - 1) * GAP_IN + GROUP_GAP_IN)
+        for c in range(ncol_group):
+            ax = fig.add_axes([(x0_in + c * (PANEL_W + GAP_IN)) / fig_w, y_in / fig_h, PANEL_W / fig_w, PANEL_H / fig_h])
+            if c == 0:
+                ax.imshow(paper[n], cmap="gray", vmin=0.0, vmax=1.0, extent=ext_mm, interpolation="antialiased")
+                ax.text(0.04, 0.04, rf"\textbf{{{letter}}}", transform=ax.transAxes, color="white", fontsize=LETTER_FONTSIZE)
+                if row == 0:
+                    ax.set_title(r"Field \textit{et al.} (1989)", fontsize=TITLE_FONTSIZE, pad=3)
             else:
-                ax.imshow(schlieren(p, normL, normG), cmap="gray", vmin=0.0, vmax=1.0, origin="lower",
-                          extent=[1e3 * v for v in p["extent"]], interpolation="none")
-                ax.add_collection(LineCollection(1e3 * p["segs"], colors="black", linewidths=INTERFACE_LINEWIDTH))
-                ax.add_patch(Rectangle((ext_mm[0], ext_mm[2]), ext_mm[1] - ext_mm[0], 1e3 * p["wall"] - ext_mm[2], color="black"))
-                ax.text(0.96, 0.05, rf"${(p['t'] - p['t0']) * 1e6:.2f}\,\mu$s", transform=ax.transAxes, ha="right",
-                        color="white", fontsize=6.5)
-            if row == 0:
-                ax.set_title(CASES[c - 1][1], fontsize=8, pad=3)
-        ax.set_xlim(ext_mm[0], ext_mm[1])
-        ax.set_ylim(ext_mm[2], ext_mm[3])
-        ax.set_aspect("equal")
-        ax.set_xticks([-5, 0, 5])
-        ax.set_yticks([0, 5, 10])
-        if not (grp == 0 and c == 0):
-            ax.tick_params(labelleft=False)
-        if row != nrows - 1:
-            ax.tick_params(labelbottom=False)
-        if row == nrows - 1 and grp == 0 and c == 0:
-            ax.set_xlabel(r"$x$ [mm]", fontsize=8, labelpad=1)
-            ax.set_ylabel(r"$y$ [mm]", fontsize=8, labelpad=1)
+                p = columns[c - 1][n]
+                ax.set_facecolor("0.5")
+                if p is None:
+                    ax.text(0.5, 0.5, r"not reached", transform=ax.transAxes, ha="center", va="center", fontsize=TICK_FONTSIZE)
+                else:
+                    ax.imshow(schlieren(p, normL), cmap="gray", vmin=0.0, vmax=1.0, origin="lower",
+                              extent=[1e3 * v for v in p["extent"]], interpolation="none")
+                    ax.add_collection(LineCollection(1e3 * p["segs"], colors="black", linewidths=INTERFACE_LINEWIDTH))
+                    ax.add_patch(Rectangle((ext_mm[0], ext_mm[2]), ext_mm[1] - ext_mm[0], 1e3 * p["wall"] - ext_mm[2], color="black"))
+                if row == 0:
+                    ax.set_title(CASES[c - 1][1], fontsize=TITLE_FONTSIZE, pad=3)
+            ax.set_xlim(ext_mm[0], ext_mm[1])
+            ax.set_ylim(ext_mm[2], ext_mm[3])
+            ax.set_aspect("equal")
+            ax.set_xticks([-5, 0, 5])
+            ax.set_yticks([0, 5, 10])
+            if not (grp == 0 and c == 0):
+                ax.tick_params(labelleft=False)
+            if row != nrows - 1:
+                ax.tick_params(labelbottom=False)
 
-fig.savefig(OUTPUT, dpi=600)
-print(f"Saved {OUTPUT}")
+    fig.savefig(out, dpi=600)
+    plt.close(fig)
+    print(f"Saved {out}")

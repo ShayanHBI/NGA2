@@ -444,17 +444,21 @@ contains
    end subroutine get_damkohler
 
    !> Read a relaxation rate: a number or the word huge (instantaneous); absent key = huge
-   subroutine read_rate(tag,rate)
+   !> label is the rate as written in the input, blank if instantaneous
+   subroutine read_rate(tag,rate,label)
       use param, only: param_read
       implicit none
       character(len=*), intent(in) :: tag
       real(WP), intent(out) :: rate
+      character(len=*), intent(out) :: label
       character(len=str_medium) :: val
       call param_read(tag,val,default='huge')
       if (trim(val).eq.'huge') then
          rate=huge(1.0_WP)
+         label=''
       else
          read(val,*) rate
+         label=trim(adjustl(val))
       end if
    end subroutine read_rate
 
@@ -464,9 +468,8 @@ contains
       use messager, only: die
       implicit none
 
-      ! Determine case name from relaxation type
+      ! Read relaxation type
       call param_read('Relaxation type',relaxation_type)
-      case_name='impact_stag_relax_'//trim(relaxation_type)//'_inst'
 
       ! Max-ent finite-rate relaxation: rates lambda, vartheta, nu (absent or huge = instantaneous)
       ! A chemical relaxation time key overrides the chemical rate
@@ -475,13 +478,12 @@ contains
          use messager, only: log
          use string,   only: str_long
          character(len=str_long) :: message
-         character(len=str_medium) :: val
-         call read_rate('Mechanical relaxation rate',relax_model%MRR)
-         call read_rate('Thermal relaxation rate',relax_model%TRR)
-         call read_rate('Chemical relaxation rate',relax_model%CRR)
+         character(len=str_medium) :: val,Mlabel,Tlabel,Clabel
+         call read_rate('Mechanical relaxation rate',relax_model%MRR,Mlabel)
+         call read_rate('Thermal relaxation rate',relax_model%TRR,Tlabel)
+         call read_rate('Chemical relaxation rate',relax_model%CRR,Clabel)
          write(message,'("[Relaxation rates] MRR=",es12.5e3," TRR=",es12.5e3," CRR=",es12.5e3)') relax_model%MRR,relax_model%TRR,relax_model%CRR
          call log(message)
-         if (min(relax_model%MRR,relax_model%TRR,relax_model%CRR).lt.huge(1.0_WP)) case_name='impact_stag_relax_'//trim(relaxation_type)//'_finite'
          if (param_exists('Chemical relaxation time')) then
             ! The word dt sets tauC to the flow time step every step
             call param_read('Chemical relaxation time',val)
@@ -491,8 +493,16 @@ contains
                read(val,*) relax_model%tauC
             end if
             call log('[Chemical relaxation time] tauC='//trim(val)//' (overrides the chemical rate)')
-            case_name='impact_stag_relax_'//trim(relaxation_type)//'_tauC'//trim(val)
+            Clabel='tauC'//trim(adjustl(val))
          end if
+         ! Case name: impact_ followed by each active stage letter and its rate if finite, e.g. impact_MT1.34e-5
+         select case (trim(relaxation_type))
+         case ('p');   case_name='impact_M'//trim(Mlabel)
+         case ('pT');  case_name='impact_M'//trim(Mlabel)//'T'//trim(Tlabel)
+         case ('pTg'); case_name='impact_M'//trim(Mlabel)//'T'//trim(Tlabel)//'C'//trim(Clabel)
+         case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
+         end select
+         call log('[Case name] '//trim(case_name))
       end block select_relax_model
 
       ! Initialize AMR grid

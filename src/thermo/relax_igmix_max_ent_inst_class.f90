@@ -125,6 +125,8 @@ contains
       this%KM=0.0_WP; this%KT=0.0_WP; this%KC=0.0_WP
       VF0=VF; Q0=Q
       mixture=(VF.ge.VFlo.and.VF.le.VFhi.and.Q(1).gt.0.0_WP.and.Q(2).gt.0.0_WP)
+      ! A mixed cell's negative transported vapor is relaxed as zero, the composition the flow solver uses; the relaxed value is kept
+      if (mixture) Q(this%iVQ())=max(Q(this%iVQ()),0.0_WP)
       select case (this%model)
       case (Prelax,PTrelax)
          if (.not.mixture) then
@@ -146,6 +148,7 @@ contains
             if (this%do_nucleate) call this%nucleate(VF,Q,Pjump,this%nucleated)
             if (.not.this%nucleated.and.(.not.this%relax_near_pure.or..not.mixture)) then
                ! A pure cell that is not seeded is the maximum of S (eq. nuc_cond)
+               Q=Q0
                ier=RELAX_DEGENERATE
                if (VF.lt.VFlo.or.VF.gt.VFhi) ier=RELAX_OK
                if (present(ierr)) ierr=ier

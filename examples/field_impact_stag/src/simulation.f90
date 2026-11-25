@@ -94,7 +94,7 @@ contains
    function get_liq_pcav(Tl) result(pcav)
       real(WP), intent(in) :: Tl
       real(WP) :: pcav
-      real(WP), parameter :: Tr0=273.15_WP,Tr1=288.15
+      real(WP), parameter :: Tr0=273.15_WP,Tr1=288.15_WP
       real(WP), parameter :: pr0=-115000000.0_WP,pr1=-100000000.0_WP
       pcav=pr1+(pr0-pr1)*(Tl-Tr1)/(Tr0-Tr1)
    end function get_liq_pcav
@@ -549,7 +549,7 @@ contains
          ! Saturation reference of the EOS pair: psat at T0 and Tsat at p0 (pure vapor)
          call relax_model%get_psat(T0,psat0,conv)
          call relax_model%get_Tsat(p0,p0,T0,Tsat0,conv,it)
-         write(message,'("[Saturation] psat(T0)=",es12.5," Tsat(p0)=",es12.5," p_cav=",es12.5)') psat0,Tsat0,relax_model%p_cav; call log(message)
+         write(message,'("[Saturation] psat(T0)=",es12.5," Tsat(p0)=",es12.5," p_cav(T0)=",es12.5)') psat0,Tsat0,relax_model%get_p_cav(T0); call log(message)
          relax_model%vol=amr%cell_vol(amr%maxlvl)
          ! Set relaxation model for the flow solver
          fs%relax=>relax_model

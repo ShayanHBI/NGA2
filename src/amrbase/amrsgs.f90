@@ -282,6 +282,7 @@ contains
                &       +max(abs(pScratch(i,j,k+1,1)-pScratch(i,j,k,1)),abs(pScratch(i,j,k,1)-pScratch(i,j,k-1,1)))*dz**2
                ! Floor vorticity with sound speed
                vort=max(vort,(0.05_WP*pC(i,j,k,cc)/visc%amr%min_meshsize(lvl))**2)
+               ! vort=max(vort,(0.005_WP*pC(i,j,k,cc)/visc%amr%min_meshsize(lvl))**2)
                ! Compute visc
                pVisc(i,j,k,1)=myCartif*grad_div*min(4.0_WP/3.0_WP*pScratch(i,j,k,1)**2/(pScratch(i,j,k,1)**2+vort+1.0e-15_WP),1.0_WP)
                ! Clip to max

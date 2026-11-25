@@ -793,6 +793,7 @@ contains
          call amrex_multifab_destroy(this%newcell(lvl)); this%has_newcell(lvl)=.false.
       end do
       ! Restrict and fill, then rebuild primitive variables
+      !call dbg_rhol(this,'regrid',time) ! DBG-RHOL
       call this%restrict_Q(time)
       call this%get_primitive(this%Q,this%rhoU,this%rhoV,this%rhoW,time)
    end subroutine post_regrid
@@ -2837,6 +2838,34 @@ end subroutine get_cell_velocity
    !> Build up the rest of phasic total energy using the updated face velocity, mass and momentum fluxes, and pressure and viscous work
    !> Bulk phase simplifies to adding centered KE contribution alongside the pressure and viscous work directly
    !> Mixture region requires redistributing the KE contribution by mass while viscous and pressure work is weighted by VF
+   ! DBG-RHOL begin
+   !subroutine dbg_rhol(this,tag,time)
+   !   implicit none
+   !   class(amrmpcompstag), intent(inout) :: this
+   !   character(len=*), intent(in) :: tag
+   !   real(WP), intent(in) :: time
+   !   integer :: lvl,i,j,k
+   !   type(amrex_mfiter) :: mfi
+   !   type(amrex_box) :: bx
+   !   real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pVF,pQold,pVFold
+   !   lvl=this%amr%maxlvl
+   !   call this%amr%mfiter_build(lvl,mfi)
+   !   do while (mfi%next())
+   !      pQ=>this%Q%mf(lvl)%dataptr(mfi); pVF=>this%VF%mf(lvl)%dataptr(mfi)
+   !      pQold=>this%Qold%mf(lvl)%dataptr(mfi); pVFold=>this%VFold%mf(lvl)%dataptr(mfi)
+   !      bx=mfi%tilebox()
+   !      do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+   !         if (pVF(i,j,k,1).lt.VFlo.or.pVF(i,j,k,1).gt.VFhi.or.pQ(i,j,k,1).le.0.0_WP) cycle
+   !         if (pQ(i,j,k,1)/pVF(i,j,k,1).ge.900.0_WP) cycle
+   !         print '(a,a,a,es13.5,3(1x,i0),a,*(es13.5))','DBG-RHOL ',tag,' t=',time,i,j,k,' VF,Q1,Q3,rhoL,eL,VFold,Q1old,Q3old,rhoLold=', &
+   !         & pVF(i,j,k,1),pQ(i,j,k,1),pQ(i,j,k,3),pQ(i,j,k,1)/pVF(i,j,k,1),pQ(i,j,k,3)/pQ(i,j,k,1), &
+   !         & pVFold(i,j,k,1),pQold(i,j,k,1),pQold(i,j,k,3),pQold(i,j,k,1)/max(pVFold(i,j,k,1),1.0e-300_WP)
+   !      end do; end do; end do
+   !   end do
+   !   call this%amr%mfiter_destroy(mfi)
+   !end subroutine dbg_rhol
+   ! DBG-RHOL end
+
    subroutine get_energy(this,dt,time,energy_source,force_source)
       use mpi_f08,         only: MPI_Wtime
       use amrex_interface, only: amrmfab_average_down_face
@@ -2862,6 +2891,7 @@ end subroutine get_cell_velocity
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pFUx,pFUy,pFUz,pFVx,pFVy,pFVz,pFWx,pFWy,pFWz
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pPjx,pPjy,pPjz,pPGwork
       tw0=MPI_Wtime()
+      !call dbg_rhol(this,'transport',time) ! DBG-RHOL
       ! Midpoint face velocities of the iterate that get_dQdt transported with
       call this%Umid%copy(src=this%U); call this%Vmid%copy(src=this%V); call this%Wmid%copy(src=this%W)
       ! Face velocities of the new momenta, then the midpoint velocities of the energy pass
@@ -3039,6 +3069,7 @@ end subroutine get_cell_velocity
          call this%amr%mfiter_destroy(mfi)
       end do
       ! Restrict and fill
+      !call dbg_rhol(this,'energy',time) ! DBG-RHOL
       call this%restrict_Q(time)
       this%wt_div=this%wt_div+(MPI_Wtime()-tw0); this%wt_dQdt=this%wt_dQdt+(MPI_Wtime()-tw0)
    contains
@@ -3314,6 +3345,7 @@ end subroutine get_cell_velocity
          r%relax_near_pure=rnp0
       end select
       ! Sync and apply BC
+      !call dbg_rhol(this,'relax',time) ! DBG-RHOL
       call this%VF%average_down(); call this%fill(lvl=this%amr%maxlvl,time=time)
       call this%restrict_Q(time)
       ! End timer
