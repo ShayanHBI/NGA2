@@ -1,0 +1,1224 @@
+                                                                      Subscriber access provided by University of Pennsylvania Libraries
+
+Letter
+                         Tensile Strength of Liquids: Equivalence of
+                          Temporal and Spatial Scales in Cavitation
+            Yang Cai, Junyu Huang, Heng-An Wu, William A. Goddard III, and Sheng-Nian Luo
+  J. Phys. Chem. Lett., Just Accepted Manuscript • DOI: 10.1021/acs.jpclett.5b02798 • Publication Date (Web): 17 Feb 2016
+                               Downloaded from http://pubs.acs.org on February 18, 2016
+
+
+
+
+     Just Accepted
+
+      “Just Accepted” manuscripts have been peer-reviewed and accepted for publication. They are posted
+      online prior to technical editing, formatting for publication and author proofing. The American Chemical
+      Society provides “Just Accepted” as a free service to the research community to expedite the
+      dissemination of scientific material as soon as possible after acceptance. “Just Accepted” manuscripts
+      appear in full in PDF format accompanied by an HTML abstract. “Just Accepted” manuscripts have been
+      fully peer reviewed, but should not be considered the official version of record. They are accessible to all
+      readers and citable by the Digital Object Identifier (DOI®). “Just Accepted” is an optional service offered
+      to authors. Therefore, the “Just Accepted” Web site may not include all articles that will be published
+      in the journal. After a manuscript is technically edited and formatted, it will be removed from the “Just
+      Accepted” Web site and published as an ASAP article. Note that technical editing may introduce minor
+      changes to the manuscript text and/or graphics which could affect content, and all legal disclaimers
+      and ethical guidelines that apply to the journal pertain. ACS cannot be held responsible for errors
+      or consequences arising from the use of information contained in these “Just Accepted” manuscripts.
+
+
+
+
+                                                             The Journal of Physical Chemistry Letters is published by the American Chemical
+                                                             Society. 1155 Sixteenth Street N.W., Washington, DC 20036
+                                                             Published by American Chemical Society. Copyright © American Chemical Society.
+                                                             However, no copyright claim is made to original U.S. Government works, or works
+                                                             produced by employees of any Commonwealth realm Crown government in the course
+                                                             of their duties.
+Page 1 of 16                                 The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+5
+6
+7
+8                     Tensile Strength of Liquids: Equivalence of
+9
+10
+11
+12
+                       Temporal and Spatial Scales in Cavitation
+13
+14
+15
+16
+               Y. Cai,† J. Y. Huang,† H. A. Wu,∗,† M. H. Zhu,‡ W. A. Goddard III,§ and S. N.
+17
+18                                                              Luo∗,¶
+19
+20
+21                CAS Key Laboratory of Mechanical Behavior and Design of Materials, Department of
+22
+23             Modern Mechanics, University of Science and Technology of China, Hefei, Anhui, 230027,
+24
+25               China , Key Laboratory of Advanced Technologies of Materials, Ministry of Education,
+26
+27             Southwest Jiaotong University, Chengdu, Sichuan 610031, P. R. China, The Peac Institute
+28
+29             of Multiscale Sciences, Chengdu, Sichuan 610031, P. R. China, and Materials and Process
+30
+31              Simulation Center, California Institute of Technology, Pasadena, California 91125, USA
+32
+33
+34
+                                    E-mail: wuha@ustc.edu.cn; sluo@pims.ac.cn;sluo@swjtu.cn
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+                  ∗
+51                 To whom correspondence should be addressed
+                  †
+52                 CAS Key Laboratory of Mechanical Behavior and Design of Materials, Department of Modern Mechanics,
+53             University of Science and Technology of China, Hefei, Anhui, 230027, China
+                 ‡
+54                 Key Laboratory of Advanced Technologies of Materials, Ministry of Education, Southwest Jiaotong
+55             University, Chengdu, Sichuan 610031, P. R. China
+                 ¶
+56                 The Peac Institute of Multiscale Sciences, Chengdu, Sichuan 610031, P. R. China
+57               §
+                   Materials and Process Simulation Center, California Institute of Technology, Pasadena, California 91125,
+58             USA
+59
+60
+                                                                    1
+                                                   ACS Paragon Plus Environment
+                                 The Journal of Physical Chemistry Letters                                    Page 2 of 16
+
+
+1
+2
+3
+4
+                                                     Abstract
+5
+6             It is well known that strain rate and size effects are both important in material fail-
+7
+8         ure, but the relationships between them are poorly understood. To establish this con-
+9
+10        nection, we carry out molecular dynamics (MD) simulations of cavitation in Lennard-
+11
+12        Jones and Cu liquids over a very broad range of size and strain rate. These studies
+13
+14        confirm that temporal and spatial scales play equivalent roles in the tensile strengths of
+15
+16        these two liquids. Predictions based on smallest-scale MD simulations of Cu for larger
+17
+18
+          temporal and spatial scales are consistent with independent simulations, and compa-
+19
+          rable to experiments on liquid metals. We analyze these results in terms of classical
+20
+21        nucleation theory, and show that the equivalence arises from the role of both size and
+22
+23        strain rate in the nucleation of a daughter phase. Such equivalence is expected to hold
+24
+25        for a wide range of materials and processes, and useful as a predictive bridging tool in
+26
+27        multiscale studies.
+28
+29            Table of Contents Image
+30
+31
+32
+33                                             experiment
+34
+35
+36
+                                                             1    ε1                  1    ε2
+37                                  size
+                                                                     ®                         ®
+
+
+
+
+                                                            ζ 1 ∫0                    ζ 2 ∫0
+                                                                         J (ε )dε =                J (ε )dε
+38
+39
+40
+41                                                                               MD
+42
+43
+44                                                          strain rate
+45
+46
+47            Keywords : molecular dynamics, size effects, strain rate effects, classical nucleation
+48
+49        theory, multiscale science
+50
+51
+52      In such physical processes as cavitation in liquids and ductile fracture in solids, system
+53
+54   size and loading rate play equally important roles in when and how a material fails. 1–4 Var-
+55
+56   ious experimental or simulation tools are utilized to probe certain segments in the breadth
+57
+58   of temporal or spatial spectra, and there exist wide scale gaps to cross. For instance, con-
+59
+60
+                                                              2
+                                           ACS Paragon Plus Environment
+Page 3 of 16                               The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+               ventional molecular dynamics (MD) simulations involve 100 nm and sub-ns scales, while
+5
+6              experimental length scales exceed µm with time scales over ns. Such development as accel-
+7
+8              erated molecular dynamics now allows extending the MD time scales into the µs regime of
+9
+10             experiments. 5,6 Even so, it is inappropriate to compare directly tensile strengths from accu-
+11
+12             rate MD simulations against high strain-rate experiments, without considering the drastic
+13
+14             differences in spatial scales.
+15
+16                Extensive investigations of size effects 7–12 or loading rate effects 13–16 have been reported
+17
+18             for various materials and processes, including deformation (deformation twinning, disloca-
+19
+20             tion, indentation) of alloys 7 and metals, 4,12–15 melting 9,11 and crystallization 8 of metals. In
+21
+22             particular, both size and rate are involved simultaneously in the nucleation of a daughter
+23
+24             phase, but their effects have been investigated separately so that the links between them
+25
+26             have not been well addressed. It is essential to develop schemes that enable predictions from
+27
+28             one scale to another, in both time and/or space.
+29
+30                Cavitation or the formation of bubbles in metastable liquids is the key mechanism for
+31
+32             failure of liquids, 17–22 and can be considered as a simple “phase transition” amenable to
+33
+34             the precise description by classical nucleation theory (CNT). 23–26 Tensile strengths of liq-
+35
+36             uids under high strain rate loading (spallation) have been examined with experimental,
+37
+38             simulation and theoretical approaches, including water, 27,28 glycerol, 29 ethanol, 30,31 metallic
+39
+40
+               melts, 26,32–39 and other liquids. 40–42 However, strain rates and sample sizes can not be set
+41
+42
+               at arbitrary values due to experimental limitations. While MD simulations are capable of
+43
+44
+45
+               revealing cavitation processes on atomistic scale, 26,39–42 only strain rate effect is considered
+46
+47             when investigating spall strength. Models such as nucleation and growth 43 are developed
+48
+49             to calculate spall strength at different strain rates, and are in agreement with experimental
+50
+51             data in some cases. 40 Such a comparison is somehow inconclusive without considering size
+52
+53             effects. Here, we choose the Lennard-Jones (LJ) liquid as a general case, and Cu liquid as
+54
+55             a specific example representative of metallic liquids, to investigate size and rate effects on
+56
+57             tensile strength of liquids in cavitation. Based on CNT, we show the equivalence of temporal
+58
+59
+60
+                                                               3
+                                                ACS Paragon Plus Environment
+                                The Journal of Physical Chemistry Letters                               Page 4 of 16
+
+
+1
+2
+3
+4
+     and spatial scales for tensile strength, which we confirm by MD simulations over a wide range
+5
+6    of system sizes and strain rates. Such equivalence allows predictions from the smallest MD
+7
+8    scales to be applied to much longer temporal and larger spatial scales, in agreement with
+9
+10   independent simulations and experiments.
+11
+12      In CNT, 24 the nucleation rate, J, is expressed as
+13
+14                                                        
+15                                                    ∆G
+16
+                                         J = J0 exp −        ,                                   (1)
+                                                      kB T
+17
+18
+19   where J0 is a prefactor, kB is the Boltzmann constant, and T is temperature. J and J0 refer
+20
+21   to per atom per second in our discussion. ∆G is the Gibbs free energy difference driving
+22
+23   cavitation, and
+24
+25                                                    4
+                                         ∆G = 4πr2 γ + πr3 P.                                    (2)
+26                                                    3
+27
+28   Here P is pressure (negative for tension), γ is surface tension, and r is the radius of a cavity
+29
+30   nucleus. Under isothermal expansion at a constant strain rate ε̇,
+31
+32
+33
+34                                      P = P (ε, T ) = P (ε̇t)|T ,                              (3)
+35
+36
+37
+38   where ε is volumetric strain and t is time.
+39
+40      For constant-rate tension, the probability for a given amount (N atoms) of liquid phase
+41                                      R    
+42   containing no cavities, is exp −N Jdt . 44 Since dt = dε/ε̇, we obtain the probability of
+43
+44   cavitation as
+45                                                Z ⋆
+                                                 N ε
+                                                             
+46                                 p = 1 − exp −       J(ε)dε ,                                  (4)
+47                                               ε̇ 0
+48
+49   where ε⋆ denotes the strain at the onset of failure. The corresponding pressure defines tensile
+50
+51   strength, P ⋆ ≡ −P (ε⋆ ). The above equation states that p, ε⋆ and P ⋆ depend on both system
+52
+53   size (spatial scale) and strain rate (temporal scale). Since system size and strain rate have
+54
+55
+56
+57
+58
+59
+60
+                                                    4
+                                     ACS Paragon Plus Environment
+Page 5 of 16                               The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+               opposite effects on the probability of cavitation, we introduce a size−rate parameter,
+5
+6
+7                                                                      ε̇
+                                                                ζ≡        .                                  (5)
+8                                                                      N
+9
+10
+11             p decreases (increases) with increasing (decreasing) ζ.
+12
+13                We consider two different cases, ζ1 and ζ2 . Given p1 = p2 , it follows that
+14
+15
+                                                    Z ε⋆1                     Z ε⋆2
+16                                             1                     1
+17                                                          J(ε)dε =                  J(ε)dε.                (6)
+18
+                                               ζ1    0               ζ2        0
+19
+20
+21             If ζ1 = ζ2 , we have ε⋆1 = ε⋆2 , and P1⋆ = P2⋆ . In other words, regardless of the exact values of
+22
+23             strain rate and size, the tensile strength of a liquid remains constant if their ratio ζ is fixed.
+24
+25             In this regard, spatial scale (in terms of N ) and temporal scale (in terms of ε̇) are reciprocal;
+26
+27             increasing system size is equivalent to decreasing strain rate proportionally, or vice versa.
+28
+29             This equivalence of temporal and spatial scales allows one to predict P ⋆ for other sizes and
+30
+31             rates via numerically solving Eq. (6), from that obtained at a specific system size and strain
+32
+33             rate. Although its derivation is straightforward, Eq. (6) is rarely exploited as a bridging tool
+34
+35             in multiscale studies.
+36
+37                To verify the equivalence of spatial and temporal scales in cavitation, and to predict ten-
+38
+39             sile strengths at experimental scales from MD simulations, we choose LJ and Cu liquids as
+40
+41             representative examples and perform MD simulations using the Large-scale Atomic/Molecular
+42
+43             Massively Parallel Simulator (LAMMPS). 46 The LJ system is described with characteristic
+44
+45             length and energy scales, σ and ε, and the cutoff distance is 3σ. An accurate, thoroughly
+46
+47             tested, embedded-atom method potential 45 is used to describe the atomic interactions in
+48
+49             Cu. We apply the constant pressure-temperature ensemble to construct the initial liquid
+50
+51             configurations, and constant volume-temperature ensemble for cavitation simulations. All
+52
+53             simulations are conducted under three-dimensional periodic boundary conditions. The time
+54
+55             step for integrating the equation of motion is 4τ and 1 fs in the LJ and Cu simulations,
+56
+57
+               respectively. The initial configurations are equilibrated at zero pressure and a temperature
+58
+59
+60
+                                                                   5
+                                                ACS Paragon Plus Environment
+                                          The Journal of Physical Chemistry Letters                     Page 6 of 16
+
+
+1
+2
+3
+4
+5                                    2
+6
+7
+8
+9                                    0
+10
+                           P (GPa)
+11
+12
+13                                   -2
+14
+15
+16
+                                     -4
+17
+18
+19
+                                          0       200       400           600    800
+20
+                                                                 t (ps)
+21
+22
+     Figure 1: Pressure evolution during cavitation in liquid Cu via isotropic tension at 1400
+23
+24   K. Insets: snapshots showing void nucleation and growth. Only atoms with coordination
+25   number ≤ 5 are plotted. N ≈ 106 atoms, and ε̇ = 1.5 × 108 s−1 .
+26
+27
+28   of ε/kB (for LJ simulations; kB is the Boltzmann constant) or 1400 K (for Cu simulations),
+29
+30   and then subjected to isotropic tension at a constant strain rate. For each size and strain
+31
+32   rate, we carried out 20 independent runs in order to provide sufficient statistics. For each
+33
+34   run, we use an independent random number seed in the initial velocity assignment to atoms.
+35
+36      During cavitation, void nucleation and growth processes are largely similar for the LJ
+37
+38   and Cu systems. Figure 1 shows the pressure evolution during tension for liquid Cu with
+39
+40   N ≈ 106 atoms and ε̇ = 1.5 × 108 s−1 , corresponding to ζ = 1.5 × 102 s−1 , along with the
+41
+42   snapshots of void nucleation and growth at representative moments of cavitation (insets).
+43
+44   The horizontal axis also represents increasing strain as time evolves (ε = ε̇t). Initially, only
+45
+46
+     randomly distributed subcritical nuclei are expected for homogeneous nucleation, so the
+47
+48
+49
+     critical nucleation events ensue via thermal fluctuations. 26 The formation and rapid growth
+50
+51
+     of supercritical nuclei lead to pressure pullback at maximum tension (530 ps, ε = 0.0795),
+52
+53   indicating the onset of liquid failure. The pressure at the maximum tension is taken as the
+54
+55   tensile strength of the liquid for this particular system size and strain rate, i.e., P ⋆ ≈ 4.3
+56
+57   GPa. At the pullback, a single void dominates many other supercritical nuclei. However,
+58
+59
+60
+                                                             6
+                                              ACS Paragon Plus Environment
+Page 7 of 16                                           The Journal of Physical Chemistry Letters
+
+
+1
+2
+3                                    (a)
+4                                                0.065
+                                                                                                                                           -1
+5                                                                N (atoms)                                                           (τ )
+                                                                          5
+6                                                                    10                                                                         -9
+                                                                                                                                    4 × 10
+7                                                0.060               10
+                                                                          6
+
+8                                                                    10
+                                                                          7
+
+9                                                                                                                                               -10
+
+
+
+                                     P ( σ /ε)
+10                                                                                                                                  4 × 10
+                                    3            0.055
+11
+12                                                                                                                                              -11
+                                                                                                                                    4 × 10
+13                                               0.050
+14
+15                                                                                                                                  4 × 10
+                                                                                                                                                -12
+
+16                                               0.045
+17
+18                                                          -8                     -7                 -6              -5             -4
+                                                       10                     10                 10              10             10
+19                                                                                                          -1
+20                                                                                                   ε (τ )
+21                                   (b)
+22                                                               N (atoms)
+23                                                                    10
+                                                                          4
+                                                                                                                                          (s -1 )
+24                                                   5.2              10
+                                                                         5
+                                                                         6                                                                           4
+25                                                                    10                                                            1.5 × 10
+                                                                         7
+26                                                                    10
+                                                                         8
+27                                                                    10
+28                                                                                                                                  1.5 × 10
+                                                                                                                                                     3
+
+
+
+
+                                           P (GPa)
+                                                     4.8
+29
+30
+                                                                                                                                                     2
+31                                                                                                                                  1.5 × 10
+32                                                                                                                                                   1
+33                                                   4.4                                                                            1.5 × 10
+34
+35                                                                                                                                        1.5
+36
+37
+                                                     4.0
+38                                                        3                   4              5              6         7         8                     9
+                                                       10            10                 10             10        10        10                10
+39
+40                                                                                                ε (s -1 )
+41
+42             Figure 2: (a) Tensile strength of the LJ liquid for different system sizes (105 − 107 atoms) at
+43             different strain rates (4×10−8 −4×10−5 τ −1 ), in the LJ units. (b) Tensile strength of liquid Cu
+44             for different system sizes (104 − 108 atoms) at different strain rates (1.5 × 104 − 1.5 × 108 s−1 ).
+45
+               Filled and unfilled symbols refer to simulated and predicted values, respectively. Predictions
+46
+47             are made from ζ = 1.5 × 104 s−1 via Eq. (6). The dashed lines in (a) and (b) denote the
+48             averages over the MD runs with the same-ζ values. The error bars are calculated based on
+49             20 independent runs.
+50
+51
+52             catastrophic growth follows via void coalescence, with the pressure stabilizing approximately
+53
+54             at zero after several oscillations showing the complete failure of the liquid.
+55
+56                The largest time and length scales achieved in our simulations are 108 τ and 250σ for the
+57
+58
+59
+60
+                                                                                                 7
+                                                                  ACS Paragon Plus Environment
+                                 The Journal of Physical Chemistry Letters                                Page 8 of 16
+
+
+1
+2
+3
+4
+     LJ liquid, and 1 µs and 0.1 µm for liquid Cu. For the strain rates and system sizes explored,
+5
+6    ζ varies from 4 × 10−12 to 4 × 10−9 τ −1 for the LJ system, and from 1.5 to 1.5 × 104 s−1
+7
+8    for liquid Cu. The tensile strength for a given system size and strain rate is obtained as
+9
+10   exemplified in Fig. 1. The simulation results of P ⋆ as a function of N and ε̇, and thus ζ,
+11
+12   for the LJ and Cu liquids, are summarized in Fig. 2(a) and 2(b), respectively. The error
+13
+14   bars for P ⋆ are calculated from 20 independent statistical runs; the relative errors are small
+15
+16   (ranging from 2–5%) as a result of thermal fluctuations. As expected from CNT [Eqs. (4) and
+17
+18   (6)], P ⋆ increases with increasing strain rate for the same system size, and it decreases with
+19
+20   increasing system size for the same strain rate. And P ⋆ increases with increasing ζ, while it
+21
+22   stays approximately unchanged for the same ζ (dashed lines). Therefore, our MD simulations
+23
+24   supply direct support to the equivalence of spatial and temporal scales in cavitation of both
+25
+26   LJ and Cu liquids.
+27
+28      For liquid Cu simulations, equation (6) provides a quantitative way to predict P ⋆ for
+29
+30   different ζ(N, ε̇), from a known P ⋆ value at a specific N and ε̇, using parameters including
+31
+32   surface tension from a previous study. 26 Starting from the case of N = 104 atoms and
+33
+34   ε̇ = 1.5 × 108 s−1 , i.e., ε⋆1 = 0.096, P1⋆ = 5.11 GPa, and ζ1 = 1.5 × 104 s−1 , we predict
+35
+36   unknown P2⋆ at a different system size or a different strain rate (ζ2 ) via integration along the
+37
+38   isotherm [Eq. (6)], P (ε, 1400 K), up to ε⋆2 . We first predict P ⋆ at the conditions simulated in
+39
+40
+     Fig. 2(b), and compare the predictions against direct simulations. For fourteen (N, ε̇) cases,
+41
+42
+     the predictions (unfilled symbols) are in excellent agreement with direct simulations, which
+43
+44
+45
+     corroborates the predictive capability of Eq. (6) across multiple temporal and spatial scales.
+46
+47      Strain rates range from 1 s−1 in low strain rate experiments to 109 s−1 in laser-driven shock
+48
+49   experiments, while system sizes vary from 1019 to 1022 atoms in “bulk-scale” experiments.
+50
+51   For our MD simulations of Cu, the strain rates vary in the range of 104 − 109 s−1 , while the
+52
+53   system sizes, over the range of 104 − 108 atoms. The largest dimensions in our simulations
+54
+55   are approximately 110 × 110 × 110 nm3 . The ζ-ranges are 1 − 104 s−1 and 10−20 − 10−10 s−1 in
+56
+57   our MD simulations and experiments, respectively. In a typical dynamic cavitation or liquid
+58
+59
+60
+                                                     8
+                                      ACS Paragon Plus Environment
+Page 9 of 16                                         The Journal of Physical Chemistry Letters
+
+
+1
+2
+3                                                                                                           5
+4
+                                         23
+5                                      10
+6
+7                                        20
+                                       10                                  expt.
+8
+9
+10                                     10
+                                         17
+
+11                                                                                                          P
+12                                                                                                          (GPa)
+                                         14
+13                                 N 10
+14
+15                                       11
+                                       10
+16
+17
+18                                     10
+                                            8
+
+19                                                                                           MD
+20                                          5
+21                                     10        0       1      2    3     4       5    6    7     8    9
+                                                                                                            2.5
+22                                              10     10     10    10   10    10      10   10    10   10
+                                                                          ε (s-1)
+23
+24
+25
+               Figure 3: N − ε̇ − P ⋆ colormap of liquid Cu. The dotted lines denote typical iso-ζ lines for
+26             experimental (e.g., N = 1022 atoms and ε̇ = 106 s−1 ) and MD scales (e.g., N = 106 atoms
+27             and ε̇ = 107 s−1 ).
+28
+29
+30             spallation experiment, ε̇ = 105 s−1 and N = 1022 atoms (e.g., 10 × 10 × 1 mm3 ), and thus,
+31
+32             ζ = 10−17 s−1 . In a typical MD simulation, ε̇ = 108 s−1 , N = 106 atoms, so ζ = 102 s−1 . The
+33
+34             temporal scales in MD simulations and dynamic experiments normally differ only by three
+35
+36             orders of magnitude, while the difference in the spatial scales is much more pronounced (by
+37
+38             16 orders of magnitude), and ζ differs by 19 orders of magnitude. It is extremely useful to
+39
+40             predict P ⋆ on experimental scales from MD simulations, as well as on the scales in between,
+41
+42             as a way of bridging gaps in spatial and temporal scales.
+43
+44
+                  We also use Eq. (6) to predict P ⋆ at much larger temporal and spatial scales (smaller ζ)
+45
+46
+47
+               for liquid Cu, again based on the MD simulations at ζ = 1.5 × 104 s−1 . The results are shown
+48
+49
+               in Figs. 3 and 4, where ζ varies by more than 20 orders of magnitude. In the N − ε̇ − P ⋆
+50
+51             colormap (Fig. 3), a linear iso-ζ curve represents an iso-P ⋆ curve (e.g., the dotted lines).
+52
+53             This shows the equivalence of an increase in temporal scale (decrease in strain rate) and a
+54
+55             proportional increase in spatial scale, or vice versa, i.e., P ⋆ (N, ε̇) = P ⋆ (ζ).
+56
+57                With decreasing ζ, P ⋆ decreases from over 5 GPa at MD scales (ζ ∼ 10 s−1 ) to less than
+58
+59
+60
+                                                                               9
+                                                             ACS Paragon Plus Environment
+                                                         The Journal of Physical Chemistry Letters                                                                                            Page 10 of 16
+
+
+1
+2
+3
+                          (a)                                                   (b)                                                        (c)
+4                    5                                                     5                                                                                       10
+                                                                                                                                                                        4
+                                                                                                                                 4.5
+5                                                                                                                                                                   10
+                                                                                                                                                                            6
+
+6
+
+           P (GPa)
+                                                                                                 8                                                                          8
+                                                                           4             10                                                                         10
+7                    4
+8                                                                                                                                3.5
+9                                                                          3                 2
+                                                                                        10
+                     3                                                                                                                                                          22
+10                                                                                                                                                                      10
+11                            -18        -12        -6        0        6
+                                                                           2
+                                                                                    6            12         18        24
+                                                                                                                                 2.5
+                                                                                                                                30     0              3                 6                 9
+12                       10         10         10        10       10           10       10             10        10        10       10           10                10                10
+                                                    -1                                                                                                       -1
+13                                             (s )                                                    N                                                  ε (s )
+14
+15   Figure 4: Tensile strength of liquid Cu as a function of ζ (a), of N for different strain rates
+16   (numbers, b), and of ε̇ for different system sizes (numbers, c).
+17
+18
+19
+     3 GPa at experimental scales (ζ ∼ 10−16 s−1 ), as shown in Fig. 4(a). At a fixed strain rate
+20
+21
+     (108 s−1 ), the tensile strength decreases with increasing system size, e.g., by ∼50% when N
+22
+23
+24
+     increases from 105 atoms to 1030 atoms [Fig. 4(b)]. At a fixed system size (N = 1022 atoms),
+25
+26   P ⋆ shows an increase from about 2.5 GPa at ε̇ = 1 s−1 to 3.0 GPa at ε̇ = 109 s−1 [Fig. 4(c);
+27
+28   experimental scales]. Figure 4(c) also compares the ε̇-dependences of tensile strength for
+29
+30   different system sizes: the rate of increase in P ⋆ with N is more pronounced for small
+31
+32   system sizes. Thus, despite a likely match in strain rates, it is not appropriate to compare
+33
+34   directly MD simulations with experiments, without correcting for the size difference between
+35
+36   them (16 orders of magnitude). MD results should be lowered for such a comparison. For
+37
+38   instance, a tensile strength of 4.3 GPa for a system of N = 106 atoms at 106 s−1 is corrected
+39
+40   to 2.6 GPa for N = 1022 atoms at the same strain rate. Small system size in MD simulations
+41
+42   leads to an overestimate of Ps when compared with experiments, and this discrepancy is
+43
+44   usually only attributed to strain rate differences. Since the difference in size (tens orders of
+45
+46   magnitude) is much larger than that in strain rate (several orders of magnitude), size effects
+47
+48   outweigh rate effects.
+49
+50      Experimental data on tensile strength of liquids are scarce, mostly because of the technical
+51
+52   difficulties in experiments. The experiments by Carlson reported P ⋆ = 1.9 GPa for Hg at
+53
+54   ε̇ ≈ 106 s−1 . 32 Based on experiments and computations, Agranat et al. 33 found P ⋆ = 2.9
+55
+56   GPa for Al melts at ε̇ ≈ 109 s−1 . Our prediction for bulk Cu liquid at ε̇ ≈ 109 s−1 and
+57
+58
+59
+60
+                                                                                                      10
+                                                                  ACS Paragon Plus Environment
+Page 11 of 16                              The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+                1400 K is P ⋆ ∼ 3 GPa. While experimental data on Cu liquids are not available for a
+5
+6               direct comparison, our predictions appear reasonable by comparison to similar bulk-scale
+7
+8               experiments on other metallic liquids.
+9
+10                 Although only two cases, i.e., cavitation of LJ and Cu liquids, are considered here, the
+11
+12              equivalence between temporal and spatial scales is likely common for any physical processes
+13
+14              that involve nucleation of a new “phase” and hence should apply to a variety of processes for
+15
+16              many materials, including melting and crystallization. 47 Equation (6) is quite general and
+17
+18              can be used to make upward or downward extrapolations from one scale to another, either
+19
+20              in time or in space.
+21
+22                 In conclusion, we demonstrate the equivalence between temporal and spatial scales inher-
+23
+24              ent in nucleation events and show the relationship with classical nucleation theory. Based on
+25
+26              large-scale MD simulations of cavitation, this equivalence is confirmed for tensile strengths
+27
+28              of LJ and Cu liquids, leading to predictions for longer temporal and larger spatial scales that
+29
+30              are consistent with independent simulations and comparable to experiments. Such equiv-
+31
+32              alence is expected to hold for a wide range of materials and processes, providing a useful
+33
+34              predictive bridging tool in multiscale studies.
+35
+36
+37
+38
+39              Acknowledgments
+40
+41
+42              This work is partially supported by the 973 Project (No. 2014CB845904), and NSF (No.
+43
+44              11472253) of China.
+45
+46
+47
+48              References
+49
+50
+51               (1) Uchic, M. D.; Dimiduk, D. M.; Florando, J. N.; Nix, W. D. Sample Dimensions Influence
+52
+53                   Strength and Crystal Plasticity. Science 2004, 305, 986.
+54
+55
+56               (2) Shan, Z. W.; Mishra, R. K.; Asif, S. A. S.; Warren, O. L.; Minor, A. M. Mechanical
+57
+58
+59
+60
+                                                              11
+                                                ACS Paragon Plus Environment
+                                The Journal of Physical Chemistry Letters                              Page 12 of 16
+
+
+1
+2
+3
+4
+          Annealing and Source-limited Deformation in Submicrometre-diameter Ni Crystals.
+5
+6         Nature Mater. 2008, 7, 115.
+7
+8
+9
+      (3) Greer, J. R.; Oliver, W. C.; Nix, W. D. Size Dependence of Mechanical Properties of
+10
+11
+          Gold at the Micron Scale in the Absence of Strain Gradients. Acta Mater. 2005, 53,
+12
+13        1821.
+14
+15
+16
+      (4) Lu, L.; Li, S. X.; Lu, K. An Abnormal Strain Rate Effect on Tensile Behavior in
+17
+18
+          Nanocrystalline Copper. Scr. Mater. 2001, 45, 1163.
+19
+20
+      (5) Voter, A. F. A Method for Accelerating the Molecular Dynamics Simulation of Infre-
+21
+22
+23
+          quent Events. J. Chem. Phys. 1997, 106, 4665.
+24
+25    (6) Perez, D.; Luo, S.; Voter, A. F.; Germann, T. C. Entropic Stabilization of Nanoscale
+26
+27
+          Voids in Materials under Tension. Phys. Rev. Lett. 2013, 110, 206001.
+28
+29
+30    (7) Yu, Q.; Shan., Z.; Li, J.; Huang, X.; Xiao, L.; Sun, J.; Ma, E. Strong Crystal Size Effect
+31
+32        on Deformation Twinning. Nature 2010, 463, 335.
+33
+34
+35    (8) Streitz, F. H.; Glosli, J. N.; Patel, M. V. Beyond Finite-size Scaling in Solidification
+36
+37        Simulations. Phys. Rev. Lett. 2006, 96, 225701.
+38
+39
+40    (9) Ercolessi, F.; Andreoni, W.; Tosatti, E. Melting of Small Gold Particles: Mechanism
+41
+42        and Size Effects. Phys. Rev. Lett. 1991, 66, 911.
+43
+44
+45   (10) Kiang, C. H.; Endo, E.; Ajayan, P. M.; Dresselhaus, G.; Dresselhaus, M. S. Size Effects
+46
+47        in Carbon Nanotubes. Phys. Rev. Lett. 1998, 81, 1869.
+48
+49
+50   (11) Buffat, P.; Borel, J.-P. Size Effect on the Melting Temperature of Gold Particles. Phys.
+51
+52        Rev. A 1976, 13, 2287.
+53
+54
+55   (12) Nix, W. D.; Gao, H. Indentation Size Effects in Crystalline Materials: A Law for Strain
+56
+57        Gradient Plasticity. J. Mech. Phys. Solids 1998, 46, 411.
+58
+59
+60
+                                                   12
+                                    ACS Paragon Plus Environment
+Page 13 of 16                              The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+                (13) Zener, C.; Hollomon, J. H. Effect of Strain Rate upon Plastic Flow of Steel. J. Appl.
+5
+6                    Phys. 1944, 15, 22.
+7
+8
+                (14) Zhu, T.; Li, J.; Samanta, A.; Leach, A.; Gall, K. Temperature and Strain-rate Depen-
+9
+10
+                     dence of Surface Dislocation Nucleation. Phys. Rev. Lett. 2008, 100, 025502.
+11
+12
+13              (15) Koh, S. J. A.; Lee, H. P.; Lu, C.; Cheng, Q. H. Molecular Dynamics Simulation of a
+14
+15                   Solid Platinum Nanowire under Uniaxial Tensile Strain: Temperature and Strain-rate
+16
+17                   Effects. Phys. Rev. B 2005, 72, 085414.
+18
+19
+20              (16) Sato, M.; Schwarz, W. H.; Pollard, T. D. Dependence of the Mechanical Properties of
+21
+22                   Actin/alpha-actinin Gels on Deformation Rate. Nature 1987, 325, 6107.
+23
+24
+25              (17) Plesset, M. S. Bubble Dynamics and Cavitation. Annu. Rev. Fluid Mech. 1977, 9, 145.
+26
+27
+28              (18) Flynn, H. G. Physics of Acoustic Cavitation. J. Acoust. Soc. Am. 1959, 31, 1582.
+29
+30
+31              (19) Kornfeld, M.; Suvorov, L. On the Destructive Action of Cavitation. J. Appl. Phys.
+32
+33                   1944, 15, 495.
+34
+35
+36              (20) Trevena, D. H. Cavitation and Tension in Liquids; Adam Hilger, Bristol, UK, 1987.
+37
+38
+39
+                (21) Suslick, K. S.; Mdleleni, M. M.; Ries, J. T. Chemistry Induced by Hydrodynamic
+40
+41                   Cavitation. J. Am. Chem. Soc. 1997, 119, 9303.
+42
+43              (22) Classen, J.; Su, C.-K.; Maris, H. J. Observation of Exploding Electron Bubbles in
+44
+45
+                     Liquid Helium. Phys. Rev. Lett. 1996, 77, 2006.
+46
+47
+48              (23) Gibbs, J. W. The Scientific Papers of J. Willard Gibbs; Dover:New York, 1961.
+49
+50
+51              (24) Turnbull, D.; Fisher, J. C. Rate of Nucleation in Condensed Systems. J. Chem. Phys.
+52
+53                   1949, 17, 71.
+54
+55
+56              (25) Christian, J. W. The Theory of Transformation in Metals and Alloys; Pergaman, New
+57
+58                   York, 1965.
+59
+60
+                                                              13
+                                               ACS Paragon Plus Environment
+                               The Journal of Physical Chemistry Letters                            Page 14 of 16
+
+
+1
+2
+3
+4
+     (26) Cai, Y.; Wu, H. A.; Luo, S. N. Cavitation in a Metallic Liquid: Homogeneous Nucleation
+5
+6         and Growth of Nanovoids. J. Chem. Phys. 2014, 140, 214317.
+7
+8
+9
+     (27) Bogach, A. A.; Utkin, A. V. Strength of Water under Pulsed Loading. J. Appl. Mech.
+10
+11
+          Tech. Phys. 2000, 41, 752.
+12
+13
+     (28) Nets, P. A.; Starr, F. W.; Stanley, H. E.; Barbosa, M. C. Static and Dynamic Properties
+14
+15
+16
+          of Stretched Water. J. Chem. Phys. 2001, 115, 344.
+17
+18   (29) Carlson, G. A.; Levine, H. S. Dynamic Tensile Strength of Glycerol. J. Appl. Phys.
+19
+20
+          1975, 46, 1594.
+21
+22
+23   (30) Vinogradov, V. E.; Pavlov, P. A. The Boundary of Limiting Superheats of N-heptane,
+24
+25        Ethanol, Benzene, and Toluene in the Region of Negative Pressures. High Temp. 2000,
+26
+27
+          35, 379.
+28
+29
+30   (31) Utkin, A. V.; Sosikov, V. A. Impulsive Tension of Ethanol under Shock Loading. J.
+31
+32        Appl. Mech. Tech, Phys. 2005, 46, 481.
+33
+34
+35   (32) Carlson, G. A. Dynamic Tensile Strength of Mercury. J. Appl. Phys. 1975, 46, 4069.
+36
+37
+38   (33) Agranat, M. B.; Anisimov, S. I.; Ashitkov, S. I.; Zhakhovskii, V. V.; Inogamov, N. A.;
+39
+40        Komarova, P. S.; Ovchinnikova, A. V.; Fortova, V. E.; Khokhlovb, V. A.; Shep-
+41
+42        elev, V. V. Strength Properties of an Aluminum Melt at Extremely High Tension Rates
+43
+44        under the Action of Femtosecond Laser Pulses. JETP Lett. 2010, 91, 571.
+45
+46
+47   (34) Luo, S. N.; An, Q.; Germann, T. V.; Han, L. B. Shock-induced Spall in Solid and Liquid
+48
+49        Cu at Extreme Strain Rates. J. Appl. Phys. 2009, 106, 013502.
+50
+51
+52   (35) Dekel, E.; Eliezer, S.; Henis, Z.; Moshe, E.; Ludmirsky, A.; Goldberg, I. B. Spallation
+53
+54        Model for the High Strain Rates Range. J. Appl. Phys. 1998, 84, 4851.
+55
+56
+57
+58
+59
+60
+                                                  14
+                                    ACS Paragon Plus Environment
+Page 15 of 16                             The Journal of Physical Chemistry Letters
+
+
+1
+2
+3
+4
+                (36) Bazhirov, T.; Norman, G. E.; Stegailov, V. Cavitation in liquid metals under negative
+5
+6                    pressures. Molecular Dynamics Modeling and Simulation. J. Phys.: Condens. Matter.
+7
+8                    2008, 20, 114113.
+9
+10
+11
+                (37) Shao, J. L.; Wang, P.; He, A. M.; Duan, S. Q.; Qin, C. S. Molecular Dynamics Study on
+12
+13                   the Failure Modes of Aluminium under Decaying Shock Loading. J. Appl. Phys. 2013,
+14
+15                   113, 163507.
+16
+17
+18
+                (38) de Resseguier, T.; Signor, L.; Dragon, A.; Boustie, M.; Roy, G.; Llorca, F. Experimental
+19
+20                   Investigation of Liquid Spall in Laser Shock-loaded Tin. J. Appl. Phys. 2007, 101,
+21
+22                   013506.
+23
+24
+25
+                (39) An, Q.; Garrett, G.; Samwer, K.; Liu, Y.; Zybin, S. V.; Luo, S. N.; Demetriou, M. D.;
+26
+27                   Johnson, W. L.; Goddard III, W. A. Atomistic Characterization of Stochastic Cavita-
+28
+29                   tion of a Binary Metallic Liquid under Negative Pressure. J. Phys. Chem. Lett. 2011,
+30
+31                   2, 1320–1323.
+32
+33
+34              (40) Kuksin, A. Y.; Norman, G. E.; Pisarev, V. V.; Stegailov, V. V.; Yanilkin, A. V. Theory
+35
+36                   and Molecular Dynamics Modeling of Spall Fracture in Liquids. Phys. Rev. B 2010,
+37
+38                   82, 174101.
+39
+40
+41              (41) Kinjo, T.; Matsumoto, M. Cavitation Processes and Negative Pressure. Fluid Phase
+42
+43                   Equilib. 1998, 144, 343.
+44
+45
+46
+                (42) Watanabe, H.; Suzuki, M.; Ito, N. Cumulative Distribution Functions Associated with
+47
+48                   Bubble-nucleation Processes in Cavitation. Phys. Rev. E 2010, 85, 051604.
+49
+50
+51
+                (43) Curran, D. R.; Seaman, L.; Shockey, D. A. Dynamic Failure of Solids. Phys. Rep. 1987,
+52
+53
+                     147, 253.
+54
+55
+                (44) Kelton, K. F. Transient Nucleation in Condensed Systems. Solid State Phys. 1991, 45,
+56
+57
+58
+                     75.
+59
+60
+                                                             15
+                                                ACS Paragon Plus Environment
+                                The Journal of Physical Chemistry Letters                          Page 16 of 16
+
+
+1
+2
+3
+4
+     (45) Mishin, Y.; Mehl, M. J.; Papaconstantopoulos, D. A.; Voter, A. F.; Kress, J. D. Struc-
+5
+6         tural Stability and Lattice Defects in Copper: Ab Initio, Tight-binding, and Embedded-
+7
+8         atom Calculations. Phys. Rev. B 2001, 63, 224106.
+9
+10
+11
+     (46) Plimpton, S. Fast Parallel Algorithms for Short-Range Molecular Dynamics. J. Comput.
+12
+13        Phys. 1995, 117, 1.
+14
+15
+16
+     (47) Cai, Y.; Wang, L.; Wu, H. A.; Zhu, M. H.; Liu, C. L.; Luo, S. N.; Homogeneous Crystal
+17
+18
+          Nucleation in Liquid Copper under Quasi-isentropic Compression. Phys. Rev. B 2015,
+19
+20        92, 014108.
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+                                                   16
+                                    ACS Paragon Plus Environment
+

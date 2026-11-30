@@ -1,0 +1,836 @@
+RESEARCH ARTICLE | MARCH 05 2025
+
+Classifying acoustic cavitation with machine learning
+trained on multiple physical models
+Trinidad Gatica; Elwin van 't Wout    ; Reza Haqshenas
+
+
+
+Physics of Fluids 37, 037116 (2025)
+https://doi.org/10.1063/5.0255579
+
+
+
+
+                                                                                           
+                                                                                          View     Export
+                                                                                          Online   Citation
+
+
+  Articles You May Be Interested In
+
+   Robust numerical calculation of Lyapunov exponents for chaotic bubble dynamics
+   Physics of Fluids (July 2026)
+
+   “Sounding” out crystal nuclei—A mathematical-physical and experimental investigation
+   J. Chem. Phys. (May 2023)
+
+   Benchmark problems for transcranial ultrasound simulation: Intercomparison of compressional wave
+   models
+
+
+
+
+                                                                                                              26 November 2026 16:39:45
+   J. Acoust. Soc. Am. (August 2022)
+    Physics of Fluids                                                                            ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+
+      Classifying acoustic cavitation with machine
+      learning trained on multiple physical models
+      Cite as: Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579
+      Submitted: 30 December 2024 . Accepted: 3 February 2025 .
+      Published Online: 5 March 2025
+
+      Trinidad Gatica,1 Elwin van ’t Wout,2,a)              and Reza Haqshenas3
+
+      AFFILIATIONS
+      1
+                                                         lica de Chile, Santiago, Chile
+       School of Engineering, Pontificia Universidad Cato
+      2
+          Institute for Mathematical and Computational Engineering, School of Engineering and Faculty of Mathematics,
+          Pontificia Universidad Cat 
+                                    olica de Chile, Santiago, Chile
+      3
+          Department of Mechanical Engineering, University College London, London, United Kingdom
+
+      a)
+          Author to whom correspondence should be addressed: e.wout@uc.cl
+
+
+      ABSTRACT
+      Acoustic cavitation threshold charts are used to map between acoustic parameters (mainly intensity and frequency) and different regimes of
+      acoustic cavitation. The two main regimes are transient cavitation, where a bubble collapses, and stable cavitation, where a bubble undergoes
+
+
+
+
+                                                                                                                                                               26 November 2026 16:39:45
+      periodic oscillations without collapse. The cavitation charts strongly depend on the physical model used to compute the bubble dynamics and
+      the algorithm for classifying the cavitation threshold. The differences between modeling approaches become especially noticeable for
+      resonant bubbles and when sonication parameters result in large-amplitude oscillations. This paper proposes a machine learning approach
+      that integrates three physical models, i.e., the Rayleigh–Plesset, Keller–Miksis, and Gilmore equations, and multiple cavitation classification
+      techniques. Specifically, we classify the cavitation regimes based on the maximum radius, the acoustic Mach number, the kurtosis factor of
+      acoustic emissions, and the Flynn criterion on the inertial and pressure functions. Four machine learning strategies were developed to predict
+      the likelihood of the transient and stable cavitation, using equally weighted contributions from classification techniques. By solving the differ-
+      ential equations for bubble dynamics across a range of sonication and material parameters and applying cross-validation on held-out test
+      data, our framework demonstrates high predictive accuracy for cavitation regimes. This physics-informed machine learning approach offers
+      probabilistic insights into cavitation likelihood, combining diverse physical models and classification strategies, each contributing different
+      levels of physical rigor and interpretability.
+      V 2025 Author(s). All article content, except where otherwise noted, is licensed under a Creative Commons Attribution-NonCommercial-
+      C
+
+      NoDerivs 4.0 International (CC BY-NC-ND) license (https://creativecommons.org/licenses/by-nc-nd/4.0/). https://doi.org/10.1063/5.0255579
+
+
+
+      I. INTRODUCTION                                                              broad applications in science and engineering, such as sonochemis-
+            Acoustic waves propagating through a liquid can induce the for-        try,2,3 sonocrystallization,4–7 and imaging and therapeutic ultra-
+      mation, growth, and oscillation of vapor- or gas-filled cavities (bub-       sound.8–11
+      bles) within the liquid.1 The dynamical behavior of these bubbles                   Theoretical models of bubble dynamics are employed to conduct
+      strongly depends on the parameters of the acoustic waves (i.e., pressure     mechanistic studies and develop novel applications of acoustic cavita-
+      amplitude, frequency, and sonication protocol), the properties of the        tion. These models allow us to study stable and transient cavitation as
+      bubble, and the characteristics of the surrounding liquid. The two           a function of acoustic parameters, physical properties of the medium,
+      main cavitation regimes are stable and transient cavitation. Stable cavi-    and boundary conditions. The first theoretical models were developed
+      tation is characterized by periodic oscillations of a bubble. In contrast,   in the early 1900s with the pioneering works of Lord Rayleigh12 and
+      a bubble undergoing transient cavitation rapidly expands to its maxi-        Plesset,13 which resulted in the development of the classical Rayleigh–
+      mum size, followed by a violent collapse. Mapping between acoustic           Plesset equation. This ordinary differential equation (ODE) assumes
+      parameters and cavitation regimes is important because different bub-        that a bubble remains spherical during oscillations, there is no mass
+      ble dynamics generate different physical effects in the surrounding          transport to/from the bubble, and the surrounding liquid is
+      medium, including localized shock waves, microstreaming and jetting,         unbounded and incompressible. However, these assumptions break
+      shear stresses, and the production of free radicals.1 These effects have     down near a wall or when damping becomes important in bubble
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                          37, 037116-1
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                           ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+      dynamics, as observed in inertial cavitation.14 Several other models        strategies, and the performance metrics for the predictions.
+      have been developed to address these shortcomings.15–17 These theo-         Subsequently, the computational results are presented in Sec. III, which
+      retical models are nonlinear ODEs and are solved numerically using          shows the performance of the machine learning designs and the pre-
+      time-varying stiff ODE solvers.                                             dictions of cavitation type. The conclusion of the research will be sum-
+            The exact properties of the bubble nuclei are often unknown in        marized in Sec. IV.
+      practical situations. Therefore, cavitation models are solved for a range
+                                                                                  II. FORMULATION
+      of initial values, and the dynamics are classified using acoustic cavita-
+      tion thresholds. These thresholds are important to determine the onset            This section explains the technical formulations of the study,
+      and type of cavitation in various scenarios. Classical examples include     including the theoretical models of bubble dynamics in Sec. II A, the
+      the mechanical index to predict the onset of inertial cavitation18 and      cavitation classifiers in Sec. II B, and the machine learning strategies in
+      indicators based on the maximum bubble radius or acoustic Mach              Sec. II C.
+      number of a bubble oscillation.1 The mechanical index is frequently
+      used in ultrasound imaging to guide the selection of imaging parame-        A. Bubble dynamics
+      ters. Nonetheless, it is considered to be a poor indicator in many cases,         A gas-filled bubble within a fluid medium will oscillate when sub-
+      especially when a bubble undergoes large-amplitude oscillations.19 As       jected to an acoustic pressure field. These oscillations may remain stable
+      an alternative, the dynamical threshold based on radius-time curves         over time or may be sufficiently strong to cause a collapse of the bubble.
+      was developed by Flynn,16 which is more accurate than other thresh-         The dynamics of such movements in a Newtonian fluid can be modeled
+      olds but computationally more elaborate.                                    with the Navier–Stokes equation. We consider the following assump-
+            The common approach for analyzing cavitation characteristics is       tions that are commonly used to model the dynamics of a single bubble:
+      to select an appropriate theoretical model for the targeted application     (i) an unbounded fluid surrounds the bubble; (ii) oscillations remain
+      and solve it numerically for all expected combinations of acoustical        spherically symmetric; and (iii) the mass and heat transfers between the
+      and material parameters. The practical challenges of this approach are      bubble and the fluid are ignored. Notice that the first assumption
+      as follows: (i) selecting a theoretical model that explains the physics     restricts our study to an isolated bubble, with no acoustic interactions
+      correctly requires expert knowledge; (ii) accurately solving these mod-     with other bubbles or a boundary. These assumptions enable us to
+      els with numerical integration schemes can be computationally expen-        describe the bubble’s oscillations by its time-varying radius only.
+      sive, especially when parameter sweeps are performed; and (iii)             Furthermore, we assume that the relevant physical quantities depend
+
+
+
+
+                                                                                                                                                                  26 November 2026 16:39:45
+      multiple cavitation thresholds should be computed as there is no single     on the temperature only and remain constant in time. Specifically, the
+      algorithm to predict cavitation types reliably. To address these chal-      parameter q denotes the fluid’s density in kg  m3 , r the surface ten-
+      lenges, this study proposes a machine-learning approach that com-           sion in N  m1 , l the fluid’s viscosity in kg  m1  s1 , pv the vapor
+      bines multiple theoretical models and cavitation thresholds to predict      pressure in kg  m1  s2 , and c the speed of sound in m  s1 . The
+      the cavitation type quickly. This method provides physics-informed          time-dependent variables are R, the bubble radius in m, _R, the velocity
+      predictions incorporating multiple cavitation models and thresholds.        of the bubble’s surface, and R,€ the acceleration of the oscillations. The
+            Machine learning algorithms have recently received increased          variables of the system’s equilibrium state include R0 , the initial bubble
+      interest as a predictive tool in computational acoustics,20,21 with         radius, and P0 , the atmospheric pressure. Additionally, there is a known
+      physics-informed neural networks22 being the most well-known for            incident field, denoted as Pinc and measured in kg  m1  s2 .
+      multiphysics simulations.23–25 In the context of acoustic cavitation,             There are different equations for modeling bubble dynamics.
+      convolutional neural networks have been used to analyze images of           Here, we consider three most popular formulations: the Rayleigh–
+      bubble dynamics from laboratory experiments.26,27 Machine learning          Plesset, Keller–Miksis, and Gilmore equations. A common term in
+      techniques were also proposed to simulate multiscale dynamics by            these models is the difference between the internal and external pres-
+      training DeepONets on data generated with the Rayleigh–Plesset equa-        sure applied to the bubble’s surface, given by
+      tion as a continuum model and direct simulation for particle dynam-                                   3j
+      ics.28 However, this approach was only tested at acoustic pressures                           2r          R0              2r 4lR_
+                                                                                    PðtÞ ¼ P0 þ  pv                    þ pv               P0  Pinc ; (1)
+      lower than typically encountered in practical applications of acoustic                        R0           R               R      R
+      cavitation.29 A machine learning algorithm was also used to estimate
+                                                                                  where j is the polytropic index of the gas. The incident field is mod-
+      the maximum bubble radius in a stable cavitation regime, trained on
+                                                                                  eled as a sine wave, given by
+      data generated by solving the Keller–Miksis equation.30 In our work,
+      we introduce a novel machine-learning methodology for predicting                                      Pinc ðtÞ ¼ Pa sinðxtÞ;                        (2)
+      cavitation regimes for a wide range of acoustical and material parame-
+      ters relevant to biomedical ultrasound and sonochemistry applications.      where Pa denotes the amplitude, x the angular frequency, and t the
+      Our machine learning predictions determine the likelihood of stable or      time.
+      transient cavitation based on four different cavitation thresholds,
+      which are presented as cavitation likelihood charts. This method offers     1. Rayleigh–Plesset
+      a fast and accurate tool for designing sonication protocols.
+            This manuscript first presents the physical and mathematical for-          The classical Rayleigh–Plesset equation is given by1
+      mulations in Sec. II. Specifically, that section covers the differential
+                                                                                                                     3R_
+                                                                                                                        2
+      equations for bubble dynamics, the classifiers for cavitation type, the                                             P
+                                                                                                              R€
+                                                                                                               Rþ        ¼ :                              (3)
+      generation of the training data, the design of the machine learning                                             2   q
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                             37, 037116-2
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                 ARTICLE                   pubs.aip.org/aip/pof
+
+
+
+      In addition to the above-mentioned assumptions, this model assumes                                                        P
+                                                                                                                        PF ¼      :                              (8)
+      irrotational flow and incompressible liquid. These assumptions fail in                                                   qR
+      the cases of high-amplitude oscillations and violent collapses.
+                                                                                       For the Keller–Miksis and Gilmore equations, these functions have a
+                                                                                       similar structure but are more complex—not provided here for brevity.
+      2. Keller–Miksis
+                                                                                       In words, we assign the terms that include R_ to the inertial function,
+                                                                                                                                         2
+
+             The Keller–Miksis equation17 incorporates higher-order nonlin-            and the pressure function collects the remaining terms which depend
+      ear terms that account for the finite speed of sound and the compress-           on the pressure and enthalpy. The formulation in Eq. (6) indicates that
+      ibility of the liquid. It is given by                                            the bubble dynamics are governed by competing functions associated
+                                                                                 with the inertia of the surrounding fluid and the pressure difference at
+                 €       R_       3 _2      R_         R_ P R dP                       the bubble’s boundary together with the surface tension of the bubble.
+               RR 1           þ R 1           ¼ 1þ         þ       :   (4)
+                          c       2         3c          c q qc dt                      For the purpose of this classifier, we define the critical radius of a bub-
+                                                                                       ble as the radius where the inertial function intersects the minimum of
+                                                                                       the pressure function. In scenarios where they do not intersect, we
+      3. Gilmore
+                                                                                       compare the values of the two functions at the instant where PF attains
+             The Gilmore equation15 uses the Tait’s equation of state,31 incor-        its minimum. Specifically, if IF  PF at the minimum of PF, the iner-
+      porating a variable speed of sound and accounting for the compress-              tial forces dominate the dynamics,16 and we classify the cavitation as
+      ibility of the liquid. The Tait’s equation represents the relation between       transient. Conversely, if IF > PF, no bubble collapse is expected, and
+      pressure and density in a compressible liquid. We approximate the                the cavitation is classified as stable. Then, we determine the transition
+      exponential in the Tait’s equation by a polynomial of order n and use            radius of a bubble by the energy dissipation during a compression
+      n ¼ 7, based on experimental findings reported in the Ref. 32. The               cycle within the cavity.33 The procedure to obtain the transition radius
+      Gilmore pequation                     models the speed of sound as
+                      ﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ                                     is as follows: (i) calculate the ratio of the mechanical work between two
+      CðP; tÞ ¼ c2 þ ðn  1ÞH , where the time-varying enthalpy H                      time intervals: throughout a complete cavitation cycle and during the
+      ¼ HðP; tÞ depends on the pressure. The Gilmore equation reads                    compression stage; (ii) search for the cycle with the highest energy dis-
+                                                                               sipation; and (iii) the transition radius is the maximum bubble radius
+                    R_           3 2                R_       R_     RH_     R_
+         R€ R 1            þ R_ 1                     ¼ 1þ     Hþ      1     :      in this cycle. The dynamical threshold is defined as the maximum
+
+
+
+
+                                                                                                                                                                         26 November 2026 16:39:45
+                    C            2                 3C        C       C      C
+                                                                                       between the critical and transition radii. This procedure was first
+                                                                                 (5)   described by Flynn.16 We compare this value with the maximum
+      This differential equation is more suitable at higher velocities of bubble       radius of the bubble during the entire duration. If the maximum radius
+      dynamics, a situation typically encountered at high-intensity acoustic           exceeds the dynamic threshold, the cavitation is classified as transient;
+      fields.15                                                                        otherwise, it is considered to be stable.
+
+      B. Classifying cavitation type                                                   2. Acoustic emissions
+            Although cavitation is commonly classified as stable or transient,             An oscillating bubble irradiates pressure waves, which can be esti-
+      there is no consensus on exactly how to distinguish between these                mated using the following equation:34
+      regimes. Various thresholds are proposed to classify the dynamics of                       
+                                                                                                   Pirr
+                                                                                                            
+                                                                                                              P1 R  €               R4 1 2
+      bubbles. In this study, we consider four different classifiers, each based                        1        ¼ RR þ 2R    _ 2
+                                                                                                                                               R_ ;       (9)
+      on distinct physical assumptions. They include acoustic emissions (i.e.,                     P1          q     r                  r 2
+      irradiated pressure), maximum bubble radius and velocity, and pres-              where Pirr is the irradiated pressure or acoustic emission measured at
+      sure and inertial functions of the bubble dynamics. Four classifiers will        the radial distance r from the center of the bubble and P1 is the pres-
+      be included in the machine learning algorithms. This approach ensures            sure in the liquid at infinity. After solving the bubble dynamic, mod-
+      a more reliable classification of stable and transient events, as the            eled by the mentioned ODEs, the acoustic emission is calculated. To
+      methodology does not depend on a single threshold and the physical               analyze these time series, statistical parameters such as the kurtosis
+      limitations behind the specific model. Instead, our approach combines            and crest factor35 are computed. Acoustic cavitation is classified as
+      multiple models and thresholds that characterize bubble dynamics.                transient if the acoustic emissions exceed the thresholds of 13 for kur-
+                                                                                       tosis and 7 for the crest factor; otherwise, it is classified as stable. These
+      1. Dynamical threshold                                                           thresholds allow us to detect high-energy transient components in
+                                                                                       acoustic emissions, which manifest transient cavitation.36
+            The three ODEs in Sec. II A can be reformulated as
+                                     € ¼ IF þ PF;
+                                     R                                          (6)    3. Mach number
+
+      where IF and PF are called the inertial and pressure functions, respec-                 Transient cavitation is more likely when a bubble oscillates fast,
+      tively. For the Rayleigh–Plesset equation, Eq. (3), these functions              i.e., the bubble wall velocity is large. Hence, we calculate the velocity R_
+      become                                                                           from the solution of the differential equations and find its maximum
+                                                                                       during the entire simulation. If the maximum velocity is higher than
+                                               3 R_
+                                                   2
+                                     IF ¼          ;                           (7)    the speed of sound in the liquid (i.e., the acoustic Mach number
+                                               2R                                      defined as R=c_    is larger than one), the cavitation is classified as
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                    37, 037116-3
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                              ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+      transient. Otherwise, we check if the initial radius is smaller than the      these designs facilitate the application of any classification and regres-
+      radius calculated from the natural frequency of oscillation37 or not. If      sion algorithm.
+      this condition is satisfied, the cavitation is classified as transient; and
+      otherwise it is considered as stable.1                                             a. Ensemble design.. The threshold-based ensemble design uses
+                                                                                    12 independent machine learning algorithms. Each algorithm uses a
+      4. Maximum radius                                                             specific combination of differential equations and classifiers to create a
+                                                                                    binary label for cavitation type. The predictions generated by this
+            The fourth classifier distinguishes transient from stable cavitation    ensemble of 12 algorithms can be combined into a single result in two
+      by comparing the maximum bubble radius with a critical radius. Here,          ways. First, we can average the individual results into a proportion.
+      we use a critical radius that depends on the acoustical and physical          Second, we can apply majority voting to obtain a binary outcome,
+      parameters,1 which differs from the critical radius defined in Sec.           where ties are classified as stable cavitation.
+      II B 1. The critical radius Rcrit is defined by
+                                                                                        b. Multi-objective design.. The multi-objective design uses a
+                                        3j          2r
+                        ðRcrit Þ3j1 ¼        P0 þ  pv R3j  0 ;            (10)    machine learning algorithm that predicts multiple labels for the same
+                                        2r          R0
+                                                                                    feature set. Specifically, for a given set of feature values, it predicts 12
+      for the Rayleigh–Plesset and Keller–Miksis differential equations and         labels. Each label corresponds to a specific combination of differential
+                                                                                  equations and classifiers. Like the ensemble design, averaging or
+                                       3j        2r 3j
+                        ðRcrit Þ3j1 ¼      P0 þ      R ;                (11)       majority voting can reduce the 12 results to a single outcome.
+                                       2r        R0 0
+      for the Gilmore equation. The bubble’s oscillation is classified as                 c. Expansion design.. The expanded data design considers the 12
+      transient if the maximum bubble radius exceeds the critical radius (i.e.,     combinations as independent data items. Hence, the training data set
+      Rmax > Rcrit ); otherwise, it is classified as stable cavitation.             has 12 repetitions of the same features but with labels that may differ
+                                                                                    depending on the specific differential equation and classifier. The pre-
+                                                                                    diction is a boolean value for cavitation type.
+      C. Machine learning
+            The previous sections presented three differential equations that
+
+
+
+
+                                                                                                                                                                    26 November 2026 16:39:45
+                                                                                          d. Likelihood design.. The likelihood design uses the same training
+      model bubble dynamics and four classifiers to identify the cavitation         data structure as the expanded data design. However, the binary labels
+      regimes based on the bubble’s oscillations. Rather than selecting a spe-      of transient and stable caviations are converted to the real values 0.0
+      cific differential equation and classifier, we design machine learning        and 1.0, respectively. Then, a regression algorithm predicts a real num-
+      algorithms that consider all information from the 12 possible combi-          ber. This outcome can be interpreted as the likelihood of having stable
+      nations of differential equations and classifiers.                            cavitation according to the set of differential equations and classifiers
+                                                                                    considered in this study.
+      1. Supervised machine learning design
+            Supervised machine learning methods are used in this work.              2. Generating training data
+      Supervised machine learning refers to a family of techniques that pre-              The generation of training data for the machine learning designs
+      dict a label from features. The label in supervised machine learning          involves solving the three theoretical models for bubble dynamics
+      encodes the variable of interest, which is, in our case, a boolean indicat-   explained in Sec. II A, namely the Rayleigh–Plesset, Keller–Miksis, and
+      ing stable or transient cavitation. The features in supervised machine        Gilmore equations. These differential equations are numerically solved
+      learning are the selected physical and acoustical parameters that             with the LSODA time integrator.38 Each experiment simulates the
+      encode known predictors for each simulation. Specifically, we use the         bubble dynamics for a duration of 20 periods of the incident acoustic
+      initial radius, acoustic pressure, temperature, frequency, density, vis-      wave. The numerical integrator has a resolution of 100 000 time steps
+      cosity, surface tension, speed of sound, and vapor pressure as features.      in each acoustic period, which is sufficient to achieve high-precision
+            Supervised machine learning algorithms learn patterns from              calculations. Since the second-order differential equations are solved as
+      known examples of feature-label pairs during a training phase. We cre-        a system of two first-order differential equations, the time integrator’s
+      ate a dataset with training examples by selecting a range of input            output is the bubble’s radius and velocity at each time step. These out-
+      parameters, solving the three differential equations from Sec. II A, and      comes are then used to obtain the labels for the training data by apply-
+      applying the four classifiers from Sec. II B. Each classifier can be          ing the classifiers from Sec. II B to the numerical simulations.
+      applied to each simulation result. As a result, there are 12 combina-               The accuracy of machine learning approaches strongly depend
+      tions to create a training example of cavitation type for the same set of     on the variety of training data. Here, this means that we must generate
+      material and acoustical input parameters. In other words, each set of         training examples for a wide range of physical and acoustical settings
+      features has 12 values for the label.                                         to our interest. We choose to vary four of the most significant parame-
+            This study aims to investigate the feasibility of machine learning      ters and keep the rest fixed. Specifically, we use ranges of the initial
+      in classifying cavitation types. The 12 training techniques allow us to       radius, frequency, pressure amplitude, and temperature relevant for
+      design four supervised machine learning approaches. The creation of           typical engineering applications. See Table I for the values. We take 10
+      four different machine learning designs improves our understanding            samples for each parameter, uniformly distributed within the ranges.
+      of the effectiveness of such strategies in more detail. Furthermore, all      This results in 10 000 unique combinations for the training dataset.
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                               37, 037116-4
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                            ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+      TABLE I. Ranges for the input parameters in the training dataset.
+
+      Initial radius                                1–20                  lm
+      Acoustic pressure                            0:2–3                  MPa
+      Frequency                                    0:02–2                 MHz
+                                                                           
+      Temperature                                  10–60                     C
+
+
+
+            The material parameters are chosen to resemble water and calcu-
+      lated through standard state equations from the literature. Specifically,
+      the temperature determines the density,39 viscosity,40 surface tension,39
+      and speed of sound41 of the medium. Furthermore, we consider the                         FIG. 1. Workflow of the machine learning methodology.
+      vapor pressure of the bubble to be 3270 Pa, the atmospheric pressure is
+      100 kPa, and the adiabatic index is 1.33.
+                                                                                  learning model is then trained by fitting optimal parameters to this
+      3. Performance metrics                                                      dataset. In the prediction phase, the trained model is used to classify
+                                                                                  the cavitation regime for a specific input set. Given values for the four
+            The performance of machine learning to predict the desired out-       physical parameters, the machine learning algorithm predicts the most
+      comes can be analyzed with different metrics. We use the accuracy,          likely cavitation regime: stable or transient. Figure 1 shows the
+      mean absolute error (MAE), and root mean squared error (RMSE) as            workflow.
+      performance metrics. Notice that we also calculate performance met-               As an example, the random-forest algorithm consists of various
+      rics for the intermediate results in the ensemble and multi-objective       decision trees.42 Each decision tree is trained on a subset of the dataset
+      designs before taking the ensemble average.                                 and creates branches that minimize the entropy in each leaf node.
+            Specifically, the accuracy of a binary predictor is defined by        During the prediction phase, each decision tree follows the branches
+                                    number of correct predictions                 for the input values and provides a binary label, with the final outcome
+
+
+
+
+                                                                                                                                                                      26 November 2026 16:39:45
+                     accuracy ¼                                   :       (12)    being the majority vote on the cavitation regime.
+                                     total number of predictions
+      The MAE is defined by                                                       E. Supervised machine learning algorithm
+                                            1 X
+                                              n
+                                                                                        The proposed machine-learning framework is flexible and not
+                                 MAE ¼            jyi  y^ i j;           (13)    restricted to any specific supervised learning algorithm for classifica-
+                                            n i¼1
+                                                                                  tion or regression tasks. Although a comprehensive comparison of dif-
+      where yi represents the actual value, ^y i the predicted value, and n the   ferent algorithms is beyond the scope of this article, Table II presents
+      number of predictions. Similarly, the RMSE is defined by                    performance metrics for an ensemble design using five common algo-
+                                     sﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ               rithms. Based on these results and our computational experience
+                                        1X  n
+                                                                                  across various settings, we selected the random forest algorithm for the
+                           RMSE ¼                ðyi  y^ i Þ2 :           (14)
+                                        n i¼1                                     subsequent analyses in this manuscript. This choice is motivated by
+                                                                                  three key factors: (i) The random forest consistently ranked among the
+      Notice that our machine learning designs include binary outcomes            top-performing algorithms in the test set, with performance metrics
+      representing stable and transient cavitation and real-valued outcomes       either the highest or within a few percentage points of the best; (ii) The
+      representing the likelihood of stable cavitation. In the case of binary     reasonable gap between training and test scores indicates that the
+      outcomes, the MAE and RMSE are calculated by encoding the boolean           model is not overfitting; (iii) Hyperparameter tuning of the number of
+      as zero or one. In the other case of real-valued outcomes, the accuracy     predictors showed that using 15 decision trees effectively balances pre-
+      is calculated by rounding toward zero or one.                               cision and robustness.
+
+      D. Methodology
+                                                                                  TABLE II. Performance metrics for machine learning algorithms on train and test
+           The workflow of the proposed methodology consists of two main          sets.
+      phases: training and prediction. In the training phase, we select values
+      for key physical parameters—initial radius, acoustic pressure, fre-         Algorithm                            MAE Train                       MAE Test
+      quency, and temperature—and solve cavitation models based on the
+      Rayleigh–Plesset, Keller–Miksis, and Gilmore equations. Each simula-        Linear regression                       0.2805                        0.2841
+      tion result is processed to classify bubble dynamics as stable or tran-     Logistic regression                     0.3058                        0.3082
+      sient cavitation using the four thresholds outlined in Sec. II B. This      Decision tree                           0.0000                        0.0862
+      process is repeated for all input parameter sets, generating a dataset of   Gradient boost                          0.0730                        0.0785
+      feature-label pairs, where the features correspond to the physical          Random forest                           0.0032                        0.0870
+      parameters and the label represents the cavitation regime. A machine-
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                 37, 037116-5
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                       ARTICLE                       pubs.aip.org/aip/pof
+
+
+
+      III. RESULTS
+           This section presents the computational results of our machine
+      learning designs to predict stable and transient cavitation types.
+
+      A. Computational settings
+            The differential equations governing bubble dynamics (see Sec.
+      II A) were nondimensionalized to improve computational robustness.
+      Specifically, the radius was nondimensionalized by the equilibrium                   FIG. 3. The oscillation of a bubble with R0 ¼ 6 lm, exposed to ultrasound waves
+      radius R0 , resulting in the nondimensional radius R=R0 . The nondimen-              with the frequency of 1.2 MHz, and the amplitude of 2 MPa. This is an example of
+      sional time variable was based on the period of the acoustic wave. The               transient cavitation.
+      ODEs are solved with the LSODA time integrator available in Python’s
+      Scipy library.43 Since each simulation takes a few minutes on a standard             frequency ¼ 1.2 MHz. At this relatively low acoustic pressure, the bub-
+      desktop computer, we generated the training dataset by parallelizing the             ble oscillates smoothly with a maximum radius smaller than 1:3R0 ,
+      simulations over 32 cores on a high-performance compute node. This                   which is classified as stable cavitation. For this scenario, the three dif-
+      parallelization significantly reduced the overall computation time, allow-           ferent physical models predict similar bubble dynamics.
+      ing us to complete the data generation phase within a few hours only.                      Now, let us consider a scenario where R0 ¼ 6 lm, the sonication
+            The machine learning designs, presented in Sec. II C, require                  frequency and amplitude are 1.2 MHz and 2 MPa, respectively. Figure 3
+      choosing a specific classification or regression algorithm. We per-                  shows that the bubble grows rapidly to a radius of around 4R0 within a
+      formed tests with various algorithms, including logistic regression, lin-            cycle of excitation, followed by a strong collapse at the end of the second
+      ear regression, decision trees, and gradient boost in both its regressor             cycle. This type of bubble dynamics is a good example of transient cavi-
+      and classifier versions. Upon comparing all these algorithms, the ran-               tation. Furthermore, we can see that the predictions of the three models
+      dom forest algorithm42 came out as the best choice. That is, the perfor-             in the subsequent cycles are different, as the compressibility becomes
+      mance metrics of the random forest were always the best or only a few                important in this high-amplitude transient cavitation scenario.
+      percentage points away from the top-performing algorithm, confirm-
+      ing its consistency across the various machine learning designs. The                 C. Training data
+
+
+
+
+                                                                                                                                                                                      26 November 2026 16:39:45
+      random forest algorithm is configured with 15 decision trees to balance                    We generate training data by solving the three models of the bub-
+      precision and robustness.                                                            ble dynamics presented in Sec. II. Then, four different classifiers are
+            We implemented the machine learning algorithms with Python’s                   computed from these simulations. This procedure is repeated for
+      Scikit-learn library,44 known for its robust and efficient tools for                 10 000 combinations of the four input parameters within the ranges
+      machine learning model development and evaluation. We analyze the                    given in Table I. These ten thousand numerical simulations, with 12
+      performance of supervised machine learning by applying cross-                        values for cavitation type each, form the training dataset for the super-
+      validation. Specifically, a fivefold approach was employed, where the                vised machine learning algorithms.
+      dataset was randomly partitioned into five subsets of equal size. In                       The labels in the training dataset have a distribution ratio of 60%
+      each fold, one subset was reserved for testing, while the remaining four             stable cavitation to 40% transient cavitation. To explore this distribution
+      subsets were used for training. This process was repeated across all five            in more detail, the acoustic cavitation data are grouped by the differen-
+      folds, ensuring that each subset served as the test set exactly once. The            tial equation and classifier, as illustrated in Figs. 4 and 5, respectively.
+      performance metrics for each fold were averaged to calculate the over-                     The four classifiers in Sec. II B all distinguish between stable and
+      all performance metrics.                                                             transient cavitation but through different modeling approaches and
+                                                                                           taking into account different physical assumptions. Therefore, the con-
+      B. Bubble cavitation                                                                 sistency between classifiers is not guaranteed. The horizontal axis in
+           Two examples of cavitation that are indicative of the stable and                Fig. 4 represents the consistency of classifiers. For example, the value
+      transient cavitation are presented in this section. Figure 2 shows the               zero refers to the cases where all classifiers judge the bubble cavitation
+      evolution of an R0 ¼ 10 lm bubble, during 10 periods of sonication.                  as transient. Similarly, the value four represents the cases where all four
+      The sonication parameters are: pressure amplitude ¼ 0.3 MPa, and                     classifiers consistently calssify cavitation as stable. These extreme cases
+
+
+
+
+                                                                                           FIG. 4. The distribution of acoustic cavitation data grouped by the differential equa-
+      FIG. 2. The oscillation of a bubble with R0 ¼ 10 lm, exposed to ultrasound waves     tion. The horizontal axis represents the cumulative count of classifiers indicating sta-
+      with the frequency of 1.2 MHz, and the amplitude of 0.3 MPa. This is an example of   ble cavitation events. The vertical axis counts the number of simulations, where the
+      stable cavitation.                                                                   dataset has a total of 10 000 observations.
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                                 37, 037116-6
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                           ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+
+      FIG. 5. Distribution of acoustic cavitation data grouped by the classifier. The hori-
+      zontal axis represents the cumulative count of differential equations indicating stable
+      cavitation events. The vertical axis counts the number of simulations, where the
+      dataset has a total of 10 000 observations.
+
+
+      have small counts (short bars), meaning that the complete agreement
+      between the classifiers is rarely achieved. In fact, the largest proportion
+      of cases have different classifiers giving different results. When looking
+      at the differences between the bar groups, we notice that the Rayleigh–
+      Plesset equation is more inclined to classify the same experiment as
+      transient compared to the Keller–Miksis and Gilmore equations.
+            Figure 5 presents the label distribution of the training data
+      grouped by the classifier. For example, the tallest bar at the right consid-              FIG. 6. The accuracy score for ensemble and multi-objective designs for each of
+                                                                                                the 12 combinations between classifiers and differential equations.
+      ers the maximum radius threshold as the classifier, for which, in more
+      than 7000 cases, from all three differential equations yield stable cavita-
+      tion. Furthermore, the zero on the horizontal axis means that the simu-                   voting for the first two. In general, the accuracy is reasonably high, and
+      lations of the three differential equations feature transient cavitation.                 the errors sufficiently low. However, there are significant differences
+      Differently, there is also a large proportion of situations where one dif-                between the machine learning designs. For example, the ensemble and
+      ferential equation yields another cavitation type than the other two dif-                 multi-objective models have a higher accuracy than the expansion and
+
+
+
+
+                                                                                                                                                                                       26 November 2026 16:39:45
+      ferential equations. This inconsistency is due to the different modeling                  likelihood models. Remember that the first two designs train separate
+      approaches of bubble dynamics and the physics of cavitation.                              algorithms for specific combinations of differential equations and clas-
+                                                                                                sifiers, while the latter two use a single machine learning algorithm for
+                                                                                                all combinations. This shows that it is easier for a machine learning
+      D. Machine learning predictions
+                                                                                                algorithm to capture the behavior of a single differential equation and
+           We trained four different machine learning designs on the cavita-                    classifier, but it is more challenging to find patterns when all 12 combi-
+      tion dataset, as explained in Sec. II C 1. Here, we present the perfor-                   nations are included in the training set.
+      mance results in predicting the cavitation type.                                                When considering the errors in the regression tasks of finding the
+                                                                                                likelihood of stable and transient cavitation, the likelihood design per-
+      1. Ensemble designs                                                                       forms best. The principal difference between the accuracy and the
+                                                                                                error metrics is that the first is based on binary classification between
+           Let us first consider the ensemble and multi-objective designs,                      transient and stable cavitation, while the second allows real values that
+      which both provide predictions for each of the 12 combinations of dif-                    indicate the likelihood of cavitation type. From the training data pre-
+      ferential equations and classifiers. Figure 6 presents the accuracy of the                sented in Sec. III C, it was already clear that the differential equations
+      machine learning predictions. The average accuracy is 91% for both                        and classifiers provide inconsistent results for a large proportion of the
+      designs, and the prediction’s accuracy differs slightly between the                       input parameters. Hence, the training data come with uncertainties in
+      type of differential equation and classifier for cavitation. The errors in                cavitation type, which are best handled with the likelihood design for
+      the machine learning’s predictions are due to the training errors of the                  machine learning.
+      random forest algorithm but are also caused by the complexities in
+      the data set. That is, the differential equations and classifiers for bubble
+      cavitation also come with modeling errors.                                                TABLE III. Performance metrics for machine learning models on the test sets in five-
+           We observe that the dynamical threshold classifier has a lower                       fold cross-validation.
+      accuracy than the other classifiers in both designs. This can be attrib-
+      uted to the classifier’s more complex approach to distinguishing tran-                    Method                               Accuracy              MAE              RMSE
+      sient from stable cavitation from the bubble’s oscillation profile.
+                                                                                                Ensemble Mean                          0.8230             0.0603           0.0894
+      Hence, it is more challenging for machine learning to reproduce the
+                                                                                                Ensemble Voting                        0.8230             0.1770           0.4206
+      cavitation behavior from the input parameters.
+                                                                                                Multi-objective Mean                   0.8193             0.0610           0.0914
+                                                                                                Multi-objective Voting                 0.8193             0.1807           0.4250
+      2. Comparative performance
+                                                                                                Expansion                              0.6116             0.3884           0.6232
+           Table III shows the performance metrics for all four machine                         Likelihood                             0.6251             0.0492           0.0689
+      learning designs, with the variants of the ensemble mean and majority
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                                  37, 037116-7
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                         ARTICLE                   pubs.aip.org/aip/pof
+
+
+
+            Looking into the differences between the mean and voting techni-                    many practical situations. Furthermore, acoustical parameters such as
+      ques to achieve a final result in the ensemble and multi-objective                        amplitude and frequency can often be chosen in laboratory experi-
+      designs, Table III shows that the mean methodology results in lower                       ments, and sonication protocols are optimized to achieve specific
+      MAE and RMSE compared to the voting methodology. This implies                             objectives for the onset and type of cavitation. Hence, cavitation
+      that the mean method is more effective in situations with more inter-                     threshold charts for a broad range of acoustical and physical parame-
+      mediate cases, where for the same features or input parameters, the                       ters are needed to understand the likelihood of cavitation regimes in
+      label or cavitation type is different across differential equations and                   various situations. At the same time, trained machines quickly predict
+      classifiers.                                                                              the variable of interest since they avoid solving the physical models for
+            Additionally, we notice that both the ensemble and multi-                           each set of input parameters. For this purpose, we trained our machine
+      objective designs have an accuracy close to 82%. In contrast, the aver-                   learning algorithms on the entire dataset and predicted the likelihood
+      age accuracy presented in Fig. 6 is 91%. This discrepancy arises                          of transient cavitation for different input pairs of physical and acousti-
+      because the accuracy of the combined designs is calculated in Table III,                  cal input parameters. Specifically, we use the ensemble design and cal-
+      whereas the average accuracy across individual classifiers is considered                  culate the percentage of simulations (i.e., ODE and classifier
+      in Fig. 6. Therefore, these are different calculations.                                   combinations) that predict transient cavitation.
+                                                                                                      Figure 7 presents cavitation likelihood charts, where two input
+                                                                                                parameters are fixed, while the other two vary across their full range
+      3. Generalization
+                                                                                                (see Table I). The heatmaps reveal the intricate, nonlinear effects of the
+            So far, we presented performance metrics for machine learning                       bubble’s equilibrium radius and acoustic parameters on bubble
+      predictions for input parameters within the range of the training data.                   dynamics and cavitation regimes. The variability and block-like pat-
+      However, we can also use the trained machine to predict the likelihood                    terns in the heatmaps arise from the limited resolution of the training
+      of cavitation for input parameters that are outside the training range.                   dataset and the inherently nonlinear nature of cavitation.
+      This generalization becomes increasingly challenging for parameters                             According to the physical models of bubble dynamics,4,45–47
+      more distant from the training data. Here, we consider a generalization                   transient cavitation is more likely to occur at resonant bubbles (i.e.,
+      experiment where we leave out the 20% of the highest input values for                     bubbles with resonance frequencies close to the driving frequency of
+      the initial radius. Hence, the training set consists of the lowest 80% of                 the acoustic waves) and at higher acoustic pressures. For example,
+      values for the initial radius and the entire ranges for the other input                   the resonance frequencies of bubbles with initial radii of 1:7 lm and
+
+
+
+
+                                                                                                                                                                               26 November 2026 16:39:45
+      parameters.                                                                               3:4 lm are approximately 2 MHz and 1 MHz, respectively, in water
+            Table IV presents the performance metrics for the generalization                    at 20  C. Thus, we expect a higher likelihood of transient cavitation
+      experiment. On first look, it is evident that the performance is similar                  for bubbles with the initial radii around a few micrometers at
+      to the cross-validation metrics presented in Table III. This confirms                     the 1  2 MHz acoustic frequency range, as shown in Figs. 7(a)
+      the effectiveness of generalization with machine learning. However,                       and 7(c). Also, larger bubbles, with lower resonance frequencies,
+      upon closer inspection, the accuracy is lower, and the error is higher in                 exhibit a small likelihood of transient cavitation at higher frequencies,
+      most cases. The reduced accuracy for generalization is expected behav-                    as seen in Figs. 7(c) and 7(d).
+                                                                                                      At a fixed ultrasound frequency, the plots show a higher likeli-
+      ior because we are testing machine learning predictions in cases unseen
+                                                                                                hood of transient cavitation as the pressure amplitude increases, espe-
+      at the training phase. Yet, the performance deterioration is small.
+                                                                                                cially for bubbles with resonance frequencies close to the ultrasound
+      Hence, this experiment shows that machine learning provides reason-
+                                                                                                frequency, see Figs. 7(a) and 7(b). These predictions are consistent
+      able estimates for cavitation experiments on input parameters just out-
+                                                                                                with both experimental46,48,49 data and theoretical findings.4,45–47
+      side the training data.
+                                                                                                      The effect of temperature on bubble dynamics is complex. In gen-
+                                                                                                eral, as temperature increases, the surface tension, viscosity and liquid
+      E. Cavitation likelihood charts                                                           density decrease.46–48 This facilitates bubble oscillations and potentially
+           As explained in the introduction, the exact physical properties of                   increases the likelihood of cavitation. Similar observations can be
+      the bubbles and surrounding media are uncertain or unknown in                             made in Figs. 7(b) and 7(d) compared to subfigures (a) and (c), where
+                                                                                                there are more blocks above 50% likelihood at 37  C compared to
+      TABLE IV. Performance metrics of the machine learning designs on the test set for         20  C. Despite nonlinear relationships between cavitation thresholds
+      the generalization experiment, where the training set was selected as the 80% of          and the input parameters (i.e., acoustic parameters, the physical prop-
+      cases with the lower initial radius, while the test set comprised the 20% of cases with   erties of the medium, and the initial bubble radii), the predictions from
+      the upper initial radius.                                                                 the developed machine learning model are consistent with the underly-
+                                                                                                ing physics of cavitation and in agreement (qualitatively) with experi-
+      Method                                Accuracy               MAE              RMSE        mental observations.
+      Ensemble mean                           0.8295              0.0683            0.1007      IV. CONCLUSIONS
+      Ensemble voting                         0.8295              0.1705            0.4129           In this study, we developed and evaluated machine learning algo-
+      Multi-objective mean                    0.8325              0.0683            0.1007      rithms for predicting cavitation regimes of air bubbles in liquids across
+      Multi-objective voting                  0.8325              0.1675            0.4093      a broad range of acoustic and material parameters. These algorithms
+      Expansion value                         0.7036              0.2964            0.5444      were trained on simulated bubble dynamics data generated using vari-
+      Likelihood value                        0.4585              0.0659            0.0941      ous theoretical models, including the Rayleigh–Plesset, Keller–Miksis,
+                                                                                                and Gilmore differential equations. The trained models were tested
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                          37, 037116-8
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                              ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                            26 November 2026 16:39:45
+      FIG. 7. Cavitation charts in the form of heatmaps indicating the likelihood of transient cavitation as predicted by the machine learning algorithm with ensemble design. The inde-
+      pendent variables are the temperature, initial radius, frequency, and acoustic pressure. The colors indicate the proportion, in percentage points, of transient cavitation predic-
+      tions by the machine learning algorithm. The panels show different cases for two fixed input parameters.
+
+      across diverse scenarios with input parameters relevant to biomedical                       boundaries, which are particularly relevant for microbubbles in blood
+      ultrasound and sonochemistry applications. Cross-validation on held-                        vessels.
+      out test data achieved an accuracy of approximately 80.
+            The best-performing machine learning model was used to com-                           ACKNOWLEDGMENTS
+      pute cavitation threshold maps at different temperatures. The predic-
+      tions integrate equally weighted contributions from multiple cavitation                          This work was financially supported by the Agencia Nacional
+      classifiers, including maximum bubble radius, maximum acoustic                              de Investigaci
+                                                                                                                on y Desarrollo, Chile [FONDECYT 1230642].
+      Mach number, Flynn’s criterion based on pressure and inertia func-
+      tions, and the kurtosis of acoustic emissions. By incorporating data                        AUTHOR DECLARATIONS
+      from multiple theoretical models and using multiple classifiers, the                        Conflict of Interest
+      proposed approach provides a more comprehensive and statistically
+                                                                                                        The authors have no conflicts to disclose.
+      robust methodology compared to traditional cavitation threshold
+      maps, which rely on a single physical model and threshold. The likeli-
+      hood charts show good qualitative agreement with theoretical and                            Author Contributions
+      experimental data published in the literature.                                              Trinidad Gatica: Investigation (equal); Writing – original draft
+            The machine learning models developed in this study offer a fast,                     (equal). Elwin van ’t Wout: Supervision (equal); Writing – review &
+      accurate, and reliable means of predicting cavitation likelihoods.                          editing (equal). Reza Haqshenas: Supervision (equal); Writing –
+      However, the physical models used to generate training data assume                          review & editing (equal).
+      radially symmetric oscillations of uncoated gas bubbles in viscous
+      liquids. Future work aims to extend these models to more general sce-
+      narios, including: (i) coated bubbles oscillating in viscoelastic                           DATA AVAILABILITY
+      media, such as ultrasound contrast agents in soft tissue; (ii) multiple                          The software code and data that support the findings of this study
+      interacting bubbles; and (iii) scenarios requiring full simulations of                      are openly available in GitHub at https://github.com/trinidadgatica/
+      the Navier–Stokes equations, such as asymmetric oscillations near                           Bubble-Cavitation-ML.
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                                       37, 037116-9
+V
+C   Author(s) 2025
+    Physics of Fluids                                                                                           ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+      REFERENCES
+                                                                                               25
+                                                                                                  L. Qiu, Y. Wang, Y. Gu, Q.-H. Qin, and F. Wang, “Adaptive physics-informed
+       1                                                                                          neural networks for dynamic coupled thermo-mechanical problems in large-
+         T. Leighton, The Acoustic Bubble (Elsevier Science, 1994).
+                                                                                                  size-ratio functionally graded materials,” Appl. Math. Modell. 140, 115906
+        2
+          S. K. Bhangu and M. Ashokkumar, “Theory of sonochemistry,” in
+                                                                                                  (2025).
+          Sonochemistry: From Basic Principles to Innovative Applications (Springer,           26
+                                                                                                  T. Orlova, A. Piven, D. Darmoroz, T. Aliev, T. M. T. A. Razik, A. Boitsev, N.
+          2017), pp. 1–28.
+        3                                                                                         Grafeeva, and E. Skorb, “Machine learning for soft and liquid molecular mate-
+          K. S. Suslick, Y. Didenko, M. M. Fang, T. Hyeon, K. J. Kolbeck, W. B. McNamara,
+                                                                                                  rials,” Digit. Discov. 2, 298–315 (2023).
+          III, M. M. Mdleleni, and M. Wong, “Acoustic cavitation and its chemical conse-       27
+                                                                                                  J. L. Marsh, L. Zinnel, and S. A. Bentil, “Predicting shock-induced cavitation
+          quences,” Philos. Trans. R. Soc. London, Ser. A 357, 335–353 (1999).                    using machine learning: Implications for blast-injury models,” Front. Bioeng.
+        4
+          S. Haqshenas, I. Ford, and N. Saffari, “Modelling the effect of acoustic waves          Biotechnol. 12, 1268314 (2024).
+          on nucleation,” J. Chem. Phys. 145, 024315 (2016).                                   28
+                                                                                                  C. Lin, M. Maxey, Z. Li, and G. E. Karniadakis, “A seamless multiscale operator
+        5
+          S. Haqshenas, I. Ford, and N. Saffari, “Modelling the effect of acoustic waves          neural network for inferring bubble dynamics,” J. Fluid Mech. 929, A18 (2021).
+          on the thermodynamics and kinetics of phase transformation in a solution:            29
+                                                                                                  C. Lin, Z. Li, L. Lu, S. Cai, M. Maxey, and G. E. Karniadakis, “Operator learning
+          Including mass transportation,” J. Chem. Phys. 148, 024102 (2018).                      for predicting multiscale bubble growth dynamics,” J. Chem. Phys. 154, 104118
+        6
+          J. Lee, K. Yasui, M. Ashokkumar, and S. E. Kentish, “Quantification of cavita-          (2021).
+          tion activity by sonoluminescence to study the sonocrystallization process           30
+                                                                                                  X. Wang, Z. Ning, M. Lv, and C. Sun, “Machine learning for predicting the
+          under different ultrasound parameters,” Cryst. Growth Des. 18, 5108–5115                bubble-collapse strength as affected by physical conditions,” Res. Phys. 25,
+          (2018).                                                                                 104226 (2021).
+        7
+          R. Chow, R. Mettin, B. Lindinger, T. Kurz, and W. Lauterborn, “The impor-            31
+                                                                                                  P. Tait, “Report on some of the physical properties of fresh water and sea-
+          tance of acoustic cavitation in the sonocrystallisation of ice-high speed observa-      water,” in Report on the Voyage of Challenger, Physics and Chemistry (Johnson
+          tions of a single acoustic bubble,” in The 2003 IEEE Symposium on Ultrasonics           Reprint Corporation, 1888), Vol. 2, pp. 1–76.
+          (IEEE, 2003), pp. 1447–1450.                                                         32
+                                                                                                  Y.-H. Li, “Equation of state of water and sea water,” J. Geophys. Res. 72, 2665–
+        8
+          M. A. Averkiou, M. F. Bruce, J. E. Powers, P. S. Sheeran, and P. N. Burns,              2678, https://doi.org/10.1029/JZ072i010p02665 (1967).
+          “Imaging methods for ultrasound contrast agents,” Ultrasound Med. Biol. 46,          33
+                                                                                                  H. G. Flynn, “Cavitation dynamics. I. A mathematical formulation,” J. Acoust.
+          498–517 (2020).                                                                         Soc. Am. 57, 1379–1396 (1975).
+        9
+          K. Kooiman, S. Roovers, S. A. Langeveld, R. T. Kleven, H. Dewitte, M. A.             34
+                                                                                                  K. Vokurka, “On Rayleigh’s model of a freely oscillating bubble. I. Basic rela-
+          O’Reilly, J.-M. Escoffre, A. Bouakaz, M. D. Verweij, K. Hynynen, I. Lentacker,          tions,” Czech. J. Phys. 35, 28–40 (1985).
+          E. Stride, and C. K. Holland, “Ultrasound-responsive cavitation nuclei for ther-     35
+                                                                                                  A. V. Oppenheim, R. W. Schafer, and J. R. Buck, Discrete-Time Signal
+          apy and drug delivery,” Ultrasound Med. Biol. 46, 1296–1325 (2020).                     Processing (Prentice Hall, 1999).
+      10
+         C. C. Coussios and R. A. Roy, “Applications of acoustics and cavitation to nonin-     36
+                                                                                                  S. Haqshenas and N. Saffari, “Multi-resolution analysis of passive cavitation
+         vasive therapy and drug delivery,” Annu. Rev. Fluid Mech. 40, 395–420 (2008).
+
+
+
+
+                                                                                                                                                                                        26 November 2026 16:39:45
+                                                                                                  detector signals,” J. Phys. Conf. Ser. 581, 012004 (2015).
+      11
+        E. Stride and C. Coussios, “Nucleation, mapping and control of cavitation for          37
+                                                                                                  E. Neppiras, “Acoustic cavitation,” Phys. Rep. 61, 159–251 (1980).
+        drug delivery,” Nat. Rev. Phys. 1, 495–509 (2019).                                     38
+                                                                                                  A. C. Hindmarsh, “Odepack, a systematized collection of ode solvers,” in
+      12
+         Lord Rayleigh, “On the pressure developed in a liquid during the collapse of a           Scientific Computing (IMACS Transactions on Scientific Computing, North-
+         spherical cavity,” Lond. Edinb. Dublin Philos. Mag. J. Sci. 34, 94–98 (1917).            Holland, Amsterdam, 1983), pp. 55–64.
+      13
+         M. S. Plesset, “The dynamics of cavitation bubbles,” J. Appl. Mech. 16, 277–231       39
+                                                                                                  M. O. de Andrade, S. R. Haqshenas, K. J. Pahk, and N. Saffari, “Modeling the
+         (1949).                                                                                  physics of bubble nucleation in histotripsy,” IEEE Trans. Ultrason. Ferroelectr.
+      14
+         E. Johnsen and T. Colonius, “Numerical simulations of non-spherical bubble               Freq. Control 68, 2871–2883 (2021).
+         collapse,” J. Fluid Mech. 629, 231–262 (2009).                                        40
+                                                                                                  J. Kestin, M. Sokolov, and W. A. Wakeham, “Viscosity of liquid water in the
+      15
+         F. R. Gilmore, The Growth or Collapse of a Spherical Bubble in a Viscous                 range -8  C to 150  C,” J. Phys. Chem. Ref. Data 7, 941–948 (1978).
+         Compressible Liquid (California Institute of Technology, 1952).                       41
+                                                                                                  V. A. Del Grosso, “Sound speed in pure water and sea water,” J. Acoust. Soc.
+      16
+         H. G. Flynn, “Cavitation dynamics: II. Free pulsations and models for cavitation         Am. 47, 947–949 (1970).
+         bubbles,” J. Acoust. Soc. Am. 58, 1160–1170 (1975).                                   42
+                                                                                                  L. Breiman, “Random forests,” Mach. Learn. 45, 5–32 (2001).
+      17
+         J. B. Keller and M. Miksis, “Bubble oscillations of large amplitude,” J. Acoust.      43
+                                                                                                  P. Virtanen, R. Gommers, T. E. Oliphant, M. Haberland, T. Reddy, D.
+         Soc. Am. 68, 628–633 (1980).                                                             Cournapeau, E. Burovski, P. Peterson, W. Weckesser, J. Bright, S. J. van der
+      18
+         R. E. Apfel and C. K. Holland, “Gauging the likelihood of cavitation from short-         Walt, M. Brett, J. Wilson, K. J. Millman, N. Mayorov, A. R. J. Nelson, E. Jones,
+         pulse, low-duty cycle diagnostic ultrasound,” Ultrasound Med. Biol. 17, 179–             R. Kern, E. Larson, C. J. Carey, _I. Polat, Y. Feng, E. W. Moore, J. VanderPlas, D.
+         185 (1991).                                                                              Laxalde, J. Perktold, R. Cimrman, I. Henriksen, E. A. Quintero, C. R. Harris, A.
+      19
+         D. L. Miller, “Overview of experimental studies of biological effects of medical         M. Archibald, A. H. Ribeiro, F. Pedregosa, and P. van Mulbregt, and SciPy 1.0
+         ultrasound caused by gas body activation and inertial cavitation,” Prog.                 Contributors, “SciPy 1.0: Fundamental algorithms for scientific computing in
+         Biophys. Mol. Biol. 93, 314–330 (2007).                                                  Python,” Nat. Methods 17, 261–272 (2020).
+      20                                                                                       44
+          M. J. Bianco, P. Gerstoft, J. Traer, E. Ozanich, M. A. Roch, S. Gannot, and C.-         F. Pedregosa, G. Varoquaux, A. Gramfort, V. Michel, B. Thirion, O. Grisel, M.
+          A. Deledalle, “Machine learning in acoustics: Theory and applications,”                 Blondel, P. Prettenhofer, R. Weiss, V. Dubourg, J. Vanderplas, A. Passos, D.
+          J. Acoust. Soc. Am. 146, 3590–3628 (2019).                                              Cournapeau, M. Brucher, M. Perrot, and E. Duchesnay, “Scikit-learn: Machine
+      21
+         S. Cuomo, V. S. Di Cola, F. Giampaolo, G. Rozza, M. Raissi, and F. Piccialli,            learning in Python,” J. Mach. Learn. Res. 12, 2825–2830 (2011).
+         “Scientific machine learning through physics–informed neural networks:                45
+                                                                                                  C. C. Church, C. Labuda, and K. Nightingale, “A theoretical study of inertial
+         Where we are and what’s next,” J. Sci. Comput. 92, 88 (2022).                            cavitation from acoustic radiation force impulse imaging and implications for
+      22
+          M. Raissi, P. Perdikaris, and G. E. Karniadakis, “Physics-informed neural net-          the mechanical index,” Ultrasound Med. Biol. 41, 472–485 (2015).
+          works: A deep learning framework for solving forward and inverse problems            46
+                                                                                                  I. Smirnov and N. Mikhailova, “An analysis of acoustic cavitation thresholds of
+          involving nonlinear partial differential equations,” J. Comput. Phys. 378, 686–         water based on the incubation time criterion approach,” Fluids 6, 134 (2021).
+          707 (2019).                                                                          47
+                                                                                                  M. O. de Andrade, S. R. Haqshenas, K. J. Pahk, and N. Saffari, “The effects of
+      23
+          B. Zhang, G. Wu, Y. Gu, X. Wang, and F. Wang, “Multi-domain physics-                    ultrasound pressure and temperature fields in millisecond bubble nucleation,”
+          informed neural network for solving forward and inverse problems of steady-             Ultrason. Sonochem. 55, 262–272 (2019).
+          state heat conduction in multilayer media,” Phys. Fluids 34, 116116 (2022).          48
+                                                                                                  E. Neppiras, “Acoustic cavitation thresholds and cyclic processes,” Ultrasonics
+      24
+          B. Zhang, F. Wang, and L. Qiu, “Multi-domain physics-informed neural net-               18, 201–209 (1980).
+          works for solving transient heat conduction problems in multilayer materials,”       49
+                                                                                                  W. Connolly and F. Fox, “Ultrasonic cavitation thresholds in water,” J. Acoust.
+          J. Appl. Phys. 133, 245103 (2023).                                                      Soc. Am. 26, 843–848 (1954).
+
+
+
+
+Phys. Fluids 37, 037116 (2025); doi: 10.1063/5.0255579                                                                                                                  37, 037116-10
+V
+C   Author(s) 2025
+

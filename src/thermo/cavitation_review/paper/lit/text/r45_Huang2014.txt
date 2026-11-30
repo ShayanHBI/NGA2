@@ -1,0 +1,660 @@
+                                                                     Computers & Fluids 92 (2014) 113–124
+
+
+
+                                                                Contents lists available at ScienceDirect
+
+
+                                                                   Computers & Fluids
+                                            j o u r n a l h o m e p a g e : w w w . e l s e v i e r . c o m / l o c a t e / c o m p fl u i d
+
+
+
+
+Large Eddy Simulation of turbulent vortex-cavitation interactions
+in transient sheet/cloud cavitating ﬂows
+Biao Huang ⇑, Yu Zhao, Guoyu Wang
+School of Mechanical Engineering, Beijing Institute of Technology, 5 South Zhongguancun Street, Beijing 100081, People’s Republic of China
+
+
+
+a r t i c l e        i n f o                            a b s t r a c t
+
+Article history:                                        The objectives of this study are to: (1) quantify the inﬂuence of sheet/cloud cavitation on the hydrody-
+Received 4 June 2013                                    namic coefﬁcients and surrounding ﬂow turbulent structures, (2) provide a better insight in the physical
+Received in revised form 10 December 2013               mechanisms that govern the dynamics and structure of a sheet/cloud cavity, (3) improve the understand-
+Accepted 28 December 2013
+                                                        ing of the interaction between unsteady cavitating ﬂow, vortex dynamics and hydrodynamic perfor-
+Available online 3 January 2014
+                                                        mance. Results are presented for a 3D Clark-Y hydrofoil ﬁxed at an angle of attack of a = 8 degrees at a
+                                                        moderate Reynolds number, Re = 7  105, for both subcavitating (r = 2.00) and sheet/cloud cavitating
+Keywords:
+                                                        conditions (r = 0.80). The experimental studies were conducted in a cavitation tunnel at Beijing Institute
+Sheet/cloud cavitation
+LES model
+                                                        of Technology, China. The numerical simulations are performed via the commercial code CFX using a
+Vortex structures                                       transport equation-based cavitation model, the turbulence model utilizes the Large Eddy Simulation
+Vorticity transport equation                            (LES) approach with the Wall-Adapting Local Eddy-viscosity model. The results show that numerical pre-
+                                                        dictions are capable of capturing the initiation of the cavity, growth toward the trailing edge, and subse-
+                                                        quent shedding, in accordance with the quantitative features observed in the experiment. The detailed
+                                                        analysis of the vorticity transport equation shows strong correlation between the cavity and vorticity
+                                                        structure, the transient development of sheet/cloud cavitation has signiﬁcantly changed the interaction
+                                                        between the leading edge and trailing edge vortices, and hence the magnitude as well as the frequency
+                                                        of the hydrodynamic load ﬂuctuations. Compared to the subcavitating case, the sheet/cloud cavitation
+                                                        leads to much higher turbulent boundary layer thickness and substantial increase in velocity ﬂuctuation.
+                                                                                                                           Ó 2014 Elsevier Ltd. All rights reserved.
+
+
+
+
+1. Introduction                                                                               ities in the nozzle ﬂow. They observed that the collapse of the va-
+                                                                                              por structure is a primary mechanism of vorticity production
+    Cavitation is a dynamic phase-change phenomenon that occurs                               leading to the generation of hair-pin vortices in the downstream
+in liquids when the local pressure drops to reach the saturated va-                           region. Lyer and Ceccio [25] investigated the effects of the growth
+por pressure of liquid [5,6]. It is well know that the unsteady cav-                          and collapse of cavitation on the dynamics of shear ﬂow. The
+itation in turbomachinery and marine control surfaces will lead to                            streamwise velocity ﬂuctuations increased with cavitation, which
+problems such material damage, vibration, noise and reduced efﬁ-                              are conﬁrmed that the collapse of the vapor cavities is a source
+ciency [2,22]. In most industrial applications, cavitating ﬂows are                           of vorticity generation. Gopalan and Katz [14] used ﬂuorescent to
+turbulent and the dynamics of the interface formed involves com-                              measure the velocity ﬁeld in the wake of a cloud cavity. Reynolds
+plex interactions between phase-change and vortex structures [3],                             shear stresses were found to have increase by 25–40% due to cav-
+but these interactions are not well understood.                                               ity. Cavitating ﬂows are generally relatively high Reynolds number
+    In cavitating ﬂows, instabilities and turbulence often result in                          ﬂows and hence the turbulence modeling plays an important role
+the formation of large-scale vortical structures. There have been                             in the capture of unsteady behaviors. Usually, when unsteady
+a number of recent experimental and numerical studies examining                               ﬂows are required, Large Eddy Simulation (LES) has been proposed
+turbulence/cavitation interactions, which serve to motivate the                               to replace RANS method. The LES approach, originally proposed by
+present study. Various experimental techniques have been devel-                               Smagorinsky [33] reﬁned by many researchers [28,27,26,31] is an
+oped to study the complex multiphase structures in developed cav-                             actively pursued route to simulate turbulent ﬂow, as it is often
+itating ﬂows. Gopalan and Katz [14] used particle image                                       more capable of reproducing large unsteadiness motion of the ﬂow
+velocimetry (PIV) and high-speed photography to measure the                                   ﬁeld, resulting in only the small unresolvable scales being mod-
+ﬂow structure at the closure region and downstream of vapor cav-                              eled. In order to better capture the transient turbulence structures,
+                                                                                              Large Eddy Simulation (LES) model was used to simulate sheet/
+ ⇑ Corresponding author. Tel./fax: +86 10 68912395.                                           cloud cavitation on a NACA0015 hydrofoil [36]. Ji et al. [20,21]
+    E-mail address: huangbiao@bit.edu.cn (B. Huang).                                          and Luo and Ji [24] analyzed the three-dimensional cavity
+
+0045-7930/$ - see front matter Ó 2014 Elsevier Ltd. All rights reserved.
+http://dx.doi.org/10.1016/j.compﬂuid.2013.12.024
+114                                                        B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+                                                                                        pared with the experimental data. Dittakavi [9] and Dittakavi
+                                                                                        et al. [10] used the LES method to investigate the turbulent-cavita-
+                                                                                        tion interaction in the venture nozzle geometry. They also ana-
+                                                                                        lyzed the inﬂuence of cavitation on different terms of vorticity
+                                                                                        transport equation, such as vortex stretching, baroclinic term and
+                                                                                        dilatation term.
+                                                                                            The objective of this paper is to investigate turbulent vortex-
+                                                                                        cavitation interactions in transient sheet/cloud cavitating ﬂows.
+                                                                                        The aims are to (1) quantify the inﬂuence of sheet/cloud cavita-
+                                                                                        tion on the hydrodynamic coefﬁcients and surrounding ﬂow tur-
+                                                                                        bulent structures, (2) provide a better insight in the physical
+                                                                                        mechanisms that govern the dynamics and structure of a
+                                                                                        sheet/cloud cavity, (3) improve the understanding of the interac-
+                                                                                        tion between unsteady cavitating ﬂow, vortex dynamics and
+                                                                                        hydrodynamic performance. In present paper, the numerical
+                                                                                        models are presented in Section 2. Summary of the experimental
+                                                                                        and numerical setups are shown in Sections 3 and 4, respec-
+                                                                                        tively. In Section 5, comparisons of numerical predictions with
+                                                                                        experimental visualizations and measurements are ﬁrst pre-
+                                                                                        sented, followed by detailed analysis of time evolution of unstea-
+                                                                                        dy cavitation and vortex structures, the effects of sheet/cloud
+                                                                                        cavitation on the dynamic load coefﬁcients and ﬂow structures.
+                                                                                        Finally, the major ﬁndings and future work are summarized in
+                                                                                        Section 6.
+
+   Fig. 1. 3D boundary conditions and meshes used in the CFD computations.               2. Numerical models
+
+                                                                                         2.1. Governing equations and Large Eddy Simulation
+structures around a twisted hydrofoil with the LES method, and the
+unsteady behaviors of cavity shedding and the induced pressure
+                                                                                           In the mixture model of the vapor/liquid two-phase ﬂow, the
+ﬂuctuation are discussed, and the detail analysis using the vorticity
+                                                                                        multiphase components are assumed to have the same velocity
+transport equation shows the cavitation accelerates the vortex
+                                                                                        and pressure. The governing equations consist of the mass and
+stretching and dialation and increase the baroclinic torque as the
+                                                                                        momentum conservation equation as follows:
+major source of vorticity generation [20,21]. Roohi et al. [30] ap-
+plied the implicit LES model and VOF technique to simulate the                          @ qm @ðqm uj Þ
+cavitating ﬂow over the Clark-Y hydrofoil, and the predicted cavi-                          þ          ¼ 0;                                                             ð1Þ
+                                                                                         @t    @xj
+tation dynamic, cavity’s diameter and force coefﬁcients are com-
+
+
+
+
+Fig. 2. Comparison of the predicted vortex structures (the counter-clockwise is positive) obtained using (a) RANS model and (b) LES method for r = 2.00, Re = 7  105, a = 8
+degrees.
+                                                            B. Huang et al. / Computers & Fluids 92 (2014) 113–124                                                           115
+
+
+
+
+Fig. 3. Comparisons of the time-averaged experimentally observed (left) and numerically (right) cavitation patterns at the mid-span of the foil for r = 0.80, Re = 7  105, a = 8
+degrees.
+
+
+
+                                  Experimental                           Simulation (Vapor)                      Simulation (Q-criterion)
+
+
+
+
+                                                                                (a) t1=0.20 Cycle
+
+
+
+
+                                                                                (b) t2=0.50 Cycle
+
+
+
+
+                                                                                (c) t3=0.70 Cycle
+
+
+
+
+                                                                                (d) t4=0.90 Cycle
+
+
+
+
+Fig. 4. Comparisons of the experimentally observed cavitation pattern (left), numerically predicted vapor fraction contours and ﬂow streamlines (middle) and Q-criterion
+contours (right) at the mid-span of the foil for r = 0.80, Re = 7  105, a = 8 degrees.
+
+
+                                                     
+@ðqm ui Þ @ðqm ui uj Þ    @p   @                  @ui                                         Large Eddy Simulation (LES) is about ﬁltering of the equations of
+         þ             ¼    þ               lm        ;                         ð2Þ
+  @t         @xj          @xi @xj                 @xj                                      movement and decomposition of the ﬂow variables into a large
+                                                                                           scale (resolved) and a small scale (unresolved) parts. By perform-
+@ ql al @ðql al uj Þ                                                                       ing the volume averaging and neglecting density ﬂuctuations, the
+       þ              _ þþm
+                     ¼m   _ ;                                                   ð3Þ
+  @t       @xj                                                                             ﬁlter Navier–Stokes equations become:
+                                                                                                                                                  
+where u is the velocity, p is the pressure, ql is the liquid density, qv                   @ðqm u
+                                                                                                i Þ @ðqm u
+                                                                                                          i u
+                                                                                                             j Þ     
+                                                                                                                     @p   @                   i
+                                                                                                                                             @u            @ sij
+                                                                                                    þ             ¼    þ               lm                      ;           ð6Þ
+is the vapor density, av is the vapor fraction, al is the liquid fraction.                   @t         @xj          @xi @xj                 @xj           @xj
+The subscripts (i, j, k) denote the directions of the Cartesian coordi-
+                                                                                           sij is the sub-grid scale (SGS) stress, which is deﬁned as:
+nates. The source term _   mþ , and the sink term _m , in Eq. (3) repre-                                         
+sent the condensation and evaporation rates, respectively. The                             sij ¼ qm ui uj  ui uj :                                                        ð7Þ
+mixture density qm and dynamic viscosity lm are deﬁned as:
+                                                                                              The SGS stress is assumed to be proportional to the modulus of
+qm ¼ ql al þ qv av ;                                                             ð4Þ       the strain rate tensor Sij of the ﬁltered large-scale ﬂow [33]:
+                                                                                                 1
+lm ¼ ll al þ lv av :                                                             ð5Þ       sij  skk dij ¼ 2lt Sij :                                                        ð8Þ
+                                                                                                 3
+116                                                        B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+
+
+Fig. 5. Comparisons of time evolution of experimentally measured and predicted
+the lift coefﬁcient Cl for r = 0.80, Re = 7  105, a = 8 degrees.
+
+
+
+
+Fig. 6. Comparisons of the experimentally measured and predicted power spectral         Fig. 7. Time evolution of predicted lift coefﬁcient Cl for r = 0.80, Re = 7  105, a = 8
+densities of lift coefﬁcient ﬂuctuations for r = 0.80, Re = 7  105, a = 8 degrees.     degrees.
+
+
+
+Table 1                                                                                          1 2           1                        i
+                                                                                                                                         @u
+Comparisons of the time averaged measured and predicted lift coefﬁcient Cl and          Sdij ¼     gij þ g2ji  dij g2kk ;   gij ¼       ;   Ls ¼ minðkd; C s DÞ;     ð11Þ
+primary oscillating frequencies St for r = 0.80, Re = 7  105, a = 8 degrees.                    2               3                       @xj
+
+                                        Primary St          Cl            Cd            where Ls is the mixing length for sub-grid scale, k is von Karman
+  RANS [39]                             0.190               0.682         0.118         constant, d is the distance to the closest wall, with the WALE con-
+  RANS with modiﬁcation [39]            0.245               0.543         0.121         stant Cs = 0.5, which is the default values in CFX [27], D is the local
+  LES by present study                  0.175               0.690         0.117         grid size, namely,
+  Experimental data [37,38]             0.168               0.760         0.119
+                                                                                        Dgrid;3D ¼ ðDx  Dy  DzÞ1=3 ;                                                    ð12Þ
+                                                                                         where Dx, Dy and Dz are the mesh sizes in each direction.
+    The wall-adapted local eddy-viscosity (WALE) model [27] is for-
+                                                                                         2.2. Physical cavitation model
+mulated locally and uses the following equation to computer the
+eddy viscosity. Compared with the classic Smagorinsky formula-
+                                                                                           In Kubota model [23], the growth and collapse of the bubble
+tion, the main advantage of the WALE model are all the turbulence
+                                                                                        clusters are assumed to be governed by the simpliﬁed Rayleigh–
+structures relevant for the kinetic energy dissipation could be de-
+                                                                                        Plesset equation [6]. The cavitation process is governed by the
+tected with this model, and also, it is able to reproduce the laminar
+                                                                                        mass transfer equation given in Eq. (3), and the source and sink
+to turbulent transition process trough the growth of linear models.
+                                                                                        terms are deﬁned as follows:
+                             3=2
+                    Sdij Sdij                                                                                                      1=2
+                                                                                                          3anuc ð1  av Þqv 2 pv  p
+lt ¼ qL2s  5=2  5=4 ;                                                       ð9Þ     m ¼ C dest
+                                                                                        _                                                ;            p < pv ;            ð13Þ
+                                                                                                                  RB        3 ql
+           Sij Sij       þ Sdij Sdij
+                                                                                                                       1=2
+                                                                                                      3av qv 2 p  pv
+         i @ u
+      1 @u    j                                                                        mþ ¼ C prod
+                                                                                        _                                    ;           p > pv ;                         ð14Þ
+Sij ¼      þ      ;                                                            ð10Þ                       RB   3 ql
+      2 @xj @xi
+                                                             B. Huang et al. / Computers & Fluids 92 (2014) 113–124                                                             117
+
+
+                                      Main flow
+
+
+                                       LE                         TE
+
+
+Fig. 8. Time sequence of photographs of cavity patterns in the ﬁrst phase of ﬂow cycle obtained via high-speed video for r = 0.80, Re = 7  105, a = 8 degrees, viewed from the
+bottom (foil suction-side) of the test section.
+
+
+
+
+Fig. 9. The predicted 3D cavity structures, vapor fraction, vorticity contours, dilation terms and baroclinic torque terms at the mid-span of the foil at (a) t1 = 11% cycle and (b)
+t2 = 27% cycle for r = 0.80, Re = 7  105, a = 8 degrees.
+
+
+
+                                      Main flow
+
+                                       LE                         TE
+
+
+Fig. 10. Time sequence of photographs of cavity patterns in the second phase of ﬂow cycle obtained via high-speed video for r = 0.80, Re = 7  105, a = 8 degrees, viewed from
+the bottom (foil suction-side) of the test section.
+
+where anuc is the nucleation volume fraction, RB is the bubble diam-                         3. Experimental setup and description
+eter, pv is the saturated liquid vapor pressure, and p is the local ﬂuid
+pressure. Cdest is the rate constant for vapor generated from the li-                           To investigate the dynamics of transient cavitating ﬂows,
+quid in a region where the local pressure is less than the vapor pres-                       numerical predictions are compared with experimental measure-
+sure. Conversely, Cprod is the rate constant for re-conversion of vapor                      ments of a Clark-Y hydrofoil conducted at the cavitation tunnel
+back into liquid in regions where the local pressure exceeds the va-                         at Beijing Institute of Technology [38,18]. The test section is
+por pressure. In this work, the assumed model constants are                                  0.133 m2 squared and 0.7 m long. The cavitation tunnel is capable
+anuc = 5  104, RB = 1  106 m, Cdest = 50, and Cprod = 0.01, which                        of generating free stream velocity ranging from 2 to 15 m/s with a
+are the default values in CFX [41], and are used because of their sup-                       minimum cavitation number of r ¼ 2ðp1  pv Þ=ðqU 21 Þ ¼ 0:30,
+posed general applicability. Validation of the Kubota cavitation                             where p1 is the reference static pressure, and U1 is the free stream
+model with the assumed constants for the case of unsteady cavitat-                           velocity. The tunnel inﬂow turbulence intensity, deﬁned as U1rms/
+ing ﬂow around the 2D Clark-Y hydrofoil have been presented by                               U1 at the inlet of the test-section, is about 2%. The foil has a
+Huang et al. [18].                                                                           uniform cross-section with a Clark-Y thickness distribution with
+118                                                          B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+
+
+Fig. 11. The predicted 3D cavity structures, vapor fraction, vorticity contours, dilation terms and baroclinic torque terms at the mid-span of the foil at (a) t3 = 48% cycle, (b)
+t4 = 55% cycle, (c) t5 = 60% cycle and (d) t6 = 63% cycle for r = 0.80, Re = 7  105, a = 8 degrees.
+                                                           B. Huang et al. / Computers & Fluids 92 (2014) 113–124                                                       119
+
+
+                                                                                        carefully when LES method is applied to simulate the cavitating
+                                                                                        ﬂow. The ﬁne 3D ﬂuid mesh (shown in Fig. 1b is composed of more
+                                                                                        than 3,000,000 is applied to capture the detail structure of the cav-
+                                                                                        itating structures. There is more than 120 structured elements
+                                                                                        across the foil boundary layer, which is selected to ensure
+                                                                                        y+ = yus/ml = 1 where y is the thickness of the ﬁrst cell from the foil
+                                                                                        surface, and us is the wall frictional velocity. In the computations,
+                                                                                        Dt = 2  105 s is chosen based on convergence studies, which en-
+                                                                                        sures an average courant number base on physical time is less than
+                                                                                        1.0.
+                                                                                            Fig. 2 shows the comparison of the typical predicted vorticity
+                                                                                        contours with LES model and RANS model (SST k–x model is used
+                                                                                        as RANS model) for subcavitating ﬂow (r = 2.00), respectively. As
+                                                                                        shown in Fig. 2a, the periodic shedding vortices predicted with
+                                                                                        the LES method are somewhat similar to the bottom half of a Kar-
+                                                                                        man vortex street in pattern and their shedding Strouhal number St
+                                                                                        is about 0.23, which is similar to that from a turbulent circular cyl-
+                                                                                        inder, when the projected chord length is used St = fc sin a/U1 (f is
+                                                                                        the shedding frequency, a is the angle of attack) [29]. As demon-
+                                                                                        strated in Fig. 1, the predicted vorticity patterns are different be-
+                                                                                        tween the LES method and RANS model. For the LES method, the
+                                                                                        vortex structure becomes more dispersed and less conﬁned in
+                                                                                        the wake region. In contrast, for the RANS model, the impact of tur-
+                                                                                        bulence viscosity is dominant, and the results exhibits less ﬂuctu-
+Fig. 12. The generation and development of the re-entrant jet at the mid-span of        ation in space.
+the foil for r = 0.80, Re = 7  105, a = 8 degrees.
+
+                                                                                        5. Results and discussion
+a maximum thickness-to-chord ratio of 11.7%, the chord length is
+c = 0.07 m, the span length is s = 0.07 m. The hydrofoil is mounted                     5.1. Experimental validation studies
+horizontally in the tunnel test section at a ﬁxed angle of attack of
+a = 8 degrees. In the experiments, high-speed video and Particle                            Fig. 3 shows the comparison of the predicted time-averaged va-
+Image Velocimetry (PIV) technique are used to observe the cavita-                       por fraction contour at the mid-span of the foil along with the
+tion patterns and measure the ﬂow velocity and vorticity ﬁelds, in                      experimental visualization for r = 0.80, Re = 7  105, a = 8 degrees.
+the measurements of PIV, the ﬂow ﬁeld at the mid-span of the foil                       The white vapor fraction represents the pure vapor and the black
+is illuminated by a continuous laser beam sheet (LSB), 500 PIV im-                      represents the water. As shown in Fig. 3, a fair comparison is ob-
+age pairs captured at 2000 Hz is applied to record more than six                        served between the observed and predicted time-averaged cavity
+full cavity development cycle, the 500 instantaneous velocity ﬁelds                     shapes.
+are averaged to obtain the ensemble averaged in-plane velocity                              Sheet/cloud cavitation is highly turbulent and unsteady, in or-
+and vorticity ﬁelds at the middle span of the foil, meanwhile, a dy-                    der to better validate the numerical models to capture the unstea-
+namic measure system is applied to measure the hydrodynamic                             dy dynamics, Fig. 4 shows the comparison between the predicted
+coefﬁcients [18].                                                                       time evolutions of vapor fraction contours with the experimental
+                                                                                        photographs presented in [17]. It is observed that cloud cavitation
+                                                                                        has a distinct quasi-periodic pattern, the cavity visualizations are
+                                                                                        placed side by side according to 20%, 50%, 70%, and 90% of each cor-
+4. Numerical setup and description
+                                                                                        responding cycle, the period of the cloud cavitation is estimated to
+                                                                                        be 40 ms. The ﬂow patterns visualized based on the Q-criterion
+   The computational domain and boundary conditions are given
+                                                                                        (Q > 0) are also shown in Fig. 4 to identify the vortex structures. Re-
+according to the experimental setup in [40,38,18], which are
+                                                                                        gions of high vorticity are not necessarily a vortex [1], as shear ﬂow
+shown in Fig. 1a. The Clark-Y hydrofoil is placed in the center of
+                                                                                        can experience high shear. In order to differentiate between vortic-
+water tunnel with a = 8 degrees. A no-slip boundary condition is
+                                                                                        ity due to a vortex or due to shear, the Q-criterion is introduced by
+imposed on the hydrofoil surface, and wall conditions are imposed
+                                                                                        Hunt et al. [19], which is deﬁned as:
+on the top and bottom boundaries of the tunnel. The inlet velocity
+is set to be U1 = 10 m/s and the outlet pressure is set to vary                         Q ¼ 1=2ðjXj2  jSj2 Þ;                                                        ð15Þ
+according to the cavitation number r.
+   Dittakavi [8] and Ji et al. [20,21] suggest that the mesh resolu-                    where X is the vorticity tensor, and S is the rate-of strain tensor. As
+tion at the place where cavitation occurs should be checked                             for the numerical results predicted with the LES method in Fig. 4,
+
+
+                                     Main flow
+
+
+                                     LE                                  TE
+
+
+
+Fig. 13. Time sequence of photographs of cavity patterns in the third phase of ﬂow cycle obtained via high-speed video at r = 0.80, Re = 7  105, a = 8 degrees, viewed from
+the bottom (foil suction-side) of the test section.
+120                                                         B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+
+
+Fig. 14. The predicted 3D cavity structures, vapor fraction, vorticity contours, dilation terms and baroclinic torque terms at the mid-span of the foil (a) t7 = 81% cycle, (b)
+t8 = 86% cycle, (c) t9 = 100% cycle and (d) t6 = 63% cycle for r = 0.80, Re = 7  105, a = 8 degrees.
+
+
+
+
+the features of every stage of unsteady cavitation in experimental                        Q-criterion contours is more complicated than that of the vapor
+visualizations could be well-captured, including the initiation of                        fraction contours, the vortexs in Fig. 4c and d have already shed
+the attached cavity, growth toward the trailing edge, and                                 downstream into the wake, which is more consistent with the
+subsequent cloud shedding: the attached cavity expanded up to                             observation experimentally.
+the trailing edge of the hydrofoil at t1 and at t2, followed by the                          The oscillating partial sheet cavity and the shedding of the cloud
+breakup near the foil leading edge due to the re-entrant jet at t3,                       cavity discussed earlier signiﬁcantly affect the hydrodynamic load.
+then completely convection of the cloud cavity into wake is ob-                           Furthermore, Fig. 5 shows the experimentally measured and pre-
+served at t4. It is shown that the shape of cavity shapes for the                         dicted time evolution of the lift coefﬁcient (C l ¼ L=ð1=2qL U 21 scÞ,
+                                                            B. Huang et al. / Computers & Fluids 92 (2014) 113–124                                                             121
+
+
+
+
+Fig. 15. Comparisons of the measured and predicted normalized ensemble aver-                Fig. 18. Comparisons of the measured and predicted normalized ensemble aver-
+aged amplitudes of the axial velocity at the selected monitoring locations along the        aged amplitudes of the turbulent ﬂuctuations at the selected monitoring locations
+foil at the mid-span of the foil for r = 2.00 and r = 0.80 at Re = 7  105 and a = 8        along the foil at the mid-span of the foil for r = 2.00 and r = 0.80 at Re = 7  105 and
+degrees.                                                                                    a = 8 degrees.
+
+where s is the span length, L is lift). First of all, both the lift signals are
+seen to exhibit periodic behaviors within the time-span during
+which the force signals were processed. The time average predicted
+lift coefﬁcient in present calculation is Cl = 0.690, which is 9% lower
+than the experimentally measured value of 0.760, and are more
+accurate than the RANS results of Wei et al. [39]. Compared with
+the lift coefﬁcient, the agreements between CFD and experimental
+data in terms of drag coefﬁcient are all good. Spectral analysis on
+the lift is also shown in Fig. 6, the primary oscillating frequencies
+are seen to be at St = 0.168 and 0.175 with the measured and pre-
+dicted results, respectively, when the frequency is normalized by
+the chord length c and the upstream velocity U1, St = fc/U1. As listed
+in Table 1, there is a better agreement between the experimental
+and numerical data in present study, than the RANS results of Wei                           Fig. 19. Comparisons of the measured and predicted normalized averaged z-
+                                                                                            vorticity, xz/xo proﬁles at the selected monitoring locations along the foil at the
+et al. [39]. The primary frequency of the hydrodynamic ﬂuctuations
+                                                                                            mid-span of the foil for r = 2.00 and r = 0.80 at Re = 7  105 and a = 8 degrees.
+is induced by the unsteadiness of the cavity, and is in agreement
+with the main cavity shedding frequency, which is conﬁrmed in
+present study and presented by other researchers [38,4,29]. It
+should be noted that following the primary frequencies, another                                Overall, from the experimental validations regarding the force
+medium amplitude peaks are observed to be St = 0.340 and 0.385                              analysis, frequency, and the cavity visualization, reasonable agree-
+with the measured and predicted results, respectively, as shown                             ments are observed between measurements and computations in
+in Fig. 6. It may be due the instability of the vortical structures which                   sheet/cloud cavitation. Detail investigation on the physical mecha-
+is interacted with cavitation, which will be discussed following.                           nisms that govern the dynamics and structure of the sheet/cloud
+
+
+
+
+        Fig. 16. amplitude of the horizontal components of Reynold stress (a) u0 u0 and (b) v 0 v 0 at the mid-span of the foil for r = 2.00, Re = 7  105, a = 8 degrees.
+
+
+
+
+        Fig. 17. amplitude of the horizontal components of Reynold stress (a) u0 u0 and (a) v 0 v 0 at the mid-span of the foil for r = 0.80, Re = 7  105, a = 8 degrees.
+122                                                B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+cavity, and the interaction between unsteady cavity, vortex                     non-cavitation region. It should be noted that the results yield very
+dynamics and hydrodynamic performance will be discussed in                      different levels of dilation term in the attached cavity region, it has
+the following subsections.                                                      relative higher level of dilation term near the foil, and the signiﬁ-
+                                                                                cant difference of dilatation term implies that the compressibility
+5.2. Time evolution of unsteady cavitation and vortical structures              of cavity region closed to the foil surface is much stronger.
+
+    Fig. 7 shows the time evolution of the lift coefﬁcient for r = 0.80         5.2.2. The forms and development of the re-entrant ﬂow
+with LES model. Figs. 9, 11 and 14 shows the evolution of predicted                  Fig. 10 shows the evolution of cavity patterns and development
+3D cavity structures and vapor fraction contours, vorticity contours            of re-entrant jet in the second phase of ﬂow cycle. When the stable
+at the mid-span of the foil for nine representative times (from t1 to           attached sheet cavity grows to its maximum length, at which time
+t9) in one ﬂow cycle, as shown in Fig. 7b.                                      the cavity interface becomes wavy/bubbly, the adverse pressure
+    To get a better understanding of the effect of cavitation on vor-           gradient is strong enough to overcome the weaker momentum of
+ticity dynamics, it is useful to examine the vorticity transport                the ﬂow conﬁned by the near-wall region, a re-entrant jet forms
+equation for a three-dimensional ﬂow [20,21,11,14]:                             and moves upstream, the re-entrant ﬂow impinges on the cavity
+                                                                                interface and lead to periodic production of cloud cavitation.
+Dx
+   ¼ ðx  rÞV  xðr  VÞ þ rqm  rp=q2m þ tr2 x:                     ð16Þ            Compared with the experimental visualizations in the second
+Dt                                                                              phase within a typical ﬂow cycle, the numerical prediction can
+    The RHS consists for four terms namely the vortex stretching,               basically capture these dynamic behaviors. Complex vortex struc-
+the dilatation (volumetric expansion/contraction), baroclinic tor-              tures can be observed due to the unsteady partial breakup and
+que, and viscous diffusion. The baroclinic term acts whenever pres-             the recirculation created by the re-entrant jet, as illustrated in
+sure and density gradients are not aligned. Large gradients in                  the ﬁrst rows in Fig. 11a–d. The formation of re-entrant jet and
+density and pressure do not lead to any vorticity production if                 its relationship to the cavity visualizations imply that the re-en-
+the gradients are aligned, such as in a barotropic ﬂow. The ﬁnal                trant jet plays a key role to trigger the unsteady dynamics of cav-
+term is called the viscoclinic torque [12] and [13], and it represents          itation. In this phase, the medium amplitude peaks are observed
+the laminar and turbulent diffusion of the vorticity. In order to               are observed due to the vortices that are associated with the inter-
+examine the effects of cavitation on the production/alteration of               action of the LE attached cavity, LEV and TEVs. The interaction and
+vorticity around the cavitating ﬂow, the contour plots of the vortex            convection of LEV and TEV lead to about three times load ﬂuctua-
+stretching term V(x  r), dilatation term x(r  V) and baroclinic               tions. The local maxima at t3, as shown in Fig. 7b corresponds to
+torque ðrqm  rp=q2m Þ at the mid-span of the foil are also shown               the time when the LEV is the largest and before it merges with
+in Figs. 9, 11 and 14 at selected time instances.                               the ‘‘+’’ TEV, as shown on the right side in the ﬁrst row in
+    For the unsteady cloud cavitating ﬂows (r = 0.80), concerning               Fig. 11a. t4 should be half way between local maxima at t3 and
+the detail developments of the cavity and the corresponding                     the next local minima at t5: The lift coefﬁcient drops between t3
+hydrofoil response, as shown in Fig. 7b, are characterized by the               and t4, as the adverse pressure gradient caused by the growth of
+following three phases:                                                         the counterclockwise ‘‘+’’ TEV force the partial LEV to shed down-
+                                                                                stream, which allowed the re-entrant jet to reach the midchord
+5.2.1. Initiation of the attached cavity, growth toward the trailing edge       point of the foil. The trough at t5 corresponds to times just as the
+(TE)                                                                            ‘‘+’’ TEV has shed in the wake, immediately after t5, the ‘‘+’’ TEV
+    Fig. 8 shows the evolution of cavity patterns in the ﬁrst phase of          shed downstream, as the lift coefﬁcients rises again at this phase,
+ﬂow cycle obtained via high-speed camera [18]. As shown in Fig. 8,              as shown in Fig. 7b.
+for r = 0.80, the ﬁrst phase of the ﬂow cycle is the growth of the                   The evolutions of the predicted effective terms of the vorticity
+attached cavity immediately after a vortex shedding of cloud cav-               transport equation are shown in the second rows in Fig. 11a–d.
+itation event takes place, the attached cavity gradually grows to its           Fig. 12 highlights the signiﬁcance of the re-entrant jet to show
+maximum and it has a smooth interface.                                          the representative unsteady behaviors, the re-entrant jet interacts
+    From t = 0% to t = 27% cycle of the numerical results, the ﬂow is           with the cavity as it moves upstream, which motivates the phase-
+characterized by the initiation of the attached cavity on the leading           change process and lead to an increase of vorticity near the wall,
+edge (LE), growth toward the trailing edge (TE). As shown in                    the strength of the vortex stretching term and dilatation term
+Fig. 7b, the overall trend of the lift coefﬁcient increases because             changed relatively signiﬁcantly along with the moving of the re-
+of the expansion of the attached LE cavity and LEV between                      entrant jet. The baroclinic term modiﬁes the vorticity ﬁeld in re-
+t1 = 11% cycle (formation of the LE cavity on the suction side) and             gions with high density and pressure gradients, i.e. along the li-
+t2 = 27% cycle (maximum extent of the LE cavity while fully at-                 quid–vapor interface and near the cavity closure, the affected
+tached on the foil suction side). The lift coefﬁcient reaches a local           region of the baroclinic torque increase with the development of
+maxima at t2, when corresponds to the time when the LE cavity                   the re-entrant jet, because the dynamics of re-entrant jet tends
+is the largest and before it merges with the ‘‘’’ TEV.                         to promote the unsteady phase-change in the cavities. Conse-
+    The results show strong correlation between the attached cavity             quently, the vorticity ﬁeld is modiﬁed by the dynamics of re-en-
+and vorticity structures, which suggest cavitation as an important              trant jet, as evidence via the vorticity, vortex stretching and
+mechanism for vorticity generation, although the magnitude of                   dilatation term contours.
+baroclinic torque ðrqm  rp=q2m Þ are smaller than the vortex
+stretching term V(xr) and dilatation term x(r  V) as shown in                 5.2.3. Large scale cloud cavity sheds downstream
+Fig. 9. As expected, for both t1 and t2, the baroclinic term of the vor-           As the re-entrant ﬂow reaches the vicinity of cavity leading
+ticity is important along the liquid–vapor interface, but negligible            edge, the sheet cavity is lifted away from the hydrofoil surface
+inside the attached cavity region, especially when the cavity                   and sheds downstream in the form of a cloud cavity, as shown in
+reaches its maximum at t2.                                                      Fig. 13. As shown in Fig. 7b, the loads drops dramatically after t7
+    Compared with the ﬂow structures, it shows that the vortex-                 due to the shedding of the large cloud cavity structure, as shown
+stretching term and the dilation term are highly dependent on                   on the left and middle sides in the ﬁrst row in Fig. 14a–c. An
+the cavity evolution. The dilation term x(r  V) represents the vor-            interaction between the bubbly cavity mixture and the trailing
+tex stretching due to the ﬂow compressibility and is zero for the               edge vortex is observed at t7 and t8, and followed by complete
+                                                   B. Huang et al. / Computers & Fluids 92 (2014) 113–124                                           123
+
+
+convection of the cloud cavity into the wake at t9. Notice that                    Fig. 19 shows the comparisons of the predicted and measured
+immediately after the ﬁrst cavity completely sheds downstream                   normalized out-of-plane (z-component) vorticity ﬁeld, xz/xo, for
+as a cloud cavity, another leading edge cavity forms. Comparison                r = 2.00 and r = 0.80 at the selected monitoring locations along
+of the vorticity patterns in Figs. 11 and 14 are to suggest that the            the foil. Here, xz is deﬁned as:
+complete cloud sheds has more signiﬁcant impacts on wake
+dynamics, a relative increase in baroclinic torque is observed in               xz ¼ @ v =@x  @u=@y;                                              ð17Þ
+the regions where the vapor structure collapse. The large scale of                                          3   1
+                                                                                and xo = U0/d  1.43  10 [s ] (d  0.1, c = 0.007m is the approx-
+vortex structures are observed due to the interaction between                   imated turbulent boundary layer thickness at the foil trailing edge
+the vortex structures associated with the cavity and the TE vortex,             based on the experimental measurements of the ﬂow velocity for
+and the vortices are convected in the ﬂow direction and diffused by             r = 2.00). In general, reasonable agreement is observed between
+viscosity.                                                                      the measured and predicted values. However, some differences
+                                                                                are observed between the predicted and measured values, espe-
+                                                                                cially near the cavity closure region. Compared with the subcavitat-
+5.3. Inﬂuence of cavitation on the turbulent ﬂow structure                      ing and cavitating cases, the vorticity proﬁle is drastically different,
+                                                                                and the magnitude of the vorticity is much greater than the subcav-
+     Ensemble averaging may be used to better quantify the nature               itating cases, which clearly demonstrate that unsteady sheet/cloud
+of cavitating ﬂows. Fig. 15 compares the predicted mean values                  cavitation is an important source of vorticity production and
+of the normalized ensemble averaged axial (u) velocity proﬁles at               modiﬁcation.
+the mid-span of the foil for r = 2.00 (subcavitating) and r = 0.80
+(sheet/cloud cavitating), respectively. For r = 2.00, the numerical             6. Conclusions
+predictions compare well with experimental measurements except
+for small differences at the foil trailing edge (x/c = 1.0) due to tur-            Physical numerical analysis with WALE LES model is presented
+bulent ﬂuctuations induced by the trailing edge vortex. The results             for a Clark-Y hydrofoil to investigate turbulent vortex-cavitation
+suggest that the unsteady sheet/cloud cavitation case with r = 0.80             interactions in transient sheet/cloud cavitating ﬂows. In general,
+has a much thicker turbulent boundary layer than the subcavitat-                the predicted cavity dynamics, velocity and vorticity distributions
+ing case with r = 2.00. In fact, for the sheet/cloud cavitating case,           by the numerical models compared well with experimental mea-
+recirculation breaks up and lifts the cavity upward, which signiﬁ-              surements and observations for both the subcavitating (r = 2.00)
+cantly increases the thickness of the boundary layer, compared to               and sheet/cloud cavitating (r = 0.80) cases. Detail investigations
+the subcavitating case at r = 2.00. In general, reasonable agree-               on the physical mechanisms that govern the dynamics and struc-
+ment is observed between the numerical predictions and experi-                  ture of the sheet/cloud cavity, and the interaction between unstea-
+mental measurements for r = 0.80, although greater difference                   dy cavitating ﬂow, vortex dynamics and hydrodynamic
+could be observed compared to the results for the subcavitating                 performance have been conducted. The primary ﬁndings include:
+case (r = 2.00).
+     In order to highlight the effect of turbulent-cavitation interac-              (1) Both the numerical and experimental results show self-
+tions on velocity ﬂuctuation and turbulence generation due to                           oscillatory behaviors as due to periodic cavity shedding
+the sheet/cloud cavitation, Figs. 16 and 17 show the normalized                         caused by sheet/cloud cavitation at r = 0.80. The results
+amplitude of the predicted statistical Reynolds stresses u0 u0 and                      show strong interactions between the cavity evolution and
+v 0 v 0 at the middle span of the foil for r = 2.00 and r = 0.80, respec-               the vortical structure. Concerning the detail developments
+tively, the Reynolds Stress components are generated using run-                         of the cavity and the corresponding hydrofoil response at
+ning statistics of the instantaneous velocity ﬁeld. Here, u0 and v 0                    r = 0.80, are characterized by the three phases in one typical
+are the horizontal and vertical components of the turbulent veloc-                      cycle. The initiation of the attached cavity, growth toward
+ity ﬂuctuations. For r = 2.00, the magnitude of the vertical compo-                     the trailing edge is observed in the ﬁrst phase, lift coefﬁcient
+nents of the turbulent velocity ﬂuctuations is small compared with                      increases because of the expansion of the attached LE cavity.
+the horizontal components, which is due to unsteady shedding of                         Complex vortex structures can be observed due to the
+the trailing edge vortex, as evidence via the contours of spanwise                      unsteady partial breakup and the recirculation created by
+vorticity in Fig. 1. For the cloud cavitating case at r = 0.80 shown                    the re-entrant jet in the second phase, the vortex structure
+in Fig. 1a, large vertical components of the turbulent velocity ﬂuc-                    generated by the partial shedding of the LE cavity intensiﬁed
+tuations occurs in the cavity region and continues into the wake,                       the vortical interaction at the foil TE, which lead to higher
+indicating unstable large-scale ﬂuctuations due to the formation                        frequency load ﬂuctuations. For the last phase, the ampli-
+and breakup of the sheet cavity, and the subsequent unsteady                            tude of the hydrodynamic loads drop more suddenly once
+shedding of the cloud cavity.                                                           the cavity completely sheds and transforms to a cloud
+     Fig. 18 compares the measured and predicted normalized                             cavity.
+amplitudes of the averaged of the turbulence statistics                             (2) The recirculating ﬂow and the re-entrant jet are responsible
+pﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+    u0 2 þ v 0 2=U 1 along the selected monitor locations. As expected,                 for the breakup and lift off of the partial sheet cavity, which
+the ﬂuctuating velocities are much higher for the cloud cavitating                      is then shed downstream in the form of a cloud cavity. The
+case (r = 0.80), which also lead to much thicker turbulent bound-                       results suggest that the formation and evoultion of the
+ary layer. As shown in Fig. 18, the turbulence statistics are overall                   re-entrant jet which tends to promote the unsteady
+better predicted with LES model, especially near the cavity closure                     phase-change in the sheet cavitity, as well as the associated
+for r = 0.80, compared with the numerical results predicted by                          baroclinic, vortex stretching term and dilatation term are
+RANS model [18]. The application of LES instead of RANS would                           important mechanisms for vorticity production and
+help to improve the prediction of the temporal variation of the tur-                    transportation, and the vortex stretching term and dilatation
+bulent statistics, which may be attributed that LES model could re-                     term are highly dependent on the cavitation evolution.
+solve more of the turbulence scale and better resolution of the                     (3) Cavitation also leads to signiﬁcant inﬂuence the ﬂows
+turbulent cavitating ﬂow structures surrounding the hydrofoil is                        structures. The averaged velocity distributions show that
+obtained with LES model.                                                                the unsteady collapse of the cavities in the closure region
+124                                                           B. Huang et al. / Computers & Fluids 92 (2014) 113–124
+
+
+        involves a substantial increase in turbulence, momentum,                            [11] Ducoin A, Huang B, Young YL. Numerical modelling of unsteady cavitating
+                                                                                                 ﬂows around a stationary hydrofoil. Int J Rotat Mach 2012;215678:17.
+        and displacement thickness. A substantial increase in turbu-
+                                                                                            [12] Foeth EJ. The structure of three-dimensional sheet cavitation. Thesis of PhD,
+        lent velocity ﬂuctuations occurs in the cavity region and                                Delft University of Technology; 2008.
+        continues into the wake, indicating unstable large-scale ﬂuc-                       [13] Foeth EJ, Van Terwisga T, Van Doone C. On the collapse structure of an
+        tuations due to the formation and breakup of the sheet cav-                              attached cavity on a three-dimensional hydrofoil. J Fluids Eng 2008;130:
+                                                                                                 071303.
+        ity, and the subsequent unsteady shedding of the cloud                              [14] Gopalan S, Katz J. Flow structure and modeling issues in the closure region of
+        cavity, which will in turn lead signiﬁcantly different velocity                          attached cavitations. Phys Fluids 2000;12(4):895–911.
+        and vorticity distribution compared with the subcavitating                          [15] Goel T, Haftka RT, Shyy W, Queipo N. Ensemble of surrogates. J Struct
+                                                                                                 Multidiscip Optim 2007;33:199–216.
+        ﬂows.                                                                               [16] Goel T, Vaidyanathan R, Haftka RT, Shyy W, Queipo NV, Tucker PK. Response
+                                                                                                 surface approximation of pareto optimal front in multi-objective optimization.
+    It should be noted that for the greater discrepancy between the                              Comput Methods Appl Mech Eng 2007;196:879–93.
+                                                                                            [17] Huang B. Physical and numerical investigation of unsteady cavitating ﬂows.
+predicted and measured velocity and vorticity ﬁelds for the sheet/                               Thesis of PhD, Beijing Institute of Technology; 2012.
+cloud cavitation case compared to the subcavitating case maybe                              [18] Huang B, Young YL, Wang G, Shyy W. Combined experimental and
+contributed to the overprediction of the vapor volume fraction in                                computational investigation of unsteady structure of sheet/cloud cavitation.
+                                                                                                 J Fluids Eng 2013;135:071301.
+the cavitation region. As shown in the recent X-ray measurements                            [19] Hunt JCR, Wray AA, Moin P. Eddies, streams, and convergence zones in
+within the unsteady cavitation [34,7], the measured vapor fraction                               turbulent ﬂows. In: Proceedings of the 1988 summer program in its studying
+is typically limited to 50%, which is less than the predicted value                              turbulence using numerical simulation databases, 2. (SEE N89-24538 18-34).
+                                                                                                 Center for Turbulence Research; 1988.
+shown in this work. Furthermore, as investigated by and Tseng
+                                                                                            [20] Ji B, Luo X, Wu Y, Peng X, Duan Y. Numerical analysis of unsteady cavitating
+and Shyy [35] and Shyy et al. [32], uncertainties associated with                                turbulent ﬂow and shedding horse-shoe vortex structure around a twisted
+the inlet conditions, model parameters and the overall turbulence                                hydrofoil. Int J Multiphase Flow 2013;51:33–43.
+characteristics can be better addressed using a global sensitivity                          [21] Ji B, Luo X, Peng X, Wu Y. Three-dimensional large eddy simulation and
+                                                                                                 vorticity analysis of unsteady cavitating ﬂow around a twisted hydrofoil. J
+evaluation based on surrogate modeling techniques [15,16]. These                                 Hydrodynam 2013;25:510–9.
+are great opportunities to improve the fundamental understand-                              [22] Joseph DD. Cavitation in a ﬂowing liquid. Phys Rev E 1995;51(3):1649–50.
+ing, and predictive capabilities of unsteady cavitating ﬂows.                               [23] Kubota A, Kato H, Yamaguchi H. A new modeling of cavitating ﬂows: a
+                                                                                                 numerical study of unsteady cavitation on a hydrofoil section. J Fluid Mech
+Regarding future direction, additional research work are also                                    1992;240:59–96.
+needed to investigate the interplay between unsteady cavitation                             [24] Luo X, Ji B. Numerical simulation of cavity shedding from a three-dimensional
+and vorticity dynamics for nonstationary hydrofoils, particularly                                twisted hydrofoil and induced pressure ﬂuctuation by large-eddy simulation. J
+                                                                                                 Fluids Eng 2012;134:041202.
+for the case with spatially/temporally varying inﬂow, and for cases                         [25] Lyer CO, Ceccio SL. The inﬂuence of developed cavitation on the ﬂow of a
+with rigid/elastic body motion, which is very important when ana-                                turbulent shear layer. Phys Fluids 2002;14:3414–30.
+lyzing the hydroelastic stability and vibration performs of hydrau-                         [26] Moin P. Advances in large eddy simulation methodology for complex ﬂows. Int
+                                                                                                 J Heat Fluid Flow 2002;23:710–20.
+lic machineries.                                                                            [27] Nicoud F, Ducros F. Subgrid-scale stress modelling based on the square of the
+                                                                                                 velocity gradient tensor. Flow Turbul Combust 1999;62(3):183–200.
+                                                                                            [28] Piomelli U. Large-eddy simulation: achievements and challenges. Prog Aerosp
+Acknowledgements                                                                                 Sci 1999;35(4):335–62.
+                                                                                            [29] Qin Q. Numerical modeling of natural and ventilated cavitating ﬂows. Thesis of
+   The authors gratefully acknowledge support by the National                                    PhD, University of Minnesota; 2004.
+                                                                                            [30] Roohi E, Zahiri AP, Passandideh-Fard M. Numerical simulation of cavitation
+Natural Science Foundation of China (NSFC, Grant No.:                                            around a two-dimensional hydrofoil using VOF method and LES turbulence
+51306020), Researh Fund for the Doctoral Program of Higher Edu-                                  model 2013;37:6469–88.
+cation of China (RFDP, Grant No.: 20131101120014) and Excellent                             [31] Sagaut P. Large eddy simulation for incompressible ﬂows. Berlin,
+                                                                                                 Germany: Springer; 2003.
+young scholars Research Fund of Beijing Institue of Technology).                            [32] Shyy W, Cho Y-C, Du W, Gupta A, Tseng C-C, Sastry AM. Surrogate-based
+                                                                                                 modeling and dimension reduction techniques for multi-scale mechanics
+                                                                                                 problems. Acta Mech Sin 2011:845–65.
+References                                                                                  [33] Smagorinsky J. General circulation experiments with the primitive equations I:
+                                                                                                 the basic experiment. Mon Weather Rev 1963:91–9.
+ [1] Adrian RJ, Meinhart CD, Tomkins CD. Vortex organization in the outer region of         [34] Stutz B, Legoupil S. X-ray measurements within unsteady cavitations. Exp
+     the turbulent boundary layer. J Fluids Mech 2000;422:1–54.                                  Fluids 2003;35:130–8.
+ [2] Arndt REA. Cavitation in ﬂuid machinery and hydraulic structures. Ann Rev              [35] Tseng C-C, Shyy W. Modeling for isothermal and cryogenic cavitation. Int J
+     Fluid Mech 1981;13:273–328.                                                                 Heat Fluid Flow 2010;53:513–25.
+ [3] Arndt REA. Cavitation in vortical ﬂows. Ann Rev Fluid Mech 2002;34:143–75.             [36] Wang G, Ostoja-Starzewski M. Large eddy simulation of a sheet/cloud
+ [4] Arndt REA, Song CCS, Kjeldsen M, He J, Keller A. Instability of partial cavitation:         cavitation on a NACA0015 hydrofoil. Appl Math Model 2007;31(3):417–47.
+     a numerical/experimental approach. In: Proceedings of 23th symposium on                [37] Wang G, Senocak I, Shyy W. Dynamics of attached turbulent cavitating ﬂows.
+     naval hydrodynamics, Val de Renil, France; 2000.                                            Prog Aerosp Sci 2001;37:551–81.
+ [5] Batchelor GK. An introduction to ﬂuid mechanics. New York: Cambridge                   [38] Wang G, Zhang B, Huang B, Zhang M. Unsteady dynamics of cloudy cavitating
+     University Press; 1967.                                                                     ﬂows around a hydrofoil. CAV2009, paper no. 9. In: Proceedings of the 7th
+ [6] Brennen CE. Cavitation and bubble dynamics. Oxford: Oxford University Press;                international symposium on cavitation, August 17–22, Ann Arbor, Michigan,
+     1995.                                                                                       USA; 2009.
+ [7] Coutier-Delgosha O, Devillers J-F, Pichou T, Vabre A, Woo R, Legoupil S. Internal      [39] Wei Y, Tseng C-C, Wang G. Turbulence and cavitation models for time-
+     structure and dynamics of sheet cavitations. Phys Fluids 2006;18:017103.                    dependent turbulent cavitating ﬂows. Acta Mech Sin 2011;27(4):473–87.
+ [8] Dittakavi N. Computational acoustics of wall-bounded turbulent ﬂows: swirl             [40] Wu JY, Wang GY, Shyy W. Time-dependent turbulent cavitating ﬂow
+     combustor and venturi cavitation. PhD thesis, Purdue University; 2008.                      computations with interfacial transport and ﬁlter-based models. Int J Numer
+ [9] Dittakavi N. Numerical modeling and simulation of turbulence-cavitation                     Methods Fluids 2005;49(7):739–61.
+     interactions in a venture geometry. Thesis of master degree, Purdue                    [41] Zwart P, Gerber A, Belamri T. A two-phase ﬂow model for predicting cavitation
+     University; 2009.                                                                           dynamics. In: ﬁfth international conference on multiphase ﬂow, Yokohama,
+[10] Dittakavi N, Chunekar A, Frankel S. Large eddy simulation of turbulent-                     Japan; 2004.
+     cavitation interactions in a venture nozzle. J Fluids Eng 2010;132:121301.
+

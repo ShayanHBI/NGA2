@@ -1,0 +1,76 @@
+# Planar spall of water (Bogach & Utkin 2000, J. Appl. Mech. Tech. Phys. 41, 752), staggered solver, SI units
+# 1D: water at rest left of the free surface, air right of it; a right-going compression pulse reflects at the surface as tension
+# Measured: free-surface velocity W(t); spall strength Ps=0.5*rho0*c0*(W0-Wm) with rho0*c0=1.5e6 (their Table 1)
+
+# Grid: 6.144 mm, dx=4 um (nx divisible by the blocking factor 8)
+Base nx       : 2480
+Max level     : 0
+Domain length : 4.960000e-03
+Regrid nsteps : 10
+
+# Ambient state (20 C, 1 atm) and free surface
+Ambient pressure      : 101325
+Ambient temperature   : 293.15
+Free surface location : 2.952000e-03
+
+# Pulse: front particle velocity u0=W0/2, linear decay to rest over the pulse length behind the front
+# Test 2: W0=413 m/s, strain rate 9e4 1/s -> duration T=W0/(2*c0*rate)=1.53 us, length c0*T=2.29 mm
+Pulse velocity       : 272.608577
+Pulse length         : 2.400965e-03
+Pulse front location : 2.902000e-03
+
+# EOS (field_impact_stag): NASG liquid water with rho0, c0, cp exact at 300 K, 1 atm and Hugoniot slope s=2.2; ideal-gas vapor; air carrier
+Liquid gamma    : 1.12055
+Liquid pinf     : 5.1911e8
+Liquid covolume : 7.43586e-4
+Liquid cv       : 3730.32
+Liquid q        : -1.14106e6
+Liquid qp       : 0
+Vapor gamma     : 1.37242
+Vapor cv        : 1237.81
+Vapor q         : 2.04109e6
+Vapor qp        : 17025.5
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : pTg
+# Cavitation threshold model: constant (pressure threshold [Pa]) or CNT (De Andrade 2021)
+Cavitation model                   : CNT
+Cavitation pressure threshold      : -25e6
+# CNT water-quality factor (1: clean water) and stretched volume times tension duration [m^3 s]
+Cavitation lambda                  : 1
+Cavitation Vtau                    : 2.4e-18
+# Superheat and condensation tolerances [K]
+Cavitation superheat tolerance     : 0
+Condensation temperature tolerance : 5
+Finite-rate closure   : restore_faster_eq
+Whole-cell relaxation : .false.
+VF relaxation band    : 0.49
+Sliver fraction       : 1e-2
+
+# Transport properties, surface tension and artificial viscosity (production settings)
+Liquid viscosity                      : 1e-3
+Gas viscosity                         : 1.8e-5
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Surface tension                       : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 1e-2
+Max viscous CFL                       : 0.5
+
+# Time integration
+Max dt        : 1e-9
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 2.430e-07
+
+# Output
+Output period     : 5.000e-08
+Checkpoint period : 1
+Restart from      :
+
+# Run label appended to the case name (plotfiles, restarts)
+Run label : grid_t6_dx2
+KE attribution : 2

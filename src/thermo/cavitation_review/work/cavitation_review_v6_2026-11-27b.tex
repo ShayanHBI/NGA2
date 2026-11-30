@@ -1,0 +1,784 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,xcolor,siunitx,enumitem,graphicx,caption,float,multirow,tikz}
+\usepackage[round,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\bibsep}{1pt}
+\emergencystretch=1.5em
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\tbd}[1]{\textcolor{red}{#1}}
+\title{\vspace{-1.5cm}Cavitation onset in water under shock and drop-impact loading\\[2pt]\large Review, model, implementation in NGA2, calibration study, origin of the mesh dependence and plan}
+\date{26 November 2026}
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+\noindent\textbf{Labels.} \emph{Verified}: checked numerically in this work (solver or standalone driver). \emph{Derived}: obtained here from stated equations. \emph{Hypothesis}: consistent with the evidence, not tested. \emph{Documented}: stated in the cited paper. Numbers without a label are quoted from the cited source.
+
+\section*{Bottom line}
+\begin{enumerate}
+\item The cavitation pressure $p_\mathrm{cav}$ is not a material constant. It is the pressure at which the nucleation probability in the stretched volume $V$ over the time $\tau$ reaches $1/2$ \citep[eq.~3]{Herbert2006}. It depends on the nuclei content of the liquid, the loading rate \citep{Stan2016}, the temperature \citep{Herbert2006,Vlaisavljevich2016} and, only logarithmically, on $V\tau$ \citep[\S2.1]{Caupin2006}.
+\item Clean bulk water under \si{\micro\second} tension cavitates at \SIrange{-20}{-30}{\mega\pascal} at room temperature \citep[\S5]{Caupin2006}; water in planar shock (spall) experiments sustains 39--46 MPa at \SI{20}{\celsius} after compressions up to $\approx0.6$ GPa, nearly independent of strain rate and the same for tap and distilled water, and 22.5 MPa after $\approx2$ GPa \citep[Table~1]{Bogach2000}; water with free gas nuclei cavitates at $-0.1$ to $-1$ MPa \citep{Caupin2006}. The homogeneous limit ($\approx-120$ to $-140$ MPa) is reached only in \si{\micro\metre} quartz inclusions \citep{Azouzi2013,Menzl2016} or under \si{\nano\second} decompression \citep{Stan2016}.
+\item The CFD literature picks the threshold ad hoc and never tests whether the focal tension converges (Sec.~\ref{sec:cfd}). \citet{Field1989} used a 12\,wt\% gelatine gel, not water (documented); their photographs give no tension value.
+\item \textbf{Model implemented:} classical nucleation theory (CNT) with an activity-scaled surface tension \citep[eqs.~11, 17]{DeAndrade2021}, Eq.~\eqref{eq:pcav}, one water-quality knob $\lambda$, followed by instantaneous pTg relaxation; runtime option in NGA2, verified (Sec.~\ref{sec:impl}).
+\item \textbf{Calibration on \citet{Sembian2016}:} the tension at the focus of the reflected expansion grows by 1.4--1.6 per refinement at 114--456 cells per diameter, with p and pT relaxation (Sec.~\ref{sec:sembian}). $\lambda$ is therefore stated per resolution: $(0.072,0.209)$, $(0.098,0.267)$, $(0.128,0.347)$ at 114, 228, 456 cells per diameter (pT). A pTg run with $\lambda=0.22$ at 228 cells per diameter cavitates at Ma 2.4 where the experiment shows the cloud, and not at Ma 1.75.
+\item \textbf{Origin of the mesh dependence (Sec.~\ref{sec:mesh}):} the flow solution, not the cavitation model. A weak expansion front is physically only $w\approx\beta\,\Delta p\,L/(\rho c^2)\approx\SI{50}{\micro\metre}$ wide at the Sembian focus (derived, verified in 1D), while the scheme smears it over 5--10 cells (verified, V1). The focal gain grows as the front sharpens (verified against an exact solution, V2). The Field wave is 30 times stronger, its front is $\approx1$ mm wide and resolved, and its focus converges. The problem is resolvable in principle (unlike liquid breakup), at a cost set by the resolution number $R_w=\delta_\mathrm{num}/w$.
+\item \textbf{What sets $p_\mathrm{cav}$ (Sec.~\ref{sec:phys}):} three nuclei populations (homogeneous, ``intrinsic'' impurity nuclei near $-30$ MPa, free gas nuclei near $p_\mathrm{sat}$), the expected number of activated nuclei in the stretched volume-time, and the ratio of the loading time to the relief time of the activated nuclei. The attenuation of the transmitted wave measured by \citet{Sembian2016} is not reproduced by any pure-liquid simulation and points to free gas in their water (hypothesis, after \citealp{Damianos2026}).
+\item \textbf{Plan:} the high-resolution mesh study specified in Sec.~\ref{sec:hpc} (HPC), a grounded three-part model (activation statistics, growth-limited relief, resolution criterion; Sec.~\ref{sec:plan}) and a validation ladder of simpler, quantitative experiments (Sec.~\ref{sec:vv}).
+\end{enumerate}
+
+\section{What the experiments say}\label{sec:exp}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.4cm}L@{}}
+\toprule
+Regime & $p_\mathrm{cav}$ at $\approx$\SI{20}{\celsius} & Loading & Source and remark\\
+\midrule
+Homogeneous (thermal) & $-120$ to $-140$ MPa & s, $\sim$(\SI{10}{\micro\metre})$^3$ & Quartz inclusions; CNT with Tolman length $\delta=-0.047$\,nm fits the measured rates \citep{Azouzi2013}. Curvature-corrected CNT reproduces MD, $-126$ MPa \citep{Menzl2016}. $-127.6$ MPa at \SI{25}{\celsius} \citep{Magaletti2021}\\
+Clean bulk water & $-24$ to $-30$ MPa & 50\,ns--\si{\micro\second}, $10^{-4}$--\SI{7}{\milli\metre\cubed} & Acoustic, $-26$ (\SI{0.1}{\celsius}) to $-17$ MPa (\SI{80}{\celsius}) \citep[\S V]{Herbert2006}. Histotripsy, $-29.8$ (\SI{10}{\celsius}) to $-14.9$ MPa (\SI{90}{\celsius}) \citep{Vlaisavljevich2016}. Gas-saturated unfiltered water $-26.2$, gelatin 5--15\,\% $-27.3$ to $-28.0$ \citep{Maxwell2013}. Independent of dissolved gas and static pressure; tap water only broadens the foot of the probability curve \citep{Herbert2006}. Centrifuge, boiled water in Pyrex, s: $-27.7$ MPa at \SI{10}{\celsius}, $\approx-27$ at \SI{20}{\celsius}, $-0.2$ MPa/K above \SI{25}{\celsius} \citep[Fig.~1]{Briggs1950}\\
+Planar shock (spall) & 39--46 MPa at \SI{20}{\celsius}; 20--50 MPa at \SI{0.7}{\celsius} & plate impact, $\dot\varepsilon=2\times10^4$--$1.4\times10^5$ s$^{-1}$ & VISAR on the free surface, $P_s=\tfrac12\rho_0c_0\Delta W$ (acoustic reduction). 42.0, 41.0 (tap water), 46.0, 44.0, 39.0 MPa; 22.5 MPa after a $\approx2$ GPa shock \citep[Table~1, p.~753]{Bogach2000}. At \SI{0.7}{\celsius} strongly rate dependent \citep{Sosikov2008}. Spall-pulse rise $\approx30$ ns \citep[p.~907]{Sosikov2008}. Silicone oils: 22.7 MPa independent of rate, shock pressure and viscosity \citep{Huneault2019}. Bullet-piston (10--10$^3$ s$^{-1}$): 1--1.8 MPa \citep[Table~4]{Grady1988}\\
+Fast decompression & $-60$ to $-150$ MPa & 2--10\,ns rise & Microchannel $-60\pm5$ \citep{Ando2012}. \SI{55}{\micro\metre} drops, $-137$ to $-152$ \citep[Table~1]{Stan2016}. Nuclei activate near $-30$ MPa, but their growth cannot relieve the tension within a few ns \citep[Fig.~4]{Stan2016}\\
+Shocked columns, drops (lab water) & simulated $-0.4$ to $-5$ MPa & \si{\micro\second}, cm$^3$ & Simulated focal minima of $-0.42$ and $-2.33$ MPa bracket onset at Ma 1.75 and 2.4 \citep[Table~IV]{Sembian2016} (Star-CCM+, first-order implicit time, 440 cells per diameter, no grid study at the focus; water type not stated). Deionised unfiltered drops, $\approx-4.5$ MPa from a simulated isobar \citep{Rossello2023}. Both are simulated values; Sec.~\ref{sec:sembian} shows they depend on resolution and scheme\\
+Gas nuclei present & $-0.1$ to $-1$ MPa & long, litres & Trapped-gas and crevice nuclei; Galloway: $-0.1$ MPa (air-saturated) to $-20$ MPa (degassed) \citep[\S5]{Caupin2006}. Tube arrest: onset at $Ca=(p_r-p_v)/(\rho a h)<1$ \citep[eq.~4]{Pan2017}. Impulsively accelerated column, distilled water degassed at 1 kPa: onset at a wall-sensor tension of only $\approx0.04$ MPa, mid-column, after a second rarefaction, ms loading; $Ca<1$ fails \citep[Figs.~6, 11; arXiv pp.~8--12]{Sobral2024}. Distilled water, 3--6 \si{\micro\second} pulses: 6.5 to 1.8 MPa \citep[Table~6.2, p.~266]{Kedrinskii2005}\\
+12\,wt\% gelatine gel & not measured & drop impact, \si{\micro\second} & \citet{Field1989}, cast gel, 3 mm discs between glass plates. Cavitation reported only at the focus $F$ (frame $j$) of the 10 mm drop; \citet[Fig.~6]{Field2012} also label the roughening next to the slider as cavitation. 1 \si{\micro\second} frames; the 23 and 32 mm drops are not filmed until focusing\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-0.3cm}
+\paragraph{Why the clean-water value is robust.} The probability curves are steep: $\Sigma(P)=1-\exp\{-\ln2\exp[\xi(P/P_\mathrm{cav}-1)]\}$ with measured $\xi\approx44$ \citep[eqs.~12--13, Table~II]{Herbert2006}. This implies $|p_\mathrm{cav}|\propto(V\tau)^{-1/\xi}$ (derived): a tenfold change in $V\tau$ shifts $p_\mathrm{cav}$ by $\approx5\,\%$. The spread between laboratories, $-24$ MPa \citep[Table~I]{Herbert2006} vs.\ $-28.4$ MPa \citep{Vlaisavljevich2016} at \SI{20}{\celsius}, exceeds any $V\tau$ effect. The temperature slope near room temperature is $-0.12$ to $-0.19$ MPa/K.
+
+\paragraph{Why fast loading overshoots.} \citet{Stan2016} fit a nucleation-and-growth model: a fixed concentration $n_c=10^{-10}$--$10^{-9}$ mol/L of nuclei activating near $-30$ MPa, each growing inertially. The tension is relieved within $t_{90}=0.353\,\rho^{1/2}K^{-1/3}|p|^{-1/6}n_c^{-1/3}\approx0.5$--\SI{1.2}{\nano\second} (their eq.~7; the prefactor is reproduced by a step load, inertial growth from zero radius and 10\,\% relief through the bulk modulus $K$, derived). Decompression slower than $\sim$\SI{100}{\nano\second} stays near $-30$ MPa; decompression faster than \SI{10}{\nano\second} overshoots \citep[Fig.~4c]{Stan2016}. The same nucleation-and-growth picture explains spall: voids nucleated at the CNT rate and growing by Rayleigh--Plesset relieve the tension when their volume rate reaches $\dot\varepsilon$; growth lowers the strength by $\approx20\,\%$ against nucleation alone, and the strength depends on $\dot\varepsilon$ only through $\sqrt{\ln(B/\dot\varepsilon)}$ \citep[pp.~174101-7, -8]{Kuksin2010}. Energy-limited spall theory \citep[eq.~34]{Grady1988} gives only 2.4--5.1 MPa for water at $10^4$--$10^5$ s$^{-1}$ (derived), so plate-impact water spall is nucleation-limited.
+
+\section{What the CFD literature does}\label{sec:cfd}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Onset criterion & Studies (configuration)\\
+\midrule
+$p_\mathrm{sat}$ & \citet{Xiang2017} (column, post-processing). \citet{Kyriazis2018} (barotropic, Field 110 m/s; vapour off-centre, unlike the experiment). \citet{Wu2022}. \citet{Xu2022}. \citet{Liu2026} (Field 110 m/s; onset 90--99 m/s for 0.9 mm drops). \citet{Zhang2025} (barotropic cut-off)\\
+Fixed threshold & \citet{BiasioriPoulanges2021} ($-2.3$ or $-134$ MPa, a priori; onset Ma $1.7$ or $5.0$; ray theory makes the caustic flux singular). \citet{Xu2023} ($-2.3$ MPa)\\
+Homogeneous line & \citet[eq.~2.17]{Wu2018} ($-115$ and $-100$ MPa at 273 and 288 K; Field 110 m/s; 500--1500 cells per diameter, mesh study on the axial shock profile only). \citet[App.~A]{Wu2021}\\
+Gas nuclei, finite relaxation & \citet{BiasioriPoulanges2023}: uniform gas fraction $10^{-6}$, pressure-relaxation rate $\mu$ calibrated on Sembian's cloud position ($\mu=3.5$; 0.5 for Field's gel); the admissible $\mu$ range itself depends on the mesh. \citet{Schmidmayer2023}: same model, geometry (column vs.\ sphere). \citet{Damianos2026}: gas fraction $10^{-6}$--$10^{-2}$; only $\approx10^{-3}$ reproduces Sembian's measured attenuation of the transmitted wave. \citet{Forehand2023}: Rayleigh--Plesset/Schnerr--Sauer, seeds $5\times10^4$ m$^{-3}$\\
+Lagrangian nuclei & \citet{Kondo2016}: one-way Gilmore bubbles in the Euler field (Field gel, 200 cells per diameter, min $-33$ MPa; nucleation inside the $-20$ MPa contour)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-0.3cm}
+None of these studies derives its threshold from cavitation physics, and none tests whether the focal negative pressure converges under refinement: every ``grid independence'' check tracks a positive peak, a shock position, a wall pressure or the cloud size (documented, 13 papers). Kondo and Ando (200 cells per diameter, $-33$ MPa) and Wu et al.\ (1000 cells per diameter, $\approx-100$ MPa) differ by a factor 3 at the same Field focus. The widely cited $-2.3$ MPa is the simulated focal minimum of \citet[Table~IV]{Sembian2016}, not a measured threshold.
+
+\section{The drop-impact case of \citet{Field1989}}\label{sec:wu}
+\textbf{Correction.} The liquid of \citet{Field1989} is a 12\,wt\% gelatine gel cast hot and stored for days, in 3 mm discs between glass plates \citep[\S II]{Field1989}, \citep{Field2012}; so are the 2D wedges of \citet[pp.~234--236]{Field1985}, where cavitation is seen behind the tension wave reflected at the free edge and where relief waves from the two edges cross (pp.~237, 243), without tension values. Its nucleation behaviour is not characterised. The case is used below only for the convergence of the flow solution and as a qualitative check.
+
+\textbf{Mesh study (this work, \texttt{field\_impact\_stag}).} 2D planar, NASG water, no phase change, CFL 0.5, 128, 256 and 512 cells per diameter. The minimum liquid pressure at the focus is $-99.5$, $-111.2$ and $-117.5$ MPa at 9.53--\SI{9.58}{\micro\second} (ratios 1.12, 1.06; Richardson $\approx-125$ MPa). The first drop below $-90$ MPa is converged (9.35, 9.30, \SI{9.29}{\micro\second}, at $F$). The first crossing of $-25$ MPa, $\approx\SI{0.5}{\milli\metre}$ inside the lateral surface, at 6.39, 5.61, \SI{5.29}{\micro\second}, is converging (Fig.~\ref{fig:mesh}). The ratios are encouraging but three grids do not prove convergence; a 1024 cells per diameter run is planned on HPC (Sec.~\ref{sec:hpc}).
+
+\textbf{Consequence (this work).} Any threshold between $\approx-75$ and $-120$ MPa is crossed only at the focus, just before frame $j$, which is why the line of \citet{Wu2018} matches the photographs. With $p_\mathrm{sat}$ the lateral surface vaporizes from \SI{2.75}{\micro\second}; with $-25$ MPa a dome-shaped band forms under the top surface from $\approx\SI{5.7}{\micro\second}$ and caps the tension, so no focal peak forms (Fig.~\ref{fig:vap}). Field's photographs cannot separate these: 1 \si{\micro\second} frames, a gel, and Field 2012 itself labels additional near-surface roughening as cavitation.
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.36\textwidth}\centering\includegraphics[width=\textwidth]{fig_mesh.pdf}\captionof{figure}{Minimum liquid pressure, Field case, no phase change (this work).}\label{fig:mesh}\end{minipage}\hfill
+\begin{minipage}{0.62\textwidth}\centering\includegraphics[width=\textwidth]{fig_vapour.pdf}\captionof{figure}{Frames $i$, $j$ of \citet[Fig.~5]{Field1989} vs.\ vapour computed with $p_\mathrm{cav}=-25$ MPa and with the line of \citet{Wu2018} (256 cells/$D$, this work).}\label{fig:vap}\end{minipage}
+\end{figure}
+
+\section{Cavitation model as implemented}\label{sec:model0}
+\paragraph{Activation.} A liquid cell nucleates vapour when $p_l<p_\mathrm{cav}(T_l)$, with \citep[eqs.~11, 17]{DeAndrade2021}
+\begin{equation}\label{eq:pcav}
+p_\mathrm{cav}(T)=p_\mathrm{sat}(T)-\left[\frac{16\pi\,(\Psi\sigma)^3}{3\,\zeta\,k_BT\,\ln(J_0V\tau)}\right]^{1/2},\qquad
+\Psi(T)=\lambda\,(0.4869-6.1425\times10^{-4}\,T).
+\end{equation}
+$\sigma(T)$ is the IAPWS surface tension \citep{IAPWS2014}, $J_0=(\rho_l/m)\sqrt{2\Psi\sigma/\pi m}$ with $m$ the mass of a water molecule, $\zeta=1-\rho_v/\rho_l+\tfrac12(\rho_v/\rho_l)^2$. Eq.~\eqref{eq:pcav} is the pressure at which the CNT rate $J=J_0\exp(-\Delta G^*/k_BT)$, $\Delta G^*=16\pi(\Psi\sigma)^3/[3\zeta(p_\mathrm{sat}-p)^2]$, gives one nucleus in $V\tau$. $\Psi(T)$ was fitted over \SIrange{0}{90}{\celsius} to acoustic, histotripsy and centrifuge data \citep{DeAndrade2021}. $\lambda=1$: clean water, $-32.0$, $-29.6$, $-25.3$, $-17.8$ MPa at 10, 20, 40, \SI{80}{\celsius}; $\lambda=0.87$: $-24$ MPa at \SI{20}{\celsius} \citep{Herbert2006}. Physically $\lambda<1$ stands for impurity nuclei that lower the barrier, i.e.\ the ``type-I'' nuclei of \citet[App.~B]{Herbert2006}.
+\paragraph{After activation.} Instantaneous pTg relaxation, consistent when the tension rise time is $\gg t_{90}$ (Sec.~\ref{sec:exp}).
+
+\subsection{Implementation in NGA2 and verification (this work)}\label{sec:impl}
+\paragraph{Code.} \texttt{get\_p\_cav(T)} of \texttt{relax\_igmix\_sg\_class} (inherited by all max-ent classes) selects the model at run time through \texttt{cav\_model}: \texttt{CAV\_CONSTANT} (\texttt{p\_cav}), \texttt{CAV\_FUNCTION} (a user procedure, e.g.\ the line of \citealp{Wu2018}) or \texttt{CAV\_CNT}, Eq.~\eqref{eq:pcav}. The CNT branch takes $p_\mathrm{sat}$ from the relaxation model's own saturation solve and $\rho_l$, $\rho_v$ at saturation from the EOS objects (EOS-agnostic); above the critical temperature or without a converged $p_\mathrm{sat}$ it falls back to \texttt{p\_cav}. Scale factors \texttt{cav\_pref}, \texttt{cav\_Tref}, \texttt{cav\_rhoref} map code units to SI. Input keys: \texttt{Cavitation model : constant | CNT | function}, \texttt{Cavitation lambda}, \texttt{Cavitation Vtau}; wired into \texttt{field\_impact\_stag}, \texttt{amrcomp\_impact\_stag} and \texttt{sembian\_column\_stag}. The \texttt{amrviz} file name buffer was lengthened to \texttt{str\_long}.
+\paragraph{Verification} (standalone driver against the class, verified):
+\begin{itemize}
+\item $\lambda=1$, $V\tau=\SI{2.4e-18}{\metre\cubed\second}$: $-32.019$, $-29.641$, $-25.256$, $-17.817$ MPa at 10, 20, 40, \SI{80}{\celsius}; reference implementation $-29.642$ MPa at \SI{20}{\celsius} (difference: EOS vs.\ IAPWS-IF97 densities and $p_\mathrm{sat}$). Direct evaluation with the class's own $p_\mathrm{sat}$, $\rho_l$, $\rho_v$: relative difference $8\times10^{-16}$.
+\item Gate: a pure-liquid cell \SI{0.1}{\mega\pascal} above $p_\mathrm{cav}$ is unchanged; \SI{0.1}{\mega\pascal} below, it nucleates (vapour volume fraction 0.014).
+\item The nondimensional path of \texttt{amrcomp\_impact\_stag} reproduces the SI values within 0.03\,\%.
+\item At 300.6 K, $\lambda=0.22$: $V\tau\times0.1$, $\times1$, $\times10$ give $-2.97$, $-2.90$, $-2.84$ MPa (2.3\,\% per decade).
+\end{itemize}
+
+\section{Calibration against \citet{Sembian2016} (this work)}\label{sec:sembian}
+\subsection{Experiment and target}
+A 22 mm water column stands between two windows \SI{5}{\milli\metre} apart in a 74 mm wide channel; its diameter varies by $\approx2\,\%$ over its height. The bottom window carries a superhydrophobic coating outside the column; the water is injected by syringe; its type and gas content are not stated (documented). A planar blast from an exploding wire hits the column. The shock transmitted into the water reflects off the downstream free surface as an expansion, which focuses on the axis \SI{4.2}{\milli\metre} from the downstream surface. With glass windows, no bubbles appear at Ma 1.75 and a cloud appears at the focus at Ma 2.4 (single-shot shadowgraph, one image per run). With Plexiglas windows, bubbles also nucleate at the window, driven by stress waves in the Plexiglas. Window sensors (5.54 mm diaphragm, 1 \si{\micro\second} response) record 19.6 bar at sensor 2 and 7.89 bar at sensor 3 (5 and 18 mm into the column) at Ma 2.4 \citep[Table~III]{Sembian2016}. The calibration target: $p_\mathrm{cav}$ is crossed at Ma 2.4 and not at Ma 1.75.
+
+\subsection{Numerical setup}\label{sec:setup}
+\paragraph{Case.} New case \texttt{examples/sembian\_column\_stag}, built from \texttt{field\_impact\_stag}: staggered solver \texttt{amrmpcompstag}, relaxation class \texttt{relax\_igmix\_nasg\_max\_ent\_finite} (no rates given, hence instantaneous), split-remix, SI units. EOS of the Field case: NASG water with $\rho_0$, $c_0$ and $c_p$ exact at 300 K and 1 atm and Hugoniot slope 2.2, ideal-gas vapour, air carrier. 2D planar over $y\ge0$ (symmetry at $y=0$, slip wall at $y=\SI{37}{\milli\metre}$), $x\in[-60.3,26.0]$ mm with the column centre at the origin, zero-gradient $x$ ends. Surface tension 0.072 N/m, viscosities $10^{-3}$ and $1.8\times10^{-5}$ Pa\,s, no heat conduction, artificial viscosity of the Field case (bulk coefficient 5, active only where $\nabla\cdot\boldsymbol u<0$; shear $10^{-2}$), CFL 0.5. Liquid at rest at ambient pressure plus $\sigma/R$ and 300.6 K.
+\paragraph{Grids.} Base $112\times48$ ($\Delta x=\SI{0.771}{\milli\metre}$), AMR on the column and on gas density gradients. Max level 2, 3, 4: 114, 228, 456 cells per diameter $N$ ($\Delta x=193$, 96, \SI{48}{\micro\metre}). \citet{Sembian2016}: uniform 440 cells per diameter.
+\paragraph{Blast drive.} \citet[eq.~1]{Sembian2016} model the wire as a slab of air at 500 bar and \SI{580.7}{\kilo\gram\per\metre\cubed} between 1.5 and 2.5 mm. Solved in 1D (MUSCL--Hancock, HLLC, $\gamma=1.4$, converged at $\Delta x=40$, 20, \SI{10}{\micro\metre}), it gives Ma 2.31 and 6.11 bar at 200 mm, not Ma 2.4 (\textbf{departure}). The slab pressure is therefore scaled, at the same temperature, until the front has the target Mach number at 200 mm: 606.8 bar (Ma 2.40) and 135.0 bar (Ma 1.75). Incident peaks 6.61 and 3.44 bar (experiment 6.49 and 3.39; their computation 6.6 and 3.53). Decay: 0.850 of the peak after \SI{25}{\micro\second} vs.\ 0.842 in their computation (Fig.~\ref{fig:blast}). The 1D state when the front is 15 mm upstream of the column is the 2D initial condition.
+\paragraph{Start-up gap.} With the front 1 mm upstream of the column, the sharp initial discontinuity left a stationary 5--10\,\% pressure bump and raised the post-shock pressure. With a 15 mm gap the plateau behind the front matches the 1D solution within $+0.4\,\%$ (114) and $-0.2\,\%$ (228 cells/$D$); a $\approx2\,\%$ overshoot at the front remains. A time-dependent inflow was not used (untested Dirichlet momentum path).
+\paragraph{Diagnostics.} Every step: minimum liquid pressure over cells with volume fraction $\ge0.5$, its location, and the running minimum (``focal minimum''). Plotfiles every \SI{0.5}{\micro\second}. ``Tension'' means $-p_l$.
+\begin{figure}[H]\centering
+\includegraphics[width=0.45\textwidth]{fig_sembian_blast.pdf}
+\caption{Incident pressure at 200 mm from the wire: this work vs.\ the computed trace of \citet[Fig.~5]{Sembian2016}, digitized.}\label{fig:blast}
+\end{figure}
+
+\subsection{No-cavitation baseline: p, pT and pTg relaxation}\label{sec:pT}
+\textbf{p}: mechanical equilibrium only (phases keep their temperatures in mixed cells). \textbf{pT}: mechanical and thermal equilibrium. \textbf{pTg}: pT plus chemical equilibrium, nucleation in pure liquid below $p_\mathrm{cav}$. In NGA2 the chemical step starts from the end state of the instantaneous pT step, so the no-cavitation reference for a pTg run is the pT run.
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{Axis peak, Ma 2.4 [MPa]} & \multicolumn{1}{c}{Sensor 2 / 3, Ma 2.4 [bar]} & \multicolumn{2}{c}{Focal tension before nucleation [MPa]}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(l){6-7}
+& \SI{20}{\micro\second} & \SI{24}{\micro\second} & \SI{28}{\micro\second} & 456 cells/$D$ & Ma 2.4, \SI{36.0}{\micro\second} & Ma 1.75, \SI{44.0}{\micro\second}\\
+\midrule
+p   & 3.54 & 3.38 & 2.94 & 21.9 / 15.2 & 4.34 & 1.19\\
+pT  & 2.92 & 2.81 & 2.39 & 21.8 / 14.9 & 2.50 & 0.86\\
+pTg ($\lambda=0.22$) & 2.92 & 2.82 & 2.37 & -- & 2.48 & 0.85\\
+Experiment & & & & 19.6 / 7.89 & & \\
+\bottomrule
+\end{tabular}
+\caption{228 cells/$D$ unless stated. pT and pTg agree within 1\,\% until nucleation. Sensor values: peak of the pressure averaged over the 5.54 mm diaphragm, plotfiles every \SI{0.5}{\micro\second}.}\label{tab:pT}
+\end{table}
+\vspace{-0.3cm}
+\textbf{Findings (verified).}
+\begin{itemize}
+\item pT and pTg agree within 1\,\% until nucleation, so every difference from p comes from instantaneous thermal relaxation in mixed cells.
+\item The point peak of the transmitted shock on the axis is 17--19\,\% lower with pT (0.81 at both 114 and 228 cells/$D$), but the sensor-averaged peaks differ by less than $\pm10\,\%$ and without a consistent sign (L2 $-10\,\%$, L3 $+8\,\%$, L4 $-1\,\%$). The large and systematic effect is on the reflected expansion: the focal tension is 30--43\,\% lower with pT on all three grids (Table~\ref{tab:min}).
+\item Sensor 2 is reproduced within 11\,\% (L4); sensor 3 is overpredicted by a factor 1.9 (15 vs.\ 7.89 bar), as by Sembian's own simulation (11.4 bar) and by the nuclei-free models of \citet{Damianos2026} ($\approx14$ bar). \citet{Damianos2026} reproduce the measured 60\,\% attenuation only with a gas volume fraction $\approx10^{-3}$ in the water.
+\end{itemize}
+\textbf{Choice:} calibration on pT, consistent with the pTg runs it serves. \textbf{Consequences:} $\lambda$ is tied to the instantaneous interface thermal closure (with p it would be $\approx40\,\%$ higher at Ma 2.4); and if Sembian's water held free gas, the onset there is growth of gas nuclei, not nucleation in pure water (hypothesis, Sec.~\ref{sec:phys}). Sec.~\ref{sec:mtc} discusses the thermal closure.
+
+\subsection{Mesh study of the focal tension}\label{sec:conv}
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Ma 1.75 [MPa]} & \multicolumn{2}{c}{Ma 2.4 [MPa]} & \multicolumn{2}{c}{$\lambda$ bracket}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$N$ (cells/$D$) & p & pT & p & pT & p & pT\\
+\midrule
+114 & $-0.965$ & $-0.547$ & $-4.121$ & $-2.686$ & (0.106, 0.278) & (0.072, 0.209)\\
+228 & $-1.228$ & $-0.863$ & $-6.445$ & $-3.884$ & (0.124, 0.375) & (0.098, 0.267)\\
+456 & $-1.847$ & $-1.295$ & $-8.805$ & $-5.739$ & (0.163, 0.462) & (0.128, 0.347)\\
+\midrule
+ratio 228/114, 456/228 & 1.27, 1.50 & 1.58, 1.50 & 1.56, 1.37 & 1.45, 1.48 & & \\
+\citet{Sembian2016}, 440 & \multicolumn{2}{c}{$-0.424$ (Tait)} & \multicolumn{2}{c}{$-2.329$ (Tait)} & \multicolumn{2}{c}{(0.061, 0.190)}\\
+\bottomrule
+\end{tabular}
+\caption{Focal minimum of the bulk liquid pressure and the $\lambda$ bracket it implies ($p_\mathrm{cav}(\lambda)$ of Eq.~\eqref{eq:pcav} at 300.6 K, $V\tau=\SI{2.4e-18}{\metre\cubed\second}$): the lower end makes Ma 1.75 cavitate, the upper end stops Ma 2.4 from cavitating.}\label{tab:min}
+\end{table}
+\vspace{-0.3cm}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_sembian_hist.pdf}
+\caption{Minimum bulk liquid pressure vs.\ time: p relaxation (dashed) and pT (solid) on three grids, pTg with $\lambda=0.22$ at 228 cells/$D$ (dotted). Isolated spikes of the coarse pT run at Ma 2.4 come from cells at the column surface.}\label{fig:hist}
+\end{figure}
+\textbf{Result (verified).} The focal minimum grows by 1.27--1.58 per refinement in every run, with no sign of levelling off (Table~\ref{tab:min}, Fig.~\ref{fig:conv}). Its location converges: on the axis, $x=5.4$--\SI{6.2}{\milli\metre} (4.8--\SI{5.6}{\milli\metre} from the downstream surface; experiment 4.2 mm). The same solver converges the Field focus (ratios 1.12, 1.06). Sembian's value at 440 cells/$D$ is 4 times weaker than ours at 456: their first-order implicit time stepping is far more dissipative, so the focal minimum depends on the scheme as well.
+\begin{figure}[H]\centering
+\begin{minipage}{0.55\textwidth}\centering\includegraphics[width=\textwidth]{fig_sembian_conv.pdf}\end{minipage}\hfill
+\begin{minipage}{0.43\textwidth}\captionof{figure}{Magnitude of the focal minimum vs.\ cells per diameter. The Field case converges; the Sembian column does not, with either relaxation type. Dotted: $N^{1/2}$ for reference.}\label{fig:conv}\end{minipage}
+\end{figure}
+\textbf{Averaged measures (verified).} The time-minimum pressure field $p_\mathrm{min}(\boldsymbol x)=\min_t p_l$ was built from the plotfiles (\SI{0.5}{\micro\second} sampling) and integrated over the liquid, both half planes:
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Run & $N$ & $\int(-p_\mathrm{min})_+\,\mathrm{d}A$ & $\int(-p_\mathrm{min})_+^2\mathrm{d}A$ & $\int(-p_\mathrm{min})_+^4\mathrm{d}A$ & $A(p_\mathrm{min}<-1\,\mathrm{MPa})$ & $A(p_\mathrm{min}<-2\,\mathrm{MPa})$\\
+& & [MPa\,mm$^2$] & [MPa$^2$mm$^2$] & [MPa$^4$mm$^2$] & [mm$^2$] & [mm$^2$]\\
+\midrule
+Ma 2.4, p & 114/228/456 & 227/271/278 & 448/615/684 & 3059/6168/8929 & 92/117/119 & 39/46/52\\
+Ma 2.4, pT & 114/228/456 & 109/164/205 & 138/272/398 & 390/1330/3065 & 44/72/95 & 7/20/28\\
+Ma 1.75, p & 114/228/456 & 43/60/72 & 21/31/41 & 9/16/31 & 0/3.4/6.4 & 0/0/0\\
+Ma 1.75, pT & 114/228/456 & 27/39/54 & 8/16/26 & 1.1/4.9/12.8 & 0/0/2.9 & 0/0/0\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+Low moments of the Ma 2.4 p runs converge (ratio 1.03 for $m=1$ at the last refinement), high moments diverge, as expected when an unresolved peak sits in a shrinking region (Sec.~\ref{sec:mesh}). With pT and at Ma 1.75 even the low moments are still changing by 25--40\,\%, because the strong-tension region there is itself unresolved. Disk averages over 50--\SI{400}{\micro\metre} are as unconverged as the peak ($-4.09$, $-6.04$, $-8.32$ MPa at \SI{400}{\micro\metre}, Ma 2.4 p). The CNT nucleation integral $\iint J\,\mathrm{d}V\mathrm{d}t$ does not help: $J$ is so steep that 8 times less volume$\times$time raises the required tension by only $\approx2\,\%$ (derived).
+
+\subsection{Confirmation with pTg}\label{sec:pTg}
+With $\lambda=0.22$ ($p_\mathrm{cav}=-2.90$ MPa), inside the pT bracket at 228 cells/$D$:
+\begin{itemize}
+\item Ma 2.4: nucleation on the axis at $x=5.1$--\SI{7.4}{\milli\metre}, $y\le\SI{0.8}{\milli\metre}$, from \SI{36.5}{\micro\second}; the tension is capped at $p_\mathrm{cav}$; minimum volume fraction 0.80, vapour area \SI{0.028}{\milli\metre\squared} at \SI{40}{\micro\second}. The experimental cloud at $x=\SI{6.8}{\milli\metre}$ lies inside this region (Fig.~\ref{fig:vapsem}).
+\item Ma 1.75: no vapour in the interior; focal minimum $-0.85$ MPa.
+\item The total vapour mass is dominated by evaporation at the column surface and does not detect nucleation; interior vapour ($r<\SI{10}{\milli\metre}$) does.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_sembian_vap.pdf}
+\caption{Ma 2.4, 228 cells/$D$. Left: liquid pressure of the pT run at its focal minimum. Right: vapour volume fraction of the pTg run with $\lambda=0.22$. Black: column surface; dashed: cloud position of \citet{Sembian2016}.}\label{fig:vapsem}
+\end{figure}
+
+\subsection{$\lambda$ at production resolution}\label{sec:lam}
+Because the focal tension does not converge at affordable resolution, $\lambda$ is fitted at the resolution of the production runs and stated with it (decision of 26 Nov 2026).
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+$N$ (cells/$D$) & Production case at this $N$ & $\lambda_\mathrm{eff}$ bracket (pT) & $p_\mathrm{cav}$ bracket at 300.6 K [MPa]\\
+\midrule
+114 & \texttt{amrcomp\_impact\_stag} (102 cells/$D$) & (0.072, 0.209) & ($-0.55$, $-2.69$)\\
+228 & \texttt{field\_impact\_stag} (256 cells/$D$) & (0.098, 0.267) & ($-0.86$, $-3.88$)\\
+456 & -- & (0.128, 0.347) & ($-1.30$, $-5.74$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+The three brackets overlap only in $(0.128,0.209)$. $\lambda=0.22$ cavitates at 228 cells/$D$ but would not at 114: on the coarser grid the same water would not cavitate at Ma 2.4. Such a $\lambda_\mathrm{eff}$ is a property of the water \emph{and} of the solver, its resolution and its interface thermal closure; it does not transfer to a case whose tension field is converged.
+
+\section{Origin of the mesh dependence (this work)}\label{sec:mesh}
+\subsection{Decomposition}
+A simulated onset has three ingredients: (i) the tension field $p_l(\boldsymbol x,t)$ computed by the flow solver; (ii) the activation functional that turns it into nucleation events (here: $p_l<p_\mathrm{cav}$ in a cell); (iii) the relaxation after activation, which feeds back into (i). The threshold test (ii) is consistent: if $p_l$ converges pointwise, onset converges. It is, however, a supremum (maximum-norm) functional, so it inherits any non-convergence of the peak of (i). The non-convergence found in Sec.~\ref{sec:conv} therefore comes from (i), the flow solution at the focus.
+
+\subsection{Physical width of a weak expansion front (derived, verified)}
+Across a simple wave the characteristic speed $u-c$ changes by $\Delta(u-c)=-\beta\,\Delta p/(\rho c)$ to first order, with the fundamental derivative $\beta=1+(\rho/c)(\partial c/\partial\rho)_s$. A centred expansion of amplitude $\Delta p$ that has travelled a distance $L$ is therefore
+\begin{equation}\label{eq:w}
+w\approx\beta\,\frac{\Delta p}{\rho c^2}\,L
+\end{equation}
+wide (derived). For the NASG water of these cases $\beta=4.10$ at 1 bar, 4.15 at 100 bar, 4.68 at 1000 bar (verified, isentropic difference of the class's sound speed; real water, $B/A\approx5$, has $\beta\approx3.5$). Eq.~\eqref{eq:w} reproduces the exact NASG fan width (isentrope integrated with the class): 0.18 mm after 20 mm for $\Delta p=5$ MPa (verified, V1).
+\begin{itemize}
+\item Sembian, Ma 2.4: transmitted shock $\approx2.8$ MPa, reflected as an expansion of $\Delta p\approx5.6$ MPa, which travels $L\approx5$ mm from the downstream surface to the focus: $w\approx\SI{50}{\micro\metre}$.
+\item Field: release from the water-hammer pressure $\rho c V\approx165$ MPa over $L\approx3$ mm: $w\approx1$ mm.
+\end{itemize}
+
+\subsection{Numerical width of the front (verification case V1)}
+\textbf{Setup.} \texttt{dodecane\_shocktube\_stag} with the NASG water of the Field/Sembian cases, input changes only: 1D, 30 mm, water at rest at $p_L$ and 300 K left of $x_0=25$ mm, water vapour at 1 atm right of it, sharp interface, p relaxation, viscosities and artificial viscosity of the production cases, CFL 0.5. The interface launches a centred expansion into the water. Exact solution: the NASG isentrope integrated with the class (Riemann invariant $u(p)=\int_p^{p_L}\mathrm{d}p'/\rho c$), fan $x=x_0+(u-c)t$. Grids $\Delta x=187.5$ to \SI{2.93}{\micro\metre} (160 to 10240 cells).
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+$\Delta x$ [\si{\micro\metre}] & 187.5 & 93.75 & 46.9 & 23.4 & 11.7 & 5.86 & 2.93\\
+\midrule
+$\Delta p=5$ MPa: $w_{10-90}$ num.\ [\si{\micro\metre}] (exact 142) & 1169 & 772 & 516 & 362 & 265 & 209 & 177\\
+\quad numerical smearing $\delta_\mathrm{num}=\sqrt{w_\mathrm{num}^2-w^2}$ [\si{\micro\metre}] & 1161 & 759 & 496 & 333 & 224 & 153 & 105\\
+\quad $\delta_\mathrm{num}/\Delta x$ & 6.2 & 8.1 & 10.6 & 14.2 & 19.1 & 26.1 & 36.0\\
+$\Delta p=166$ MPa: $w_\mathrm{num}/w$ (exact 1.76 mm, \SI{5}{\micro\second}) & 1.22 & 1.12 & 1.05 & 1.03 & 1.01 & 1.007 & 1.003\\
+\bottomrule
+\end{tabular}
+\caption{V1, 10--90\,\% width of the expansion after \SI{13}{\micro\second} (20 mm of travel) for 5 MPa, after \SI{5}{\micro\second} for 166 MPa.}\label{tab:v1}
+\end{table}
+\vspace{-0.3cm}
+\textbf{Findings (verified).}
+\begin{itemize}
+\item The strong expansion converges: the excess is $\approx2$ cells and does not grow (num/exact $\to1.01$).
+\item The weak expansion does not: the scheme adds a smearing $\delta_\mathrm{num}\propto\Delta x^{0.58}$ that grows with travel time, fitted by $\delta_\mathrm{num}^2\approx C\,c\,\Delta x\,t$ with $C=0.37$ to 0.19 from coarse to fine. This is the signature of a diffusive error $\nu_\mathrm{num}\propto c\,\Delta x$ at the head of the fan, where the slope limiter clips the kink (hypothesis for the mechanism; the law itself is verified). After 20 mm the front still spans 36 cells and is 24\,\% too wide at $\Delta x=\SI{2.9}{\micro\metre}$.
+\item The artificial bulk viscosity plays no part: it acts only where $\nabla\cdot\boldsymbol u<0$, and a run without it gives identical widths (verified).
+\end{itemize}
+\textbf{Resolution number.} $R_w=\delta_\mathrm{num}/w$ measures how well a front is resolved. For the Sembian expansion ($w\approx\SI{50}{\micro\metre}$, $t\approx\SI{3.3}{\micro\second}$ from the downstream surface to the focus, $C\approx0.22$): $\delta_\mathrm{num}\approx\SI{230}{\micro\metre}$ and $R_w\approx4.6$ at 456 cells/$D$; $R_w=1$ requires $\Delta x\approx\SI{2}{\micro\metre}$, i.e.\ $\approx10^4$ cells per diameter (estimate). For the Field release, $R_w<0.3$ already at 128 cells/$D$. This is the quantitative reason why one focus converges and the other does not.
+
+\subsection{Focal gain vs.\ front width (verification case V2)}
+\textbf{Setup.} \texttt{sembian\_column\_stag} with a new optional initial condition (keys \texttt{Liquid pulse amplitude}, \texttt{width}, \texttt{location}, \texttt{window radii}; default off): no blast, a right-going linear pulse $p'=A\,e^{-((x-x_p)/w_0)^2}W(r)$, $u=p'/(\rho_0c_0)$ inside the column ($A=0.5$ MPa, $x_p=-R/2$, $W$ a $\cos^2$ window from $0.75R$ to $0.95R$), p relaxation, production numerics, domain 26$\times$13 mm. \textbf{Exact solution:} linear acoustics in a pressure-release disk, $p'=\sum_{n,m}[a_{nm}\cos\omega t+b_{nm}\omega^{-1}\sin\omega t]J_n(j_{nm}r/R)\cos n\theta$, $\omega=c\,j_{nm}/R$, coefficients projected from the same initial data (up to $2\times10^4$ modes; initial reconstruction error $<6\times10^{-4}A$). Nonlinear spreading over the path is $<\SI{20}{\micro\metre}\ll w_0$, so the linear solution is the reference.
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$w_0$ [mm] & 2.0 & 1.0 & 0.5 & 0.25\\
+\midrule
+exact focal gain $-p'_\mathrm{min}/A$ & 1.790 & 2.263 & 3.001 & 3.851\\
+location $x$ [mm], time [\si{\micro\second}] & 7.82, 12.73 & 6.88, 13.58 & 6.50, 13.94 & 6.20, 14.17\\
+\bottomrule
+\end{tabular}
+\caption{V2 exact (Fourier--Bessel) focal gain on the axis. Gain per halving of $w_0$: 1.26, 1.33, 1.28, i.e.\ $\propto w_0^{-0.36}$ over $w_0/R=0.023$--0.18; the focus moves toward $x=R/2$.}\label{tab:v2exact}
+\end{table}
+\vspace{-0.3cm}
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$N$ (cells/$D$) & 108 & 217 & 433 & 866 & exact\\
+\midrule
+$w_0=1$ mm: focal $p_l$ [MPa] & $-0.843$ & $-0.970$ & $-1.007$ & $-1.017$ & $-1.030$\\
+\quad fraction of the exact gain & 0.835 & 0.947 & 0.979 & 0.988 & 1\\
+$w_0=0.5$ mm: focal $p_l$ [MPa] & $-0.663$ & $-1.029$ & $-1.272$ & $-1.359$ & $-1.399$\\
+\quad fraction of the exact gain & 0.509 & 0.753 & 0.915 & 0.973 & 1\\
+\bottomrule
+\end{tabular}
+\caption{V2, solver vs.\ exact focal liquid pressure ($p_0+p'_\mathrm{min}$, $p_0=0.101$ MPa).}\label{tab:v2num}
+\end{table}
+\vspace{-0.3cm}
+\textbf{Findings.} (i) In this geometry the focal gain grows without bound as the front sharpens, $\propto w^{-0.36}$ (verified, exact solution); a sharp front (shock-reflected expansion) has no finite linear focal amplitude. (ii) The solver converges to the exact focal pressure when the pulse is resolved: for $w_0=1$ mm it reaches 83.5, 94.7, 97.9 and 98.8\,\% of the exact gain at 108, 217, 433 and 866 cells/$D$ (error ratios 3.1, 2.6 and 1.8 per refinement), at the exact location (6.89 vs.\ 6.88 mm) and time (13.57 vs.\ \SI{13.58}{\micro\second}); for $w_0=0.5$ mm, 50.9, 75.3, 91.5 and 97.3\,\% (error ratios 2.0, 2.9, 3.2; 6.46 mm and \SI{13.96}{\micro\second} vs.\ exact 6.50 mm and \SI{13.94}{\micro\second} at 866 cells/$D$) (verified). The deficit at a given grid grows as the pulse narrows, as expected when $\delta_\mathrm{num}$ becomes comparable to $w_0$: the narrower pulse needs one more refinement level for the same fraction. For $w_0=1$ mm the error ratio falls to 1.8 at the last refinement with a 1.2\,\% residual, of the order of the nonlinear and window effects neglected in the linear reference (hypothesis). Together with V1 this explains the Sembian behaviour: the effective front width is $\sqrt{w^2+\delta_\mathrm{num}^2}$, dominated by $\delta_\mathrm{num}\propto\Delta x^{0.58}$, so the focal tension keeps growing with refinement until $R_w\lesssim1$. The measured growth of 1.4--1.6 per refinement is larger than $2^{0.58\times0.36}=1.16$ predicted from these two laws; the reflected wave is a step-like front with a sustained tail, not a Gaussian pulse, and its gain law may differ (open).
+\textbf{Estimate (hypothesis).} With $G\propto w^{-0.36}$ and $R_w\approx4.6$ at 456 cells/$D$, the converged ideal-2D focal tension is $\approx(1+R_w^2)^{0.18}\approx1.7$ times the 456 value: $\approx-10$ MPa at Ma 2.4 and $\approx-2.2$ MPa at Ma 1.75 (pT). Sec.~\ref{sec:hpc} specifies how to measure this instead of estimating it.
+
+\textbf{Precedent in the focusing literature (documented).} For a shock incident on a fold caustic the linear solution is singular (``power $-1/6$ on the geometrical caustic''), and ``as the exact mathematical solution is singular, the numerical one does not converge with grid refinement''; with the nonlinear term the peak converges and obeys a similitude $\mu^{1/5}p_\mathrm{max}=1.76$, independent of the rise time \citep[p.~1763, Fig.~5; eqs.~18--22, Fig.~11]{Marchiano2003JASA}, confirmed in a water tank at 1 MHz \citep{Marchiano2003PRL}. In air, ``for thin shocks nonlinearity limits wave amplitudes before linear diffraction effects do'' \citep[p.~655]{Sturtevant1976}. The linear gain at a fold grows as $w^{-1/6}$ (documented); the cusp ($w^{-1/4}$) and line-focus ($w^{-1/2}$) exponents follow from catastrophe theory (hypothesis, not checked here), and the disk exponent 0.36 of Table~\ref{tab:v2exact} lies between them. Our case differs in one point: an expansion does not steepen into a shock, so its focal width is bounded below by its own nonlinear spreading, Eq.~\eqref{eq:w}, which is what makes a converged ideal-2D focal tension exist. Laser-shocked drops \citep{Reese2024} show cavitation at such a refocused expansion near a convex surface, but report neither a focal tension nor a mesh study (10 \si{\micro\metre} cells, threshold taken from \citealp{Rossello2023}).
+
+\subsection{Maximum vs.\ integral functionals (verified, derived)}
+Near an under-resolved focus the peak grows while the region it occupies shrinks. Moments $\int(-p)_+^m\mathrm{d}A$ of the time-minimum field converge if the region shrinks faster than $(-p)^m$ grows: with peak $\propto N^{a}$ and area $\propto N^{-2}$ in 2D, the core contributes $\propto N^{am-2}$ (derived). The Ma 2.4 p runs show convergence for $m=1$--2 and divergence for $m=4$ (Sec.~\ref{sec:conv}). An activation rule built on such an integral (a nuclei count, Sec.~\ref{sec:plan}) is therefore less sensitive than the pointwise threshold, but only if the activated population is spread over a range of tensions; a population that activates sharply at one tension behaves like the threshold again.
+
+\subsection{Comparison with liquid breakup}
+In breakup the continuum equations themselves develop a finite-time singularity (pinch-off, film rupture) whose regularization is molecular; refinement never converges and a subgrid model is unavoidable. Here the continuum solution has finite physical scales: the width (Eq.~\ref{eq:w}) of the expansion, viscosity, and, physically, cavitation itself, which caps the tension. The focal tension of the ideal 2D problem converges in principle once $R_w\lesssim1$; the obstacle is cost, as for direct simulation of turbulence at high Reynolds number. What is always subgrid is the nucleation itself (nm--\si{\micro\metre} nuclei), which is modelled statistically by CNT or by a nuclei spectrum. Two caveats: (i) the experiment is not the ideal 2D problem (5 mm deep column between windows, 2\,\% diameter variation, curved incident front), so the converged 2D focal tension may exceed the real one; (ii) a cheaper route than brute refinement is a less dissipative treatment of weak expansion fronts in the scheme, since $\delta_\mathrm{num}$ is a scheme property.
+
+\section{What sets the cavitation pressure: physics and dimensionless groups}\label{sec:phys}
+\subsection{Three nuclei populations (documented)}
+\begin{enumerate}
+\item \emph{Homogeneous}: $-120$ to $-140$ MPa at room temperature; CNT with a curvature-corrected surface tension reproduces quartz-inclusion rates and MD \citep{Azouzi2013,Menzl2016,Magaletti2021}. Critical nucleus $\approx1$ nm.
+\item \emph{Intrinsic (impurity) nuclei}: the reproducible $-25$ to $-30$ MPa of clean water, independent of dissolved gas, filtering and static pressure, with a sharp probability curve ($\xi\approx44$) \citep{Herbert2006,Maxwell2013,Vlaisavljevich2016}. Fitted as nm nuclei: 2--3 nm \citep{Vlaisavljevich2016}, barrier-lowering ``type-I'' nuclei with $n_0\sim10^{16}$ m$^{-3}$ \citep[App.~B]{Herbert2006}, or $n_c=6\times10^{16}$--$6\times10^{17}$ m$^{-3}$ activating near $-30$ MPa \citep{Stan2016}. $\lambda$ in Eq.~\eqref{eq:pcav} describes this population.
+\item \emph{Free gas and crevice nuclei}: \si{\micro\metre} bubbles, Blake threshold $p_c=p_v-4\sigma/(3R_c)$ \citep[eq.~2.4]{FrancMichel2004}, i.e.\ activation near $p_\mathrm{sat}$ for \si{\micro\metre} nuclei ($R_0=2.5$ nm would need $-22$ MPa, derived). Sparse: $\sim1$ activatable nucleus per cm$^3$ in seeded tunnels \citep{FrancMichel2004}; they dominate litre-scale and long experiments ($-0.1$ to $-1$ MPa). Herbert's ``type-II'' model gives their count as a power law in the activation pressure.
+\end{enumerate}
+\paragraph{Measured nuclei populations (documented).}
+\begin{itemize}
+\item \emph{Free gas nuclei:}
+  \begin{itemize}
+  \item Spectra $N(R)\propto R^{-4}$ for $R>\SI{5}{\micro\metre}$, $N\approx10^8$--$10^{13}$ m$^{-4}$ for \SI{1}{\micro\metre}--1 mm \citep[Fig.~1.8, p.~17]{Brennen2013}.
+  \item Cavitation-susceptibility counts in tunnels: $\partial C/\partial d\propto d^{n}$ with $n\approx-6.2$ on average (range $-3.4$ to $-12.9$) at 0.5--\SI{5}{\micro\metre}; ``about $-4$'' across techniques. Counts vary by $\pm1$ decade over two years and with operating history \citep[pp.~4, 18, Fig.~23]{Khoo2020}.
+  \item Distilled water: $R\approx\SI{1.5}{\micro\metre}$ and $10^5$--$10^6$ cm$^{-3}$, gas volume fraction $10^{-12}$ (distilled) to $10^{-8}$ (fresh tap) \citep[pp.~227--229, 307]{Kedrinskii2005}.
+  \end{itemize}
+\item \emph{Threshold nuclei of purified water:} the bubbles nucleated at 24 MPa (88 shots) come from nuclei with $R_0=2.33$--4.99 nm, log-normal, Blake lower bound 2.32 nm. Ten times more dissolved gas leaves the threshold unchanged \citep[pp.~1028--1029]{Mancia2021}. This is the distribution of the activated nucleus, not of the water.
+\item \emph{History:} nuclei are skin- or crevice-stabilised gas voids whose strength ``depends \ldots\ on the pressure--time history'' \citep[abstract]{Morch2015}:
+  \begin{itemize}
+  \item a preceding compression raises it (drop tower: 1--3 to 5--8 bar, $\approx23$ bar after a 1.7 ms compression), and the gain is lost once tension sets in \citep[pp.~11--12]{Morch2015};
+  \item a 240 bar shock suppressed particle nuclei \citep[p.~4]{Morch2015}.
+  \end{itemize}
+  A history-free $n_\mathrm{act}(p)$ is therefore an approximation for shocked water (hypothesis).
+\item \emph{Spall:} plate-impact strength is the same for tap and distilled water \citep[Table~1]{Bogach2000}. Shock-precompressed water at \si{\micro\second}/mm scales behaves as if its gas nuclei were inactive, consistent with the history effect above (hypothesis, after \citealp{Bogach2000}).
+\end{itemize}
+
+\subsection{Dimensionless groups}
+For a liquid element loaded in tension the outcome depends on (derived from the documented physics above):
+\begin{itemize}
+\item $\Pi_A=|p_\mathrm{peak}-p_v|/|p_\mathrm{act}-p_v|$: peak tension relative to the activation pressure of each population.
+\item $\Pi_N=\iint J\,\mathrm{d}V\mathrm{d}t+\int n_\mathrm{act}(p_\mathrm{min})\,\mathrm{d}V$: expected number of activated nuclei in the stretched volume-time (CNT term for populations 1--2, count of Blake-activated nuclei for population 3). Onset probability $P=1-e^{-\Pi_N}$ \citep{Herbert2006}.
+\item $\Pi_t=\tau_\mathrm{load}/t_\mathrm{relief}$, with $t_\mathrm{relief}\sim t_{90}(p,n)=0.353\rho^{1/2}K^{-1/3}|p|^{-1/6}n^{-1/3}$ the time the activated nuclei need to relieve the tension by inertial growth. $\Pi_t\gg1$: the tension is capped near the activation pressure (instantaneous relaxation is valid). $\Pi_t\ll1$: the liquid overshoots, as in \citet{Stan2016} (ns, $-140$ MPa) and in spall \citep{Kuksin2010,Grady1988}.
+\item $\Pi_D=R_\mathrm{b}(t_\mathrm{obs})/\ell_\mathrm{img}$: bubble size reached at the observation time vs.\ imaging resolution; a criterion for comparing with photographs.
+\item $R_w=\delta_\mathrm{num}/w$: numerical, not physical, but it must be reported with every simulated threshold.
+\end{itemize}
+The wave enters through its amplitude and shape: amplitude and focusing set $\Pi_A$; the duration and the expansion rate $\dot\varepsilon=\dot p/K$ set $\tau_\mathrm{load}$; the stretched region sets the volume in $\Pi_N$. The Mach number of the incident shock matters only through these.
+
+\subsection{Why Field's ``threshold'' looks so much lower than Sembian's}
+\begin{itemize}
+\item \textbf{Different materials (documented):} 12\,wt\% gelatine gel (Field) vs.\ syringe-injected water of unstated quality, in contact with a coated window (Sembian).
+\item \textbf{No measured tension in either (documented):} Field's $-100$ MPa is our simulation; Sembian's few MPa is a simulated focal minimum at 440 cells/$D$ with a dissipative scheme, which Sec.~\ref{sec:mesh} shows underestimates the ideal-2D tension by a factor $\approx1.7$ or more (estimate).
+\item \textbf{Detection (documented):} Field's 1 \si{\micro\second} frames and halftone reproductions; Field 2012 relabels near-surface roughening as cavitation; \citet{Agrez2026} and \citet{Coulombel2026} show that early cavitation is small and brief.
+\item \textbf{Gas content (hypothesis):} Sembian's measured 60\,\% decay of the transmitted wave over 13 mm is reproduced only with $\approx10^{-3}$ free gas \citep{Damianos2026}; our pure-liquid runs overpredict sensor 3 by 1.9 (Sec.~\ref{sec:pT}). Free gas means population 3 controls Sembian's onset.
+\item \textbf{Loading time (estimate):} both cases load in $\sim$\SI{1}{\micro\second}; with $n\sim10^{6}$--$10^{9}$ m$^{-3}$ activated nuclei, $t_{90}$ is 7--0.7 \si{\micro\second} at 3 MPa (derived from the formula above), so $\Pi_t\sim1$ in both; the rate is not what separates them.
+\end{itemize}
+\textbf{Reading (hypothesis).} The two experiments are probably not inconsistent: they used different liquids, and neither measured the tension. Water itself has three thresholds depending on its nuclei; planar shocks on water give 22--46 MPa \citep{Bogach2000}, close to the intrinsic value, which suggests that water free of gas nuclei behaves like clean acoustic water under \si{\micro\second} shock loading.
+
+\subsection{Clues from fundamental studies}
+\begin{itemize}
+\item MD: curvature-corrected CNT reproduces MD nucleation rates and gives a viscous growth law at nm scale \citep{Menzl2016}; temporal and spatial scales are equivalent in the tensile strength of model liquids: $P=1-\exp[-(N/\dot\varepsilon)\int J\,\mathrm{d}\varepsilon]$, so the strength depends only on $\dot\varepsilon/N$, a 40\,\% change over 20 decades \citep[eqs.~4--5, Fig.~4]{Cai2016}, supporting the $V\tau$ formulation; MD-calibrated nucleation-and-growth kinetics give the strain-rate dependence of spall strength \citep{Kuksin2010}.
+\item The rate dependence of the apparent threshold comes from growth-limited relief, not from a rate-dependent nucleation barrier \citep{Stan2016,Kuksin2010}.
+\item Single-bubble onset criteria (Flynn, emission, wall Mach number, Blake radius) disagree on the same simulated bubble often enough that an ensemble classifier reaches only 82\,\% accuracy \citep[Table~III]{Gatica2025}: ``onset'' is criterion-dependent at that level.
+\item Transient Blake analysis \citep{Coulombel2026}: for loading time $\tau$ the minimum onset tension over all nucleus sizes scales as $\tau^{-\beta}$, $1/2\lesssim\beta\lesssim2/3$, $\approx0.1$ MPa at $\tau=\SI{1}{\micro\second}$ (theory, no experimental validation).
+\end{itemize}
+
+\section{Interface thermal relaxation and the M--T--C hierarchy}\label{sec:mtc}
+In the current max-ent relaxation framework the chemical stage (C) acts only on the end state of an instantaneous mechanical-thermal (MT) stage: pTg requires instantaneous pT. In the Sembian case the instantaneous thermal stage changes the reflected expansion and the focal tension by 30--43\,\% (Sec.~\ref{sec:pT}), independently of the mesh. Physically, heat crosses the interface by conduction: in \SI{10}{\micro\second} the thermal diffusion length is $\approx\SI{14}{\micro\metre}$ in air and \SI{1}{\micro\metre} in water, much less than a mixed cell (50--\SI{200}{\micro\metre}), so thermal equilibrium in a mixed cell is probably reached much more slowly than instantaneously on Sembian's time scales (hypothesis). A scale analysis (thermal relaxation time of a mixed cell vs.\ the acoustic and flow times, and how a finite thermal rate would allow a chemical stage) is needed but not trivial; it is deferred to later work. Until then the pT/pTg results carry this modelling choice, and the p result bounds its effect.
+
+\section{Towards a grounded, mesh-robust onset model (plan)}\label{sec:plan}
+Three parts, each grounded in documented physics; none is implemented yet. Parts 1 and 2 are derived and verified in standalone drivers in Sec.~\ref{sec:theory}.
+\begin{enumerate}
+\item \textbf{Activation statistics.} Replace the deterministic threshold by the expected number of activations per cell, $\Delta N=\iint J_\mathrm{CNT}\,\mathrm{d}V\mathrm{d}t+V_\mathrm{cell}\,\Delta n_\mathrm{act}(p_\mathrm{min})$, with the intrinsic population from Eq.~\eqref{eq:pcav} ($\lambda$) and gas nuclei from a Blake spectrum (Herbert's type-II power law, or a measured nuclei distribution). A cell activates with probability $1-e^{-\Delta N}$ (or deterministically when $\Delta N\gg1$). \emph{Basis:} CNT, Blake mechanics, \citet[App.~B]{Herbert2006}, \citet{Hsiao2005}, \citet{Cai2016}. Closest published model: \citet[eqs.~33--55]{PardoVigil2026} transport a nuclei count $n_0$ whose source is the Blake count of a power-law spectrum, limited so that nuclei are never deactivated or activated twice; $n_0$ then equals the count at the minimum pressure along the path (hypothesis from their eqs.~51--55), i.e.\ a deterministic $\Delta n_\mathrm{act}(p_\mathrm{min})$ without the CNT term or Poisson statistics; their mesh study covers the drag only. Onset as a count is also how inception is measured in practice: event rates \citep{Hsiao2005}, repeat probabilities \citep[Table~1]{Kiyama2016}. \emph{Properties to prove:} reduces to the present threshold for a single sharp population; the expected number of sites is an integral functional, mesh-convergent whenever the corresponding moment of the resolved field converges (Sec.~\ref{sec:mesh}); parameters are water properties (nuclei spectrum), not mesh parameters. \emph{Limits:} nm-scale spectra are unknown; a sharp population restores threshold-like sensitivity; stochastic outcomes need ensembles.
+\item \textbf{Growth-limited relief.} After activation, relax the tension at a finite mechanical rate set by inertial growth of the activated nuclei ($t_{90}$-type law), in the finite-rate max-ent classes. \emph{Basis:} Rayleigh growth $\dot R\to[2(p_v-p_\infty)/3\rho]^{1/2}$ \citep[eq.~2.33]{Brennen2013}, \citet{Stan2016}, nucleation-and-growth spall models \citep{Kuksin2010,Kedrinskii2005}; thermal limitation is negligible at room temperature for MPa tension \citep[eq.~2.61]{Brennen2013}; the start-up delay of a nucleus close to its threshold is $\Delta t_\sigma\propto(p_A-p_B)^{-3/2}$ \citep[eq.~7]{Holland1989}. The measured spall-pulse rise ($\approx30$ ns at 20--50 MPa, \citealp{Sosikov2008}) bounds the relief time from above. Subgrid bubble models converge only when the regularisation length lies between the cell size and the inter-bubble spacing \citep[eq.~32]{Maeda2018}. \emph{Properties:} recovers instantaneous pTg for $\Pi_t\gg1$ and the overshoot of fast loading for $\Pi_t\ll1$; its rate is local and physical, so it does not depend on the mesh. \emph{Limits:} interaction of bubbles, thermal growth at high temperature, the M--T--C coupling of Sec.~\ref{sec:mtc}.
+\item \textbf{Resolution criterion.} Report $R_w$ with every simulated threshold, and refine (AMR) where the liquid is in tension until $R_w\lesssim1$, using Eq.~\eqref{eq:w} and the fitted $\delta_\mathrm{num}(\Delta x,t)$. \emph{Basis:} Sec.~\ref{sec:mesh}. Where this is unaffordable, state $\lambda$ per resolution (Sec.~\ref{sec:lam}).
+\end{enumerate}
+
+\section{Activation and relief: theory (this work)}\label{sec:theory}
+This section derives parts 1 and 2 of Sec.~\ref{sec:plan}. Every number labelled verified comes from one of the standalone drivers D1--D3, which link the relaxation classes of NGA2 and use their own saturation and CNT routines (\texttt{work/data/step3}). Notation: $s\equiv p_\mathrm{sat}(T)-p_l$ is the tension of the liquid measured from saturation; $K=\rho c^2$ its isentropic bulk modulus ($\rho=1002.5$ kg/m$^3$, $K=2.286$ GPa for the NASG water at \SI{20}{\celsius}, 1 atm); $\dot\varepsilon$ the volumetric strain rate imposed by the flow, so that without cavitation $\dot s=K\dot\varepsilon$.
+
+\subsection{Nucleation rate and its steepness}\label{sec:th_rate}
+Eq.~\eqref{eq:pcav} is the tension at which the CNT rate
+\begin{equation}\label{eq:J}
+J(s,T)=J_0\,e^{-B/s^2},\qquad B=\frac{16\pi(\Psi\sigma)^3}{3\zeta k_BT},
+\end{equation}
+gives one nucleus in $V\tau$: $s_\mathrm{cav}^2\ln(J_0V\tau)=B$. Its steepness is the local exponent
+\begin{equation}\label{eq:m}
+m\equiv\frac{\partial\ln J}{\partial\ln s}=\frac{2B}{s^2},\qquad m(s_\mathrm{cav})=2\ln(J_0V\tau),
+\end{equation}
+so $J$ grows by a factor $e$ for every $1/m$ relative increase of the tension (derived). \citet[eq.~10]{Herbert2006} define the steepness of the probability curve as $\xi=-(P_\mathrm{cav}/k_BT)\,\partial E_b/\partial P$ at $\Sigma=\tfrac12$; with $E_b=k_BTB/s^2$ this is $\xi=m(s_\mathrm{cav})$ (derived).
+
+\emph{Verification (D1).} The class does not expose $J$. $\ln J_0$ and $B$ were recovered from \texttt{get\_p\_cav} at two values of $V\tau$ ($2.4\times10^{-18}$, $2.4\times10^{-10}$ m$^3$s): they agree with the direct formula to all printed digits, and predict the class threshold at a third $V\tau$ to all printed digits, for 0.7--\SI{40}{\celsius} and $\lambda=1$--1.25. $m(s_\mathrm{cav})=104.6$--105.1 throughout: with De Andrade's prefactor the steepness is nearly independent of $T$ and $\lambda$.
+
+\emph{Two forms of the intrinsic population.} Herbert measured $\xi=43$--48 in clean water \citep{Herbert2006}, half of the CNT value. They explain it with a finite concentration $n_0$ of barrier-lowering (type-I) impurities, each an attempt site with frequency $k_BT/h$, so that the prefactor is $\Gamma_0=n_0k_BT/h$ \citep[eq.~15]{Herbert2006}, and infer $n_0=1.4\times10^{16}$ m$^{-3}$ at \SI{0.1}{\celsius} and $9.1\times10^{13}$ m$^{-3}$ at \SI{80}{\celsius} from $\xi$ (documented). Two rate laws follow:
+\begin{itemize}
+\item \emph{CNT form}: Eq.~\eqref{eq:J} with De Andrade's $J_0$ and $\Psi$; unlimited sites; $m\approx105$.
+\item \emph{Type-I form}: $J=(n_0-n)\,\frac{k_BT}{h}\,e^{-B_1/s^2}$, with $n$ the number of activated sites per volume and $B_1$ set by the acoustic threshold, $s_\mathrm{ac}^2\ln(n_0k_BTV\tau/h)=B_1$. With $n_0=4.0\times10^{15}$ m$^{-3}$ at \SI{20}{\celsius} (log-linear interpolation of Herbert's two values) and $V\tau=\SI{2.4e-18}{\metre\cubed\second}$, $m(s_\mathrm{ac})=49.6$, in line with the measured $\xi$ (derived).
+\end{itemize}
+Both have the same threshold in the acoustic experiment and differ in their steepness and in whether the sites run out.
+
+\subsection{Expected number of activations and its convergence}\label{sec:th_count}
+The expected number of nuclei activated in a region $\Omega$ over $[0,t]$ is the integral functional
+\begin{equation}\label{eq:count}
+N_\Omega=\int_0^t\!\!\int_\Omega J(s,T)\,\mathrm{d}V\,\mathrm{d}t'\;+\;\int_\Omega n_\mathrm{act}(s_\mathrm{max})\,\mathrm{d}V,
+\end{equation}
+the second term for a static population (gas nuclei) activated at a Blake tension, with $s_\mathrm{max}$ the largest tension reached at the point. For independent sites the number of events is Poisson distributed, so the onset probability in $\Omega$ is $1-e^{-N_\Omega}$, and sampling each cell with mean $J V_\mathrm{cell}\Delta t$ gives the same probability for any partition of $\Omega$ into cells (exact property of the Poisson law). The functional therefore replaces the fixed $V\tau$ of Eq.~\eqref{eq:pcav} with the simulated volume and duration.
+
+\emph{Convergence condition (derived).} Near an unresolved focus let the peak tension grow as $s_\mathrm{pk}\propto N_c^{a}$ with $N_c$ the cells per diameter, and let the region near the peak shrink as $N_c^{-d}$ ($d=2$ for the line focus of the 2D column). With $J\propto s^m$ locally, the core contributes $N_\Omega\propto N_c^{am-d}$, so $N_\Omega$ converges only if
+\begin{equation}\label{eq:conv}
+a\,m<d .
+\end{equation}
+The focal minima of Sec.~\ref{sec:conv} give $a=0.45$--0.65 between successive levels (Ma 2.4, p and pT). For the intrinsic population ($m=50$--105) Eq.~\eqref{eq:conv} needs $a<0.02$--0.04, i.e.\ a converged peak. For gas nuclei with a spectrum $n(R)\propto R^{-\beta}$ and Blake activation $s\propto1/R$, $n_\mathrm{act}\propto s^{\beta-1}$: $m=3$ for $\beta=4$ (marginal, $a<0.67$) and $m=5.2$ for Khoo's mean $\beta=6.2$ ($a<0.38$, fails) (derived). \textbf{Conclusion:} activation statistics remove $V\tau$ as a parameter and give the onset probability, but do not remove the mesh dependence of the Sembian onset; that remains the resolution problem of part 3.
+
+\subsection{Growth-limited relief: nucleation and growth}\label{sec:th_nag}
+\paragraph{Growth law.} A nucleus becomes a bubble that grows by inertia. Rayleigh's asymptote $\dot R=\sqrt{2(p_g-p_l)/(3\rho)}$ \citep[eq.~2.33]{Brennen2013}, with the vapour at $p_g=p_\mathrm{sat}$, gives
+\begin{equation}\label{eq:Rdot}
+\dot R=v(s)\equiv\sqrt{\frac{2s}{3\rho}},
+\end{equation}
+the same for all bubbles in a cell at a given time, whatever their size and age.
+\paragraph{Moment closure.} With $n(t)$ the number of nuclei per volume and $M_k=\sum R_i^k$ per volume ($M_0=n$), Eq.~\eqref{eq:Rdot} closes the moments exactly:
+\begin{equation}\label{eq:moments}
+\dot M_0=J\,\alpha_l,\qquad \dot M_1=v\,M_0,\qquad \dot M_2=2v\,M_1,\qquad \dot\alpha_g=4\pi v\,M_2,
+\end{equation}
+with $\alpha_g=\tfrac{4\pi}{3}M_3$ the vapour volume fraction and $\alpha_l=1-\alpha_g$ (derived: $\dot M_k=k\,v\,M_{k-1}$ because every $R_i$ grows at the same $v$, and new nuclei start at $R=0$). In a cell stretched at $\dot\varepsilon$, linear acoustics gives $\dot s=K(\dot\varepsilon-\dot\alpha_g)$.
+
+\emph{Verification (D3).} A cohort-resolved integration (every birth time carried separately) and Eq.~\eqref{eq:moments} agree to $10^{-13}$; the peak tension is converged to 8 digits at $\Delta t=\theta/400$ ($\theta$ below).
+
+\paragraph{Peak tension under a constant strain rate (derived).} Before relief $J$ grows exponentially in time with e-folding time $\theta=s/(mK\dot\varepsilon)$. Integrating the cohorts with $J(t')=J(t)e^{(t'-t)/\theta}$ and constant $v$ gives $\alpha_g=8\pi v^3J\theta^4$ and $\dot\alpha_g=8\pi v^3J\theta^3$. The tension stops rising when $\dot\alpha_g=\dot\varepsilon$, i.e.\ at the $s_\mathrm{max}$ that solves
+\begin{equation}\label{eq:smax}
+J(s_\mathrm{max})=\frac{m^3K^3\dot\varepsilon^4}{8\pi\,v^3s_\mathrm{max}^3},\qquad m=m(s_\mathrm{max}),\quad v=v(s_\mathrm{max}),
+\end{equation}
+and the nuclei density at the peak is $n_\mathrm{pk}\approx J\theta$. Compared with the threshold $J(s_\mathrm{cav})V\tau=1$, the overshoot is $s_\mathrm{max}/s_\mathrm{cav}-1\approx\ln[J(s_\mathrm{max})V\tau]/m$: it is larger for a broader population and grows only logarithmically with $\dot\varepsilon$ (derived). \emph{Verification (D3):} Eq.~\eqref{eq:smax} is within 0.8\,\% of the integrated $s_\mathrm{max}$ for $\dot\varepsilon=5\times10^4$--$1.4\times10^5$ s$^{-1}$.
+
+\paragraph{Relief time under a step load: the three prefactors (verified, D2).} For $n$ nuclei born together under a step tension $s_0$ and relieved through $K$, the relieved fraction $x=K\alpha_g/s_0$ obeys $t=t_r\,f(x)$ with
+\begin{equation}\label{eq:tr}
+t_r\equiv\frac{R_1}{v_0}=\Bigl(\frac{3}{4\pi}\Bigr)^{1/3}\Bigl(\frac{3}{2}\Bigr)^{1/2}\rho^{1/2}K^{-1/3}s_0^{-1/6}n^{-1/3}=0.760\,\rho^{1/2}K^{-1/3}s_0^{-1/6}n^{-1/3},
+\end{equation}
+where $R_1=(3s_0/4\pi nK)^{1/3}$ is the radius at full relief and $v_0=v(s_0)$. The prefactors in use are points of this family:
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+growth law & $f(0.1)$ & $f(0.9)$ & $f(1)$ & quoted prefactor $0.760f$\\
+\midrule
+(a) constant $\dot R=v_0$ & 0.464 & 0.966 & 1.000 & 0.353 ($x=0.1$, \citealp{Stan2016}); 0.760 ($x=1$)\\
+(b) $\dot R=v(s_0(1-x))$, Eq.~\eqref{eq:Rdot} & 0.470 & 1.186 & 1.402 & 1.065 ($x=1$)\\
+(c) Rayleigh--Plesset, inertia only & 0.469 & 1.049 & 1.097 & --\\
+(c) + $\Psi\sigma$ + viscosity$^\dagger$ & 0.52--0.87 & 1.10--1.49 & 1.15--1.54 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+{\footnotesize $^\dagger$From $1.05R^*$ at rest, $n=10^{14}$--$10^{17}$ m$^{-3}$, $s_0=30$ MPa. Law (b) at $x=1$: $f=\tfrac13B(\tfrac13,\tfrac12)$ with $B$ the beta function.}\\
+The prefactors are therefore not competing values but different end points of one relief curve. Law (b), the one Eq.~\eqref{eq:moments} uses, relieves 90\,\% of the tension 13\,\% later than the full Rayleigh--Plesset inertia (c), because a real bubble wall keeps its velocity while the tension falls. Viscosity adds a start-up delay of the nm nucleus of 1.0--1.2 ns at 30 MPa, nearly independent of $n$; surface tension alone changes $f$ by $<3\,\%$. In the strain-rate problem a delay of 1 (2) ns raises $s_\mathrm{max}$ by 0.2 (0.4) MPa at $\dot\varepsilon=9\times10^4$ s$^{-1}$ (D3), so Eq.~\eqref{eq:Rdot} without delay is adequate on \si{\micro\second} loading (verified).
+
+\subsection{Spall of water: instantaneous vs.\ growth-limited relief}\label{sec:th_spall}
+\paragraph{1D runs with instantaneous relief (verified, scratch solver).} The Bogach tests were simulated with \texttt{spall\_stag} and pTg relaxation with CNT activation ($\lambda=1$). With the repository solver the opening cavity fails: the kinetic-energy residual of each face is split half and half between its two cells, which puts liquid-scale energy into vapour cells. The runs below use a scratch copy of the solver in which each part of the residual goes to the cell that holds the corresponding dual face. Total energy is conserved to $10^{-12}$, uniform translation and a water--air Riemann problem are unchanged, and $W(t)$ before cavitation is unchanged; the repository solver is not modified. The pulse velocity and length were calibrated at \SI{4}{\micro\metre} to the measured $W_0$ (within 0.2\,\%) and unloading slope, and the free surface and pulse front were placed on cell faces. $P_s=\tfrac12\rho_0c_0\Delta W$ as in \citet{Bogach2000}:
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+test & $\dot\varepsilon$ [s$^{-1}$] & $\Delta W$ 4/2/1/0.5 \si{\micro\metre} [m/s] & $P_s$ at 0.5 \si{\micro\metre} [MPa] & measured [MPa]\\
+\midrule
+2 & $9\times10^4$ & 34.9 / 38.9 / 40.4 / 40.7 & 30.5 & 42.0\\
+3 & $5\times10^4$ & 36.1 / 38.9 / 39.5 / 40.6 & 30.5 & 41.0\\
+5 & $5\times10^4$ & 23.9 / 28.5 / 31.7 / 33.9 & 25.5 (not converged) & 46\\
+6 & $1.4\times10^5$ & 48.2 / 44.9 / 42.5 / 42.2 & 31.7 & 44\\
+7 & $1\times10^5$ & 45.9 / 43.8 / 42.8 / 42.0 & 31.5 & 39\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+The largest tension reached in the water is $-29.5$ to $-30.0$ MPa in every test, the CNT threshold ($-29.6$ MPa): with instantaneous relief the spall strength is the threshold, independent of rate, and the acoustic reduction of the simulated $\Delta W$ recovers it within 3\,\% (tests 2, 3, 6, 7). $\lambda=1.25$ (test 2, \SI{1}{\micro\metre}) gives $\Delta W=57.8$ m/s ($P_s=43.4$ MPa, measured $56\pm2$ m/s) and a tension cap of $-42.2$ MPa, as $s_\mathrm{cav}\propto\lambda^{3/2}$ predicts ($-41.4$ MPa).
+
+\paragraph{Growth-limited relief (verified 0D, D3).} Eq.~\eqref{eq:moments} under the Bogach strain rates, \SI{20}{\celsius}; strength (peak tension) in MPa:
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}llllll@{}}
+\toprule
+rate law & $5\times10^4$ & $9\times10^4$ & $10^5$ & $1.4\times10^5$ s$^{-1}$ & fitted to\\
+\midrule
+measured \citep{Bogach2000} & 41, 46 & 42 & 39 & 44 & --\\
+instantaneous, CNT $\lambda=1$ (1D) & 30.5 & 30.5 & 31.5 & 31.7 & acoustic\\
+CNT form, $\lambda=1$ & 32.9 & 33.7 & 33.9 & 34.4 & acoustic\\
+type-I form, $s_\mathrm{ac}=29.6$ MPa & 35.1 & 37.1 & 37.5 & 38.8 & acoustic\\
+type-I form, $s_\mathrm{ac}=24$ MPa \citep{Herbert2006} & 29.1 & 30.8 & 31.1 & 32.2 & acoustic\\
+CNT form, $\lambda=1.167$ & 41.0 & 42.0 & 42.2 & 42.8 & test 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+\begin{itemize}
+\item Growth-limited relief raises the strength above the threshold by 11--16\,\% (CNT form) and 19--31\,\% (type-I form), and makes it weakly rate dependent: $+5\,\%$ (CNT) and $+10\,\%$ (type-I) over the Bogach range, within the scatter of the data (derived).
+\item At $9\times10^4$ s$^{-1}$ the activated nuclei number $n_\mathrm{pk}=2\times10^{14}$ m$^{-3}$ (spacing \SI{17}{\micro\metre}) for the CNT form and $0.7\,\%$ of $n_0$ for the type-I form: the type-I sites are not exhausted on \si{\micro\second} loading.
+\item The tension stops rising 16--32 ns after the threshold is crossed (CNT form), consistent with the measured spall-pulse rise of $\approx30$ ns \citep{Sosikov2008}.
+\item \textbf{Remaining gap.} Calibrated on the acoustic threshold, the model gives 35--39 MPa (type-I) against 39--46 MPa: spall water is 10--20\,\% stronger than acoustic water. Fitting $\lambda$ to spall needs $\lambda=1.167$ with growth-limited relief (vs.\ 1.25 with instantaneous relief). Possible causes, untested: precompression by the shock (history, \citealp{Morch2015}); the $V\tau$ of the acoustic calibration; the cell-mean temperature (hypotheses).
+\end{itemize}
+
+\paragraph{Nanosecond loading (estimate).} At $\dot\varepsilon\approx10^7$--$3\times10^7$ s$^{-1}$ (Stan's $\approx2$ ns decompression) the unlimited CNT form caps the tension at 54--58 MPa ($\lambda=1.167$), far below the measured 137--152 MPa \citep{Stan2016}. With a finite population the sites run out: the CNT form limited to $n_0=1.4\times10^{16}$ or $6\times10^{16}$ m$^{-3}$ gives 84/68 MPa at $10^7$ and 164/123 MPa at $3\times10^7$ s$^{-1}$; the type-I form plus a homogeneous branch (CNT with $\lambda_h=2.56$, $-121$ MPa at $V\tau=\SI{2.4e-18}{\metre\cubed\second}$) gives 111 and 171 MPa. Bogach is unchanged in all cases. A finite intrinsic population is therefore what lets one rate law cover \si{\micro\second} and ns data; the ns value is uncertain by the strain-rate estimate (D3, derived).
+
+\paragraph{Not reproduced.} \citet{Sosikov2008} at \SI{0.7}{\celsius} find 20 to 50 MPa for $\dot\varepsilon=1.8$--$5.2\times10^4$ s$^{-1}$; the forms above change by 4--10\,\% over a comparable range (D3). Bogach's test 8 (22.5 MPa after $\approx2$ GPa) is outside the model (Sec.~\ref{sec:vv1d}).
+
+\subsection{Implemented model: transported nucleation history (NAGM)}\label{sec:th_nagm}
+No constant is fitted to a simulation; the water is chosen per problem like the EOS. The liquid carries the nuclei moments $M_0$--$M_3$ of Eq.~\eqref{eq:moments} as four passive liquid species, advected with it by the existing species transport (the NASG EOS ignores composition, so they do not feed back). In every liquid cell ($\alpha_l>0.99$) each relaxation call updates them exactly for $J$ and $v$ constant over $\Delta t$, with the type-I rate of Herbert's sites, depleted as $1-M_0/n_0$, plus the homogeneous branch. The cell may cavitate once the predicted bubble volume relieves the fraction $1/m$ of the tension,
+\begin{equation}\label{eq:gate}
+\tfrac{4\pi}{3}M_3\ \ge\ \frac{s}{m\,K},
+\end{equation}
+the peak condition of Sec.~\ref{sec:th_nag} ($\alpha_g=\theta\dot\varepsilon=s/(mK)$ at the peak of a ramp); the existing pTg relaxation then relieves it instantaneously. Parameters: $\lambda=1$ (De Andrade clean water) sets the type-I barrier through the CNT threshold at $V\tau=\SI{2.4e-18}{\metre\cubed\second}$, $n_0(T)$ of Herbert, $\lambda_h=2.56$ for the homogeneous branch.
+
+\emph{A local alternative fails.} A threshold from Eq.~\eqref{eq:smax} with the cell's own $\nabla\cdot\boldsymbol u$ was tried first: behind the rarefaction the liquid holds its tension with $\nabla\cdot\boldsymbol u\approx0$, so the cell activates at the static-limit tension ($-22$ to $-24$ MPa; test 2 gives 25 MPa). The loading history, not the current rate, decides.
+
+\emph{Code} (NGA2, uncommitted): \texttt{relax\_igmix\_sg\%nag\_rate} (rates, steepness; coefficients tabulated in $T$), \texttt{amrmpcompstag\%nag\_hist} (moment update and gate in \texttt{apply\_relax\_splitremix}), \texttt{material\%add\_species} (passive species of a pure-substance EOS); keys \texttt{Cavitation model : NAGM}, \texttt{Cavitation lambda}, \texttt{Cavitation Vtau}, \texttt{Cavitation site density} in \texttt{spall\_stag}. Benchmarks: Sec.~\ref{sec:bench}.
+
+\subsection{Relief in the max-ent finite-rate framework}\label{sec:th_frame}
+\paragraph{Rate law.} In the mechanical step of the finite-rate relaxation the transfer coordinate is the liquid volume $\tilde V_l$ and the force is $\hat F_M=p_l-p_g-p_j$. Eq.~\eqref{eq:moments} is the constitutive law
+\begin{equation}\label{eq:lawM}
+\dot{\tilde V}_l=-\dot\alpha_g=-4\pi M_2\sqrt{\frac{2\,(-\hat F_M)}{3\rho_l}}\quad(\hat F_M<0),\qquad\text{i.e.}\quad \lambda_M=4\pi M_2\sqrt{\frac{2}{3\rho_l|\hat F_M|}}
+\end{equation}
+in the linear form $\dot{\tilde V}_l=\lambda_M\hat F_M$, with a state-dependent rate as the framework allows. The entropy production is $\lambda_M\hat F_M^2/T_M=4\pi M_2\sqrt{2/(3\rho_l)}\,|\hat F_M|^{3/2}/T_M\ge0$ (derived). With $\omega_M=1-e^{-\lambda_M\mathcal K^M\Delta t}$ frozen at the start of the step, the transfer equals Eq.~\eqref{eq:lawM} for $\omega_M\ll1$ and the instantaneous mechanical equilibrium for $\omega_M\to1$, and never passes it.
+\paragraph{Order of the stages.} Inertia-limited growth means that heat and mass exchange at the bubble wall are fast compared with the growth: the thermal limitation of growth is negligible at room temperature for MPa tensions \citep[eq.~2.61]{Brennen2013}. Relief therefore needs the thermal and chemical stages instantaneous at fixed phase volumes and the mechanical stage finite: the reverse of the M--T--C order of the framework, in which the stages slower than the finite one are skipped. The order also matters numerically (derived):
+\begin{itemize}
+\item With the gas held saturated, its contribution to $\mathcal K^M$ is $L\rho_v(\mathrm{d}p_\mathrm{sat}/\mathrm{d}T)/(\alpha_l\rho_lc_l)\approx1.5$ Pa against $K_l/\alpha_l=2.3$ GPa at \SI{20}{\celsius}, so $\mathcal K^M=K_l/\alpha_l$ and $\lambda_M\mathcal K^M=4\pi M_2vK_l/(\alpha_ls)$, a rate set by the nuclei alone (estimate).
+\item In the present order, with the vapour mass frozen during the mechanical step, the gas term is $K_{s,g}/\alpha_g=\gamma_gp_g/\alpha_g$; it dominates $\mathcal K^M$ for $\alpha_g<\gamma_gp_g\alpha_l/K_l\approx1.4\times10^{-6}$, so a freshly seeded cell would be relieved at the rate of an ideal-gas bubble instead of a growing vapour cloud.
+\end{itemize}
+\paragraph{Energy.} The work $(p_g-p_l)\,\mathrm{d}V_g$ of the growing bubbles is, in Rayleigh flow, the kinetic energy of the radial liquid motion, $2\pi\rho R^3\dot R^2=sV_b$ per bubble (derived). The max-ent step dissipates it into the liquid at once; at $\alpha_g\approx s/K$ this heats the liquid by $\approx s^2/(K\rho c_l)\approx0.1$ K (estimate), negligible, but rebound and collapse of the bubbles are not represented.
+
+\subsection{Assumptions and validity}\label{sec:th_valid}
+\begin{itemize}
+\item \textbf{Dilute, non-interacting bubbles}: $\alpha_g\lesssim0.1$; beyond it, the moments lose meaning and the cell should hand over to the instantaneous pTg relaxation.
+\item \textbf{Inertial growth}: $v/c\approx0.1$ at 30 MPa (compressibility correction of order 10\,\%); viscous start-up $\lesssim1$ ns at 30 MPa and $\propto\mu/s$ (D2).
+\item \textbf{Mean field}: Eq.~\eqref{eq:moments} is an ensemble mean and needs many nuclei in the relief volume; in spall $n_\mathrm{pk}^{-1/3}=11$--\SI{28}{\micro\metre} (valid as a mean over the plate), but at the onset of a sparse event ($N_\Omega\sim1$) it is not, and the first activation must be sampled (Poisson) before the mean field applies.
+\item \textbf{History-free population}: precompression may deactivate nuclei \citep{Morch2015}; not modelled.
+\item \textbf{Temperature}: NASG water above \SI{4}{\celsius}; the type-I $n_0(T)$ is interpolated between two values.
+\item \textbf{Parameters}: $\lambda$ (or $s_\mathrm{ac}$), $n_0$, and $\lambda_h$ for the homogeneous branch; all are properties of the water, none of the mesh.
+\end{itemize}
+
+\section{Benchmarks of the implemented model (this work)}\label{sec:bench}
+\begin{sloppypar}All runs use the NGA2 repository code with the changes of Sec.~\ref{sec:th_nagm} and the dual-face kinetic-energy attribution below; no model constant is fitted to any of them. Data, inputs and scripts are in \texttt{work/data/validation/spall/bench\_repo}, \texttt{work/data/validation/ke\_dual\_2d}, \texttt{work/data/step3} and \texttt{work/scripts/validation}.\end{sloppypar}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.3cm}L@{}}
+\toprule
+Benchmark & Type & Result\\
+\midrule
+B1. 0D nucleation and growth (drivers D1--D5) & verification & moment closure vs.\ cohorts $10^{-13}$; peak formula Eq.~\eqref{eq:smax} within 0.8\,\%; class rates vs.\ integration within 0.25\,\%\\
+B2. Dual-face attribution, 1D & verification & total energy $10^{-12}$; uniform translation residual 14 $\to10^{-6}$ J/kg; water--air Riemann problem unchanged ($\le0.3$ K); spall cavity runs (fails without)\\
+B3. Dual-face attribution, 2D drop impact & verification & decomposition exact to round-off; fields unchanged to 0.16\,\% (max) / $4\times10^{-4}$ (L1); cost $+11\,\%$\\
+B4. Planar spall of water \citep{Bogach2000} & validation, 1D & spall strength of tests 2, 3, 6, 7 within $-10$ to $+4\,\%$ a priori (threshold model $-16$ to $-29\,\%$)\\
+B5. Nanosecond loading \citep{Stan2016} & 0D estimate & 111--171 MPa at $10^7$--$3\times10^7$ s$^{-1}$ vs.\ 137--152 MPa measured\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{B2--B3: dual-face attribution of the kinetic-energy residual}\label{sec:bench_ke}
+\paragraph{Problem.} The staggered solver advances total energy per cell, with the kinetic energy of each face control volume (face CV) formed from the average of its two cell densities. The residual between the work delivered to a face CV and its kinetic-energy change is split half and half between its two cells. A vapour cell between liquid then receives liquid-scale, sign-indefinite energy and leaves the admissible states (RELAX\_BAD\_GAS in the opening spall cavity).
+\paragraph{Fix.} The residual of each face CV is the sum of six parts, one per dual face (two normal ones at the cell centres, four transverse ones at its edges),
+\begin{equation}\label{eq:dualpart}
+a=s\,\Delta t\,\Delta_b^{-1}\Bigl[\tfrac12\bigl(Gu_au_b+d(u_a+u_b)\bigr)-u_f\bigl(\tfrac12G(\bar u_a+\bar u_b)+d\bigr)+\tfrac12u_f^n(2u_f-u_f^n)G\Bigr],
+\end{equation}
+with $G$ the mass flux through the dual face, $u_a,u_b$ ($\bar u_a,\bar u_b$) the face velocities on its two sides (of the centred momentum flux), $d$ the deviation of the stored momentum flux from the centred one, $s=\pm1$ the side and $\Delta_b$ the spacing. Each normal part goes to the cell holding that dual face, each edge part a quarter to each of the four cells around the edge; the pair of face CVs that share a dual face then put their large, opposite parts in the same cells, where they cancel. It is applied as a correction of the work fluxes $E_x,E_y,E_z$, so it is conservative by construction. Key \texttt{Kinetic-energy dual faces} (default off).
+\paragraph{2D check} (\texttt{field\_impact\_stag}, base $128\times64$, one AMR level, p relaxation, 2 \si{\micro\second}, 1003 steps). On the finest level the six parts of Eq.~\eqref{eq:dualpart} sum to the face-CV residual within $8.8\times10^{-5}$ J/m$^3$, for residuals up to $1.5\times10^4$ and kinetic energies up to $5.9\times10^7$ J/m$^3$ (round-off). Fields at 2 \si{\micro\second}, off vs.\ on:
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+quantity & max $|\mathrm{on}-\mathrm{off}|$ & L1 relative\\
+\midrule
+liquid pressure & 0.22 MPa (of 142 MPa) & $3.8\times10^{-4}$\\
+volume fraction & $2.1\times10^{-4}$ & $3.8\times10^{-7}$\\
+liquid temperature & 0.39 K & $6.2\times10^{-6}$\\
+gas temperature & 30 K (of 7527 K) & $1.4\times10^{-5}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+Total-energy drift of the case $3.2\times10^{-4}$ (off) and $3.4\times10^{-4}$ (on); final kinetic energy equal to 5 digits. No cell differs by more than 1\,\% of the field range.
+
+\subsection{B4: planar spall of water \citep{Bogach2000}}\label{sec:bench_spall}
+\paragraph{Experiment.} A plate impact drives a planar compression pulse into a water layer; the pulse reflects at the free water--air surface as tension, the water spalls, and a VISAR records the free-surface velocity $W(t)$. The pull-back $\Delta W=W_0-W_m$ gives the spall strength $P_s=\tfrac12\rho_0c_0\Delta W$ ($\rho_0c_0=1.5\times10^6$ kg\,m$^{-2}$s$^{-1}$); the strain rate is $\dot\varepsilon=\dot W/(2c_0)$ from the unloading slope. Tests 2, 3, 5, 6, 7 at \SI{20}{\celsius}, distilled water (test 3: tap water).
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=2.0cm,y=1.1cm,font=\small]
+\fill[blue!8] (0,0) rectangle (4,2); \fill[gray!8] (4,0) rectangle (5.3,2);
+\draw[thick] (4,0)--(4,2); \node[above] at (4,2) {free surface $x_\mathrm{fs}$};
+\node at (0.6,0.25) {water (NASG)}; \node at (4.65,0.25) {air};
+\draw[->] (-0.1,1.0)--(4.2,1.0); \node[right] at (5.3,1.0) {};
+\draw[very thick,blue!60!black] (0.8,1.0)--(3.8,1.9)--(3.8,1.0)--(4.0,1.0);
+\node[blue!60!black] at (1.7,1.75) {$u(x,0)$: shock to $u_0$, linear decay over $L_p$};
+\draw[<->] (0.8,0.65)--(3.8,0.65); \node[below] at (2.3,0.65) {$L_p$};
+\draw[<-,thick] (3.78,1.3)--(3.3,1.3) node[left] {pulse front, $x_\mathrm{fs}-50$ µm};
+\draw[dashed] (3.85,0)--(3.85,2); \node[below] at (3.82,0) {spall plane};
+\draw[->,thick,red!70!black] (4.0,1.5)--(4.5,1.5) node[right] {$W(t)$ (VISAR)};
+\draw[->] (0,-0.05)--(0,-0.35) node[below] {$x=0$}; \draw[->] (5.3,-0.05)--(5.3,-0.35) node[below] {$x=L$};
+\end{tikzpicture}
+\caption{Spall benchmark (1D). A right-going compression pulse in water, with the shock 50 \si{\micro\metre} below the free surface, reflects at the surface as tension; the free-surface velocity $W(t)$ is the measured signal. Zero-gradient ends.}\label{fig:spall_sketch}
+\end{figure}
+\paragraph{Setup.} The table lists the case, grid, materials, loading and models.
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm}L@{}}
+\toprule
+Item & Value\\
+\midrule
+Case, solver & \texttt{examples/spall\_stag}, staggered \texttt{amrmpcompstag}, CTU $\alpha=0.5$, 3 sub-iterations, CFL 0.5, viscous CFL 0.5\\
+Domain, grid & water $[0,x_\mathrm{fs}]$, 2 mm of air beyond; $\Delta x=2$ \si{\micro\metre} (test 2 also 1 \si{\micro\metre}); 2264--3592 cells; zero-gradient ends\\
+Materials & water NASG ($\gamma=1.12055$, $p_\infty=5.1911\times10^8$ Pa, $b=7.43586\times10^{-4}$ m$^3$/kg, $c_v=3730.32$, $q=-1.14106\times10^6$; $\rho_0$, $c_0$, $c_p$ exact at 300 K, Hugoniot slope 2.2); vapour IG (1.37242, 1237.81, $q=2.04109\times10^6$, $q'=17025.5$); air IG (1.4, 718); $\mu_l=10^{-3}$, $\mu_g=1.8\times10^{-5}$ Pa\,s; no conduction, no surface tension\\
+Initial state & 1 atm, 293.15 K; pulse front 50 \si{\micro\metre} below the surface, both on 4 \si{\micro\metre} faces\\
+Pulse ($u_0$ [m/s], $L_p$ [mm]) & test 2: 208.05, 2.551; 3: 202.35, 4.633; 5: 100.75, 1.969; 6: 272.61, 2.401; 7: 288.30, 3.698. Calibrated at 4 \si{\micro\metre} to the measured $W_0$ (within 0.2\,\%) and unloading slope; this sets the loading, not the cavitation model\\
+Relaxation & pTg, split-remix, VF band 0.49, sliver fraction $10^{-2}$; dual-face kinetic energy on\\
+Cavitation & NAGM, $\lambda=1$, $V\tau=\SI{2.4e-18}{\metre\cubed\second}$, $n_0(T)$ of Herbert, $\lambda_h=2.56$; comparison: CNT threshold ($\lambda=1$, $-29.6$ MPa), same solver\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\paragraph{Results.} Figures~\ref{fig:spall_W}--\ref{fig:spall_xt} show the free-surface velocity and the $x$--$t$ fields, the table the spall strengths.
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_spall_W.pdf}
+\caption{(a) Free-surface velocity of test 2: the NAGM run reaches a deeper pull-back than the threshold model, close to the measured $W_0-\Delta W$. (b) Pull-back of all tests (ordered by strain rate).}\label{fig:spall_W}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_spall_xt.pdf}
+\caption{Test 2, liquid pressure in pure-liquid cells in the $x$--$t$ plane near the free surface (black line: free surface, $\alpha_l=0.5$; grey: cavitated cells, $\alpha_l\le0.999$). With the threshold (a) the water cavitates at $-30$ MPa as soon as the reflected tension reaches it, over a broad zone of thin cavities from 100 ns on. With NAGM (b) the tension runs deeper ($-45$ MPa) and the water opens at about 140 ns in a narrower spall zone 0.05--0.3 mm below the surface.}\label{fig:spall_xt}
+\end{figure}
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+test & $\dot\varepsilon$ [s$^{-1}$] & $\Delta W$ NAGM [m/s] & \multicolumn{3}{l}{$P_s$ [MPa]: NAGM, threshold, measured} & max.\ tension NAGM [MPa]\\
+\midrule
+2 & $9\times10^4$ & 52.9 (1 µm: 52.6) & 39.7 & 29.2 & 42.0 & 45.1\\
+3 & $5\times10^4$ & 49.3 & 36.9 & 29.2 & 41.0 & 42.5\\
+5 & $5\times10^4$ & 40.6 & 30.5 & 21.4 & 46 & 48.7\\
+6 & $1.4\times10^5$ & 56.9 & 42.7 & 33.7 & 44 & 46.3\\
+7 & $1\times10^5$ & 54.0 & 40.5 & 32.9 & 39 & 44.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+\begin{itemize}
+\item Tests 2, 3, 6, 7: within $-10$ to $+4\,\%$ of the measured strength with no fitted constant; the threshold model is $-16$ to $-29\,\%$.
+\item Grid: test 2 gives $\Delta W=52.6$ m/s at 1 \si{\micro\metre} and 52.9 m/s at 2 \si{\micro\metre}.
+\item The tension reached in the water (42.5--48.7 MPa) exceeds the acoustic reduction of the pull-back by 5--15\,\%; the threshold model caps it at $-30$ MPa in every test.
+\item Test 5 (weakest pulse, $W_0=200$ m/s) stays low (30.5 vs.\ 46 MPa) although the water reaches $-48.7$ MPa; its pull-back minimum moves by 6 m/s between two runs that differ only in the last digits of the rate coefficients, i.e.\ it sits at the edge of onset. With the threshold model its pull-back was also not grid converged (Sec.~\ref{sec:th_spall}).
+\item Solver properties: total energy and mass conserved to $2\times10^{-12}$; $W(t)$ bit-identical to the threshold run until the first tension and within 0.07 m/s until cavitation; 1.2--1.4$\times$ the run time of the threshold model.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig_nag0d.pdf}
+\caption{Peak tension of the 0D nucleation-and-growth model (B1, B5) at constant strain rate, 293.15 K: NAGM rate law (Herbert type-I sites + homogeneous branch) and the CNT form with unlimited sites, with the spall data, the 1D NAGM runs and the ns data of \citet{Stan2016}. (b) zooms into the Bogach range. The finite site population is what lets the tension run to the homogeneous limit at ns rates.}\label{fig:nag0d}
+\end{figure}
+
+\section{Verification and validation ladder (plan)}\label{sec:vv}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.2cm}L>{\raggedright\arraybackslash}p{1.5cm}@{}}
+\toprule
+Case & Type, cost & What it tests (measured quantity) & Status\\
+\midrule
+CNT $p_\mathrm{cav}$ & verification, s & Eq.~\eqref{eq:pcav} in the class & done\\
+V1: 1D centred expansion & verification, min & numerical front width vs.\ exact NASG fan & done\\
+V2: pulse focusing in a disk & verification, h & focal gain vs.\ exact Fourier--Bessel & done (108--866 cells/$D$)\\
+Planar spall of water \citep{Bogach2000,Sosikov2008} & validation, 1D, min & free-surface velocity $W(t)$: pull-back $\Delta W$, spall-pulse rise; strength 39--46 MPa vs.\ strain rate, 22.5 MPa after 2 GPa; intrinsic population and relief & read; Sec.~\ref{sec:vv1d}\\
+Impulsively accelerated column \citep{Sobral2024}, test-tube impact \citep{Kiyama2016}, tube arrest \citep{Pan2017} & validation, 1D, min & onset map and wall-pressure traces (Sobral, compliant tube $c=430$ m/s); onset probability vs.\ column length (Kiyama, silicone oil); gas-nuclei regime & read; Sec.~\ref{sec:vv1d}\\
+Weak-shock focusing \citep{Sturtevant1976,Marchiano2003JASA} & verification, 2D/model & focal gain vs.\ amplitude (air, line focus); fold similitude $\mu^{1/5}p_\mathrm{max}=1.76$ & read\\
+Acoustic focusing \citep{Herbert2006} & validation, 0D/1D & $P(p)$ curve vs.\ temperature; intrinsic population, $\lambda\approx0.87$--1 & available\\
+Nanosecond drops \citep{Stan2016} & validation, 1D spherical & $-137$ to $-152$ MPa; growth-limited relief & available\\
+Laser-shocked drop \citep{Rossello2023,Reese2024} & validation, axisym., h & nucleation region and timing; deionised water & available\\
+Shocked column \citep{Sembian2016} & validation, 2D, h--HPC & onset Mach (1.75 vs.\ 2.4), cloud position, sensors 2--3 (19.6, 7.89 bar) & this work\\
+Drop impact \citep{Agrez2026} & validation, 3D/axisym., HPC & onset 140--150 m/s for 1.4--3.2 mm drops; size dependence tests $\Pi_N$ & later\\
+Field gel drop \citep{Field1989} & qualitative, 2D & focus location and timing (gel) & this work\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Proposed 1D validation cases (proposal, 26 Nov 2026)}\label{sec:vv1d}
+One-dimensional cases have no focus, so the tension field should converge under refinement. They therefore test the activation (part 1) and relief (part 2) of Sec.~\ref{sec:plan} separately from the resolution problem (part 3). Numbers are derived from the cited data with the acoustic relations the papers use ($\rho_0c_0=1.5\times10^6$ kg\,m$^{-2}$s$^{-1}$).
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}L>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+Case & Setup & Measured quantity & Cost\\
+\midrule
+A. Planar spall, \SI{20}{\celsius} \citep[tests 2, 3, 5, 6, 7; test 8 as stress test]{Bogach2000} & 1D, water slab with a free surface into air. Right-going pulse as initial condition: shock to $u_0=W_0/2$ (NASG Hugoniot), then a linear decay to rest over $c_0T$, $T=W_0/(2c_0\dot\varepsilon)=1.3$--\SI{2.7}{\micro\second} (pulse length 1.9--4.0 mm). The 7 \si{\micro\metre} foil is neglected. Grids $\Delta x=8$, 4, 2, \SI{1}{\micro\metre} & Free-surface velocity $W(t)$: pull-back $\Delta W$ reduced with the same acoustic formula (vs.\ 42.0, 41.0, 46.0, 44.0, 39.0 MPa); spall-pulse rise ($\lesssim30$ ns); simulated tension at the spall plane & $\approx10^4$ cells, $\approx2\times10^4$ steps: minutes on one core\\
+B. Accelerated column \citep[Figs.~6, 12, 13]{Sobral2024} & 1D, piston at the bottom with prescribed velocity, water $h=200$ mm, gas pocket under a closed top. Liquid with the effective wave speed of the compliant tube, $c=430$ m/s (NASG $p_\infty$ refitted, $q$ refitted to keep $p_\mathrm{sat}$), so that $\rho cv$ reproduces the measured peaks (4.5 vs.\ 4.0, 3.58 vs.\ 3.5 MPa, derived). $\Delta x=0.2$ mm & Wall pressure at 125 and 213 mm (peaks 2.5, 3.5 MPa; minimum $\approx-0.04$ MPa at 213 mm only); onset height 200--260 mm and time 0.4--1 ms after turnaround; cavitation boundary in the ($v_{p,\max}$, $p_{t,\max}$) plane & 1550 cells, $\approx9\times10^4$ steps: minutes\\
+C. Test-tube impact \citep[Table~1]{Kiyama2016} (optional) & 1D, silicone oil ($\rho=930$, $c=990$ m/s) column $L=15$--90 mm, bottom impulsively set to $U_0\approx1.7$ m/s, free surface on top: tension $\approx\rho cU_0\approx1.6$ MPa for $2L/c$ & Onset probability over 30 repeats, $\Delta N=-\ln(1-P)$ per column length & seconds\\
+D. Tube-relaxation closed forms \citep[\S6.1.5, pp.~236--238]{Kedrinskii2005} & 0D/1D standalone driver of the relief law & e-fold relaxation time and ramp-limited tension vs.\ the closed forms & seconds\\
+E. Acoustic probability curve \citep[eqs.~12--13]{Herbert2006} & 0D standalone driver of the activation statistics & width $\xi$ of $\Sigma(P)$ (measured 43--48, CNT $\approx95$) & seconds\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\textbf{What each case tests.}
+\begin{itemize}
+\item \textbf{A tests parts 1 and 2 together and part 3 in isolation.}
+  \begin{itemize}
+  \item \emph{Part 1.} CNT with $\lambda=1$ gives $-29.6$ MPa at \SI{20}{\celsius} for $V\tau=\SI{2.4e-18}{\metre\cubed\second}$. For the spall layer ($\approx3\times10^{-3}$ m$^2$ plate, $\approx\SI{50}{\micro\metre}$, $\approx10$ ns, $V\tau\sim10^{-15}$ m$^3$s) it gives $\approx-28$ MPa, using the 2.3\,\% per decade of Sec.~\ref{sec:impl} (derived estimate). Bogach measures 39--46 MPa with an acoustic reduction that underestimates the tension. Instantaneous relief with $\lambda=1$ should therefore under-predict $\Delta W$ by $\approx30\,\%$ (hypothesis, to be tested). If case A then needs $\lambda\approx1.3$ (tension $\propto\lambda^{3/2}$), this conflicts with $\lambda\le1$ in acoustic water. That conflict separates the two hypotheses ``spall water is cleaner (precompressed nuclei)'' and ``relief overshoot''.
+  \item \emph{Part 2.} At the spall plane the tension rises at $\dot p\approx2p_0/T=0.22$ (tests 3, 5) to 0.63 MPa/ns (test 6), yet $P_s$ shows no trend (41--46 MPa). A relief time $t_r$ adds an overshoot $\approx\dot pt_r$. The data allow $\lesssim3$ MPa between these tests, so $t_r\lesssim5$ ns (derived). With the inertial relief law of Sec.~\ref{sec:exp} this needs $\gtrsim10^{15}$ activated nuclei per m$^3$, consistent with Stan's $6\times10^{16}$--$6\times10^{17}$ m$^{-3}$ (derived). The spall-pulse rise ($\approx30$ ns, \citealp{Sosikov2008}) is a second, weaker bound.
+  \item \emph{Part 3.} The spall plane lies 105--307 \si{\micro\metre} below the surface, $x_s=P_sc_0T/(2p_0)$ (derived). The relief zone is $c\,t_r\lesssim\SI{8}{\micro\metre}$. The grid study must show $\Delta W$ converging; any residual mesh dependence would come from parts 1--2, not from focusing.
+  \item \emph{Expected failure.} Test 8 (22.5 MPa after $\approx2$ GPa, derived from $W_0$ with a universal liquid Hugoniot) cannot be reproduced with the cell-mean temperature (documented: needs hot spots, \citealp[pp.~756--757]{Bogach2000}). Report it as a limit of the model.
+  \end{itemize}
+\item \textbf{B tests the wave dynamics and the gas-nuclei branch.} It tests the flow solver and the boundary conditions (tension mid-column after the second rarefaction, none at 125 mm), and an onset tension of $\approx0.04$--0.1 MPa (Blake radius $\gtrsim1$--\SI{2}{\micro\metre}, derived), far from CNT. It cannot calibrate a nuclei spectrum, because the water's nuclei are not characterised and the tension is from a smoothed record. It is mainly a check that the threshold machinery acts where and when the experiment cavitates.
+\item \textbf{C tests the statistics of part 1}, with the onset probability as the observable. Its limits: binomial uncertainty $\pm9\,\%$ at 30 repeats, non-monotonic data, silicone oil.
+\item \textbf{D and E verify the relief and activation laws} themselves, before any flow solver is involved; they belong to the standalone drivers of step 3.
+\end{itemize}
+\textbf{Deferred.} \citet{Sosikov2008} at \SI{0.7}{\celsius}: NASG cannot represent the negative thermal expansion below \SI{4}{\celsius}. \citet{Huneault2019}: silicone oils, which need a PDMS NASG fit; the most completely specified shot list, useful to test that relief is not viscosity-controlled. \citet{Stan2016}: spherical ns drops, beyond the present 1D Cartesian cases.
+
+\textbf{Code needed (not started).}
+\begin{itemize}
+\item A: a 1D case with the shock-plus-ramp pulse as initial condition and a monitor of the interface velocity.
+\item B: a prescribed-velocity piston boundary (the Dirichlet momentum path is untested, Sec.~\ref{sec:setup}) and the digitised piston velocity history; the piston mass and valve area are not published (data on request, \citealp[p.~14]{Sobral2024}).
+\end{itemize}
+
+\section{Specification of the high-resolution mesh study (HPC)}\label{sec:hpc}
+\textbf{Purpose.} Measure, instead of estimate, (a) whether and where the Sembian focal tension converges, (b) the effective front width and gain laws in the real configuration, (c) the 1024 cells/$D$ level of the Field case. The runs are expensive; everything below should be output in a single pass.
+
+\textbf{Cases.} Sembian Ma 1.75 and 2.4 with pT relaxation (the no-cavitation baseline of pTg) and, at the finest affordable level, p relaxation for the thermal-closure bound; Field 110 m/s, p relaxation, 1024 cells/$D$ (Max level 5 of the existing mesh-study input).
+
+\textbf{Grids.} Sembian: Max level 4, 5, 6, 7 (456, 912, 1824, 3648 cells/$D$; $\Delta x=48$, 24, 12, \SI{6}{\micro\metre}). Expected $R_w\approx4.6$, 3.2, 2.3, 1.6 (estimate from V1): level 7 does not reach $R_w=1$, so the study should fit the measured trend rather than expect a plateau. Cost saving: run to $t\approx\SI{28}{\micro\second}$ (Ma 2.4) / \SI{36}{\micro\second} (Ma 1.75) at level 4, then restart with the deeper levels tagged only in the liquid where $x>0$ (the downstream half, where the reflected expansion forms and focuses). Check that restart with a larger Max level works in \texttt{amrio} before submitting.
+
+\textbf{Outputs every time step (monitor files, cheap).}
+\begin{itemize}
+\item Existing: minimum bulk liquid pressure, its location, running minimum and its time and location.
+\item New: moments $\int(-p_l)_+^m\,\mathrm{d}A$, $m=1,2,3$, over liquid cells with $x>0$; areas $A(p_l<-p_k)$ for $p_k=0.5$, 1, 2, 4, 8 MPa.
+\item New: probes on the axis ($y=0$) at $x=2$, 3, 4, 5, 5.5, 6, 6.5, 7, 8, 9, 10 mm: $p_l$, $u$, volume fraction.
+\item New: sensor 2 and sensor 3 pressures, averaged over 5.54 mm disks centred at $x=-6$ and $+7$ mm (validation vs.\ 19.6 and 7.89 bar).
+\item New: axis profile $p_l(x,y=0)$ written every \SI{0.05}{\micro\second} during the focal window (Ma 2.4: 30--\SI{40}{\micro\second}; Ma 1.75: 38--\SI{48}{\micro\second}), ASCII.
+\end{itemize}
+\textbf{In-situ fields (updated every step, written in each plotfile).}
+\begin{itemize}
+\item $p_\mathrm{min}(\boldsymbol x)=\min_t p_l$ and the time $t_\mathrm{min}(\boldsymbol x)$ at which it occurs (removes the \SI{0.5}{\micro\second} sampling error of the present analysis).
+\item Maximum expansion rate $\max_t\nabla\cdot\boldsymbol u$ (the $\dot\varepsilon$ that a growth-limited relief model needs).
+\end{itemize}
+\textbf{Plotfiles.} Every \SI{1}{\micro\second} outside the focal window; every \SI{0.1}{\micro\second} inside it, with $p_l$, volume fraction, $u$, $v$, numerical schlieren and the in-situ fields above.
+
+\textbf{Qualitative comparison across levels.} Numerical schlieren and $p_l$ maps at fixed times (Ma 2.4: 20, 28, 33, 35, 36.5, \SI{38}{\micro\second}; Ma 1.75: 26, 36, 41, 43, \SI{45}{\micro\second}): transmitted-wave curvature, the reflected expansion and its caustic, the focal pattern. Map of $p_\mathrm{min}(\boldsymbol x)$ near the focus.
+
+\textbf{Quantitative metrics.} Focal minimum, location and time; moments and areas above; probe peak values and times; 10--90\,\% width of the expansion on the axis at $x=9$ and 7 mm (in \si{\micro\metre} and cells, to measure $\delta_\mathrm{num}$ in situ); sensor peaks. Fit the focal minimum to $p_\mathrm{focal}(\Delta x)=p_\infty\,[1+(\delta_\mathrm{num}(\Delta x)/w)^2]^{-a/2}$ with $\delta_\mathrm{num}$ measured on the axis, and report $p_\infty$ with its uncertainty; check the moments for Richardson convergence.
+
+\textbf{Field 1024 cells/$D$.} Same monitors (moments, areas), probes at the focus $F$ and 0.5 mm inside the lateral surface, first crossing times and locations of $-25$ and $-90$ MPa, $p_\mathrm{min}$ field, plotfiles at the times of Field's frames $i$, $j$ (8.72, \SI{9.72}{\micro\second}).
+
+\textbf{Code to add before the runs} (not yet done; can be implemented on request): in-situ $p_\mathrm{min}$, $t_\mathrm{min}$ and $\max\nabla\cdot\boldsymbol u$ fields; probe, disk-average and line outputs; moment and area monitor columns; the tagging restricted to the downstream liquid; restart with a deeper Max level.
+
+\section{Limitations of this study}
+\begin{itemize}
+\item 2D planar model of a 5 mm high column between windows; no window coupling, 3D shape or surface imperfection.
+\item NASG water vs.\ the Tait EOS of \citet{Sembian2016}; $\beta=4.1$ vs.\ $\approx3.5$ for real water.
+\item Blast slab pressure scaled to reach the target Mach number; 15 mm start-up gap with a residual 2\,\% overshoot; zero-gradient ends.
+\item Plotfiles every \SI{0.5}{\micro\second}: moments, areas and sensor peaks carry a sampling error; the monitor minima are per step.
+\item $T=\SI{300.6}{\kelvin}$ is used for the $\lambda$ mapping; the focal temperature varies by $<0.2$ K.
+\item Instantaneous interface thermal relaxation (Sec.~\ref{sec:mtc}).
+\item Field mesh study without the 1024 cells/$D$ level (HPC).
+\end{itemize}
+
+\footnotesize
+\begin{thebibliography}{99}
+\bibitem[Agre\v{z} et~al.(2026)]{Agrez2026} Agre\v{z}, V., Gonzalez-Avila, S.\,R., Horvat, D., Xie, R.-Z., Zeng, Q., Petkov\v{s}ek, R., Ohl, C.-D. (2026). Direct observation of shockwaves, cavitation, and jetting inside liquid droplets during high-speed impact. \emph{Ultrason.\ Sonochem.} 134, 108121. \doi{10.1016/j.ultsonch.2026.108121}
+\bibitem[Ando et~al.(2012)]{Ando2012} Ando, K., Liu, A.-Q., Ohl, C.-D. (2012). Homogeneous nucleation in water in microfluidic channels. \emph{Phys.\ Rev.\ Lett.} 109, 044501. \doi{10.1103/PhysRevLett.109.044501}
+\bibitem[Azouzi et~al.(2013)]{Azouzi2013} Azouzi, M.\,E.\,M., Ramboz, C., Lenain, J.-F., Caupin, F. (2013). A coherent picture of water at extreme negative pressure. \emph{Nat.\ Phys.} 9, 38--41. \doi{10.1038/nphys2475}
+\bibitem[Biasiori-Poulanges and El-Rabii(2021)]{BiasioriPoulanges2021} Biasiori-Poulanges, L., El-Rabii, H. (2021). Shock-induced cavitation and wavefront analysis inside a water droplet. \emph{Phys.\ Fluids} 33, 097104. \doi{10.1063/5.0063827}
+\bibitem[Biasiori-Poulanges and Schmidmayer(2023)]{BiasioriPoulanges2023} Biasiori-Poulanges, L., Schmidmayer, K. (2023). A phenomenological analysis of droplet shock-induced cavitation using a multiphase modeling approach. \emph{Phys.\ Fluids} 35, 013312. \doi{10.1063/5.0127105}
+\bibitem[Caupin and Herbert(2006)]{Caupin2006} Caupin, F., Herbert, E. (2006). Cavitation in water: a review. \emph{C.\,R.\ Phys.} 7, 1000--1017. \doi{10.1016/j.crhy.2006.10.015}
+\bibitem[Davitt et~al.(2010)]{Davitt2010} Davitt, K., Rolley, E., Caupin, F., Arvengas, A., Balibar, S. (2010). Equation of state of water under negative pressure. \emph{J.\ Chem.\ Phys.} 133, 174507. \doi{10.1063/1.3495971}
+\bibitem[De~Andrade et~al.(2021)]{DeAndrade2021} De Andrade, M.\,O., Haqshenas, S.\,R., Pahk, K.\,J., Saffari, N. (2021). Modeling the physics of bubble nucleation in histotripsy. \emph{IEEE Trans.\ Ultrason.\ Ferroelectr.\ Freq.\ Control} 68, 2871--2883. \doi{10.1109/TUFFC.2021.3097118}
+\bibitem[Field et~al.(1989)]{Field1989} Field, J.\,E., Dear, J.\,P., Ogren, J.\,E. (1989). The effects of target compliance on liquid drop impact. \emph{J.\ Appl.\ Phys.} 65, 533--540. \doi{10.1063/1.343136}
+\bibitem[Herbert et~al.(2006)]{Herbert2006} Herbert, E., Balibar, S., Caupin, F. (2006). Cavitation pressure in water. \emph{Phys.\ Rev.\ E} 74, 041603. \doi{10.1103/PhysRevE.74.041603}
+\bibitem[IAPWS(2014)]{IAPWS2014} IAPWS (2014). Revised release on surface tension of ordinary water substance, IAPWS R1-76(2014).
+\bibitem[Kondo and Ando(2016)]{Kondo2016} Kondo, T., Ando, K. (2016). One-way-coupling simulation of cavitation accompanied by high-speed droplet impact. \emph{Phys.\ Fluids} 28, 033303. \doi{10.1063/1.4942894}
+\bibitem[Kyriazis et~al.(2018)]{Kyriazis2018} Kyriazis, N., Koukouvinis, P., Gavaises, M. (2018). Modelling cavitation during drop impact on solid surfaces. \emph{Adv.\ Colloid Interface Sci.} 260, 46--64. \doi{10.1016/j.cis.2018.08.004}
+\bibitem[Liu et~al.(2026)]{Liu2026} Liu, Y., Xiao, F., Li, F., Xue, Y., Tian, B., Li, P., Wang, H. (2026). Simulation of high-speed droplet impact on surfaces considering compressibility and cavitation effects. \emph{Phys.\ Fluids} 38, 107429. \doi{10.1063/5.0354886}
+\bibitem[Magaletti et~al.(2021)]{Magaletti2021} Magaletti, F., Gallo, M., Casciola, C.\,M. (2021). Water cavitation from ambient to high temperatures. \emph{Sci.\ Rep.} 11, 20801. \doi{10.1038/s41598-021-99863-z}
+\bibitem[Maxwell et~al.(2013)]{Maxwell2013} Maxwell, A.\,D., Cain, C.\,A., Hall, T.\,L., Fowlkes, J.\,B., Xu, Z. (2013). Probability of cavitation for single ultrasound pulses applied to tissues and tissue-mimicking materials. \emph{Ultrasound Med.\ Biol.} 39, 449--465. \doi{10.1016/j.ultrasmedbio.2012.09.004}
+\bibitem[Menzl et~al.(2016)]{Menzl2016} Menzl, G., Gonzalez, M.\,A., Geiger, P., Caupin, F., Abascal, J.\,L.\,F., Valeriani, C., Dellago, C. (2016). Molecular mechanism for cavitation in water under tension. \emph{PNAS} 113, 13582--13587. \doi{10.1073/pnas.1608421113}
+\bibitem[Oguri and Ando(2018)]{Oguri2018} Oguri, R., Ando, K. (2018). Cavitation bubble nucleation induced by shock-bubble interaction in a gelatin gel. \emph{Phys.\ Fluids} 30, 051904. \doi{10.1063/1.5026713}
+\bibitem[Pan et~al.(2017)]{Pan2017} Pan, Z., Kiyama, A., Tagawa, Y., Daily, D.\,J., Thomson, S.\,L., Hurd, R., Truscott, T.\,T. (2017). Cavitation onset caused by acceleration. \emph{PNAS} 114, 8470--8474. \doi{10.1073/pnas.1702502114}
+\bibitem[Rossell\'o et~al.(2023)]{Rossello2023} Rossell\'o, J.\,M., Reese, H., Raman, K.\,A., Ohl, C.-D. (2023). Bubble nucleation and jetting inside a millimetric droplet. \emph{J.\ Fluid Mech.} 968, A19. \doi{10.1017/jfm.2023.542}
+\bibitem[Sembian et~al.(2016)]{Sembian2016} Sembian, S., Liverts, M., Tillmark, N., Apazidis, N. (2016). Plane shock wave interaction with a cylindrical water column. \emph{Phys.\ Fluids} 28, 056102. \doi{10.1063/1.4948274}
+\bibitem[Stan et~al.(2016)]{Stan2016} Stan, C.\,A., Willmott, P.\,R., Stone, H.\,A., et al. (2016). Negative pressures and spallation in water drops subjected to nanosecond shock waves. \emph{J.\ Phys.\ Chem.\ Lett.} 7, 2055--2062. \doi{10.1021/acs.jpclett.6b00687}
+\bibitem[Vlaisavljevich et~al.(2016)]{Vlaisavljevich2016} Vlaisavljevich, E., Xu, Z., Maxwell, A.\,D., et al. (2016). Effects of temperature on the histotripsy intrinsic threshold for cavitation. \emph{IEEE Trans.\ Ultrason.\ Ferroelectr.\ Freq.\ Control} 63, 1064--1077. \doi{10.1109/TUFFC.2016.2565612}
+\bibitem[Wu et~al.(2018)]{Wu2018} Wu, W., Xiang, G., Wang, B. (2018). On high-speed impingement of cylindrical droplets upon solid wall considering cavitation effects. \emph{J.\ Fluid Mech.} 857, 851--877. \doi{10.1017/jfm.2018.753}
+\bibitem[Wu et~al.(2019)]{Wu2019} Wu, W., Wang, B., Xiang, G. (2019). Impingement of high-speed cylindrical droplets embedded with an air/vapour cavity on a rigid wall: numerical analysis. \emph{J.\ Fluid Mech.} 864, 1058--1087. \doi{10.1017/jfm.2019.55}
+\bibitem[Wu et~al.(2021)]{Wu2021} Wu, W., Liu, Q., Wang, B. (2021). Curved surface effect on high-speed droplet impingement. \emph{J.\ Fluid Mech.} 909, A7. \doi{10.1017/jfm.2020.926}
+\bibitem[Wu et~al.(2022)]{Wu2022} Wu, W., Wang, B., Liu, Q. (2022). Tandem cavity collapse in a high-speed droplet impinging on a constrained wall. \emph{J.\ Fluid Mech.} 932, A52. \doi{10.1017/jfm.2021.1044}
+\bibitem[Xiang and Wang(2017)]{Xiang2017} Xiang, G., Wang, B. (2017). Numerical study of a planar shock interacting with a cylindrical water column embedded with an air cavity. \emph{J.\ Fluid Mech.} 825, 825--852. \doi{10.1017/jfm.2017.403}
+\bibitem[Xu et~al.(2022)]{Xu2022} Xu, S., Fan, W., Wu, W., Wang, W., Wang, B. (2022). The early stage of the interaction between a planar shock and a cylindrical droplet considering cavitation effects: theoretical analysis and numerical simulation. arXiv:2205.00471.
+\bibitem[Xu et~al.(2023)]{Xu2023} Xu, S., Fan, W., Wu, W., Wen, H., Wang, B. (2023). Analysis of wave converging phenomena inside the shocked two-dimensional cylindrical water column. \emph{J.\ Fluid Mech.} 964, A12. \doi{10.1017/jfm.2023.239}
+\bibitem[Zhang et~al.(2025)]{Zhang2025} Zhang, M., Deng, Y., He, H., et al. (2025). Transient dynamics of shock-induced cavitation bubbles inside the spherical droplet. \emph{Phys.\ Fluids} 37, 083378. \doi{10.1063/5.0278637}
+\bibitem[Bogach and Utkin(2000)]{Bogach2000} Bogach, A.\,A., Utkin, A.\,V. (2000). Strength of water under pulsed loading. \emph{J.\ Appl.\ Mech.\ Tech.\ Phys.} 41, 752--758. \doi{10.1007/BF02466877}
+\bibitem[Cai et~al.(2016)]{Cai2016} Cai, Y., et al. (2016). Tensile strength of liquids: equivalence of temporal and spatial scales in cavitation. \emph{J.\ Phys.\ Chem.\ Lett.} 7, 806. \doi{10.1021/acs.jpclett.5b02798}
+\bibitem[Coulombel and Denner(2026)]{Coulombel2026} Coulombel, L., Denner, F. (2026). Cavitation onset in transient pressure fields. \emph{Int.\ J.\ Multiphase Flow} 194, 105489. \doi{10.1016/j.ijmultiphaseflow.2025.105489}
+\bibitem[Damianos et~al.(2026)]{Damianos2026} Damianos, et al. (2026). Effect of gas nuclei on the primary stage of shock--droplet interaction. \emph{Int.\ J.\ Multiphase Flow} 194, 105478.
+\bibitem[Field et~al.(2012)]{Field2012} Field, J.\,E., Camus, J.-J., Tinguely, M., Obreschkow, D., Farhat, M. (2012). Cavitation in impacted drops and jets and the effect on erosion damage thresholds. \emph{Wear} 290--291, 154--160. \doi{10.1016/j.wear.2012.03.006}
+\bibitem[Forehand et~al.(2023)]{Forehand2023} Forehand, et al. (2023). A numerical assessment of shock--droplet interaction modeling including cavitation. \emph{Phys.\ Fluids} 35, 023315.
+\bibitem[Franc and Michel(2004)]{FrancMichel2004} Franc, J.-P., Michel, J.-M. (2004). \emph{Fundamentals of Cavitation}. Kluwer.
+\bibitem[Grady(1988)]{Grady1988} Grady, D.\,E. (1988). The spall strength of condensed matter. \emph{J.\ Mech.\ Phys.\ Solids} 36, 353--384. \doi{10.1016/0022-5096(88)90015-4}
+\bibitem[Hsiao and Chahine(2005)]{Hsiao2005} Hsiao, C.-T., Chahine, G.\,L. (2005). Scaling of tip vortex cavitation inception noise with a bubble dynamics model accounting for nuclei size distribution. \emph{J.\ Fluids Eng.} 127, 55. \doi{10.1115/1.1852476}
+\bibitem[Kedrinskii(2005)]{Kedrinskii2005} Kedrinskii, V.\,K. (2005). \emph{Hydrodynamics of Explosion: Experiments and Models}. Springer. \doi{10.1007/3-540-28563-6}
+\bibitem[Kuksin et~al.(2010)]{Kuksin2010} Kuksin, A.\,Y., Norman, G.\,E., Pisarev, V.\,V., Stegailov, V.\,V., Yanilkin, A.\,V. (2010). Theory and molecular dynamics modeling of spall fracture in liquids. \emph{Phys.\ Rev.\ B} 82, 174101. \doi{10.1103/PhysRevB.82.174101}
+\bibitem[Reese et~al.(2024)]{Reese2024} Reese, H., Ohl, C.-D., Rossell\'o, J.\,M. (2024). Cavitation and jetting from shock wave refocusing near convex liquid surfaces. \emph{Int.\ J.\ Multiphase Flow} 175, 104822. \doi{10.1016/j.ijmultiphaseflow.2024.104822}
+\bibitem[Schmidmayer and Biasiori-Poulanges(2023)]{Schmidmayer2023} Schmidmayer, K., Biasiori-Poulanges, L. (2023). Geometry effects on the droplet shock-induced cavitation. \emph{Phys.\ Fluids} 35. \doi{10.1063/5.0151404}
+\bibitem[Sobral et~al.(2024)]{Sobral2024} Sobral, T., Kokkalis, J., Romann, K., Nedi\'c, J., Higgins, A.\,J. (2024). Cavitation onset in an impulsively accelerated liquid column. \emph{Phys.\ Fluids} 36, 127147. \doi{10.1063/5.0243186}. Page numbers refer to arXiv:2412.10332v1.
+\bibitem[Briggs(1950)]{Briggs1950} Briggs, L.\,J. (1950). Limiting negative pressure of water. \emph{J.\ Appl.\ Phys.} 21, 721--722. \doi{10.1063/1.1699741}
+\bibitem[Brennen(2013)]{Brennen2013} Brennen, C.\,E. (2013). \emph{Cavitation and Bubble Dynamics}, ch.~1--2. Cambridge University Press. \doi{10.1017/CBO9781107338760}
+\bibitem[Field et~al.(1985)]{Field1985} Field, J.\,E., Lesser, M.\,B., Dear, J.\,P. (1985). Studies of two-dimensional liquid-wedge impact and their relevance to liquid-drop impact problems. \emph{Proc.\ R.\ Soc.\ Lond.\ A} 401, 225--249. \doi{10.1098/rspa.1985.0096}
+\bibitem[Gatica et~al.(2025)]{Gatica2025} Gatica, M., van 't Wout, E., Haqshenas, S.\,R. (2025). Classifying acoustic cavitation with machine learning trained on multiple physical models. \emph{Phys.\ Fluids} 37, 037116.
+\bibitem[Holland and Apfel(1989)]{Holland1989} Holland, C.\,K., Apfel, R.\,E. (1989). An improved theory for the prediction of microcavitation thresholds. \emph{IEEE Trans.\ Ultrason.\ Ferroelectr.\ Freq.\ Control} 36, 204--208. \doi{10.1109/58.19152}
+\bibitem[Huneault and Higgins(2019)]{Huneault2019} Huneault, J., Higgins, A.\,J. (2019). Shock wave induced cavitation of silicone oils. \emph{J.\ Appl.\ Phys.} 125, 245903. \doi{10.1063/1.5093028}. Page numbers refer to arXiv:1906.00310.
+\bibitem[Khoo et~al.(2020)]{Khoo2020} Khoo, M.\,T., Venning, J.\,A., Pearce, B.\,W., Takahashi, K., Mori, T., Brandner, P.\,A. (2020). Natural nuclei population dynamics in cavitation tunnels. \emph{Exp.\ Fluids} 61, 34. \doi{10.1007/s00348-019-2843-x}. Page numbers refer to the accepted manuscript.
+\bibitem[Kiyama et~al.(2016)]{Kiyama2016} Kiyama, A., Tagawa, Y., Ando, K., Kameda, M. (2016). Effects of a water hammer and cavitation on jet formation in a test tube. \emph{J.\ Fluid Mech.} 787, 224--236. \doi{10.1017/jfm.2015.690}
+\bibitem[Maeda and Colonius(2018)]{Maeda2018} Maeda, K., Colonius, T. (2018). Eulerian--Lagrangian method for simulation of cloud cavitation. \emph{J.\ Comput.\ Phys.} 371, 994--1017. \doi{10.1016/j.jcp.2018.05.029}
+\bibitem[Mancia et~al.(2021)]{Mancia2021} Mancia, L., Rodriguez, M., Sukovich, J.\,R., Haskel, S., Xu, Z., Johnsen, E. (2021). Acoustic measurements of nucleus size distribution at the cavitation threshold. \emph{Ultrasound Med.\ Biol.} 47, 1024--1031. \doi{10.1016/j.ultrasmedbio.2020.12.007}
+\bibitem[Marchiano et~al.(2003a)]{Marchiano2003JASA} Marchiano, R., Coulouvrat, F., Grenon, R. (2003). Numerical simulation of shock wave focusing at fold caustics, with application to sonic boom. \emph{J.\ Acoust.\ Soc.\ Am.} 114, 1758--1771. \doi{10.1121/1.1610459}
+\bibitem[Marchiano et~al.(2003b)]{Marchiano2003PRL} Marchiano, R., Thomas, J.-L., Coulouvrat, F. (2003). Experimental simulation of supersonic superboom in a water tank: nonlinear focusing of weak shock waves at a fold caustic. \emph{Phys.\ Rev.\ Lett.} 91, 184301. \doi{10.1103/PhysRevLett.91.184301}
+\bibitem[M{\o}rch(2015)]{Morch2015} M{\o}rch, K.\,A. (2015). Cavitation inception from bubble nuclei. \emph{Interface Focus} 5, 20150006. \doi{10.1098/rsfs.2015.0006}
+\bibitem[Pardo-Vigil et~al.(2026)]{PardoVigil2026} Pardo-Vigil, Pandal, Gonz\'alez P\'erez (2026). Nuclei activation and bubble population dynamics in cavitation: a comprehensive two-equation model. \emph{Int.\ J.\ Multiphase Flow} 202, 105807. \doi{10.1016/j.ijmultiphaseflow.2026.105807}
+\bibitem[Sturtevant and Kulkarny(1976)]{Sturtevant1976} Sturtevant, B., Kulkarny, V.\,A. (1976). The focusing of weak shock waves. \emph{J.\ Fluid Mech.} 73, 651--671. \doi{10.1017/S0022112076001559}
+\bibitem[Sosikov et~al.(2008)]{Sosikov2008} Sosikov, V.\,A., Utkin, A.\,V., Fortov, V.\,E. (2008). Cavitation in water under tension near the freezing point. \emph{JETP} 106, 905--909. \doi{10.1134/S1063776108050087}
+\end{thebibliography}
+\end{document}

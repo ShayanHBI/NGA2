@@ -1,0 +1,1843 @@
+                                                        A robust computational framework for the
+                                               mixture-energy-consistent six-equation two-phase model with
+                                                        instantaneous mechanical relaxation terms
+
+
+
+
+arXiv:2509.26284v1 [math.NA] 30 Sep 2025
+                                                                        Giuseppe Orlando(1) , Ward Haegeman(2,1)
+                                                                            Marica Pelanti(3) , Marc Massot(1)
+
+
+                                                             (1)
+                                                            CMAP, CNRS, École polytechnique, Institut Polytechnique de Paris
+                                                                      Route de Saclay, 91120 Palaiseau, France
+                                                     giuseppe.orlando@polytechnique.edu, ward.haegeman@polytechnique.edu,
+                                                                        marc.massot@polytechnique.edu
+
+                                                      (2)
+                                                            Department of Multi-Physics for Energetics, ONERA, Université Paris-Saclay
+                                                                                  F-91123 Palaiseau, France
+
+                                                                          (3)
+                                                                              IMSIA, UMR 9219 ENSTA-CNRS-EDF,
+                                                                         ENSTA Paris, Institut Polytechnique de Paris,
+                                                                                    91120 Palaiseau, France
+                                                                                  marica.pelanti@ensta.fr
+
+                                           Keywords: Two-phase flows, 6-equation model, Finite Volume schemes, Wave-propagation scheme,
+                                           Non-conservative terms discretization, Riemann solvers, Relaxation source terms.
+
+
+
+
+                                                                                               1
+                                           Abstract
+    We present a robust computational framework for the numerical solution of a hyperbolic
+6-equation single-velocity two-phase model. The model’s main interest is that, when combined
+with instantaneous mechanical relaxation, it recovers the solution of the 5-equation model of
+Kapila. Several numerical methods based on this strategy have been developed over the years.
+However, neither the 5- nor 6-equation model admits a complete set of jump conditions because
+they involve non-conservative products. Different discretizations of these terms in the 6-equation
+model exist. The precise impact of these discretizations on the numerical solutions of the 5-
+equation model, in particular for shocks, is still an open question to which this work provides
+new insights. We consider the phasic total energies as prognostic variables to naturally enforce
+discrete conservation of total energy and compare the accuracy and robustness of different
+discretizations for the hyperbolic operator. Namely, we discuss the construction of an HLLC
+approximate Riemann solver in relation to jump conditions. We then compare an HLLC wave-
+propagation scheme which includes the non-conservative terms, with Rusanov and HLLC solvers
+for the conservative part in combination with suitable approaches for the non-conservative terms.
+We show that some approaches for the discretization of non-conservative terms fit within the
+framework of path-conservative schemes for hyperbolic problems. We then analyze the use
+of various numerical strategies on several relevant test cases, showing both the impact of the
+theoretical shortcomings of the models as well as the importance of the choice of a robust
+framework for the global numerical strategy.
+
+
+
+
+                                                2
+1    Introduction
+    Two-phase flows are relevant in several areas of engineering, such as naval engineering or
+aerospace engineering, and are characterized by the simultaneous presence of two phases with
+different properties. A widely established model for compressible two-phase flows is the full
+non-equilibrium 7-equation Baer-Nunziato (BN) model [7], originally proposed for detonation
+waves in granular explosives, and then extended to liquid-gas flows in [58]. The model assumes
+that each phase is compressible and evolves with its own pressure, temperature, and velocity,
+together with an evolution equation for the volume fraction of one of the two phases. Taking into
+account the compressibility of both phases is fundamental to correctly capture wave-propagation
+phenomena and acoustic perturbations, and it is crucial in the case of liquid-vapour transition
+[59].
+    Reduced models have been derived by means of asymptotic expansions of the BN model with
+assumptions of infinitely fast relaxation towards the equilibrium for the velocity, pressure or
+temperature, see, e.g., [38, 50]. Among them, a widely employed model is the 5-equation single-
+velocity single-pressure model, also known as Kapila model [38]. The main difficulty in the
+design of robust numerical schemes for the 5-equation model stems from the non-conservative
+term in the volume fraction equation that depends on the divergence of the flow velocity and
+on the phasic compressibilities [51, 60]. The variation of the volume fraction across shock waves
+associated with this term makes the construction of approximate Riemann solvers more chal-
+lenging with respect to the 6-equation model. Moreover, the presence of this non-conservative
+term in the equation of the volume fraction makes difficult to preserve the bounds of the volume
+fraction when dealing with shocks and strong rarefaction waves [60].
+    Alternative strategies for the numerical solution of the 5-equation model have been proposed
+in the literature relying on the relaxation of non-equilibrium models. Following the derivation
+performed at the continuous level, one could start from the numerical solution of the BN model
+and then perform instantaneous velocity and pressure relaxations. The BN model is also char-
+acterized by non-conservative terms, but, under specific choices of the interfacial pressure and
+velocity, it is well posed, in the sense that non-conservative products are uniquely defined and
+the model admits a mixture entropy inequality to select physically relevant weak solutions
+[30]. Its numerical solution is rather challenging, even though numerical methods which are
+positivity-preserving and entropy-consistent are nowadays available [18, 57]. However, the wave
+structure of the BN model is definitely more complex than that of the reduced Kapila model,
+as it exhibits a larger number of acoustic waves and involves multiple velocities [66].
+    An alternative and popular strategy consists in resolving the 6-equation single-velocity model
+with instantaneous mechanical relaxation [51, 52, 60]. This model assumes velocity equilibrium
+between the two phases, keeping mechanical, thermal, and chemical non-equilibrium effects.
+More specifically, we consider here the 6-equation single-velocity model as presented in [51].
+Hence, the model consists of an advection equation for the volume fraction of one phase, to-
+gether with the continuity equation and the total energy balance of each phase, and a mixture
+momentum equation. Alternative formulations of the 6-equation model have been proposed in
+the literature using the equations of the phasic internal energies instead of those of the total
+energies, see [60, 72]. However, as discussed in [51], while the two systems are mathematically
+equivalent for smooth solutions, the use of phasic total energies provides several advantages
+in terms of numerical robustness. In particular, it ensures automatically conservation of the
+mixture total energy. Formulations based on phasic internal energies require instead the use of
+an additional conservation law to correct the thermodynamic state and to guarantee the con-
+servation of the total energy [60, 62, 72]. The main advantage of relaxing the 6-equation model
+instead of the 7-equation model is that its wave structure is similar to that of the 5-equation
+model. However, the 6-equation model contains non-conservative terms for which, unlike the
+BN model, a complete set of jump conditions cannot be uniquely defined, making the design
+of Riemann solvers and the choice of suitable numerical methods challenging. The choice of
+starting from the 7- or 6-equation model reflects the trade-off between the good mathematical
+                                                3
+      properties of the 7-equation model and the simpler wave structure of the 6-equation model
+      and its reduced number of equations, in particular for multi-dimensional computations. In this
+      work, we focus on the latter of these two strategies.
+          The aim of the present paper is to provide a quantitative comparison among different numer-
+      ical discretization strategies for the aforementioned 6-equation model so as to identify a robust
+      computational framework that can be employed in combination with the instantaneous me-
+      chanical relaxation. In most standard contributions [51, 60, 61], the 6-equation model has been
+      employed only as an auxiliary tool to solve the 5-equation model, thus combining its numerical
+      solution with the instantaneous mechanical relaxation. However, the accurate and robust nu-
+      merical solution of the 6-equation model is a crucial step and it is therefore important to assess
+      the properties of the numerical method employed to solve the 6-equation model. Furthermore,
+      some recent contributions equipped the 6-equation model with finite-rate mechanical relaxation
+      [50, 62]. When doing so, the model is no longer an auxiliary system used for the numerical res-
+      olution of the Kapila model, but acquires the status of a standalone model, thus understanding
+      its discretization is even more important and this is one of the goals of the present work.
+          The spatial discretization is based on the finite volume (FV) method as implemented in the
+      framework of samurai1 and approximate Riemann solvers, such as the Rusanov flux [56] and
+      the HLLC [42], are employed. Several numerical methods for the 6-equation model have been
+      developed over the years, see, among many others [22, 51, 52, 60] and the references therein. In
+      this work, we compare in terms of robustness and accuracy two numerical strategies; in the first
+      one, we employ the approximate Riemann solver for the conservative part in combination with
+      suitable approaches for the non-conservative terms [8, 19, 46, 68], whereas in the second one
+      we adopt the so-called wave-propagation method as described in [42]. This second approach
+      has been employed for the solution of the 6-equation model with instantaneous mechanical
+      relaxation in [50, 51].
+          Instantaneous mechanical relaxation may be applied after each hyperbolic step. We have
+      already mentioned the advantages in resolving the 6-equation model with respect to the 5-
+      equation model. However, we show here that, while for most test cases all numerical schemes
+      yield virtually identical results for the 5-equation model, under extreme conditions, different nu-
+      merical schemes converge to different solutions. Since jump conditions are not uniquely defined,
+      different discretization techniques of the hyperbolic operator, in particular the non-conservative
+      products, may lead to different partitions of the phasic energies and ultimately lead to different
+      shock profiles, even though global conservation is ensured. The analysis of the discretization
+      strategies for the 6-equation model carried out in this contribution is complementary to a recent
+      work of two of the authors in which a complete analysis of the pressure relaxation operator is
+      provided [33]. In their work, it has been shown how, for a given spatial discretization of the
+      6-equation model, the choice of the pressure relaxation operator may impact the numerical
+      results. In particular, the interfacial pressure plays a role only in the relaxation process and
+      does not appear in the 5-equation model. The choice of the interfacial pressure in the relax-
+      ation process, as well as the relaxation techniques, may impact the robustness of the numerical
+      strategy or affect the computed shock profiles. The impact of the spatial discretization scheme
+      for the hyperbolic operator of the 6-equation model was not part of the study presented in
+      [33]. This is what the present work focuses on as we consider various treatments for the spatial
+      discretization of the non-conservative products present in the model and consider only a single
+      relaxation strategy. Combined, the present contribution and the one in [33], aim at providing a
+      complete and in-depth analysis of the overall numerical strategy. In conclusion, the goal of the
+      paper is to show a robust computational framework for the solution of the 6-equation model
+      that can then be employed in combination with the instantaneous mechanical relaxation to solve
+      numerically the 5-equation model, limiting the impact of the shortcomings of the models. In
+      order to achieve the goal, we present a novel analysis of the jump conditions and construction
+      of approximate Riemann solvers as well as a novel perspective on the numerical treatment of
+1
+    https://github.com/hpc-maths/samurai
+
+                                                      4
+non-conservative terms.
+    The paper is structured as follows. The 6-equation single-velocity two-phase model with
+instantaneous mechanical relaxation is presented in Section 2. The different numerical strategies
+for the discretization of the hyperbolic operator are reported in Section 3. Here we also briefly
+recall the wave-propagation method. Since the 6-equation model does not admit a complete
+set of jump conditions, a detailed discussion on the hypotheses employed to build the HLLC
+approximate Riemann solver is provided. Numerical results on a number of benchmarks to
+assess the robustness and the accuracy of the different approaches presented in Section 3 are
+reported in Section 4. Following the outcomes of these results, we show that some of the
+approaches employed for the discretization of non-conservative terms, originally designed for
+diffusion operators, can be reformulated in the framework of the well-know path conservative
+schemes for hyperbolic problems [48], so as to justify why certain approaches are more robust
+than other ones. The analysis of the instantaneous mechanical relaxation is presented in Section
+6. The quantitative numerical assessment of the mechanical relaxation is presented in Section
+7. Finally, some conclusions and perspectives for future work are presented in Section 8.
+
+
+2    Two-phase models
+In this section, the 6-equation model followed by the 5-equation model and their properties
+are described. Endowed with instantaneous mechanical relaxation source terms, the 6-equation
+model may be used as an auxiliary model for the resolution of the 5-equation model of Kapila.
+Using the formulation proposed in [51], the model reads as follows
+
+                                               ∂α1
+                                                   + u · ∇ α1 = µ (p1 − p2 ) ,              (1a)
+                                                ∂t
+                                         ∂α1 ρ1
+                                                + ∇· (α1 ρ1 u) = 0,                         (1b)
+                                          ∂t
+                                         ∂α2 ρ2
+                                                + ∇· (α2 ρ2 u) = 0,                         (1c)
+                                          ∂t
+                                   ∂ρu
+                                       + ∇· (ρu ⊗ u) + ∇ p = 0,                             (1d)
+                                    ∂t
+                 ∂α1 ρ1 E1
+                           + ∇· (α1 ρ1 E1 u + α1 p1 u) + u · Σ = −µpI (p1 − p2 ) ,          (1e)
+                    ∂t
+                 ∂α2 ρ2 E2
+                           + ∇· (α2 ρ2 E2 u + α2 p2 u) − u · Σ = µpI (p1 − p2 ) ,            (1f)
+                    ∂t
+where the non-conservative term Σ is
+
+                              Σ = − [Y2 ∇ (α1 p1 ) − Y1 ∇ (α2 p2 )] .                         (2)
+
+Here αk is the volume fraction of phase k, k = 1, 2, ρk is the density of phase k, pk is the
+pressure of phase k, Ek is the total energy per unit of mass of phase k, and u is the velocity
+field. Moreover, the mixture density is defined as
+
+                                         ρ = α1 ρ1 + α2 ρ2 ,
+
+and the mixture pressure p is given by
+
+                                         p = α1 p1 + α2 p2 .
+
+The notation Yk denotes the mass fraction of phase k, defined as
+                                                   αk ρk
+                                            Yk =         .
+                                                    ρ
+                                                   5
+We recall that the volume fractions satisfy the saturation constraint
+                                            α1 + α2 = 1.
+The previous set of equations has to be closed by specifying an equation of state (EOS) for
+each phase. A complete EOS for each phase corresponds to specifying the entropies per unit
+of mass sk as a function of the specific volumes ρ−1
+                                                  k and the internal energies per unit of mass
+              2                 −1
+                                       
+ek = Ek − |u| /2, such that ρk , ek 7→ sk are concave. The pressure laws, pk = pk (ek , ρk ),
+are then defined through the Gibbs identity
+                                      Tk dsk = dek + pk dρ−1
+                                                          k ,
+
+with Tk > 0, the temperature of each phase. In this work, we restrict our attention to the
+stiffened gas equation of state (SG-EOS) [41], for which the pressure law writes
+                       pk (ek , ρk ) = (γk − 1) ρk ek − γk πk − (γk − 1) ηk ρk ,               (3)
+where γk , πk , and ηk are constant material-dependent parameters. The speed of sound ck of
+phase k reads therefore [51]                  r
+                                                   pk + πk
+                                         ck = γ k          .                                    (4)
+                                                      ρk
+When values of the flow state variables are defined in the region of thermodynamic stability, the
+model is hyperbolic, i.e. it has real eigenvalues and a complete set of eigenvectors [51, 72]. The
+linearly degenerate — or convective — eigenvalues write λ = u with multiplicity 3 + d, d being
+the number of space dimensions, while the genuinely nonlinear — or acoustic — eigenvalues
+write λ = u ± c and have multiplicity one. Here, the mixture speed of sound cf of the 6-equation
+model, also known as frozen speed of sound, is defined through
+                                         c2f = Y1 c21 + Y2 c22 .                               (5)
+    The main advantage of expressing the model in terms of phasic total energies is that the
+sum of the two phasic total energy equations recovers immediately the conservation equation
+of the mixture total energy
+                                 ∂ρE
+                                     + ∇· (ρEu + pu) = 0,                                (6)
+                                  ∂t
+where
+                                  ρE = α1 ρ1 E1 + α2 ρ2 E2 .                             (7)
+This avoids the need of any type of energy correction to ensure numerically total energy con-
+servation [60, 62] and this property is guaranteed for the corresponding discrete equations,
+provided that symmetric discretizations of the non-conservative terms are used.
+    Finally, µ > 0 represents the pressure relaxation rate and pI denotes the interfacial pressure.
+When an infinite-rate pressure relaxation is considered, i.e. µ → ∞, mechanical equilibrium is
+reached instantaneously and one recovers the solutions to the 5-equation model of Kapila [38,
+51, 60] which writes
+                             ∂α1              ρ1 c2 − ρ2 c2
+                                 + u · ∇ α1 + ρ c21 ρ c22 ∇· u = 0,                           (8a)
+                              ∂t               1 1
+                                                    + 2 2
+                                                   α1        α2
+                                             ∂α1 ρ1
+                                                    + ∇· (α1 ρ1 u) = 0,                       (8b)
+                                              ∂t
+                                             ∂α2 ρ2
+                                                    + ∇· (α2 ρ2 u) = 0,                       (8c)
+                                              ∂t
+                                       ∂ρu
+                                            + ∇· (ρu ⊗ u) + ∇ p = 0,                          (8d)
+                                        ∂t
+                                          ∂ρE
+                                               + ∇· (ρEu + pu) = 0.                           (8e)
+                                           ∂t
+                                                   6
+The notations are identical to those defined previously. Let us underline that p denotes the
+common pressure as the phases remain at pressure equilibrium at all times. This model is also
+hyperbolic, with a similar eigenstructure as the previous one, i.e. simple acoustic eigenvalues
+and convective eigenvalues with multiplicity 2 + d. However, its mixture speed of sound cw is
+the so-called Wood speed of sound [71] and is defined through
+                                       1     α1      α2
+                                          =     2 +        .
+                                        2
+                                      ρcw   ρ1 c1   ρ2 c22
+
+Notice that, as discussed in [33] and in Section 1, the relaxation source terms of the 6-equation
+model relies on an interfacial pressure which is not present in the 5-equation model. We refer to
+the complementary work [33] for a detailed analysis of the impact of the choice of the interfacial
+pressure pI .
+   For later reference, we rewrite the 6-equation model with mechanical relaxation in a compact
+form as
+                               ∂q
+                                  + ∇· F(q) + σ (q, ∇ q) = Ψµ (q),                             (9)
+                               ∂t
+where
+                                                                             
+                                     α1                              0
+                                 α1 ρ1                        α1 ρ1 u⊤       
+                                                                        ⊤
+                                                                             
+                                 α2 ρ2                        α2 ρ2 u        
+                            q=            ,    F(q) = 
+                                                                             ,          (10a)
+                                   ρu                      ρu  ⊗  u  + pI    
+                                                                                
+                                α1 ρ1 E1               α1 (ρ1 E1 + p1 ) u ⊤
+
+                                  α2 ρ2 E2                 α2 (ρ2 E2 + p2 ) u⊤
+                                                                        
+                                  u · ∇ α1                  µ (p1 − p2 )
+                                 0 
+                                          
+                                                        
+                                                                0         
+                                                                           
+                                 0                            0         
+                   σ (q, ∇ q) = 
+                                
+                                           ,
+                                                 Ψµ =                   ,               (10b)
+                                     0                        0         
+                                                                           
+                                 u·Σ                  −µpI (p1 − p2 )
+                                  −u · Σ,                  µpI (p1 − p2 )
+
+with Σ as in (2) and I denoting the identity tensor.
+    The numerical discretization of system (9) is based on an operator splitting approach, sim-
+ilarly to [51, 60, 72]. More specifically, we first solve over a time interval ∆t the homogeneous
+hyperbolic problem
+                                 ∂q
+                                      + ∇· F(q) + σ (q, ∇ q) = 0.                             (11)
+                                 ∂t
+Next, when solving the 5-equation model, the hyperbolic step is followed by the relaxation
+operator
+                                            dq
+                                                = Ψµ (q),                                     (12)
+                                            dt
+in the limit of instantaneous relaxation µ → ∞. First, we focus on (11), and as such, we
+set µ = 0 until Section 6. The goal of the first part of the paper is to compare different
+numerical strategies for the numerical solution of (11) so as to identify a robust computational
+framework from which then considering the instantaneous mechanical relaxation. We recall
+indeed that neither 6- nor 5- equation model admits a complete set of jump conditions. Hence,
+we restrict our attention to simple first order schemes both in space and time, so as to avoid
+any further dependence of higher order methods related to reconstruction, limiters, and large
+stencils. Moreover, we employ a number of cells that is unfeasible for practical applications with
+the ultimate goal to highlight the possible limitations of the models when mesh convergence is
+really established. Then, in the second part of the paper, we consider suitable strategies for the
+solution of the instantaneous mechanical relaxation and we present the numerical results where
+instantaneous relaxation is taken into account.
+                                                7
+3     Numerical discretization of the hyperbolic operator
+This section is dedicated to the numerical discretization of system (11). Since solving system
+(11) is a prerequisite for the numerical solution of the 5-equation model, it is therefore important
+to assess also the properties of the numerical method for the homogeneous system (11) as well
+as to analyze its interaction with the instantaneous relaxation terms. A comparative study
+of different numerical methods for the relaxed 6-equation single-velocity two-phase model (9)
+has been proposed in [22]. However, all test cases considered in [22] have been combined with
+instantaneous mechanical relaxation, except for one with limited results, thus preventing a clear
+comparison of the various discretization strategies for the hyperbolic operator.
+    The discretization of (11) employs the finite volume method [42, 67]. In this section, we first
+briefly recall two classical approximate Riemann solvers employed to compute the numerical
+fluxes. Since the 6-equation model does not admit a complete set of jump conditions, the
+construction of approximate Riemann solvers is not standard. A detailed discussion on the
+underlying hypotheses employed to build the approximate Riemann solver is provided. Next,
+we depict two strategies to obtain a first order method, i.e. the Godunov method [67] with a
+suitable treatment of the non-conservative terms, and the wave-propagation method [42].
+
+3.1     Approximate Riemann solvers
+Consider a face separating a left state qL and a right state qR . We consider simple approximate
+Riemann solvers [11] for the conservative part, i.e. a sequence of M + 1 constant states between
+qL and qR separated by M waves that propagate at velocity s(1) < s(2) < · · · < s(M ) . We recall
+that for a conservative system of the form
+                                               ∂q
+                                                  + ∇· F(q) = 0,
+                                               ∂t
+the consistency condition is [11, 50, 67]
+                           M
+                           X                      
+                                 s(l) q(l+1) − q(l) = [F(qR ) − F(qL )] nL ,                         (13)
+                           l=1
+
+with q(1) = qL and q(M +1) = qR .
+    First, we consider the Rusanov flux that consists of two waves moving at speed s(1) =
+   (2)
+−s = s > 0. Hence, it reads as follows [56, 67]
+                                     1
+                   F̂ (qL , qR ) =     [F(qL ) + F(qR )] − s (qL ⊗ nL + qR ⊗ nR ) ,                  (14)
+                                     2
+where nL and nR are the outward unit normal vectors from the element with state qL and qR ,
+respectively, and
+                         s = max (|uL · nL | + cL , |uR · nR | + cR ) .               (15)
+   Next, we consider the HLLC-type solver [67] presented in [51] and employed also in [22, 50].
+The HLLC approximate Riemann solver [67] consists of three waves moving at speed
+
+                                 s(1) = sL ,       s(2) = s∗ ,     s(3) = sR ,                       (16)
+
+that separate four constant states qL , q∗,L , q∗,R , qR . In the HLLC approximate Riemann solver,
+the two external waves are assumed to be shock waves, while the middle wave is a contact
+discontinuity. Following [21], we define
+
+    sL = min (uL · nL − cf,L , uR · nL − cf,R ) ,          sR = max (uL · nL + cf,L , uR · nL + cf,R ) .
+                                                                                                      (17)
+                                                       8
+As the mixture quantities satisfy equations similar to the Euler equations, the intermediate
+speed is determined as [50, 67]
+
+                 pR − pL + ρL (uL · nL ) (sL − uL · nL ) − ρR (uR · nL ) (sR − uR · nL )
+          s∗ =                                                                           .   (18)
+                               ρL (sL − uL · nL ) − ρR (sR − uR · nL )
+
+Hence, the HLLC flux reads as follows
+                              
+                              
+                              F(qL )                                  if 0 ≤ sL ,
+                              
+                              F(q ) + s (q − q ) ⊗ n
+                                   L      L   ∗,L     L       L        if sL < 0 ≤ s∗ ,
+              F̂ (qL , qR ) =                                                                (19)
+                              
+                              
+                              F(q R ) + sR (q ∗,R − q R ) ⊗ nL        if s∗ < 0 ≤ sR ,
+                               F(qR )                                  if 0 > sR .
+                              
+
+For the conserved variables, the determination of the intermediate state is given by the associ-
+ated jump conditions. Moreover, since the volume fraction is constant along the fluid trajecto-
+ries, one immediately obtains that it is constant through shocks and therefore
+
+                                  α1∗,L = α1L ,        α1∗,R = α1R .                         (20)
+
+Approximate jump conditions must be provided to determine the remaining variables in the
+intermediate region. We refer to the upcoming Section 3.2 for a detailed discussion on how the
+remaining variables of q∗,L and q∗,R are determined. It results that the middle states read as
+follows [50, 51]
+                                                          
+                                          α1#
+                                           s −u# ·nL
+                        
+                                 α1# ρ1# #s# −s  ∗
+                                                           
+                                                           
+                                           s −u# ·nL
+                                  α2# ρ2# #s# −s
+                                                          
+                                                          
+                                                  ∗
+                                       s# −u# ·nL
+                                                          
+                 q∗,# = 
+                                   ρ# s# −s∗ s∗           ,
+                                                           
+                                                                   # = L, R.              (21)
+                         s# −u# ·nL
+                        ρ# s# −s∗ (u# − (u# · nL ) nL )
+                                                           
+                                        s −u# ·nL
+                                                          
+                        
+                               α1# ρ1# #s# −s ∗
+                                                   E1⋆,#   
+                                                           
+                                        s# −u# ·nL
+                                α2# ρ2# s# −s∗ E2⋆,#
+
+In expression (21), all terms are closed except for Ek⋆,# , k = 1, 2 and # = L, R, as no jump
+conditions are available for the phasic energy equations. We will now discuss the approximate
+jump conditions that are provided to close the Riemann solver. These conditions relate the
+energy jumps to pressure and density jumps, leading to the determination of both the internal
+energies ek⋆,# and the phasic pressures pk⋆,# , and ultimately the remaining unknowns Ek⋆,# .
+
+3.2 Discussion on approximate jump relations for the mixture-energy-
+consistent 6-equation model
+In the previous section, the intermediate states of the HLLC Riemann solver are given by
+(21). However, their expressions are not fully closed since the system lacks a complete set
+of jump conditions. This section is devoted to the closures of the remaining terms through
+approximate jump conditions relating the energy jumps to those of pressures and densities.
+Several approaches can be found in the literature, in this section we will show that they can
+be seen as different numerical discretizations of the same approximate jump conditions, thus
+bridging the various approaches. From now on, for a generic variable φ, the symbol {{φ}} denotes
+the arithmetic average between the left value and the right value, i.e.
+                                                 1
+                                       {{φ}} =     (φL + φR ) ,
+                                                 2
+                                                   9
+whereas the symbol JφK denotes the jump between the left value and the right value, i.e.
+                                          JφK = φL − φR .
+We focus on the one-dimensional setting for the sake of simplicity. For system (11), the jump
+relations through a shock are only mathematically defined for the conserved equations and the
+volume fraction equation, they can be written as (k = 1, 2)
+                                                       Jαk K = 0,                                (22a)
+                                          Jαk ρk (u − S)K = 0,                                   (22b)
+                                       Jρu (u − S)K + JpK = 0,                                   (22c)
+with S denoting the speed of the shock. In particular, these relations lead to closed expressions
+of the intermediate state in the HLLC approximate Riemann solver (21) for the corresponding
+variables. The variables for which the intermediate state (21) is still unclosed are those for which
+no jump conditions are readily available, i.e. the phasic energies, and thus jump conditions must
+be provided.
+    The following approximate jump conditions for the 5-equation model (8) have been proposed
+[61]                                         s {
+                                              1
+                               Jek K + {{p}}      = 0,      k = 1, 2.                           (23)
+                                              ρk
+We stress the fact that in the 5-equation model (8), the phases are at pressure equilibrium at
+all times and thus p denotes their common pressure. Keeping in mind that one of the main uses
+of the 6-equation model is to serve as an auxiliary system for the resolution of the 5-equation
+model (8), a first approach, that has been proposed in [60], is to extend the jump condition
+(23) to the 6-equation model as follows
+                                              s {
+                                               1
+                              Jek K + {{pk }}     = 0,   k = 1, 2.                         (24)
+                                               ρk
+These relations are compatible with the volume fraction jump conditions (22a) as well as the
+mixture energy’s jump condition, which can be deduced from (6). It also recovers (23) when
+pressure equilibrium is imposed. However, this approach raises the question of the validity of the
+proposed jump conditions (24) far from pressure equilibrium, namely in the case where finite-
+rate pressure relaxations are considered. The link between this approach and another approach
+for the numerical solution of 6-equation model that we are going to present will provide an
+insight on this question. Relation (24) is not yet sufficient to close the intermediate states in
+the HLLC approximate Riemann solver as it provides a single equation for each phase, for two
+unknowns, e.g., ek⋆,L and pk⋆,L for the left intermediate state. For this approach, it is proposed
+in [60] to use the phasic equation of state and to solve
+                                                                            
+                               1                                1      1
+                 ek⋆,L − ekL +   pk⋆,L ek⋆,L , ρk⋆,L + pk,L           −        = 0.           (25)
+                               2                                ρk⋆,L   ρk,L
+However, this results in nonlinear thermodynamic equations to be solved for each face of each
+computational cell. Although it admits an analytical solution in the case of stiffened gas laws
+(3), it is not the case in general. Moreover, when doing so, in general we do not have that
+α1⋆,L p1⋆,L + α2⋆,L p2⋆,L = α1⋆,R p1⋆,R + α2⋆,R p2⋆,R , and neither of these expressions are in general
+equal to p⋆ which can be determined using the mixture momentum equation. It then results
+that the mixture total energy and the mixture momentum rely on different expressions of the
+mixture pressure in the intermediate regions.
+    A second approach has been proposed in [51]. It consists in neglecting the contribution of
+the non-conservative products in the phasic total energy equations through shocks. Hence, it
+results in the following approximate jump condition through shock waves
+                          Jαk ρk Ek (u − S)K + Jαk pk uK = 0,       k = 1, 2.                     (26)
+                                                  10
+However, once again, this is not sufficient to yield a closed solution for the HLLC’s intermediate
+states, since, just as before, it introduces two unknowns, e.g., Ek⋆,L and pk⋆,L for a single
+equation. Following [51], instead of calling upon the equation of state, the phasic momentum
+equations are considered
+                                                           
+                             ∂α1 ρ1 u ∂ α1 ρ1 u2 + α1 p1
+                                      +                      + uΣ = 0,                       (27a)
+                               ∂t                ∂x        
+                             ∂α2 ρ2 u ∂ α2 ρ2 u2 + α2 p2
+                                      +                      − uΣ = 0.                       (27b)
+                               ∂t                ∂x
+Neglecting also their non-conservative contributions through shocks yields
+
+                              Jρk u (u − S)K + Jpk K = 0,      k = 1, 2,                          (28)
+
+where we have simplified the jump relation by αk owing to (22a). These are of course compatible
+with the jump relation (22c) for the mixture momentum and provide expressions for the phasic
+pressures in the intermediate regions. Together with (26), it allows to close the intermediate
+states of the HLLC approximate Riemann solver (21) as it results in
+                                                           
+                                                pk#
+   Ek⋆,# = Ek# + (s∗ − u# · nL ) s∗ +                         ,    k = 1, 2, # = L, R. (29)
+                                        ρk# (s# − u# · nL )
+
+Contrary to the previous approach, here a closed analytical expression is obtained. Moreover,
+it is compatible with mixture pressure in the intermediate region as the condition
+
+                     α1⋆,L p1⋆,L + α2⋆,L p2⋆,L = p⋆ = α1⋆,R p1⋆,R + α2⋆,R p2⋆,R ,
+
+is now automatically satisfied, thus also ensuring compatibility with the mixture’s total energy
+equation.
+    It is important to note that in this approach, the non-conservative products have only been
+neglected through the shocks, i.e. the external waves of the HLLC Riemann solver. Moreover,
+the resulting intermediate states result in a consistent discretization through contact disconti-
+nuities of the system, including its non-conservative products as shown in [50]. Indeed, in 1D,
+the non-conservative product for the phasic total energies writes
+                                                     
+                                   ∂α1 p1      ∂α2 p2        ∂α1 p1        ∂p
+                    uΣ = −u Y2            − Y1          = −u        + Y1 u .
+                                    ∂x          ∂x             ∂x          ∂x
+Through a contact discontinuity, the mixture pressure p and velocity u are both constant with
+the velocity being equal to u = s⋆ , the speed of the moving discontinuity. It then results that,
+through the contact discontinuity, the non-conservative term uΣ writes
+                                                               
+                              uΣ = −s⋆ (α1 p1 )⋆,R − (α1 p1 )⋆,L .
+
+The intermediate total energy of phase 1 then writes
+                                         
+       s⋆ (α1 ρ1 E1 )⋆,R − (α1 ρ1 E1 )⋆,L =
+       h                                                      i                             
+         (α1 ρ1 E1 u + α1 p1 u)⋆,R − (α1 ρ1 E1 u + α1 p1 u)⋆,L − s⋆ (α1 p1 )⋆,R − (α1 p1 )⋆,L .
+
+The left-hand side is a consistent discretization of the time-derivative of the phasic total energy
+through the contact discontinuity, and on the right-hand side we obtain a consistent discretiza-
+tion of the conservative flux in between the square brackets while the remaining term is exactly
+the non-conservative product we just determined. The same result holds for the second phase
+up to the correct change of signs.
+
+                                                  11
+   The two approaches we have presented have both been used in the literature, however a link
+between them has not been established yet. We now show how they are related and can be
+seen as two different discretization strategies of the same approximate jump conditions, namely
+(24). Indeed, starting from the second approach with the assumption that the non-conservative
+products in the phasic total energy equations can be neglected through shocks, we have obtained
+(26). We develop this relation using the identity JϕψK = {{ϕ}} JψK + {{ψ}} JϕK so as to obtain
+
+                    m̃k Jek K + Jm̃k uK {{u}} + Jαk pk K {{u}} + {{αk pk }} JuK = 0.
+
+Here we have denoted m̃k = αk ρk (u − S) the phasic mass flux, which owing to the mass
+conservation (22b) is continuous through the shock. Regrouping the two middle terms and the
+two remaining terms, we have, owing to (22a), that
+
+                (ρk (u − S) Jek K + {{pk }} JuK) + {{u}} (Jρk u (u − S)K + Jpk K) = 0.
+
+Since u = S + m̃k / (αk ρk ), we have JuK = m̃k J1/ (αk ρk )K = ρk (u − S) J1/ρk K, and thus we
+obtain                                  s {
+                                          1
+            (ρk (u − S)) Jek K + {{pk }}       + {{u}} (Jρk u (u − S)K + Jpk K) = 0.       (30)
+                                          ρk
+In order to close the intermediate states of the HLLC solver, in the second approach we have
+also assumed (28), which owing to (30) is now shown to also yield (24). It then results that both
+approaches can be described in the following unified manner. First, at the continuous level, we
+provide the additional jump conditions (24)
+                                             s {
+                                              1
+                             Jek K + {{pk }}     = 0,    k = 1, 2.
+                                              ρk
+At the discrete level, these are not sufficient to close the intermediate states of the HLLC
+since, for each phase, it provides a single equation with two unknowns. In the first approach,
+proposed in [60], one closes the HLLC states using the equation of state leading to (25), while
+in the second approach, one assumes the additional relation (28) resulting in the analytical
+expressions (29). Considering the previous discussions, we favour the second approach which
+we use to close (21). In particular, it imposes that the mixture pressure is continuous through a
+material interface, which is a property of the exact Riemann solution of the 6-equation model.
+Moreover, this approach ensures that
+                                              X
+                                      p⋆,# =      αk⋆,# pk⋆,# ,
+                                              k=1,2
+
+which allows for a coherent discretization of the phasic energy equations with respect to the
+momentum equation. Note also that, for the classical HLLC scheme applied to the Euler
+equations, the equation of state is not used to determine the intermediate states [67], as the
+computed flux is a mechanical response to the imposed shock velocities, which ensures integral
+consistency with the equations. In particular, the pressure in the intermediate regions are, in
+general, not equal to thermodynamic pressures obtained from the densities and internal energies
+of those regions.
+
+3.3    Treatment of non-conservative terms
+In this section, we analyze the numerical treatment of the non-conservative terms. Non-
+conservative hyperbolic systems arise in a wide range of applications, e.g. two-phase flow [7, 38,
+44], shallow water equations [12, 55], and plasma physics [70]. Several approaches have been
+proposed in the literature to address the discretization of non-conservative terms. A popular
+strategy is based on the Dal Maso, Le Floch and Murat (DLM) theory [20] (see also [10]). Start-
+ing from the DLM theory, a theoretical framework for the solution of non-conservative hyperbolic
+                                                  12
+systems has been proposed in [48], leading to the concept of path-conservative schemes. Starting
+from the theoretical framework proposed in [48], several Riemann solvers for non-conservative
+hyperbolic systems have been designed [22, 23, 25]. The main issue with path-conservative
+schemes is that, even for conservative systems, when rewritten in a non-conservative form, the
+path-conservative scheme may not converge to the specified entropic weak solution in the case
+of discontinuities [15, 37], even when the path is chosen such that, at the continuous level, the
+path-integral yields the exact jump conditions [2]. However, this is a common issue of all non-
+conservative schemes when applied to conservation laws [37], unless some additional corrections
+are included [1, 17]. As such, the path-conservative approach is mostly formal, still it remains
+quite popular and yields reasonable results for several non-conservative systems of equations
+[13, 25, 45, 66]
+    Other approaches to treat numerically non-conservative terms have been proposed in the
+literature. We refer in particular to [1], where a high-order approach for non-conservative
+systems based on the so-called residual distribution formulation is proposed (see also [65, 64]).
+In the present work, we consider and we compare two simpler strategies for the approximation
+of non-conservative terms, which do not rely on Riemann solvers. The first strategy is based
+on a Bassi-Rebay (BR) approach [8], which consists of a double integration by parts. Consider
+the generic non-conservative product B(w) ∇ w, where w is a scalar field. Assuming K is the
+cell containing the left state L such that the out-going normal at each interface points towards
+the right state R, we obtain [46]
+                  Z                   Z                    Z
+                      B(w) ∇ wdΩ =       ∇· (B(w)w) dΩ −      w ∇· B(w)dΩ
+                    K                  K                    K
+                                      Z                                 
+                                   ≈        d L , wR ) − B(w
+                                            Bw(w           b L , wR )wL ndΣ,                 (31)
+                                          ∂K
+
+where the numerical fluxes Bw(w
+                           d L , wR ) and B(wb L , wR )wL have still to be defined. We consider
+here the numerical fluxes adopted in [46] (we refer to it as BR-2023 )
+
+     d L , wR ) = 1 (B(wL )wL + B(wR )wR ) ,
+     Bw(w                                                b L , wR ) = 1 (B(wL ) + B(wR )) ,
+                                                         B(w                                       (32)
+                  2                                                   2
+and those employed in [68] (we refer to it as BR-2015 )
+
+  d L , wR ) = 1 (B(wL ) + B(wR )) (wL + wR ) ,
+  Bw(w                                                      b L , wR ) = 1 (B(wL ) + B(wR )) .
+                                                            B(w                                    (33)
+               4                                                         2
+Hence, employing (32) for system (11), we set for future reference
+                                        ({{uα1 }} − {{u}} α1,L ) · nL
+                                                                     
+                                       
+                                                     0               
+                                                                      
+                          −
+                                                     0               
+                        T (qL , qR ) = 
+                                       
+                                                      0
+                                                                      ,
+                                                                                                 (34a)
+                                                     −
+                                                                     
+                                                +Σ̂ · nL             
+                                                     −
+                                                 −Σ̂ · nL
+                                        ({{uα1 }} − {{u}} α1,R ) · nL
+                                                                     
+                                       
+                                                     0               
+                                                                      
+                          +
+                                                     0               
+                        T (qL , qR ) = 
+                                       
+                                                      0
+                                                                      .
+                                                                                                 (34b)
+                                                    +
+                                                                      
+                                                +Σ̂ · nL             
+                                                         −Σ̂+ · nL
+Moreover, we set
+      Σ̂− = − ({{uY2 α1 p1 }} − {{uY2 }} α1,L p1,L ) + ({{uY1 α2 p2 }} − {{uY1 }} α2,L p2,L ) ,   (35a)
+        +
+      Σ̂ = − ({{uY2 α1 p1 }} − {{uY2 }} α1,R p1,R ) + ({{uY1 α2 p2 }} − {{uY1 }} α2,R p2,R ) .    (35b)
+                                                    13
+Employing (33), we define
+                                                                           
+                                         ({{u}} {{α1 }} − {{u}} α1,L ) · nL
+                                        
+                                                        0                  
+                                                                            
+                          −
+                                                        0                  
+                         T (qL , qR ) = 
+                                                                           ,                          (36a)
+                                                         0                  
+                                                    +Σ̄− · nL
+                                                                           
+                                                                           
+                                                    −Σ̄− · nL
+                                                                           
+                                         ({{u}} {{α1 }} − {{u}} α1,R ) · nL
+                                        
+                                                         0                 
+                                                                            
+                          +
+                                                         0                 
+                         T (qL , qR ) = 
+                                                                           ,                          (36b)
+                                                         0                 
+                                                                            
+                                                         +
+                                                   +Σ̄ · nL                
+                                                    −Σ̄+ · nL
+
+where
+
+  Σ̄− = − ({{uY2 }} {{α1 p1 }} − {{uY2 }} α1,L p1,L ) + ({{uY1 }} {{α2 p2 }} − {{uY1 }} α2,L p2,L ) ,   (37a)
+    +
+  Σ̄ = − ({{uY2 }} {{α1 p1 }} − {{uY2 }} α1,R p1,R ) + ({{uY1 }} {{α2 p2 }} − {{uY1 }} α2,R p2,R ) .    (37b)
+
+We also consider the approach presented in [19], so that
+                                                                         
+                                 uL {{α1 }}                      uR {{α1 }}
+                               
+                                    0      
+                                            
+                                                               
+                                                                    0      
+                                                                            
+                  −
+                                    0            +
+                                                                    0      
+                T (qL , qR ) = 
+                                            , T (qL , qR ) = 
+                                                                           ,                           (38)
+                                −0                             +0
+                                                                           
+                                                                           
+                                Σ̃ · nL                       Σ̃ · nL 
+                                −Σ̃− · nL                       −Σ̃+ · nL
+
+   where
+
+                             Σ̃− = −uL (Y2,L {{α1 p1 }} − Y1,L {{α2 p2 }}) ,                            (39a)
+                                +
+                             Σ̃ = −uR (Y2,R {{α1 p1 }} − Y1,R {{α2 p2 }}) .                             (39b)
+
+    Furthermore, we mention that solvers which are not restricted to systems of conservation
+laws can naturally incorporate non-conservative terms. Examples are Suliciu-type relaxation
+schemes, as the one developed in [22], or the wave-propagation method [40, 42], that we will
+also employ in our numerical experiments and that we will briefly recall in the one-dimensional
+setting in Section 3.4.
+    Finally, the treatment of the term u · ∇ α1 in the equation of the volume fraction deserves
+some comments. Discretizations (34a)-(34b), (36a)-(36b), and (38) provide a stable solution in
+combination with the Rusanov flux (14) because of the stabilizing term,
+
+                                        s (qL ⊗ nL + qR ⊗ nR ) ,
+
+that accounts for jumps of the volume fraction. The same consideration does not hold when
+coupling the aforementioned discretizations with the HLLC-type conservative flux (19). Since,
+(1a) is simply an advection equation, jump conditions are well-defined and the volume fraction
+can be discontinuous only along a contact discontinuity [67]. Hence, following, e.g., [43], when
+using the HLLC flux for the conservative portion, we discretize the non-conservative contribution
+
+
+
+
+                                                     14
+as
+                                          1−sign(s )              
+                                                    ∗
+                                                2    (α1,R − α1,L )
+                                          
+                                                       0          
+                                                                   
+                                                        0
+                         T − (qL , qR ) = 
+                                                                  
+                                                                   ,                      (40a)
+                                          
+                                                       0          
+                                                                   
+                                                    −
+                                                 □ · nL           
+                                                      −
+                                                 −□ · nL
+                                           1+sign(s∗ )                
+                                           −    2       (α1,R − α1,L )
+                                          
+                                                        0             
+                                                                       
+                           +
+                                                        0             
+                         T (qL , qR ) =                              ,                  (40b)
+                                                        0             
+                                                                       
+                                                      +
+                                                  □ · nL              
+                                                  −□+ · nL
+            n        o
+where □ ∈ Σ̃, Σ̄, Σ̂ . We have presented here several, among many, possible approaches for
+the direct treatment of the non-conservative products. We will show in Section 5 that most of
+the approaches recalled here can be framed within the unified formalism of path-conservative
+schemes.
+
+3.4    Fully discrete scheme
+In this section, we present the fully discrete numerical method for (11). For the sake of sim-
+plicity in the notation, we consider the one-dimensional setting. We assume therefore a spatial
+discretization on a mesh with cells of uniform size ∆x. We denote by qj the approximate
+solution of the system at the cell j. Following the classical Godunov method [67], we obtain
+
+                                ∆t  −                                    
+                 qn+1 = qnj −       Hj+1/2 qnj , qnj+1 − H+      n      n
+                                                      
+                  j                                       j−1/2 qj−1 , qj    .              (41)
+                                ∆x
+Since system (11) is not conservative, H− ̸= H+ in general. More specifically, we consider
+the numerical fluxes described in Section 3.1 for the conservative part, whereas the strategies
+depicted in Section 3.3 are employed for the discretization of the non-conservative terms. Hence,
+we obtain
+
+                                        H− = F̂ + T − ,                                     (42)
+                                           +            +
+                                        H = F̂ + T ,                                        (43)
+
+where we recall that F̂ denotes the discretization of the conservative portion of system (11),
+whereas T denotes the discretization of the non-conservative terms.
+   We also consider the wave-propagation method [42], which provides an elegant and effective
+scheme for the discretization of systems including (possibly) non-conservative terms. The one-
+dimensional first order wave-propagation method reads [51]
+
+                                    ∆t
+                     qn+1 = qnj −      A− ∆Qj+1/2 − −A+ ∆Qj−1/2 ,
+                                                               
+                      j                                                                     (44)
+                                    ∆x
+where A± ∆Qj∓1/2 are the so called fluctuations at the interface between cells j with state
+variables qj and j + 1 with state variables qj+1 . Note that the formulation (44) fits into the
+path-conservative formalism [22], which we will briefly recall in Section 5. The fluctuations are
+computed solving local Riemann problems by means of suitable Riemann solvers. Following the
+discussion at the beginning of Section 3.1, the structure of the solution defined by the Riemann
+
+                                               15
+solver can be expressed in general by a set of M jumps W (l) , l = 1 . . . M associated with the
+waves and corresponding speed s(l) . The fluctuations are then computed as [51]
+                                              M        ±
+                                                   (k)     (k)
+                                              X
+                                    ±
+                                  A ∆Qj+1/2 =     sj+1/2 W j+1/2 ,                                  (45)
+                                                 k=1
+
+where                     +                                       −                   
+                   (k)                 (k)                     (k)                  (k)
+                  sj+1/2        = max sj+1/2 , 0 ,            sj+1/2        = max −sj+1/2 , 0 .
+
+For conservative systems, (44)-(45) is equivalent to the classical Godunov method for simple
+approximate Riemann solvers [49]. In the case of HLLC, the speed of waves are defined as in
+(16) and the jumps associated with the waves are
+
+             W (1) = q∗,L − qL ,           W (2) = q∗,R − q∗,L ,              W (3) = qR − q∗,R .   (46)
+
+Following [51], the states q∗,L and q∗,R coincide with (21). Hence, the non-conservative contri-
+bution u · Σ in (11) is neglected through shocks and discretized only at contact discontinuities
+(see the discussion in the previous Section 3.1).
+    For the sake of clarity, we conclude this section by providing an overview of the numerical
+schemes that will be compared through numerical experiments in Section 4 and 7. We consider
+either a Rusanov or HLLC flux for the conservative part in combination with either the BR-2023
+(34a)-(34b), the BR-2015 (36a)-(36b) or (38) for the discretization of non-conservative terms.
+Additionally, we consider an HLLC-type wave-propagation scheme that naturally incorporates
+non-conservative terms. Finally, as extensively discussed in Section 3.2, the closures proposed
+in [51] are adopted for the HLLC scheme.
+
+
+4     Numerical results without mechanical relaxation
+The techniques outlined in Section 3 are now employed in a number of benchmarks consisting
+of Riemann problem tests where initially a discontinuity separates two uniform states. In this
+section, we will focus on the results obtained solving the homogeneous problem (11), while we
+will discuss benchmarks with the instantaneous mechanical relaxation in Section 7. However,
+for the sake of compactness, we report here the parameters of all the one-dimensional test cases
+analyzed in this work. The computational domain is Ω = (0, 1). The parameters of the EOS,
+the location of the initial discontinuity, and the final time are listed in Table 1. The initial
+conditions for phase 1 and phase 2 are listed in Table 2 and 3, respectively. We consider two
+computational meshes, a coarse mesh composed by Ncells = 1024 cells and a fine one composed
+by Ncells = 65536 cells. Discrete parameter choices for the numerical simulations are associated
+with the so-called Courant number
+
+                                         C = (|u|∞ + cf ) ∆t/∆x,                                    (47)
+
+where |u|∞ is the l∞ norm of the flow velocity and cf denotes the mixture speed of sound (5).
+Unless differently stated, we consider a time step such that the Courant number (47) is equal
+to 0.9.
+
+4.1     Sonic rarefaction test case
+First, we consider a configuration which is inspired by the test case 3 in [66] for the full Baer-
+Nunziato model. The configuration employed in [66] considers indeed kinematic equilibrium
+and therefore it can be employed in the framework of a 6-equation single-velocity model. The
+solution for both phases consists of a right shock wave, a right travelling contact discontinuity
+and a left sonic rarefaction wave [66]. First, we employ the coarse mesh. As expected, the HLLC
+                                                     16
+Test case                        Tf      x0        γ1                 π1                         η1        γ2                     π2                η2
+Sonic rarefaction               0.15    0.5        1.4                   0                        0        1.4                     0                 0
+Low-density flow                0.15    0.5        1.4                   0                        0        1.4                     0                 0
+                                 −4                                      8
+Water-air shock tube     2.4 × 10       0.7        4.4         6 × 10                             0        1.4                     0                 0
+                                 −5                                      9                                                         9
+Epoxy-spinel shock       2.9 × 10       0.6       2.43        5.3 × 10                            0       1.62       141 × 10                        0
+                                 −3                                      9                        6
+Water cavitation tube    3.2 × 10       0.5       2.35              10            −1.167 × 10             1.43                     0        2.030 × 106
+
+            Table 1: Final time Tf , location of the initial discontinuity x0 , and EOS parameters
+            for the one-dimensional test cases, see main text for details. All the parameters are
+            in SI units. Here, and in the following tables of this section, Sonic rarefaction: test
+            case in Section 4.1. Low-density flow: test case in Section 4.2. Water-air shock tube:
+            test case in Section 4.3 and in Section 7.1. Epoxy-spinel shock: test case in Section
+            4.4 and in Section 7.3. Water cavitation tube: test case in Section 7.2.
+
+         Test case                       α1L         ρ 1L             p 1L           uL          α1R         ρ 1R        p 1R          uR
+         Sonic rarefaction                0.8            1                   1      0.75          0.3       0.125        0.1            0
+         Low-density flow                 0.8            1               0.4         −2           0.5            1       0.4            2
+                                             −6           3                   9                      −6              3        5
+         Water-air shock tube       1 − 10           10                  10              0      10              10       10             0
+                                                                           11                                                 5
+         Epoxy-spinel shock            0.5954       1185        2 × 10                   0     0.5954       1185         10             0
+                                                                              5                                               5
+         Water cavitation tube           0.99       1150                 10          −2          0.99       1150         10             2
+
+            Table 2: Initial conditions of phase 1 variables for the one-dimensional test cases, see
+            main text for details. All the parameters are in SI units. The subscripts L and R
+            denote the values at the left and at the right, respectively, of the discontinuity x0
+            whose location is reported in Table 1.
+
+         Test case                     α2L        ρ 2L              p 2L           uL            α2R         ρ2R         p 2R          uR
+         Sonic rarefaction              0.2          1                1           0.75            0.7       0.125        0.1            0
+         Low-density flow               0.2          1              0.4            −2             0.5            1       0.4            2
+         Water-air shock tube          10−6          1              109             0        1 − 10−6            1       105            0
+         Epoxy-spinel shock         0.4046        3622        2 × 1011              0          0.4046       3622         105            0
+                                                                       5                                                      5
+         Water cavitation tube         0.01       0.63              10             −2            0.01        0.63        10             2
+
+            Table 3: Initial conditions of phase 2 variables for the one-dimensional test cases, see
+            main text for details. All the parameters are in SI units. The subscripts L and R
+            denote the values at the left and at the right, respectively, of the discontinuity x0
+            whose location is reported in Table 1.
+
+
+   scheme provides a sharper solution along the contact discontinuity and the rarefaction (Figure
+   1). The approaches for non-conservative terms based on the BR-2023 (34a)-(34b), the BR-2015
+   (36a)-(36b), and (38) provide similar results. The HLLC scheme for the conservative part of the
+   system and the volume fraction in combination with the discretization of the non-conservative
+   terms of the energy equations shows more oscillations for the phasic pressures with respect to
+   the corresponding HLLC-type wave-propagation scheme (Figure 1).
+       Next, we employ the fine mesh, so as to achieve mesh convergence. All the employed meth-
+   ods tend towards the exact solution of the BN system (Figure 2). However, we notice that,
+   also at very high resolution, a bump is present in the phasic pressure fields in correspondence
+                                                               17
+of the contact discontinuity, in particular using the HLLC scheme for the conservative part of
+the system and the volume fraction in combination with the three discretizations of the non-
+conservative terms of the energy equations. This is a purely numerical artefact as the exact
+solution of Riemann problems do not exhibit oscillations near contacts but only a discontinuity
+between the two neighbouring states. It is related to the fact that, along the contact disconti-
+nuity, only the mixture pressure p = α1 p1 + α2 p2 is preserved and not the phasic pressures (see
+the discussion in Section 3.1). This behaviour does not appear solving the full Baer-Nunziato
+model [66]. Hence, the 6-equation model yields different results compared to those obtained in
+[66] by solving the BN model, even though the latter results still satisfy kinematic equilibrium.
+
+
+
+
+        Figure 1: Sonic rarefaction test case with the coarse mesh, results at t = Tf . Top-
+        left: volume fraction of phase 1. Top-right: velocity. Bottom-left: pressure of phase
+        1. Bottom-right: Pressure of phase 2. Continuous black lines: HLLC-type wave-
+        propagation scheme. Continuous blue lines: Rusanov flux in combination with BR
+        approach (32). Red dots: Rusanov flux in combination with BR approach (33). Green
+        crosses: Rusanov flux in combination with the approach proposed in [19]. Yellow
+        squares: HLLC flux in combination with BR approach (32). Orange dots: HLLC flux
+        in combination with BR approach (33). Blue diamonds: HLLC flux in combination
+        with the approach proposed in [19].
+
+
+
+4.2    Low-density flow test case
+Next, we consider another configuration inspired by a test case reported in [66]. More specifi-
+cally, we employ test case 4, which is a two-phase extension of the so-called 123-problem [53, 67].
+Both phases consist of two symmetric rarefaction waves and a stationary contact wave. The
+region between the rarefaction waves is close to vacuum. Hence, this is a severe test problem
+with a low-density flow. First, we employ the coarse mesh. The HLLC flux in combination with
+the approach proposed in [19] for the non-conservative terms of the energy equations does not
+preserve the thermodynamic admissibility of the flow variables and corrupted density values are
+generated. A positive solution is instead obtained employing the BR and the wave-propagation
+                                                 18
+        Figure 2: Sonic rarefaction test case with the fine mesh, results at t = Tf . Same
+        description as Figure 1.
+
+
+approach. We refer to the analysis proposed in Section 5 for a possible explanation of this result.
+Moreover, when coupled with a Rusanov flux, the BR approach yields a sharper description of
+the contact discontinuity with respect to the strategy presented in [19], in particular using the
+BR-2023 (32) (Figure 3).
+    Next, we employ the fine mesh. Analogous considerations to those reported in Section 4.1 are
+valid. However, one can notice that the Rusanov flux tends to smear the contact discontinuity
+out even at very high resolution (Figure 4).
+
+4.3    Water-air shock tube
+Next, we consider a water-air shock tube, analogous to those presented, e.g., in [52, 60, 62].
+The shock tube is composed by two chambers each containing a nearly pure fluid (Tables 2-
+3). First, we employ the coarse mesh. For what concerns the Rusanov flux, a stable solution
+with positive volume fractions is established only for Courant numbers C ≤ 0.3. Moreover,
+significant different results are obtained between the numerical methods, which are particularly
+evident from the velocity field (Figure 5).
+    Next, we employ the fine mesh so as to achieve mesh convergence. Analogous considerations
+to those reported for the coarse mesh are valid (Figure 6). We also still notice visible differences
+in the results established with the BR-2023 (32) and the BR-2015 (33) for the treatment of the
+non-conservative terms. This behaviour is likely dependent on the absence of a well-defined set
+of Rankine-Hugoniot conditions for this model and therefore different numerical schemes can
+converge to different solutions.
+    Since this test case is characterized by quasi-pure phases, we compare our results, for the sake
+of completeness, with the analytical solution of the Riemann problem for the Euler equations.
+The analytical solution of the Riemann problem for the single-phase Euler equations governed
+by the SG-EOS (3) can be found, e.g., in [39]. One can easily notice that the numerical solution
+established with the HLLC-type wave-propagation scheme is closer to the analytical solution
+                                                19
+        Figure 3: Low-density flow test case with the coarse mesh, results at t = Tf . Top-
+        left: volume fraction of phase 1. Top-right: velocity. Bottom-left: mixture den-
+        sity. Bottom-right: mixture pressure. Continuous black lines: HLLC-type wave-
+        propagation scheme. Continuous blue lines: Rusanov flux in combination with BR
+        approach (32). Red dots: Rusanov flux in combination with BR approach (33).
+        Green crosses: Rusanov flux in combination with the approach proposed in [19]. Yel-
+        low squares: HLLC flux in combination with BR approach (32). Orange dots: HLLC
+        flux in combination with the BR approach (33).
+
+
+of the Euler equations compared to the other numerical schemes. This results may be related
+to the fact that the fluctuations (45) of the wave-propagation method are computed neglecting
+the non-conservative terms of the phasic total energies equations for the external 1-wave and 3-
+wave of the Riemann solution and the corresponding jump conditions reduce to the approximate
+jump relations of the 5-equation model presented in [52] (see the discussion in Section 3.1). The
+sensitivity of the shock location with respect to the numerical scheme of this model raises the
+question of the practical applicability — of the model or the considered numerical schemes
+— when no mechanical relaxation occurs, and by extension, when the mechanical relaxation
+occurs at finite rate only. We will show in Section 7 that the differences between the different
+numerical methods are significantly reduced when the instantaneous mechanical relaxation is
+considered, thus showing a limited sensitivity of the 5-equation model’s shock profiles to the
+numerical scheme for this configuration.
+
+4.4    Epoxy-spinel shock
+In a final test, we consider the epoxy-spinel strong shock as presented in [52]. We employ the
+fine mesh, so as to achieve mesh convergence. A reasonable agreement is established between
+the different numerical methods (Figure 8). We point out that, in this test case, the non-
+conservative terms may play a more significant role compared to the previous test cases, since
+we are considering a mixture region instead of quasi-pure phases. However, one can easily notice
+visible differences in the phasic pressures in correspondence of the shock layer. We will further
+
+                                                20
+        Figure 4: Low-density flow test case with the fine mesh, results at t = Tf . Same
+        description as Figure 3.
+
+
+discuss this point in Section 7.3, where we show that these differences strongly influence the
+results obtained with the mechanical relaxation.
+
+
+5 Reformulation of the BR approach in the framework of
+the path-conservative schemes
+In this section, we analyze the BR approach and show that, among the possible variants con-
+sidered, those which have proven to be the most robust in Section 4, can be recast into the
+framework of path-conservative schemes. The path-conservative method [48] has been orig-
+inally developed for finite volume schemes [14, 48] and then extended to the Discontinuous
+Galerkin method [26, 27, 29, 32, 54]. We briefly recall some basic concepts. Consider again the
+non-conservative product B(w) ∇ w. Then, the path-conservative finite volume approximation
+on the element K reads as follows
+                          Z                  Z
+                              B(w) ∇ wdΩ ≈        D − (wL , wR , n) dΣ,                    (48)
+                           K                   ∂K
+
+where n denotes the outward unit normal vector from the element. Following [48], in order to
+obtain a Ψ-conservative scheme, the function D is such that
+
+            D − (w, w, n) = 0 ∀w, n,                                                        (49a)
+                                                      Z 1                        
+                                                                             ∂Ψ
+            D − (wL , wR , n) + D + (wL , wR , n) =       B (Ψ(wL , wR , s))    ds n,       (49b)
+                                                        0                    ∂s
+
+
+
+
+                                               21
+        Figure 5: Water-air shock tube test case with the coarse mesh, results at t = Tf .
+        Top-left: volume fraction of phase 1. Top-right: velocity. Bottom-left: Mixture
+        density. Bottom-right: Mixture pressure. Continuous black lines: HLLC-type wave-
+        propagation scheme. Blue diamonds: HLLC flux in combination with BR approach
+        (32). Red dots: HLLC flux in combination with BR approach (33).
+
+
+where D + (wL , wR , n) = D − (wR , wL , −n). The function Ψ denotes a family of paths connect-
+ing wL and wR such that
+
+                                       Ψ(wL , wR , 0) = wL ,
+                                       Ψ(wL , wR , 1) = wR ,
+                                          Ψ(w, w, s) = w.
+
+We refer to [48] for a detailed discussion of the regularity required by Ψ. For multidimensional
+systems, the path connecting the two states wL and wR may in principle depend also on n, but
+if the system is invariant under rotations, this dependency can be dropped [16, 26]. Condition
+(49a) guarantees that if ∇ w = 0, then no contribution arises. Condition (49b) guarantees
+that if B represents the Jacobian of a flux, then a classical conservative scheme is retrieved
+[48]. We stress the fact that the wave-propagation scheme discussed in Section 3.4 fits into this
+formalism. Denote now
+                                                                        
+                      D − (wL , wR , n) = Bw(w
+                                           d L , wR ) − B(wb L , wR )wL n,                  (50)
+
+with dBw(wL , wR ) and bB(wL , wR ) as in (31). One can immediately notice that condition (49a)
+is fulfilled. Moreover,
+                                                        h                      i
+                 D − (wL , wR , n) + D + (wL , wR , n) = B(w
+                                                          b L , wR ) (wR − wL ) n.         (51)
+
+If we consider a family of segments
+
+                                      Ψ = wL + s (wR − wL ) ,                                (52)
+                                                22
+        Figure 6: Water-air shock tube test case with the fine mesh, results at t = Tf . Same
+        description as Figure 5.
+
+
+
+
+        Figure 7: Water-air shock tube test case with the fine mesh, results at t = Tf . Left:
+        velocity. Right: zoom of the mixture density. Black lines: analytical solution of the
+        Riemann problem for the Euler equations. Blue lines: HLLC-type wave-propagation
+        method. Red lines: HLLC scheme in combination with BR approach (32).
+
+
+condition (49b) reduces to
+                                                              Z 1                        
+         D − (wL , wR , n) + D + (wL , wR , n) = (wR − wL )          B (Ψ(wL , wR , s)) ds n,    (53)
+                                                                0
+
+                             b as an approximation of 1 B (Ψ(wL , wR , s)) ds, we conclude that
+                                                          R
+and therefore, considering B                                0
+also condition (49b) is fulfilled. In particular, if we take
+
+                               b L , wR ) = 1 (B(wL ) + B(wR )) ,
+                               B(w                                                               (54)
+                                            2
+
+                                                 23
+        Figure 8: Epoxy-spinel shock test case with the fine mesh, results at t = Tf . Top-
+        Left: pressure of phase 1. Top-Right: zoom of the pressure of phase 1. Bottom-Left:
+        pressure of phase 2. Bottom-Right: zoom of the pressure of phase 2. Continuous black
+        lines:: HLLC-type wave-propagation method. Continuous blue lines: Rusanov scheme
+        in combination with BR approach (32). Red dots: HLLC scheme in combination with
+        BR approach (32).
+
+                                                     R1
+this is equivalent to consider a trapezoidal rule for 0 B (Ψ(wL , wR , s)) ds. The choice of a linear
+path is the standard one in the literature [2, 13, 29, 31, 32], even though more complex paths
+can be considered [22, 63], and also the choice of the trapezoidal rule to approximate the path
+integral is rather common [13, 31].
+    In conclusion, the BR approach can be seen as a particular approximate path-conservative
+scheme employing segments as paths. The BR approach has already been employed for the
+discretization of non-conservative terms in hyperbolic systems [46, 68] and the idea to consider
+a double integration by parts has been already adopted in several CFD applications to obtain
+well-balanced schemes in the so-called strong form [3, 5, 6, 69]. However, to the best of our
+knowledge, this is the first rigorous analysis that shows how a numerical strategy originally
+and typically employed for the discretization of diffusion operators [8, 47] is linked to a widely
+used framework for the discretization of hyperbolic non-conservative systems. Finally, one can
+immediately notice that the approach (38) proposed in [19] does not satisfy (49a) and therefore
+it cannot be reformulated in the framework of path-conservative schemes. This could explain
+why this approach is less robust for the solution of the homogeneous problem (11), as we have
+verified in Section 4.
+
+
+6    Instantaneous mechanical relaxation
+In this section, we discuss the relaxation of the phasic pressures obtained from the discretiza-
+tion of the hyperbolic operator towards an equilibrium value. Following the operator splitting
+
+
+                                                 24
+approach depicted at the beginning of Section 3, we obtain the following system of ODEs
+                                        dα1
+                                             = µ (p1 − p2 ) ,                                 (55a)
+                                         dt
+                                     dα1 ρ1
+                                             = 0,                                             (55b)
+                                        dt
+                                     dα2 ρ2
+                                             = 0,                                             (55c)
+                                        dt
+                                        dρu
+                                             = 0,                                             (55d)
+                                         dt
+                                   dα1 ρ1 E1
+                                             = −µpI (p1 − p2 ) ,                              (55e)
+                                      dt
+                                   dα2 ρ2 E2
+                                             = µpI (p1 − p2 ) .                               (55f)
+                                      dt
+Combining (55a), (55e), and (55f), one obtains [51]
+
+                                          dα1 ρ1 E1        dα1
+                                                    = −pI      ,                              (56a)
+                                             dt             dt
+                                          dα2 ρ2 E2      dα1
+                                                    = pI     .                                (56b)
+                                             dt           dt
+Here, we choose the following expression for the interfacial pressure
+                                                  Z2 p1 + Z1 p2
+                                          pI =                  ,                              (57)
+                                                    Z1 + Z2
+where Zk = ρk ck corresponds to the phasic acoustic impedance.
+    In the following, for a given quantity χ, we will denote by χ(0) the value coming from the
+discretization of the hyperbolic operator, i.e. before the relaxation step, and by χ⋆ the value
+at the mechanical equilibrium, i.e. after the relaxation process. In [51], the authors propose to
+consider a linear variation of the interfacial pressure pI as a function of the volume fraction α1 ,
+so that
+                                                      (0)
+                                         (0)    p⋆ − pI           (0)
+                                                                       
+                             pI (α1 ) = pI + I        (0)
+                                                           α1 −  α1      ,                     (58)
+                                               α1⋆ − α1
+Note that, as reported in [51], hypothesis (58) is equivalent to consider in (56a)-(56b)
+                                                 1  (0)    
+                                          pI =      pI + p⋆I .
+                                                 2
+Hence, using (58), equations (56a)-(56b) can be integrated so as to obtain
+                                                             (0)
+                                    (0) (0)      (0) p + p⋆I  ⋆     (0)
+                                                                         
+                       α1⋆ ρ⋆1 E1⋆ − α1 ρ1 E1     =− I        α1 − α1 ,                       (59a)
+                                                          2
+                                                    (0)
+                                      (0) (0) (0)  p + p⋆I  ⋆     (0)
+                                                                       
+                       α2⋆ ρ⋆2 E2⋆ − α2 ρ2 E2 = I            α1 − α1 ,                        (59b)
+                                                        2
+                                (0) (0)
+or equivalently, since αk⋆ ρ⋆k = αk ρk and u⋆ = u(0) ,
+                                                       (0)             (0)
+                                       (0)  p + p⋆I α1⋆ − α1
+                                e⋆1 − e1 = − I         (0) (0)
+                                                               ,                              (60a)
+                                               2     α ρ   1       1
+                                            (0)   ⋆ ⋆     (0)
+                                       (0) p + pI α1 − α1
+                                e⋆2 − e2 = I         (0) (0)
+                                                              .                               (60b)
+                                                2   α2 ρ2
+                                                       25
+Next, imposing instantaneous mechanical equilibrium, i.e. p⋆1 = p⋆2 = p⋆ , (59a)-(59b) reduce to
+a system of two equations in the two unknowns p⋆ and α1⋆ . The mixture specific internal energy
+e is defined as
+                                    ρe = α1 ρ1 e1 + α2 ρ2 e2 .                              (61)
+The latter relation, assuming p1 = p2 = p in the phasic pressure laws, determines implicitly the
+mixture pressure law
+                                      p = p (e, ρ1 , ρ2 , α1 ) .
+In the case of the SG-EOS, we obtain an explicit expression for the mixture pressure [4, 51, 60]
+                                                                                            
+                                         ρe − (α1 ρ1 η1 + α2 ρ2 η2 ) − αγ11γ−1
+                                                                            1 π1
+                                                                                 + αγ22γ−1
+                                                                                        2 π2
+
+              p = p (e, ρ1 , ρ2 , α1 ) =                    α1        α2                       . (62)
+                                                           γ1 −1 + γ2 −1
+
+It is worth to remark that, thanks to the use of phasic total energies for the homogeneous
+system (11), the numerical method guarantees that the relaxed pressure p⋆ verifies the mixture
+pressure law and satisfies by construction the conservation of the mixture energy, i.e. it is
+mixture-energy consistent [51]. In the specific case of the SG-EOS, a quadratic equation of the
+form
+                                            2
+                                     a (p⋆ ) + bp⋆ + c = 0,
+is obtained for the relaxed pressure p⋆ , with
+                        (0)       (0)
+            a =1 + γ2 α1 + γ1 α2 ,
+                                                              
+                                   (0)   (0)                 (0)   (0)
+            b = 2γ1 π1 + (γ1 − 1) pI α2 + 2γ2 π2 + (γ2 − 1) pI α1
+                              (0) (0)                 (0) (0)
+                − (1 + γ2 ) α1 p1 − (1 + γ1 ) α2 p2 ,                                           (63)
+                                                                   
+                                     (0)   (0) (0)                (0)   (0) (0)
+            c = − 2γ2 π2 + (γ2 − 1) pI α1 p1 − 2γ1 π1 + (γ1 − 1) pI α2 p2 .
+
+Moreover, the value of the volume fraction at the equilibrium α1⋆ is [51]
+
+                                               ⋆       (0)                      (0)
+                              (0) (γ1 − 1) p       + 2p1 + 2γ1 π1 + (γ1 − 1) pI
+                      α1⋆ = α1                                            (0)
+                                                                                      .         (64)
+                                        (γ1 + 1) p⋆ + 2γ1 π1 + (γ1 − 1) pI
+
+    As evident from this short presentation, the relaxation process depends on the choice of
+interfacial pressure pI . Moreover, once a choice of the interfacial pressure is made, several
+approximation techniques for the relaxation process are available. Both the choice of the in-
+terfacial pressure and the numerical discretization of the relaxation operator may affect the
+post-relaxation state and impact the global robustness and accuracy of the numerical scheme.
+We refer to [33] for a detailed discussion of the impact of different choices for the interfacial
+pressure and its numerical analysis. In the present work, we consider a single choice interfacial
+pressure given by (57) and the corresponding numerical relaxation procedure described above.
+We remark that in the current method, without any form of implicitation, i.e. if p⋆I is not
+employed in the definition of pI for (59a)-(59b), the positivity of the thermodynamic state may
+be lost for the proposed relaxation methods [33].
+
+
+7    Numerical results with mechanical relaxation
+In this section, we analyze the approaches for the instantaneous mechanical relaxation depicted
+in Section 6 and their interaction with the numerical strategies for the hyperbolic operator.
+
+
+
+                                                      26
+7.1    Water-air shock tube
+As a first test case of this section, we consider the instantaneous mechanical relaxation for the
+water-air shock tube described in Section 4.3. We employ the fine mesh. The solution obtained
+considering the approximated jump relations for the 5-equation model of Kapila is reported for
+reference. A good agreement is established for all the schemes, in particular for what concerns
+the HLLC-type schemes (Figure 9). Notice that, when the mechanical relaxation is considered,
+we can establish a stable solution with the Rusanov flux also at C = 0.9. One can easily notice
+that the HLLC-type wave-propagation scheme and the HLLC for the conservative portion of
+the system in combination with the treatment of the non-conservative terms converge towards
+the same numerical solution.
+
+
+
+
+        Figure 9: Water-air shock tube test case with instantaneous mechanical relaxation,
+        results at t = Tf . Top-left: mixture density. Top-right: zoom of the mixture density.
+        Bottom-left: velocity. Bottom-right: zoom of the velocity. Continuous black lines:
+        solution obtained using the approximated jump conditions in [52]. Continuous blue
+        lines: HLLC-type wave-propagation scheme. Continuous magenta lines: Rusanov flux
+        in combination with BR approach (32). Green dots: Rusanov flux in combination
+        with BR approach (33). Red squares: HLLC flux in combination with BR approach
+        (32). Orange dots: HLLC flux in combination with BR approach (33).
+
+
+
+7.2    Water cavitation tube
+Next, we consider a water liquid-vapour cavitation (expansion) tube problem as presented in
+[51]. The liquid, which we conventionally denote with phase 1, contains a uniformly distributed
+small amount of vapour, i.e. phase 2 (Table 3). We focus on the instantaneous mechanical
+relaxation and we employ the fine mesh. The solution consists of two rarefactions propagating
+in opposite directions and producing a pressure decrease in the middle of the tube [51]. An
+analytical solution is available for this test case. A good agreement is established between the
+different numerical strategies and with the analytical solution (Figure 10). However, we notice
+visible differences in correspondence of the contact discontinuity (Figure 10), in particular for
+                                                 27
+what concerns the volume fraction and the mixture density. This result further confirms the
+robustness of the approaches employed in this work. Indeed, this test case is characterized by
+low values of the vapour volume fraction α2 and can be subject to the formation of the vacuum
+state [67].
+
+
+
+
+                     a)
+        Figure 10: Double rarefaction test case with the fine mesh, results at t = Tf . Top-left:
+        volume fraction of phase 2. Top-right: mechanical equilibrium pressure. Bottom-left:
+        mixture density. Bottom-right: velocity. Continuous black lines: analytical results.
+        Continuous blue lines: HLLC-type wave-propagation scheme. Continuous red lines:
+        Rusanov flux in combination with BR approach (32). Green dots: HLLC flux in
+        combination with BR approach (32).
+
+
+
+7.3    Epoxy-spinel shock
+Next, we consider the epoxy-spinel strong shock already introduced in Section 4.4. We employ
+the fine mesh, so as to achieve mesh convergence. One can easily verify that the solution does
+not converge to the solution obtained using the approximated jump conditions in [52] (Figure
+11). As discussed in [52], the approximated jump relations are valid only in the case of a weak
+shock. This discrepancy depends on the partition of internal energy in the shock layer (see
+the discussions in [52, 60]). The convergence value of the intermediate state of the volume
+fraction for the Riemann problem is strongly affected by the choice of the numerical flux for the
+conservative part and visible differences arise also between the HLLC-type wave-propagation
+scheme and the combination with the BR approach (Figure 11). Note that this result is totally
+dependent on the interaction between the numerical method employed to solve the homogeneous
+problem (11) and the mechanical relaxation. A uniform volume fraction is indeed imposed as
+initial condition (see Table 2) and therefore, without relaxation, the initial value is preserved.
+Moreover, we recall that in this test case we are dealing with a mixture region rather than
+quasi-pure phases and therefore non-conservative terms may have a greater impact.
+    In order to further analyze this behaviour, we consider different initial pressure ratios, i.e.
+                                                   28
+      we set for the initial conditions
+
+                           p1,L = p2,L = 106 , 107 , 108 , 109 , 1010 , 5 × 1010 , 1011 .
+                                        
+
+
+      One can notice that visible difference arise starting from p1,L /p1,R = p2,L /p2,R = 5×105 (Figure
+      12). The value predicted by the approximated jump relations in [52] is added for reference. This
+      result reflects the absence of a complete set of well-defined Rankine-Hugoniot conditions for the
+      5-equation model proposed in [38]. The main result for this test case is that the differences
+      observed in the volume fraction field are quite moderate when compared to the extreme pressure
+      ratio needed to generate them. It thus shows that the theoretical shortcomings of the model,
+      i.e. non-uniqueness of shock profiles, has only a limited impact in practical applications. The
+      use of robust numerical strategies allows to obtain physically relevant numerical solutions.
+
+
+
+
+              Figure 11: Epoxy-spinel shock test case with the fine mesh, results at t = Tf . Top-left:
+              volume fraction of phase 1. Top-right: mechanical equilibrium pressure. Bottom-left:
+              mixture density. Bottom-right: velocity. Continuous black lines: solutions obtained
+              using the approximated jump relations in [52]. Continuous blue lines: HLLC-type
+              wave-propagation scheme. Continuous red lines: Rusanov flux in combination with
+              BR approach (32). Green dots: HLLC flux in combination with BR approach (32).
+
+
+
+      7.4    2D Riemann problem
+      In a final test, we consider a two-dimensional Riemann problem inspired from the configuration
+      C1 employed for the full BN model in [24] and analyzed also in [23, 28]. The computational
+      domain is Ω = (−0.5, 0.5)×(0.5, 0.5). The EOS parameters are γ1 = γ2 = 1.4, π1 = π2 = 0, η1 =
+      η2 = 0. The initial conditions are reported in Table 4. The final time is Tf = 0.15 s. Following
+      [24], we adopt reflective boundary conditions. In order to enhance the computational efficiency,
+      the multiresolution capabilities of samurai2 [9] are employed. More specifically, we consider a
+      minimum resolution which would correspond to a uniform mesh with Ncells = 256 per direction
+2
+    https://github.com/hpc-maths/samurai
+                                                         29
+        Figure 12: Epoxy-spinel shock test case with the fine mesh, intermediate state of
+        the volume fraction (y-coordinate) as a function of the initial pressure ratio (x-
+        coordinate), results at t = Tf . The continuous black line shows the value predicted by
+        the approximated jump relations in [52]. The black dots report the results obtained
+        using the HLLC-type wave-propagation scheme, the blue crosses show the results
+        obtained using the HLLC flux in combination with the BR approach (32) for the
+        non-conservative terms of the energy equations, whereas the red square represent the
+        results obtained using the Rusanov flux in combination with the BR approach (32)
+        for non-conservative terms.
+
+
+and maximum resolution which would correspond to a uniform mesh with Ncells = 2048 per
+direction, i.e. 20482 ≈ 4 · 106 cells. The Courant number is set to C = 0.45.
+
+                                       α1     ρ1    p1     u     v    ρ2    p2
+                 Q1 : (x > 0, y > 0)   0.8   2.0    2.0   0.0   0.0   1.5   2.0
+                 Q2 : (x < 0, y > 0)   0.4   1.0    1.0   0.0   0.0   0.5   1.0
+                 Q3 : (x < 0, y < 0)   0.8   2.0    2.0   0.0   0.0   1.5   2.0
+                 Q4 : (x > 0, y < 0)   0.4   1.0    1.0   0.0   0.0   0.5   1.0
+
+                      Table 4: Initial conditions for the 2D Riemann problem.
+
+    A good agreement is established between all the numerical methods (Figure 13) and with
+the results presented in [24]. This confirms the robustness of the computational framework
+presented in this work. Finally, we point out that the final computational meshes of the HLLC-
+based schemes are characterized by a slightly higher number of cells than that obtained using
+the Rusanov scheme (Figure 14). To avoid any misconception about this result, we recall that
+the basic principle of the multiresolution is that of data compression [9, 35]. The flow fields are
+decomposed on a local wavelet basis, which allows to quantify their local regularity and identify
+regions in which the data can be compressed without loss of information — up to a pre-defined
+tolerance. Hence, since the Rusanov scheme is more diffusive, it captures less flow features, thus
+allowing for a higher-compression rate of the mesh. In particular, the more smeared interface
+that we observe with the Rusanov scheme (bottom left plot of Figure 13) is a consequence of
+its higher numerical diffusion and not the coarser mesh.
+
+
+
+                                                   30
+       Figure 13: 2D Riemann problem test case, results at t = Tf . Left column: vol-
+       ume fraction of phase 1. Right column: mixture density. Top: HLLC-type wave-
+       propagation. Middle: HLLC flux in combination with BR approach (32). Bottom:
+       Rusanov in combination with BR approach (32).
+
+
+8    Conclusions
+We have presented a robust computational framework for the 5-equation model of Kapila [38]
+by means of the mixture-energy-consistent 6-equation two-phase flow model with instantaneous
+
+                                            31
+        Figure 14: 2D Riemann problem test case, computational mesh at different refinement
+        levels at t = Tf . Top-left: HLLC-type wave-propagation scheme (Ncells = 134518).
+        Top-right: HLLC flux in combination with BR approach (32) (Ncells = 135536).
+        Bottom: Rusanov flux in combination with BR approach (32) (Ncells = 131590).
+        Level 8 corresponds to the minimum resolution, equivalent to a uniform mesh with
+        Ncells = 256 per direction, whereas level 11 corresponds to the maximum resolution,
+        equivalent to a uniform mesh with Ncells = 2048 per direction.
+
+
+mechanical relaxation terms. We have shown that, despite the absence of uniquely defined shock
+profiles for the considered models, correct numerical solutions can be obtained for practical
+cases through the use of robust and accurate numerical methods. To achieve this result, we
+have compared different numerical methods for the discretization of the homogeneous system
+(11), which rely on different treatments of the non-conservative terms. One of these treatments
+is based on a Bassi-Rebay (BR) approach [8]. We have shown here for the first time that this
+strategy, typically employed for diffusion-type operators, can be reformulated in the framework
+of the path-conservative schemes, which are widely employed for the discretization of non-
+conservative hyperbolic systems.
+    First, we have compared the results obtained for the homogeneous model, using the HLLC
+approximate Riemann solvers with the wave-propagation method, and the Rusanov and HLLC
+approximate Riemann solvers in combination with BR approach or the approximation proposed
+in [19] for the discretization of non-conservative terms. Since the model does not admit a com-
+plete set of Rankine-Hugoniot conditions uniquely defined, the construction of Riemann solvers
+is not straightforward. We have presented in this work some insights on the construction of
+
+                                                32
+approximate Riemann solvers so as to clarify the adopted underlying hypotheses. The approach
+proposed in [19] does not guarantee in general a positive solution and indeed is not consistent
+with the path-conservative scheme. Once mesh convergence is achieved, the remaining strategies
+do not converge in general to the same numerical solution for the homogeneous model. More-
+over, even though kinetic equilibrium is prescribed, the results in general slightly differ from
+those obtained if one employs the full Baer-Nunziato (BN) model, as done in [66]. Finally, we
+have shown in the test case of a water-air shock tube that different numerical methods converge
+towards different solutions. This result raises the question of the use of the 6-equation model
+without mechanical relaxation or when finite-rate relaxation occurs, as, e.g., in [62]. Moreover,
+for this test case, Rusanov-based schemes need a lower Courant number to achieve a stable so-
+lution, whereas standard restrictions occur for the HLLC-based schemes. Hence, HLLC-based
+schemes are in general more robust for the numerical solution of the 6-equation model.
+    Next, we have focused on the case where instantaneous mechanical relaxation towards equi-
+librium is accounted for. In this case, for most configurations, all the methods tend in general
+towards the same approximate solution. However, when extreme pressure ratios are considered,
+different numerical schemes may tend towards different numerical solutions. A similar depen-
+dence of the numerical solution to the numerical parameters has also been observed in [33] for
+this case, as different interfacial pressures lead to different shock profiles at extreme pressure
+ratios in the epoxy-spinel test case. This result depends on the absence of a well-defined set of
+Rankine-Hugoniot conditions. Nevertheless, the observed differences are moderate in compar-
+ison with the pressure ratios required to generate them, and therefore, for most applications,
+this shortcoming of the model might not have a huge impact, even though it should be taken
+into account.
+    In this work, we have achieved mesh convergence with first order schemes, so as to avoid
+any further dependence of higher order methods related to reconstruction, limiters, and large
+stencils. The primary goal of this work is indeed to perform a detailed comparison between
+different discretization strategies for the mixture-energy-consistent 6-equation two-phase model
+in terms of accuracy and robustness and to analyze their non-trivial interaction with the instan-
+taneous mechanical relaxation. The numerical results have been obtained using a number of
+cells that is unfeasible for practical applications with the ultimate goal to highlight the possible
+limitations of the model when mesh convergence is really established. In future work, we aim at
+analyzing the high-order extension of some of the presented discretization methods. The out-
+comes of this work also show that, although good results can be obtained when instantaneous
+mechanical relaxation is applied, without instantaneous mechanical relaxation, an unphysical
+dependence to the discretization method is observed. As such, for cases in which pressure non-
+equilibrium effects are relevant, the 6-equation model may not have the sufficient mathematical
+properties for practical use. For this reason, we aim at developing a numerical strategy for fully
+out-of-equilibrium flows, starting from the 7-equation model of Baer-Nunziato [7], or a recently
+derived all-topology two-fluid model [34], with source terms. These models are well posed, in
+the sense that non-conservative products are uniquely defined and they admit a mixture entropy
+inequality to select physically relevant weak solutions [30, 34]. This approach can lead to a more
+rigorous mathematical treatment, even though certainly increasing the computational burden.
+Finally, in the framework of the BN model, coupled finite-rate kinetic, mechanical, and thermal
+relaxation techniques have been recently developed in [36], however, the correct scaling of the
+different characteristic time-scales involved is still an open problem.
+
+
+Acknowledgements
+We gratefully acknowledge C. Le Touze for several useful discussions on related topics. This work
+has been supported by the CIEDS project OPEN-NUM-DEF (PI L. Gouarin, M. Massot, T.
+Pichard) as well as the HPC@Maths Initiative (PI L. Gouarin and M. Massot) of the Fondation
+École polytechnique. W.H. also acknowledges the Agence Innovation Défense for its support
+                                                33
+through a PhD grant.
+
+
+References
+ [1]   R. Abgrall, P. Bacigaluppi, and S. Tokareva. “A high-order nonconservative ap-
+       proach for hyperbolic equations in fluid dynamics”. Computers & Fluids 169
+       (2018), pp. 10–22.
+ [2]   R. Abgrall and S. Karni. “A comment on the computation of non-conservative
+       products”. Journal of Computational Physics 229 (2010), pp. 2759–2763.
+ [3]   R. Abgrall and M. Ricchiuto. “High order methods for CFD”. Encyclopedia of
+       Computational Mechanics (2017).
+ [4]   G. Allaire, S. Clerc, and S. Kokh. “A five-equation model for the simulation of
+       interfaces between compressible fluids”. Journal of Computational Physics 181
+       (2002), pp. 577–616.
+ [5]   L. Arpaia et al. “An efficient covariant frame for the spherical shallow water
+       equations: well balanced DG approximation and application to tsunami and storm
+       surge”. Ocean Modelling 169 (2022), p. 101915.
+ [6]   L. Arpaia et al. A high-order matrix-free adaptive solver for the shallow water
+       equations with irregular bathymetry. 2025. arXiv: 2505 . 18743 [cs.CE]. url:
+       https://arxiv.org/abs/2505.18743.
+ [7]   M.R. Baer and J.W. Nunziato. “A two-phase mixture theory for the deflagration-
+       to-detonation transition (DDT) in reactive granular materials”. International
+       Journal of Multiphase Flow 12 (1986), pp. 861–889.
+ [8]   F. Bassi and S. Rebay. “A High-order accurate discontinuous finite element method
+       for the numerical solution of the compressible Navier-Stokes equations”. Journal
+       of Computational Physics 131 (1997), pp. 267–279.
+ [9]   T. Bellotti et al. “Multidimensional fully adaptive lattice Boltzmann methods
+       with error control based on multiresolution analysis”. Journal of Computational
+       Physics 471 (2022), p. 111670.
+[10]   S. Bianchini and A. Bressan. “Vanishing viscosity solutions of nonlinear hyper-
+       bolic systems”. Annals of mathematics 161 (2005), pp. 223–342.
+[11]   F. Bouchut. Nonlinear stability of finite Volume Methods for hyperbolic conserva-
+       tion laws: And Well-Balanced schemes for sources. Springer Science & Business
+       Media, 2004.
+[12]   F. Bouchut and T.M. de Luna. “An entropy satisfying scheme for two-layer shal-
+       low water equations with uncoupled treatment”. ESAIM: Mathematical Modelling
+       and Numerical Analysis 42 (2008), pp. 683–698.
+[13]   S. Busto et al. “On thermodynamically compatible finite volume methods and
+       path-conservative ADER discontinuous Galerkin schemes for turbulent shallow
+       water flows”. Journal of Scientific Computing 88.1 (2021), p. 28.
+
+
+
+                                           34
+[14]   M. Castro, J. Gallardo, and C. Parés. “High order finite volume schemes based
+       on reconstruction of states for solving hyperbolic systems with nonconservative
+       products. Applications to shallow-water systems”. Mathematics of computation
+       75.255 (2006), pp. 1103–1134.
+[15]   M.J. Castro et al. “Why many theories of shock waves are necessary: Convergence
+       error in formally path-consistent schemes”. Journal of Computational Physics
+       227.17 (2008), pp. 8107–8129.
+[16]   M.J. Castro et al. “High order extensions of Roe schemes for two-dimensional
+       nonconservative hyperbolic systems”. Journal of Scientific Computing 39 (2009),
+       pp. 67–114.
+[17]   C. Chalons and F. Coquel. “A new comment on the computation of non-conservative
+       products using Roe-type path conservative schemes”. Journal of Computational
+       Physics 335 (2017), pp. 592–604.
+[18]   F. Coquel, J.-M. Hérard, and K. Saleh. “A positive and entropy-satisfying finite
+       volume scheme for the Baer-Nunziato model”. Journal of Computational Physics
+       330 (2017), pp. 401–435.
+[19]   F. Crouzet et al. “Approximate solutions of the Baer-Nunziato model”. ESAIM:
+       Proceedings. Vol. 40. EDP Sciences. 2013, pp. 63–82.
+[20]   G. Dal Maso, P.G. LeFloch, and F. Murat. “Definition and weak stability of
+       nonconservative products”. Journal de Mathématiques Pures et Appliquées 74
+       (1995), pp. 483–548.
+[21]   S.F. Davis. “Simplified Second-Order Godunov-Type Methods”. SIAM Journal
+       on Scientific and Statistical Computing 9 (1988), pp. 445–473.
+[22]   M. De Lorenzo, M. Pelanti, and Ph. Lafon. “HLLC-type and path-conservative
+       schemes for a single-velocity six-equation two-phase flow model: A comparative
+       study”. Applied Mathematics and Computation 333 (2018), pp. 95–117.
+[23]   M. Dumbser and D.S. Balsara. “A new efficient formulation of the HLLEM Rie-
+       mann solver for general conservative and non-conservative hyperbolic systems”.
+       Journal of Computational Physics 304 (2016), pp. 275–319.
+[24]   M. Dumbser and W. Boscheri. “High-order unstructured Lagrangian one-step
+       WENO finite volume schemes for non-conservative hyperbolic systems: applica-
+       tions to compressible multi-phase flows”. Computers & Fluids 86 (2013), pp. 405–
+       432.
+[25]   M. Dumbser and E.F. Toro. “A simple extension of the Osher Riemann solver to
+       non-conservative hyperbolic systems”. Journal of Scientific Computing 48 (2011),
+       pp. 70–88.
+[26]   M. Dumbser et al. “ADER schemes on unstructured meshes for nonconservative
+       hyperbolic systems: Applications to geophysical flows”. Computers & Fluids 38.9
+       (2009), pp. 1731–1748.
+[27]   M. Dumbser et al. “FORCE schemes on unstructured meshes II: Non-conservative
+       hyperbolic systems”. Computer Methods in Applied Mechanics and Engineering
+       199.9-12 (2010), pp. 625–647.
+
+                                           35
+[28]   F. Fraysse et al. “Upwind methods for the Baer-Nunziato equations and higher-
+       order reconstruction using artificial viscosity”. Journal of Computational Physics
+       326 (2016), pp. 805–827.
+[29]   E. Gaburro et al. “Discontinuous Galerkin schemes for hyperbolic systems in
+       non-conservative variables: quasi-conservative formulation with subcell finite vol-
+       ume corrections”. Computer Methods in Applied Mechanics and Engineering 431
+       (2024), p. 117311.
+[30]   T. Gallouët, J.-M. Hérard, and N. Seguin. “Numerical modeling of two-phase flows
+       using the two-fluid two-pressure approach”. Mathematical Models and Methods in
+       Applied Sciences 14.05 (2004), pp. 663–700.
+[31]   F. Gatti et al. “A scalable well-balanced numerical scheme for the modeling of
+       two-phase shallow granular landslide consolidation”. Journal of Computational
+       Physics 501 (2024), p. 112798.
+[32]   E. Guerrero Fernández et al. “An arbitrary high order well-balanced ADER-DG
+       numerical scheme for the multilayer shallow-water model with variable density”.
+       Journal of Scientific Computing 90.1 (2022), p. 52.
+[33]   W. Haegeman et al. “Numerical methods and relaxation techniques for diffuse
+       interface models in high-velocity two-phase flow simulations”. 2024. doi: 10 .
+       23967/eccomas.2024.071. url: https://hal.science/hal-04796426.
+[34]   W. Haegeman et al. An all-topology two-fluid model for two-phase flows de-
+       rived through Hamilton’s Stationary Action Principle. 2025. url: https://hal.
+       science/hal-05249139.
+[35]   A. Harten. “Multiresolution Algorithms for the Numerical Solution of Hyperbolic
+       Conservation Laws”. Communications on Pure and Applied Mathematics 48.12
+       (1995), pp. 1305–1342.
+[36]   J.-M. Hérard and G. Jomée. “Two approaches to compute unsteady compress-
+       ible two-phase flow models with stiff relaxation terms”. ESAIM: Mathematical
+       Modelling and Numerical Analysis 57.6 (2023), pp. 3537–3583.
+[37]   T.Y. Hou and P.G. LeFloch. “Why nonconservative schemes converge to wrong
+       solutions: error analysis”. Mathematics of computation 62 (1994), pp. 497–530.
+[38]   A.K. Kapila et al. “Two-phase modeling of deflagration-to-detonation transition
+       in granular materials: Reduced equations”. Physics of fluids 13 (2001), pp. 3002–
+       3024.
+[39]   D.I. Ketcheson, R.J. LeVeque, and M.J. Del Razo. Riemann problems and Jupyter
+       solutions. Vol. 16. SIAM, 2020.
+[40]   D.I. Ketcheson, M. Parsani, and R.J. LeVeque. “High-order wave propagation
+       algorithms for hyperbolic systems”. SIAM Journal on Scientific Computing 35
+       (2013), A351–A377.
+[41]   O. Le Métayer and R. Saurel. “The Noble-Abel Stiffened-Gas equation of state”.
+       Physics of Fluids 28 (Apr. 2016), p. 046102.
+[42]   R.J. LeVeque. Finite volume methods for hyperbolic problems. Cambridge Univer-
+       sity Press, 2002.
+                                            36
+[43]   H. Lochon et al. “HLLC-type Riemann solver with approximated two-phase con-
+       tact for the computation of the Baer-Nunziato two-fluid model”. Journal of Com-
+       putational Physics 326 (2016), pp. 733–762.
+[44]   A. Murrone and H. Guillard. “A five equation reduced model for compressible two
+       phase flow problems”. Journal of Computational Physics 202 (2005), pp. 664–698.
+[45]   N.T. Nguyen and M. Dumbser. “A path-conservative finite volume scheme for
+       compressible multi-phase flows with surface tension”. Applied Mathematics and
+       Computation 271 (2015), pp. 959–978.
+[46]   G. Orlando. “Modelling and simulations of two-phase flows including geometric
+       variables”. http://hdl.handle.net/10589/198599. PhD thesis. Politecnico di
+       Milano, 2023.
+[47]   S. Ortleb. “A comparative Fourier analysis of discontinuous Galerkin schemes for
+       advection-diffusion with respect to BR1, BR2, and local discontinuous Galerkin
+       diffusion discretization”. Mathematical Methods in the Applied Sciences 43.13
+       (2020), pp. 7841–7863.
+[48]   C. Parés. “Numerical methods for nonconservative hyperbolic systems: a theo-
+       retical framework”. SIAM Journal on Numerical Analysis 44 (2006), pp. 300–
+       321.
+[49]   M. Pelanti. “Wave structure similarity of the HLLC and Roe Riemann solvers:
+       Application to low Mach number preconditioning”. SIAM Journal on Scientific
+       Computing 40.3 (2018), A1836–A1859.
+[50]   M. Pelanti. “Arbitrary-rate relaxation techniques for the numerical modeling of
+       compressible two-phase flows with heat and mass transfer”. International Journal
+       of Multiphase Flow 153 (2022), p. 104097.
+[51]   M. Pelanti and K.-M. Shyue. “A mixture-energy-consistent six-equation two-
+       phase numerical model for fluids with interfaces, cavitation and evaporation waves”.
+       Journal of Computational Physics 259 (2014), pp. 331–357.
+[52]   F. Petitpas et al. “A relaxation-projection method for compressible flows. Part
+       II: Artificial heat exchanges for multiphase shocks”. Journal of Computational
+       Physics 225 (2007), pp. 2214–2248.
+[53]   B. Re and R. Abgrall. “A pressure-based method for weakly compressible two-
+       phase flows under a Baer-Nunziato type model with generic equations of state
+       and pressure and velocity disequilibrium”. International Journal for Numerical
+       Methods in Fluids 94.8 (2022), pp. 1183–1232.
+[54]   S. Rhebergen, O. Bokhove, and J.J.W. van der Vegt. “Discontinuous Galerkin
+       finite element methods for hyperbolic nonconservative partial differential equa-
+       tions”. Journal of Computational Physics 227.3 (2008), pp. 1887–1922.
+[55]   G. Rosatti et al. “An accurate and efficient semi-implicit method for section-
+       averaged free-surface flow modelling.” International Journal of Numerical Meth-
+       ods in Fluids 65 (2011), pp. 448–473.
+[56]   V. Rusanov. “The calculation of the interaction of non-stationary shock waves
+       and obstacles”. USSR Computational Mathematics and Mathematical Physics 1
+       (1962), pp. 304–320.
+                                         37
+[57]   K. Saleh. “A relaxation scheme for a hyperbolic multiphase flow model - Part I:
+       Barotropic EOS”. ESAIM: Mathematical Modelling and Numerical Analysis 53.5
+       (2019), pp. 1763–1795.
+[58]   R. Saurel and R. Abgrall. “A Multiphase Godunov Method for Compressible
+       Multifluid and Multiphase Flows”. Journal of Computational Physics 150 (1999),
+       pp. 425–467.
+[59]   R. Saurel, F. Petitpas, and R. Abgrall. “Modelling phase transition in metastable
+       liquids: application to cavitating and flashing flows”. Journal of Fluid Mechanics
+       607 (2008), pp. 313–350.
+[60]   R. Saurel, F. Petitpas, and R.A. Berry. “Simple and efficient relaxation meth-
+       ods for interfaces separating compressible fluids, cavitating flows and shocks in
+       multiphase mixtures”. Journal of Computational Physics 228 (2009), pp. 1678–
+       1712.
+[61]   R. Saurel et al. “Shock Jump Relations for Multiphase Mixtures with Stiff Me-
+       chanical Relaxation”. Shock Waves 16.3 (2007), pp. 209–232.
+[62]   K. Schmidmayer et al. “Modelling interactions between waves and diffused in-
+       terfaces”. International Journal for Numerical Methods in Fluids 95.2 (2023),
+       pp. 215–241.
+[63]   D.W. Schwendeman, C.W. Wahle, and A.K. Kapila. “The Riemann problem and
+       a high-resolution Godunov method for a model of compressible two-phase flow”.
+       Journal of Computational Physics 212.2 (2006), pp. 490–526.
+[64]   G. Sirianni, B. Re, and R. Abgrall. “Mixture-conservative temperature-based
+       Baer-Nunziato solver for efficient full-disequilibrium simulations of real fluids”.
+       Computers & Fluids (2025), p. 106761.
+[65]   G. Sirianni et al. “An explicit primitive conservative solver for the Euler equations
+       with arbitrary equation of state”. Computers & Fluids 279 (2024), p. 106340.
+[66]   S.A. Tokareva and E.F. Toro. “HLLC-type Riemann solver for the Baer-Nunziato
+       equations of compressible two-phase flow”. Journal of Computational Physics 229
+       (2010), pp. 3573–3604.
+[67]   E. Toro. Riemann Solvers and Numerical Methods for Fluid Dynamics: A Prac-
+       tical Introduction. Springer, 2009.
+[68]   G. Tumolo and L. Bonaventura. “A semi-implicit, semi-Lagrangian discontinu-
+       ous Galerkin framework for adaptive numerical weather prediction”. Quarterly
+       Journal of the Royal Meteorological Society 141 (2015), pp. 2582–2601.
+[69]   S. Vater, N. Beisiegel, and J. Behrens. “A limiter-based well-balanced discontin-
+       uous Galerkin method for shallow-water flows with wetting and drying: Trian-
+       gular grids”. International Journal for Numerical Methods in Fluids 91.8 (2019),
+       pp. 395–418.
+[70]   Q. Wargnier et al. “Numerical Treatment of the Nonconservative Product in a
+       Multiscale Fluid Model for Plasmas in Thermal Nonequilibrium: Application to
+       Solar Physics”. SIAM Journal on Scientific Computing 42.2 (2020), B492–B519.
+[71]   A. B. Wood. A Textbook of Sound. London: G. Bell and Sons Ltd., 1930.
+                                             38
+[72]   A. Zein, M. Hantke, and G. Warnecke. “Modeling phase transition for compress-
+       ible two-phase flows applied to metastable liquids”. Journal of Computational
+       Physics 229 (2010), pp. 2964–2998.
+
+
+
+
+                                         39
+

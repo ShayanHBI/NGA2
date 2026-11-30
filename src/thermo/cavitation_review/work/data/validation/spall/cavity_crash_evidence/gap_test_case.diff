@@ -1,0 +1,54 @@
+--- /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/8e70dac9-e3bb-49ca-836c-8c6ea217035d/scratchpad/spalldbg/src/simulation.f90.orig	2026-11-26 15:35:09
++++ /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/8e70dac9-e3bb-49ca-836c-8c6ea217035d/scratchpad/spalldbg/src/simulation_gap.f90.keep	2026-11-26 15:42:06
+@@ -57,6 +57,7 @@
+ 
+    !> Geometry: free surface at xfs (liquid on the left), pulse front at xf with a linear velocity ramp over Lp behind it
+    real(WP) :: xfs,xf,Lp
++   real(WP) :: xg1,xg2,ug,rhoV0,eV0
+ 
+    !> Pulse particle velocity at the front (W0/2) and the ambient-isentrope table u(p) of the right-going simple wave
+    real(WP) :: u0
+@@ -113,7 +114,7 @@
+       real(WP), dimension(3), intent(in) :: xyz
+       real(WP), intent(in) :: t
+       real(WP) :: G
+-      G=xfs-xyz(1)
++      G=max(xg1-xyz(1),xyz(1)-xg2)
+    end function planar_levelset
+ 
+    !> Liquid density and specific internal energy on the ambient isentrope s=sL0 at pressure p
+@@ -223,12 +224,13 @@
+             end if
+             ! Liquid on the ambient isentrope at the simple-wave pressure of the local pulse velocity; air at ambient
+             x_cc=solver%amr%xlo+(real(i,WP)+0.5_WP)*dx
+-            call isentrope_state(pulse_p(pulse_u(x_cc)),rhoL,eL)
++            rhoL=rhoL0; eL=eL0
+             pQ(i,j,k,:)=0.0_WP
+             pQ(i,j,k,1)=myVF*rhoL
+             pQ(i,j,k,3)=myVF*rhoL*eL
+-            pQ(i,j,k,2)=(1.0_WP-myVF)*rhoA0
+-            pQ(i,j,k,4)=(1.0_WP-myVF)*rhoA0*eA0
++            pQ(i,j,k,2)=(1.0_WP-myVF)*rhoV0
++            pQ(i,j,k,4)=(1.0_WP-myVF)*rhoV0*eV0
++            pQ(i,j,k,solver%Yg_lo)=(1.0_WP-myVF)*rhoV0
+          end do; end do; end do
+       end do
+       call amrex_mfiter_destroy(mfi)
+@@ -238,7 +240,7 @@
+          pU=>solver%U%mf(lvl)%dataptr(mfi)
+          do k=lbound(pU,3),ubound(pU,3); do j=lbound(pU,2),ubound(pU,2); do i=lbound(pU,1),ubound(pU,1)
+             x_f=solver%amr%xlo+real(i,WP)*dx
+-            pU(i,j,k,1)=pulse_u(x_f)
++            pU(i,j,k,1)=ug
+          end do; end do; end do
+       end do
+       call amrex_mfiter_destroy(mfi)
+@@ -417,6 +419,8 @@
+          call param_read('Pulse velocity',u0)
+          if (xf.gt.xfs) call die('[simulation_init] The pulse front must lie in the liquid')
+          call build_simple_wave_table()
++         call param_read('Gap lo',xg1); call param_read('Gap hi',xg2); call param_read('Gap velocity',ug)
++         rhoV0=gas%get_rho_from_p_T(p=p0,T=T0,y=[1.0_WP,0.0_WP]); eV0=gas%get_e_from_p_rho(p=p0,rho=rhoV0,y=[1.0_WP,0.0_WP])
+          ! Transport properties and subgrid models
+          call param_read('Liquid viscosity',muL,default=0.0_WP)
+          call param_read('Gas viscosity',muG,default=0.0_WP)

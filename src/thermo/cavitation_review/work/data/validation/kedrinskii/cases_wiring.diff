@@ -1,0 +1,113 @@
+--- /Users/shayanhbi/Repositories/NGA2/examples/field_impact_stag/src/simulation.f90	2026-11-25 17:16:36
++++ /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/ca1acdf8-122d-415f-953d-350128605ea5/scratchpad/nga2g/examples/field_impact_stag/src/simulation.f90	2026-11-27 12:11:58
+@@ -391,6 +391,18 @@
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
++         ! NAGM cavitation: the liquid carries the nuclei moments M0-M3, the peak tension and optionally the gas-nuclei moments G0-G3 (NASG ignores composition)
++         block
++            character(len=str_medium) :: cav_name0
++            real(WP) :: Ngas
++            call param_read('Cavitation model',cav_name0,default='constant')
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
++         end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Drop and impact
+@@ -508,6 +520,7 @@
+          fs%sigma=sigma
+          ! Gas fraction below which the sliver step resets the gas energy (0: off)
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('Kinetic-energy dual faces',fs%ke_dual,default=fs%ke_dual)
+          ! Every cell relaxes whole (no split-remix, near-pure mixed cells included)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          ! Split-remix only: cells with abs(VF-0.5)<VFrb relax whole
+@@ -549,8 +562,24 @@
+             case ('function')
+                relax_model%cav_model=CAV_FUNCTION
+                relax_model%user_p_cav=>get_liq_pcav
++            case ('NAGM')
++               ! Nucleation and inertial growth carried with the liquid gates cavitation (relax_igmix_sg%nag_rate, Herbert et al. 2006 sites)
++               relax_model%cav_model=CAV_CONSTANT
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
++               fs%nag_hist=.true.
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  relax_model%cav_gas_p0=p0
++               end if
+             case default
+-               call die('[simulation_init] Cavitation model must be constant, CNT or function')
++               call die('[simulation_init] Cavitation model must be constant, CNT, function or NAGM')
+             end select
+             write(message,'("[Cavitation] model=",a," lambda=",es12.5," Vtau=",es12.5)') trim(cav_name),relax_model%cav_lambda,relax_model%cav_Vtau; call log(message)
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+--- /Users/shayanhbi/Repositories/NGA2/examples/sembian_column_stag/src/simulation.f90	2026-11-26 12:05:54
++++ /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/ca1acdf8-122d-415f-953d-350128605ea5/scratchpad/nga2g/examples/sembian_column_stag/src/simulation.f90	2026-11-27 12:12:09
+@@ -401,6 +401,18 @@
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
++         ! NAGM cavitation: the liquid carries the nuclei moments M0-M3, the peak tension and optionally the gas-nuclei moments G0-G3 (NASG ignores composition)
++         block
++            character(len=str_medium) :: cav_name0
++            real(WP) :: Ngas
++            call param_read('Cavitation model',cav_name0,default='constant')
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
++         end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Column
+@@ -485,6 +497,7 @@
+          call fs%initialize(amr=amr,name=trim(case_name))
+          fs%sigma=sigma
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('Kinetic-energy dual faces',fs%ke_dual,default=fs%ke_dual)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
+@@ -513,10 +526,27 @@
+                call param_read('Cavitation pressure threshold',relax_model%p_cav)
+             case ('CNT')
+                relax_model%cav_model=CAV_CNT
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++            case ('NAGM')
++               ! Nucleation and inertial growth carried with the liquid gates cavitation (relax_igmix_sg%nag_rate, Herbert et al. 2006 sites)
++               relax_model%cav_model=CAV_CONSTANT
+                call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+                call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
++               fs%nag_hist=.true.
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  call blast_state(huge(1.0_WP),rhoamb,uamb,pamb)
++                  relax_model%cav_gas_p0=pamb
++               end if
+             case default
+-               call die('[simulation_init] Cavitation model must be constant or CNT')
++               call die('[simulation_init] Cavitation model must be constant, CNT or NAGM')
+             end select
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+             call param_read('Condensation temperature tolerance',relax_model%Tctol)

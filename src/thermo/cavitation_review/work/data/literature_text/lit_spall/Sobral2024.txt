@@ -1,0 +1,1039 @@
+                                                   Cavitation Onset in an Impulsively Accelerated Liquid Column
+
+                                                   Cavitation Onset in an Impulsively Accelerated Liquid Column
+                                                            T. Sobral,1 J. Kokkalis,1 K. Romann,1 J. Nedić,1 and A. J. Higgins1
+                                                            Department of Mechanical Engineering, McGill University, Montréal, Québec H3A 0C3,
+                                                            Canada.
+                                                            (*Electronic mail: taj.sobral@mail.mcgill.ca)
+                                                            (Dated: 16 December 2024)
+                                                            This paper introduces a novel piston-driven apparatus to study the onset of cavitation in an impulsively accelerated
+                                                            liquid column as it compresses a closed gas volume. The experiment is monitored using high-speed videography
+                                                            and piezoelectric pressure transducers. Cavitation onset is observed in the liquid column as it undergoes an abrupt
+                                                            deceleration and is associated with a sudden drop in pressure in the liquid that leads to negative pressure (tension). A
+
+
+
+
+arXiv:2412.10332v1 [physics.flu-dyn] 13 Dec 2024
+                                                            novel numerical modeling approach is introduced where the liquid column is treated as a spring-mass system. This
+                                                            approach can reproduce compressibility effects in the liquid column and is used to investigate the wave dynamics
+                                                            responsible for the onset of tension and cavitation in the liquid column. The model is formulated as a coupled set of non-
+                                                            linear differential equations that reproduce the dynamics of an experiment while capturing the pressure wave activity in
+                                                            the liquid column. A parametric study is conducted experimentally and numerically to investigate the behavior behind
+                                                            the onset of cavitation. The mechanism for the onset of cavitation is identified as a series of wave reflections at the
+                                                            boundaries of the liquid column, and this mechanism is found to be well reproduced by the model. While a traditional
+                                                            cavitation number criterion is shown to be unable to predict cavitation onset in our experiment, our numerical model is
+                                                            found to correctly predict the onset of cavitation for a wide range of experimental parameters.
+
+
+                                                   I.   INTRODUCTION                                                   should be able to sustain tensions on the order of 104 bar.
+                                                                                                                       This is well beyond what has been seen experimentally, with
+                                                      Liquids can vaporize through two distinct physical pro-          the first experimental study conducted in 1849 by Berthelot
+                                                   cesses: increasing the temperature above the saturation va-         yielding values of up to 50 bar10,11 .
+                                                   por/liquid temperature or decreasing the pressure below the            Since then, many other experimental studies6,13,15,16,18 have
+                                                   vapor pressure1 . While the former is the commonly known            shown that liquids can undergo values of tension on the or-
+                                                   phenomenon of boiling, the latter is common only in particu-        der of 1–103 bar. This is commonly done experimentally by
+                                                   lar engineering applications and some natural phenomena and         generating a shock directed toward a free surface that reflects
+                                                   is known as cavitation. From a thermodynamic point of view,         as a rarefaction wave, putting the liquid in a state of tension.
+                                                   these two processes are almost equivalent. However, most re-        This has been done through the use of a detonation tube16 , a
+                                                   search has been focused specifically on understanding cavi-         bullet-piston apparatus6,13,15,18 , and more recently on silicone
+                                                   tation due to its ubiquity in many hydrodynamic phenomena.          oils using plate-impact experiments19 . Although many studies
+                                                   Applications include hydraulic propellers and pumps2 , under-       have been conducted to quantify the tension that liquids can
+                                                   water explosions3 , medical imagery and treatment4 , and auto-      sustain before cavitating, significant discrepancies still exist
+                                                   injector devices5 .                                                 in the literature18,19 . This disagreement is generally explained
+                                                      Early research on cavitation dates back to the late 1800s,       by arguments on the purity of the fluid1 , the adhesive force
+                                                   with cavitation in the wake of ship propellers causing a drop       between the liquid and the wall6,11 , or the rate of stress that
+                                                   in performance and significant damage to the propeller1,6 . It is   the liquid is subjected to6 . In particular, solid or gaseous in-
+                                                   now well known that cavitation may occur in any liquid flow         clusions in the liquid can act as nucleation sites that decrease
+                                                   where the speed is such that the local static pressure drops        the threshold tension for the liquid to cavitate1,6,7 .
+                                                   below the vapor pressure1,2,7 . In practice, this can occur in         Recently, some experimental studies have been interested
+                                                   the wake of propellers, behind any fast-moving underwater           in the onset of cavitation caused by acceleration in liquid
+                                                   object, and in Venturi tubes7 . In such flows, it is common         columns5,8,9,20,21 . These experiments, though qualitatively
+                                                   to introduce the following cavitation number1,2,8 based on the      similar to the shock tube and bullet-piston methods, differ
+                                                   dynamic pressure drop in a flowing liquid:                          from them in that the accelerations involved are too small to
+                                                                               p1 − pv                                 generate shock waves. One common method, the tube-arrest
+                                                                            σ= 1      2
+                                                                                        ,                       (1)    method, consists in partially filling a container with liquid and
+                                                                               2 ρℓ U                                  accelerating the container downward by a sharp impact, thus
+                                                   where ρℓ is the density of the liquid, pv is its vapor pressure,    creating tension directly by forcing the bottom wall away from
+                                                   U is the velocity of the flow, and p1 is the reference static       the liquid. Studies using this technique found that cavitation
+                                                   pressure. Although the threshold value of σ below which             occurs at the bottom interface between the liquid and the solid
+                                                   the flow will cavitate varies across applications, it is gener-     wall of the container8,21 .
+                                                   ally understood8,9 that cavitation will occur where σ ≪ 1.             Other methods such as drop-tube and surface piston im-
+                                                      Beyond these engineering applications, much research has         pact are more analogous to the bullet-piston experiment. They
+                                                   been conducted on the physics of liquids in tension6,7,10–17 .      consist in sending a compressive pulse through the liquid that
+                                                   Theoretical studies12,14,17 of pure liquids found that liquids      eventually reflects off of a free surface as a rarefaction wave
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                                             2
+
+(a)                                                                             (b)   Before Turnaround                     After Turnaround
+                                                             Pressure
+                Vacuum line                                  transducer                                                         pt(t + dt)
+                                                                                             pt(t)         Gas volume
+      Polycarbonate tube
+
+                                                                                                               Cavitation
+                  Water                                                                                        bubbles                         Lmax
+
+
+High-speed
+camera                                                                                h                    Water column
+
+
+                                                                    Backlight
+                                                                                                                                               v(t+dt)
+                                                   Piston
+
+                                                                                                       v(t)
+             Vacuum line                           Solenoid valve
+
+                                                                            Piston
+                                                                                                          Gas inlet
+                                               Gas reservoir                                   pr(t)                              pr(t + dt)
+
+
+FIG. 1. Experimental apparatus. (a) Schematic of experimental apparatus, (b) schematic representation of the experiment test section showing
+key behavior and parameters (dimensions not to scale).
+
+
+that puts the liquid in a state of tension5,8 . Results with these                 The present study is motivated by the potential appearance
+two methods generally show cavitation in the bulk of the liq-                   of cavitation in liquid metals in a concept for fusion energy
+uid, not limited to the liquid-solid interface5,8 .                             termed magnetized target fusion (MTF)22 . In this concept, a
+   For such applications, an alternative cavitation number was                  preformed plasma is compressed to fusion conditions using
+introduced by Fatjo9 . It is analogous to the cavitation number                 an impulsively collapsed liquid shell. If collapse is driven by
+σ introduced in Eq. 1 but replaces the dynamic pressure in the                  pistons injecting the liquid, the strong compression wave gen-
+denominator with the water-hammer pressure obtained from                        erated at the center of the machine may reflect as a rarefaction
+rigid column theory. This yields the following formulation:                     wave, leading to a state of tension and potential cavitation in
+                                                                                the liquid. Cavitation onset can represent a potential source of
+                                  p1 − pv
+                           Ca =           ,                           (2)       damage to the device’s operation or may be beneficial in atten-
+                                   ρℓ a h                                       uating the high-pressure wave activity generated in the device
+where ρℓ a h = ∆p is the pressure increase in the liquid column                 and must therefore be understood and accurately predicted.
+due to the water-hammer effect obtained from rigid column                          Although liquid metals (e.g., lithium or lithium-lead eutec-
+theory, with h the height of the water column, and a its instan-                tic) would be used in an MTF application, the present study
+taneous acceleration. Similarly to σ , cavitation is expected                   focuses on cavitation in water. Little is known about the cav-
+to occur if Ca ≪ 1. This number has been experimentally                         itation behavior of liquid metals, and thus water is used as a
+validated by some tube-arrest and drop-tube experiments8,21 .                   well-quantified surrogate for liquid metal in the present study.
+The gravitational constant g can be introduced into Eq. 2 to                    We assume here that liquid metals will behave in a way that is
+formulate the cavitation number as a ratio between the non-                     analogous to our results with water. Previous research by this
+dimensional force from the pressure difference and the non-                     group has investigated the pressure pulse and cavitation onset
+dimensional acceleration, which yields                                          in the collapse of a piston-driven annular cavity for a similar
+                                                                                application using water23 .
+                           (p1 − pv )/(ρℓ g h)
+                    Ca =                       .                      (3)          This paper investigates the conditions for the onset of cavi-
+                                  a/g
+                                                                                tation in a piston-driven liquid column as it impulsively com-
+   Although cavitation in impulsively accelerated liquid                        presses a gas volume. The paper is structured as follows. Sec-
+columns has been investigated experimentally8,21 and with                       tion II presents the experimental apparatus of a piston-driven
+numerical simulations5 , previous studies have fallen short of                  liquid column and the associated diagnostics. Additionally,
+producing a model to quantitatively reproduce the mechanism                     a modeling approach is presented that reproduces the experi-
+linking the dynamics of a liquid column to tension and cav-                     mental dynamics and treats the liquid as a spring-mass system
+itation in the liquid. In particular, the coupling between the                  to capture the wave activity in the column. Section III presents
+dynamics of the liquid column and the resulting pressure field                  representative experimental results in detail, visualized us-
+has not been satisfactorily modeled.                                            ing xt-diagrams reconstructed from videography and synchro-
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                         3
+
+nized with the recorded pressure activity. Section IV presents     valve.
+the modeling results, which serve to identify the mechanism           Three experimental parameters can be independently con-
+of cavitation onset. The results of the model in comparison to     trolled, determining the dynamic and compression profile of
+a comprehensive sweep of the experimental parameter space,         the liquid column in the test section. The first parameter is
+defining regions where cavitation is or is not observed, are       the height of water (h), which can be varied between two ex-
+presented in Section V, and a concluding discussion is found       tremes: a case with no water (only gas above the piston) and
+in Section VI.                                                     a case with no gas (only water above the piston). The second
+                                                                   parameter is the initial pressure in the gas reservoir (pr,0 ) prior
+II.   METHODS                                                      to the experiment, which can be varied up to values of 20 bar.
+                                                                   As the initial pressure in the gas reservoir is increased, the pis-
+A.    Experimental Setup                                           ton is driven up at greater accelerations and the liquid column
+                                                                   reaches greater peak velocities. The third independent param-
+1.    Experimental Apparatus                                       eter is the initial pressure in the test section (pt,0 ) set before
+                                                                   an experiment, which can be varied between 1–100 kPa. As
+                                                                   this pressure is lowered, the mass of gas in the test section de-
+   The experimental apparatus is shown schematically in
+                                                                   creases and is therefore more easily compressed, causing the
+Fig. 1. It consists of a polycarbonate tube of height
+                                                                   liquid column to reach higher peak velocities, accelerations,
+H = 310 mm, with an inner diameter of 38.1 mm (1.5 in)
+                                                                   and peak test section pressures.
+and wall thickness of 3.18 mm (1/8 in), sealed at both ends
+                                                                      The three parameters can be controlled independently to
+by aluminum flanges and containing an aluminum piston of
+                                                                   change the dynamics of the experiment, resulting in experi-
+length 31.3 mm (1.23 in). The piston has two lubricated rub-
+                                                                   mental peak velocities in the range of 7–16 m/s, accelerations
+ber X-rings that provide a dynamic seal to prevent gas or water
+                                                                   of 4 000–90 000 m/s2 , and peak transient pressures ranging
+leaks around the piston. The sealed volumes above and below
+                                                                   from 1 to 6 MPa. The parameters pr,0 and pt,0 have no phys-
+the piston are independently connected through plumbing to a
+                                                                   ical meaning outside of the context of this experiment, there-
+vacuum pump. The volume below the piston is maintained at
+                                                                   fore we choose in this paper to report experiments quantified
+approximately 1 kPa before every experiment to ensure the
+                                                                   by the height of the liquid column h, the maximum piston ve-
+piston starts at the bottom of the tube. The volume under
+                                                                   locity vp,max , and the maximum test section pressure pt,max .
+the piston is also connected to a high-pressure gas reservoir
+(volume 500 mL) through a fast-acting solenoid valve (model
+Granzow E2B19-000). The development of this apparatus un-          2.   Diagnostic Methods
+derwent several iterations, the details of which are reported in
+Kokkalis24 .                                                          The dynamics of the piston and water column are recorded
+   Prior to an experiment, distilled water is introduced in the    via high-speed videography (Photron FASTCAM SA5 model
+volume above the piston to the desired height h, leaving part      1300K-M1) with a frame rate of 50 000 fps and a resolution
+of the volume filled with gas. The water is degassed in situ       of 128×776 pixels (spatial resolution of 4 mm/pixel). The
+by lowering the pressure to around 1 kPa for 2–5 minutes to        position of the piston in time is tracked using an in-house
+limit the presence of dissolved gasses and small bubbles in        MATLAB image-tracking code, which uses a Kanade-Lucas-
+the water before an experiment, thus mitigating the effects of     Tomasi point-tracking function from the MATLAB Computer
+gaseous inclusions on the threshold of cavitation onset. This      Vision Toolbox. The position of the piston is extracted at each
+is repeated multiple times until no bubbles are visible in the     frame and velocity and acceleration are obtained via central-
+water column. The pressure in the test section gas volume is       difference schemes.
+then set to the desired value (pt,0 ) using the vacuum pump,          The high-speed imagery also allows us to see the bubble
+and the section is then closed off from the vacuum line with       cluster growth and collapse in the liquid column. In order
+a valve. The gas reservoir is filled with compressed nitrogen      to visualize a complete experiment in time as a single plot,
+to the desired driving pressure (pr,0 ) before the start of the    a post-processing method was written in MATLAB in which
+experiment.                                                        each frame is averaged horizontally into a single pixel column.
+   The experiment begins by triggering the solenoid valve to       The individual pixel column for each frame is then displayed
+open, allowing nitrogen to expand through the valve and push       stacked side by side with the other pixel columns to provide
+the piston upward in the polycarbonate test section. The pis-      an xt-diagram of the experiment with time on the horizontal
+ton accelerates the liquid column upward and compresses the        axis and height on the vertical axis. This allows us to visual-
+gas volume above the water. The pressure in the gas vol-           ize the dynamics of an experiment as well as the location and
+ume eventually reaches a maximum that causes the water             timescales of bubble growth and collapse in a single plot.
+column and piston to stop abruptly and then to start mov-             In addition to high-speed imagery, pressure measurements
+ing downward, as the gas volume expands and decompresses.          are used to record the acoustics in the test section. The pres-
+This event is termed turnaround and is analogous to a water-       sure in the gas volume of the test section is measured with a
+hammer flow, in which a liquid column is subjected to a quick      PCB-113B23 (PCB Piezotronics) pressure sensor connected
+deceleration leading to a large overpressure. Cavitation—if it     to a digital oscilloscope (PicoScope model 4824) sampling at
+occurs—is observed shortly after turnaround, and the experi-       1 MHz with a resolution of 3.45 kPa/mV. This measurement
+ment is over 15–30 ms after the initial opening of the solenoid    allows us to quantify the compression rate and amplitude of
+   Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                        4
+
+   the gas volume in the test section that link to the dynamics of     the two methods, thus validating the accuracy of the piston-
+   the experiment and the onset of cavitation.                         tracking method to obtain velocity. Additionally, we find that
+      To obtain pressure measurements directly in the liquid col-      the acceleration values obtained using the second derivative
+   umn, a modified polycarbonate tube can be used that has             of video-tracking measurements fall within 10%, on average,
+   two additional pressure sensors along its length. The sensors       of the acceleration obtained from the first derivative of PDV
+   are mounted horizontally into two custom-built aluminum             velocity data. Due to the relative complexity of the PDV setup
+   flanges such that the sensor face is flush with the inside of the   and the good agreement with high-speed camera measure-
+   tube. The two sensors (one PCB-113A26 with a resolution             ments, the experimental data shown hereafter is obtained from
+   of 68.8 kPa/mV and one PCB-113B23 with a resolution of              the image-tracking method rather than PDV measurements.
+   3.43 kPa/mV) are mounted at a height of 125 mm and 213 mm
+   from the bottom of the tube, respectively. The attachment fea-
+   ture for these sensors partially obstructs the view of the test     B.   Modeling Framework and Derivations
+   section, and the water height must be at least h = 200 mm to
+   prevent the piston from passing in front of the bottom sensor.
+   Therefore, these two additional sensors are only used for a            The model introduced in this paper represents a novel ap-
+   small subset of experiments to give insight into the pressure       proach to treating flows of liquid columns undergoing accel-
+   field in the liquid column and to validate the model results.       eration. This approach is purely one-dimensional and aims
+                                                                       to couple dynamics modeling to the liquid column acoustics
+                                                                       that are of key importance for understanding and predicting
+   3.             Validation of Image-Tracking
+                                                                       cavitation. The equations presented herein serve to create a
+                                                                       numerical tool that can simulate the experimental setup given
+      The piston dynamics extracted from the high-speed im-            a set of parameters that define the experiment geometry and
+   agery were validated against data from a Photonic Doppler           its initial conditions.
+   Velocimetry (PDV) system25 . PDV measures the piston ve-               The modeling approach uses the following simplifying as-
+   locity directly and accurately by reflecting a laser beam off       sumptions to model the dynamics. The compression and ex-
+   the piston’s bottom surface and measuring the variation in the      pansion of the gas in the test section, as well as the gas dis-
+   beat frequency obtained by blending the Doppler-shifted re-         charge from the reservoir, are assumed to be isentropic. This
+   flected beam and a reference beam26 . The PDV probe in the          is because the experiment happens quickly enough that the
+   present experiment is mounted on the bottom flange of the ap-       gas behaves adiabatically. The friction of the piston, as well
+   paratus, and the laser beam is directed through a small trans-      as the friction due to the water on the walls, were found to
+   parent window that allows good optical access to the bottom         have a negligible effect compared to the large pressure forces
+   surface of the piston.                                              acting on the system and are therefore ignored. The model
+      Figure 2 shows a comparison between velocity profiles ob-        is one-dimensional and therefore does not capture the surface
+   tained with PDV and high-speed video for typical experi-            instabilities of the liquid. The surface instabilities are not be-
+   ments. We can see that there is good agreement between              lieved to significantly affect the pressure field in the liquid
+                                                                       due to the small magnitude of the instabilities compared to
+                 15                                                    the large pressure magnitude in the test section (order of 1–
+                                                                       10 MPa). Finally, the valve is assumed to behave like a simple
+                                                                       orifice that opens instantaneously. Calibration experiments of
+                 10
+                                                                       gas discharge through the valve orifice were conducted and
+                                                                       showed that the valve opening time had a negligible effect
+                  5                                                    on the pressure discharge behavior and on the dynamics of
+
+
+Velocity [m/s]
+                                                                       the experiment. Additionally, these experiments were used to
+                                                                       obtain an effective orifice area for the valve (Av ) which in-
+                  0
+                                                                       cludes losses through the valve (equivalent to determining a
+                           Exp 1 (Image-tracking)                      discharge coefficient).
+                  -5       Exp 1 (PDV)
+                           Exp 2 (Image-tracking)
+                           Exp 2 (PDV)
+                 -10       Exp 3 (Image-tracking)
+                                                                       1.   Gas Reservoir Discharge Modeling
+                           Exp 3 (PDV)
+                 -15                                                      The model aims to accurately reproduce the dynamics of
+                       0    5        10       15       20   25   30    the experiment while also providing a solution for the pressure
+                                           Time [ms]                   field in the liquid column. To do that, the model must take
+                                                                       into account the transient discharge of the gas contained in the
+   FIG. 2.     Typical velocity traces obtained from the PDV mea-      volume of the reservoir (Vr ) into the volume under the piston
+   surements and the image-tracking method. Experimental parame-       (Vp ). This is done by modeling the flow through the solenoid
+   ters for Exp (1, 2, 3) are, respectively: h = (145, 145, 145) mm,   valve as compressible gas flow through an orifice, subject to
+   pt,max = (3.9, 4.6, 1.5) MPa, vp,max = (10.3, 13.0, 9.35) m/s.
+                                                                       a condition of choking if pp < 0.5283pr . The flow rate out of
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                            5
+
+the reservoir is given by
+                                                                                           pt(t)
+                                  r                    γ+1
+              dm                       γ          2     2(γ−1)
+                 = −Av pr                                        (4)
+              dt                      RTr       γ +1
+
+if the orifice is choked and is otherwise given by
+                                                     1
+                           1                  γ−1    2
+     dm    Av pr       pp     γ       2γ       p p γ
+        = −√                            1 −          , (5)                  h
+     dt     RTr        pr           γ −1       pr
+                                                                                                                             xn
+where Av is the effective orifice area of the valve, R is the
+specific gas constant of nitrogen, Tr is the temperature of the                                                         xi
+gas in the reservoir (obtained using the ideal gas law), and γ
+is the ratio of specific heats for nitrogen.                                                   ks
+   Knowing the flow rate, the equation for the rate of change                             Piston                   x1
+of pressure in the reservoir is easily derived from the ideal gas                                            xp
+law using isentropic relations and taking into account that the                            pp(t)
+volume stays constant:
+
+                            dpr   γRTr dmr                                              dmp/dt
+                                =          ,                     (6)
+                            dt     Vr dt
+where mr is the mass of gas in the reservoir volume. The vol-          FIG. 3. Schematic representation of the model framework with the
+ume below the piston is subject to a mass flow rate in and a           liquid column discretized into spring-connected fluid elements. The
+volume Vp that changes as the piston moves up and down in              number n of fluid elements shown here is arbitrary.
+the column. A conservation of energy approach27 is used to
+model the pressure under the piston as a function of the mass             We can relate the stiffness of the springs in the model to the
+flow rate and the rate of change of volume                             bulk modulus of the liquid to ensure that the speed of sound in
+                                                                       the coupled spring-mass system reproduces the correct speed
+              dpp   γ − 1 dmp         pp dVp
+                  =      cp    Tr − γ        ,                   (7)   of sound. The bulk modulus (κ) is defined as the change in
+               dt    Vp     dt        Vp dt                            pressure in the liquid divided by the volumetric strain, which
+                                                                       can be expressed as
+where c p is the heat capacity of nitrogen at constant pressure,
+and mp and pp are the mass and pressure of nitrogen in the                                               ∆p
+volume under the piston, respectively. We can use the rela-                                        κ=          ,                      (9)
+                                                                                                        ∆V /V0
+tionship between the volume under the piston and the piston
+position xp to obtain                                                  where ∆p is the change in pressure, ∆V is the change in vol-
+                                                                       ume, and V0 is the original volume of fluid. Using a conserva-
+                                                                       tion of mass argument, the expression above can be modified
+                                                     
+          dpp   1                dmp              dxp
+              =       (γ − 1)c p     Tr − γ pp Ap       ,        (8)   to obtain the well-known equation for bulk modulus
+           dt   Vp                dt               dt
+                                                                                                    κ = ρℓ c2 ,                      (10)
+where Ap is the area of the bottom face of the piston that is
+exposed to pressure.                                                   where c is the wave speed of the fluid.
+                                                                          In our one-dimensional system, the volume of one fluid ele-
+                                                                       ment is equal to its original length L0 times the cross-sectional
+2.    Acoustic Modeling Approach and Wave Speed                        area of the inside of the tube Ap . The volume change can
+                                                                       therefore be expressed as ∆V = Ap ∆x, where ∆x represents
+   To correctly model the acoustics in the liquid column, a            the change in height of the fluid element due to compression.
+novel approach is introduced in which the compressibility              We can also express the change in pressure as the force acting
+of the water is taken into account by modeling it as a sys-            on a spring over the area Ap , such that ∆p = ∆F/Ap . Using
+tem of spring-connected masses. This allows us to capture              these relations and equating the right-hand sides of Eqs. 9 and
+the coupling between the dynamics of the water column and              10, we obtain:
+the acoustic waves traveling through it. Figure 3 shows a                                        L0 ∆F
+schematic representation of the model framework. The wa-                                               = ρℓ c2 .                     (11)
+                                                                                                 A0 ∆x
+ter column of height h is divided into n fluid elements, each of
+length L0 = h/n. Each element has mass me = mw /n, where               Noticing that the spring stiffness is given as ks = ∆F/∆x, and
+mw is the total mass of the liquid column.                             that the density can be expressed as ρℓ = me /V0 , we can obtain
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                          6
+
+an expression for the spring stiffness that must be used in the      to the position and velocity of the piston, and xi and ẋi cor-
+model                                                                respond to the position and velocity of each fluid element for
+                                                                     i = 1, 2, . . . , n.
+                                 me c 2                                 We now take the derivative in time of the state vector to
+                          ks =          .                    (12)
+                                  L02                                obtain
+                                                                                                    
+   Because the liquid in our experiment is contained in a thin-                                      ṁr
+walled polycarbonate tube, we must consider the effects of                                          Ṗr 
+                                                                                                    
+fluid-solid coupling on the wave speed. Korteweg theory pre-                                       ṁp 
+                                                                                                    
+dicts that the fluid-structure interaction decreases the speed at                                   Ṗp 
+                                                                                                    ẋp 
+                                                                                                    
+which waves propagate in the system28 . The amount of fluid-
+                                                                                              ẏ =  ẍp  .                    (15)
+                                                                                                    
+solid coupling can be quantified by the following parameter:
+                                                                                                     ẋ
+                                                                                                    
+β = 2κr/Ez, where r is the radius of the tube, E is the elastic                                     1
+                                                                                                    ẍ 
+modulus of the tube material, and z is the thickness of the tube                                    1
+                                                                                                    ... 
+wall28 . In our experiment, using E = 2.4 GPa for polycarbon-                                       
+                                                                                                    ẋn 
+ate, z = 3.175 mm, r = 19.05 mm, and κ = 2.2 GPa for water,
+we obtain a coupling parameter β = 11. Since β ≫ 1, acoustic                                         ẍn
+waves in the tube are expected to propagate at the Korteweg
+                                                                     The mass flow rates ṁr and ṁp are equal and opposite to
+wave speed28 , which is given by
+                                                                     each other, and they are evaluated using Eqs. 4 or 5, sub-
+                                  af                                 ject to the condition of choked or unchoked flow. The pres-
+                         c= p               ,                (13)    sures pp and pr are solved using Eq. 8 and Eq. 6, respectively.
+                                 1+β
+                                                                     The equations for velocity are expressed as ẋi = dxi /dt for
+where af is the speed of sound in the fluid. For water, we may       i = 1, 2, . . . , n.
+take af = 1488 m/s, and thus obtain a Korteweg wave speed               The equations for acceleration are obtained for the piston
+of c = 430 m/s, which is the wave speed we use in Eq. 12.            and for each fluid element using Newton’s second law. The
+   With the formulation of liquid compressibility as a system        piston is pushed from below by the pressure pp , and from
+of spring-connected masses, we can now model the acoustics           above by the spring of the first fluid element. We can therefore
+in the liquid column as it undergoes the dynamics of the ex-         express its equation of motion as
+periment. This can be used to investigate the mechanism by                                                            
+which some springs may come under tension, thus indicating             ẍp = pp (t)Ap + ks (x1 − xp − L0 ) − mpiston g /mpiston , (16)
+a potential site of cavitation.                                      where mpiston is the mass of the piston. For fluid elements
+                                                                     i = 1, 2, . . . , (n − 1), the equation of motion is formulated as
+3.   Model Formulation                                                ẍi = (−ks (xi − xi−1 − L0 ) + ks (xi+1 − xi − L0 ) − me g) /me .
+                                                                                                                                    (17)
+   We now have established an approach to treat the discharge        Finally, the equation of motion for the last fluid element is
+of the gas reservoir into the volume under the piston, as well                                                            
+as a way to treat the water as a compressible fluid to capture its        ẍn = −pt (t)Ap − ks (xn − xn−1 − L0 ) − me g /me ,       (18)
+dynamics and the acoustics through the liquid column. This is
+                                                                     where pt (t) is obtained assuming the gas volume in the test
+now formulated as a system of second-order non-linear cou-
+                                                                     section undergoes isentropic compression where PV γ remains
+pled ODEs that is solved numerically using the built-in MAT-
+                                                                     constant. We have formulated coupled equations for all vari-
+LAB Runge-Kutta solver. The state vector is given by
+                                                                     ables in the state vector, allowing us to solve it numerically
+                                 
+                                  mr                                 given a set of initial conditions. These equations can be solved
+                                 pr                                numerically in only a few seconds, thus allowing us to run
+                                 
+                                mp                                 many cases over a wide range of parameters.
+                                 
+                                 pp 
+                                 xp 
+                                 
+                                                                     III.   EXPERIMENTAL RESULTS
+                           y =  ẋp  .                     (14)
+                                 
+                                x 
+                                 1
+                                 ẋ                                A.     Cavitation Onset and Collapse Behavior
+                                 1
+                                 ... 
+                                 
+                                 xn                                   We first investigate the onset of cavitation for one represen-
+                                  ẋn                                tative experiment. Figure 4 shows high-speed images from a
+                                                                     typical experiment where cavitation occurs in the liquid col-
+The variables mr and mp correspond to the gas mass, and pr           umn (multimedia available online). This experiment has a
+and pp correspond to the gas pressures in the reservoir and          liquid column height of 150 mm, reaches a peak pressure of
+under the piston, respectively. Variables xp and ẋp correspond      4.0 MPa, and a peak velocity of 10.5 m/s. The experiment
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                             7
+
+
+   0 ms         18 ms         22 ms        22.74 ms      22.88 ms         23.3 ms      25.3 ms      26.4 ms      26.64 ms      27.2 ms
+
+
+
+
+                                                           Lₘₐₓ
+
+
+
+
+       h
+
+
+
+
+           Compression                             Onset                                    Collapse
+
+FIG. 4. High-speed images of a typical experiment with cavitation cluster formed in the liquid column (multimedia available online). The
+experimental parameters for the experiment shown here are: h = 150 mm, pt,max = 4.0 MPa, and vp,max = 10.5 m/s.
+
+
+is broken down into three distinct phases: the compression of           the test section reaches a maximum pressure and a minimum
+the gas volume, the onset of cavitation, and the collapse of the        volume and causes the liquid column to stop abruptly. This is
+bubble cluster. The compression phase occurs when the pis-              similar to a water-hammer flow, however, in our experiment,
+ton and water column move upward, compressing the gas vol-              the small gas volume provides some cushioning of the liquid
+ume above the water, and ends at the moment of turnaround.              column impact. This also corresponds with the highest accel-
+This can take anywhere between 15–30 ms depending on the                eration of the liquid column, with values of up to 90 000 m/s2 .
+experimental parameters (22 ms in the experiment shown in               In our experiments, near turnaround, the free surface of the
+Fig. 4). During this phase, upward velocities typically reach           liquid is no longer visible as the small gas volume is hidden
+10 to 15 m/s, with accelerations up to 7 000 m/s², and no cav-          behind the aluminum flange (see Fig. 4 and 5). Immediately
+itation is observed.                                                    after turnaround, the liquid column starts accelerating down-
+   The moment of turnaround corresponds to when the gas in              ward due to the high pressure in the test section. As the piston
+                                                                        starts moving downward, a state of tension may be reached in
+                                                                        the liquid column that leads to cavitation onset.
+                                                                           Cavitation is identified visually by the initial appearance
+                                                                        and sudden growth of cavitation bubbles in the test section.
+                                           Lₘₐₓ
+                                                                        The initial onset of cavitation happens between 0.4–1 ms after
+                                                                        turnaround, depending on the experiment. This is followed
+                                                             Collapse   by a short and intense period of bubble growth lasting about
+                                                                        0.1 ms, after which the bubble cluster reaches its maximum
+                                                             Onset
+                                                                        size. We identify this point as the state of maximum cavitation
+                                                                        in the liquid column and quantify the amount of cavitation
+   h                                                                    by measuring the height Lmax of the bubble cluster. Figure 5
+                                                                        shows the xt-diagram for the experiment, in which we can
+                                                                        clearly visualize the motion of the piston and liquid column
+                                                                        as well as the bubble cluster that appears as a darker region
+                                                                        shortly after turnaround.
+t = 0 ms
+                                                                           The third phase of the experiment occurs after the initial on-
+                                                                        set of cavitation and corresponds to the collapse of the bubble
+FIG. 5. Experimental xt-diagram obtained for an experiment with         cluster. This phase can last between 0.01–5 ms depending on
+parameters: h = 150 mm, pt,max = 4.0 MPa, and vp,max = 10.5 m/s.
+                                                                        the experimental conditions (3.34 ms in the experiment shown
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                                                                         8
+
+(a)                      Pressure                    (b)                                                Turnaround
+                         Sensors                                        4000
+                                                                                                                                       Gas Pressure
+                                                                        3500
+                                                                                                                                       Water Pressure (x = 213 mm)
+                                                                        3000                                                           Water Pressure (x = 125 mm)
+
+
+
+
+                                                       Pressure [kPa]
+                                                                        2500                                                                                              Collapse
+                                                                        2000
+                                                                        1500
+
+                                            213 mm
+                                                                        1000
+                                                                         500
+
+                              125 mm
+                                                                           0
+                                                                        -500
+                                                                            14         15            16          17          18         19           20              21
+                                                                                                                     Time [ms]
+                                                                                             Onset
+
+FIG. 6. (a) Schematic representation of the location of the three pressure measurements during an experiment. (b) Pressure measurements from
+the top of the test section and two locations along its height (125 mm and 213 mm) for experimental parameters: h = 200 mm, pt,max = 3.5 MPa,
+and vp,max = 8.33 m/s. The pressure data has been smoothed using a moving-average filter.
+
+
+in Fig. 4). During the collapse phase, individual bubbles may                                                   be found in Appendix B.
+continue to grow in size, but the bubble cluster size continu-
+ously decreases, as seen in Fig. 5. As the bubble cluster size
+decreases, individual bubbles merge to form a tightly packed                                                    B.    Pressure Field in the Liquid Column
+group of large bubbles that all converge and collapse at a sin-
+gle point. After the collapse of this cluster, we observe a sec-                                                   We now investigate the pressure field in the liquid column
+ondary, weaker, onset of cavitation that can be seen in the last                                                during and after turnaround as it relates to the mechanism and
+image of Fig. 4 and between 27 and 30 ms in Fig. 5.                                                             location of cavitation onset. Figures 6 and 7 show pressure
+   The onset and collapse behavior shown in Fig. 4 and 5 is                                                     measurements and an xt-diagram from an experiment where
+qualitatively similar for all experiments where cavitation is                                                   the liquid column height is 200 mm. The pressure measure-
+seen. The location and size of the bubble cluster, as well as                                                   ments are taken in the gas volume at the top of the test section
+the timing of turnaround, cavitation onset, and collapse are                                                    and in the liquid column at two locations along the polycar-
+different, however, and depend on the specific dynamics of                                                      bonate tube. These two figures allow us to link the pressure
+a given experiment. A key observation from these results is                                                     field in the liquid column with the key phases of cavitation
+that the location of cavitation is generally not at either end of                                               onset and collapse.
+the liquid column, but rather occurs at some location along its                                                    The compression phase for this experiment lasts until
+length, with little to no cavitation seen near the piston or the                                                turnaround at 15.5 ms, identified as a maximum in pressure
+free surface. Additional experimental results of cavitation can                                                 of about 3.5 MPa in Fig. 6 and a maximum in piston position
+                                                                                                                in Fig. 7. Though the compression phase lasts 15.5 ms, most
+                                                                                                                of the increase in pressure in the gas volume occurs within one
+                                                                                                                millisecond before turnaround, in a way that is similar to the
+                  250
+                                                                                                                pressure increase in a water-hammer flow. The pressure in the
+                              Lₘₐₓ                                                           Collapse
+                                                                                                                liquid column decreases as fast as it increased, less than one
+                  200                                                                                           millisecond after turnaround. We also note that the pressure
+
+
+  Position [mm]
+                                                                                                                measured closest to the piston (sensor at 125 mm) is about
+                  150
+                                                                                             Onset              1 MPa lower than that observed near the top.
+                                                                                                                   The xt-diagram allows us to identify the onset of cavitation
+                                                                                                                of the bubble cluster less than 1 ms after turnaround at a verti-
+                                                                                             Turnaround
+                  100                                                                                           cal position between 200 and 260 mm along the height of the
+                                                                                                                tube. At the same time, the sensor measuring pressure in the
+                  50
+                                                                                                                water at a position of 213 mm shows a drop in pressure below
+                    14   15            16             17                  18     19   20    21                  zero. The observed negative pressure matches both the time
+                                                      Time [ms]
+                                                                                                                and location of the cavitation onset seen in the xt-diagram. We
+                                                                                                                also notice that the sensor positioned at 125 mm, although it
+FIG. 7. Experimental xt-diagram obtained for an experiment with                                                 does measure a pressure drop, does not measure any pressure
+parameters: h = 200 mm, pt,max = 3.5 MPa, and vp,max = 8.33 m/s.
+                                                                                                                below zero. This again agrees with the observation that there
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                              9
+
+(a)                                                                     (b)                    Tension onset
+
+
+
+
+      h
+
+
+
+
+  t = 0 ms
+
+
+FIG. 8. Modeled xt-diagram and pressure contours in water for a simulation where h = 175 mm, pt,max = 7.1 MPa, and vp,max = 10.3 m/s. (a)
+Full xt-diagram with a schematic representation of the experimental geometry. (b) Closeup of the pressure contours in water near turnaround.
+
+
+is no cavitation observed at this position in the xt-diagram.           tension (negative pressure shown in blue) is seen in the middle
+   In addition to measuring the pressure drop that is simulta-          of the liquid column as the piston is moving downward.
+neous with cavitation onset, both sensors in the liquid col-               To better understand how the compression dynamics even-
+umn measure a sharp increase in pressure at about 20 ms,                tually lead to a state of tension, we take the gradient of pres-
+immediately after the end of collapse. This strong pressure             sure in time using a forward difference scheme, which allows
+wave activity corresponds to the pressure wave generated by             us to visualize wave dynamics in the liquid column. Since
+the end of the collapse seen at about 20 ms in the xt-diagram           the discrete mass elements used in the model are effectively
+of Fig. 7. Using pressure measurements from the submerged               Lagrangian elements, the derivative of pressure taken in time
+sensors that are at a known distance from each other, we can            corresponds to the material derivative of pressure. Figure 9
+also measure the time delay of a passing wave to get an ex-             shows an xt-diagram visualization of this pressure gradient,
+perimental value for the speed of sound. We obtain a value of           allowing us to visualize wave dynamics in the liquid column.
+c = 436 m/s, which is within 2% of the predicted value from             This allows us to see wave dynamics near turnaround for the
+Korteweg’s fluid-structure interaction approach.                        same simulated experiment as shown in Fig. 8.
+                                                                           Figures 8 and 9 show that for this simulated experiment,
+IV.   MODELING RESULTS
+
+   We now investigate results obtained from a representa-
+tive simulated experiment using the model developed in Sec-
+tion II B. This will give us insights into how the model is able
+to capture the pressure field generated from the dynamics of
+the piston and liquid column during and after compression.
+   Figure 8 shows a visualization of a typical modeling re-
+sult that is analogous to the experimental xt-diagram shown
+in Fig. 5. The plot in Fig. 8a shows both the displacement of
+the piston and liquid column as well as a contour of pressure
+inside the water column as a function of time. The pressure at
+each discrete location is obtained from the force in the spring
+at that location divided by the cross-sectional area of the in-
+side of the tube. The plot in Fig. 8b shows a closeup of the
+pressure contour near the moment of turnaround. The column
+undergoes strong compression at turnaround due to the water-
+hammer-like effect of compressing the gas in the test section.
+We observe that the volume of gas above the water surface is
+reduced to a height of just a few millimeters at this moment of
+maximum compression. The compression is closely followed                FIG. 9. Closeup of the pressure gradient contours in water obtained
+by a drop in pressure as the gas volume expands and the liq-            with the model for a case where h = 175 mm, pt,max = 7.1 MPa, and
+                                                                        vp,max = 10.3 m/s.
+uid column turns around. Shortly after turnaround, a region of
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                         10
+
+turnaround occurs at about 18.3 ms, and the initial onset of         piston, thus slowing it down.
+tension occurs approximately 0.7 ms after turnaround. Fig-              The large acoustic impedance difference between the water
+ure 9 shows that the quick pressurization of the test section        and the aluminum piston implies that acoustic waves will be
+gas sends a strong compressive pulse (shown in red) down-            reflected off of the piston surface. Due to the finite mass of the
+ward through the liquid column which eventually reaches the          piston, the nature of that reflection will depend on the direc-
+piston. The earlier part of this compressive pulse reflects off      tion of the piston’s momentum. Initially, the piston is moving
+of the piston first as a compressive pulse and the later part as a   upward when it gets hit by the first compressive waves. The
+rarefaction pulse (shown in blue). This reflected compression        wave slows down the piston, but the velocity of the piston rela-
+wave leads to the liquid reaching a maximum pressure seen at         tive to the water is still positive upward (vp −∆vp > vw −∆vw ).
+around 18.5 ms in Fig. 8.                                            Therefore, the initial compressive waves get reflected as com-
+   These compression and rarefaction waves lead to a succes-         pressive waves, as illustrated in Fig. 10b. Eventually, the pis-
+sive increase and decrease in the pressure, which can be ob-         ton reaches zero velocity, and the compressive waves start ac-
+served in Fig. 8. This train of compression/tension then gets        celerating it downward. In this case, illustrated in Fig. 10c, the
+reflected off of the top of the liquid column, leading to a sec-     velocity of the piston relative to the water will be inverted, and
+ond successive compression and tension wave going down-              therefore the piston will reflect compression waves as rarefac-
+ward in the liquid column. The onset of tension seen in Fig. 8       tion waves, leading to a sudden decompression in the liquid.
+occurs immediately after this second rarefaction wave that is           The piston can therefore act as either a solid wall, which
+traveling downward in the liquid column.                             reflects compression waves as compression waves, or as a
+   The modeling results shown in this section for a represen-        free surface, which reflects compression waves as rarefaction
+tative experiment are qualitatively equivalent for all simulated     waves, depending on its momentum. The transition between
+experiments. Other simulations will differ only in the mag-          these two types of reflection will depend on the magnitude of
+nitude of the pressure, velocities, and accelerations for given      the pressure pulse, the mass and velocity of the piston, as well
+initial conditions, as well as the timing, magnitude, and lo-        as the compressibility of the liquid medium.
+cation of tension (if any) in the liquid column. We also note           In addition to the reflection of the wave off of the piston, the
+that the results shown in this section are comparable to those       wave will also reflect off of the free surface between the liquid
+obtained using a method of characteristics (MOC) approach            column and the gas volume. Here, the type of reflection will
+to track wave dynamics. The novelty of our modeling ap-              depend on the magnitude of the wave as well as the magnitude
+proach is the coupling of the motion and pressure field of the       of pressure and vertical size of the gas volume. Indeed, if
+liquid column, which removes the need to treat complicated           the pressure in the gas volume is high and its volume small
+boundary conditions that are often a limiting factor in MOC          (as is the case near turnaround), a wave arriving at the free
+codes. We note, however, that the model does not capture bub-        surface will ring-up in the small air gap and reflect off of the
+ble growth and collapse mechanisms, and the pressure field is        solid wall at the top of the experiment (as seen in Fig. 10a
+therefore only representative of the experiment up to the mo-        and Fig. 9). If the pressure in the gas volume is low, the free
+ment of cavitation onset.                                            surface will reflect compression waves as tension waves and
+                                                                     vice-versa due to the large difference in acoustic impedance
+                                                                     between the water and the gas.
+V.   DISCUSSION
+                                                                        As explained above, the magnitude and timescale of rar-
+A.   Mechanism for Tension Onset                                     efaction waves in the liquid column will depend heavily on
+   We have seen in the experimental results of Section III B         the velocity and mass of the piston as well as the strength
+that the observed onset of cavitation shortly after turnaround       of the initial compressive pulse. For tension to occur in the
+is accompanied by a sudden drop in pressure in the liquid to         liquid column, a sufficiently strong rarefaction wave must be
+values below zero. We have also seen in Section IV that, by          generated. This state of tension may be reached immediately
+modeling the liquid column as a spring-mass system, we can           after the rarefaction generated by the piston or may occur only
+capture the wave dynamics that may lead to the onset of ten-         after the reflection of this rarefaction wave leads to a further
+sion in the liquid column. We now attempt to provide a com-          decrease in the liquid pressure.
+plete explanation for the mechanism by which wave reflec-
+tions may lead to tension in the liquid column and how it may        B.   Cavitation Regimes and Prediction
+explain the location of the bubble clusters.
+   Figure 10 shows schematic representations of the mecha-              We now compare experimental and modeling results over
+nism of wave generation and reflection in our experiments.           a wide range of parameters, with a focus on differentiating
+As illustrated in Fig. 10a, the abrupt slowing down of the free      regimes of cavitation and of no cavitation, as well as test-
+surface and subsequent compression of the gas volume sends           ing the ability of the model to accurately predict cavitation.
+a train of compression waves downward through the liquid.            The experimental data used represents 129 experiments with
+Before this compressive pulse, the piston’s upward velocity          varying peak pressures and velocities, obtained by changing
+(vp ) is almost exactly equal to the water velocity (vw ) and the    the three independent parameters. The modeling data follows
+pressure in the liquid column is relatively low (on the order        a similar range of parameters, however, due to the ease and
+of 0.1 MPa, as seen experimentally). As the train of waves           speed of modeling, many more experiments are simulated that
+reaches the piston, it imparts a downward momentum on the            allow us to create better-refined phase maps.
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                             11
+
+  (a)               Flange                                                    (b)
+                                                                                        pt      pt + Δp
+
+                                                                                                    vw- Δvw
+                                                                                                                   vp- Δvp > vw- Δvw
+                                                                                          vw
+
+                                                                                                         vp- Δvp
+                                                                                               vp
+
+
+               h                                                              (c)
+                                                                                        pt      pt + Δp
+
+                                                                                                    vw- Δvw
+                                                                                                                   vp- Δvp < vw- Δvw
+                                                                                          vw
+
+
+ Position                                                                                                vp- Δvp
+                                    Piston
+                                                                                               vp
+               Time
+
+FIG. 10. (a) Schematic xt-diagram showing the generation and reflection of compression/rarefaction (red/blue) waves in the liquid column
+at turnaround. (b) Schematic representation of a compression–compression type reflection. (c) Schematic representation of a compression–
+rarefaction type reflection.
+
+
+1.          Cavitation Number                                             given in Eq. 3, linking acceleration, column height, fluid den-
+                                                                          sity, and a reference static pressure to the onset of cavitation.
+   As mentioned in Section I, previous work by other authors              This approach assumes that the timescale of acceleration (∆t)
+attempted to link cavitation with acceleration using rigid col-           is large relative to the timescale of acoustic waves traveling
+umn theory8,9 . This was done through the cavitation number               the length of the liquid column (twave ), and therefore treats the
+                                                                          liquid as incompressible.
+                                                                             As seen in Section V A, our experiment is subjected to more
+                                                                          complex dynamics and wave reflection mechanisms that are
+                                                                          key to whether tension (and, therefore, cavitation) may occur
+                                                                          in the liquid. In particular, the motion of the liquid column is
+                                                                          such that ∆t ≈ twave . In this condition, not only the magnitude
+                                                                          of acceleration but also its timescale has a significant effect on
+                                                                          the strength of the compression pulse. Therefore, the assump-
+                                                                          tions of rigid column theory (incompressibility and large ∆t)
+                                                                          are not valid in our apparatus.
+                                                                             Figure 11 shows a phase map of our experimental results
+                                                                          where the x-axis is the denominator of Eq. 3 and the y-axis
+                                                                          is its numerator. The acceleration is chosen as the maximum
+                                                                          absolute acceleration of the liquid column, which occurs at the
+                                                                          moment of turnaround. To be consistent with the literature and
+                                                                          with our choice of acceleration, we define our reference static
+                                                                          pressure p1 as the pressure in the gas volume at the moment of
+                                                                          turnaround. This reference pressure is physically meaningful
+                                                                          as it accounts for the fact that the liquid is compressed at the
+FIG. 11. Experimental phase map data showing the onset of cav-            moment of turnaround. The line of Ca = 1 is the theoretical
+itation on a plot where the x and y axes are the denominator and          limit below which cavitation is expected to occur. However,
+numerator of Eq. 3, respectively. The line of Ca = 1 represents the       we see in Fig. 11 that this approach cannot predict the onset
+theoretical boundary between cavitation (below the line) and no cavi-     of cavitation for our experiments. This motivates the need for
+tation (above the line). These results show that this cavitation number   a new modeling tool that may correctly predict cavitation in a
+is not able to predict cavitation onset for our experimental facility.    liquid column for more complex dynamics.
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                                                         12
+
+        (a) pr,0 = 690 kPa                                                      (c) h = 125 mm
+            30                                                                      30
+                   Model Boundary (0 bar)                                                  Model Boundary (0 bar)
+                   Model Boundary (-1 bar)                                                 Model Boundary (-1 bar)
+            25                                                                      25
+                   Cavitation                                                              Cavitation
+                   No Cavitation                                                           No Cavitation
+            20                                                                      20
+
+     pt,0   15                                                               pt,0   15
+
+            10                                                                      10
+
+             5                                                                       5
+
+             0                                                                       0
+              80    100        120       140       160   180   200   220             500   600    700     800        900          1000   1100   1200   1300   1400
+                                               h                                                                           pr,0
+        (b) pr,0 = 1400 kPa                                                     (d) h = 175 mm
+            30                                                                      30
+                   Model Boundary (0 bar)                                                  Model Boundary (0 bar)
+                   Model Boundary (-1 bar)                                                 Model Boundary (-1 bar)
+            25                                                                      25
+                   Cavitation                                                              Cavitation
+                   No Cavitation                                                           No Cavitation
+            20                                                                      20
+
+     pt,0   15                                                               pt,0   15
+
+            10                                                                      10
+
+             5                                                                       5
+
+             0                                                                       0
+              80    100        120       140       160   180   200   220             500   600    700     800        900          1000   1100   1200   1300   1400
+                                               h                                                                           pr,0
+
+FIG. 12. Phase maps showing modeling and experimental (markers) cavitation results. Plots a) and b) show the variation h and pt,0 as the
+driving pressure pr,0 is maintained constant at 690 kPa and 1380 kPa, respectively. Plots c) and d) show the variation of pr,0 and pt,0 as h is
+maintained constant at 125 mm and 175 mm, respectively. The size of red markers indicates the experimental size of the bubble cluster relative
+to the column height (Lmax /h).
+
+
+2.     Cavitation Prediction                                               black lines, respectively) are also shown.
+                                                                              We can see from these results that the threshold of cavita-
+   As mentioned in Section I, tension in a liquid is a neces-              tion is highly sensitive to the initial test section pressure pt,0 —
+sary but not sufficient condition for cavitation to occur. The             cavitation occurs only for experiments where this is lowered
+modeling tool presented in Section II B can predict tension in             significantly below atmospheric pressure. This is related to
+the liquid, but to use the model as a predictive tool for cavi-            the observation made in Section III B that a lower initial pres-
+tation, a value of tension must be defined where we will con-              sure in the gas volume will result in a more abrupt turnaround,
+sider pressures below a given threshold to represent cavitation            leading to a larger pressure pulse and therefore greater likeli-
+prediction by the model. The determination of the exact neg-               hood of cavitation. We also find that the threshold of cav-
+ative pressure threshold below which the liquid column will                itation is sensitive to both an increase in test section height
+cavitate can yield largely different results18 and is beyond the           and driving pressure. An increase in driving pressure leads
+scope of this paper. Our experimental results indicate that the            to higher peak velocities and accelerations, thus leading to a
+cavitation we observe is likely heterogeneous nucleation, and              stronger compression and pressure pulse and a higher likeli-
+therefore the magnitude of the negative pressure needed for                hood of cavitation. An increase in liquid column height will
+cavitation is expected to be relatively low. To show that the              also increase the magnitude of the pressure pulse due to the
+model threshold can be adapted to any required value of neg-               added momentum of the column when it abruptly stops and
+ative pressure, we will show results for two thresholds: 0 bar             turns around.
+and −1 bar.                                                                   We find that the model boundaries of cavitation for both
+   Figure 12 reports the experimental and modeling results                 pressure thresholds (0 bar and −1 bar) fall close to what is
+obtained for a range of experimental parameters. Blue dia-                 seen experimentally. However, the model tends to slightly
+mond markers indicate experiments where cavitation was not                 over-predict cavitation onset, particularly for experimental
+observed, and red circles indicate experiments where cavita-               conditions of higher pr,0 and h (Figs. 12b and 12d). These ex-
+tion was observed, with the size of the circle increasing with             periments operate in a regime where higher accelerations are
+increasing bubble cluster size relative to the test section height         reached, leading to a more abrupt turnaround. For these condi-
+(Lmax /h). The shaded blue and red regions correspond to re-               tions of high accelerations and velocities, energy losses in the
+gions in which the model predicts no cavitation and cavita-                system affect the dynamics of the piston. These losses, likely
+tion, respectively. The model’s predicted cavitation boundary              due to friction and heat transfer effects, are not captured by the
+for the two thresholds of 0 bar and −1 bar (solid and dashed               model. This therefore explains the discrepancy between mod-
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                                  13
+
+(a) Model                                                                      (b) Experiment
+
+                 8000
+                            Cavitation (Model)
+                 7000       No Cavitation (Model)
+
+                 6000
+
+
+p t, max [kPa]
+                 5000
+
+                 4000
+
+                 3000                                                          p
+
+                 2000
+
+                 1000
+
+                    0
+                        6    8       10      12       14        16   18   20
+                                          v piston, max [m/s]                                             v
+
+FIG. 13. (a) Cavitation onset predicted by the model. (b) Cavitation onset seen experimentally. Both (a) and (b) show all experiments and
+simulations where each experiment is quantified by its maximum piston velocity and maximum test section pressure. The shaded regions in
+(b) represent the regions of the phase space where the model predicts mostly cavitation (in red) or no cavitation (in blue).
+
+
+eling and experimental cavitation that is observed in Fig. 12.                  ment with the observations of Sec. V A which identified a
+A more complete modeling approach for the piston motion                         link between the strength of the pressure pulse generated at
+would more accurately predict the boundary defining the on-                     turnaround and the onset and strength of cavitation. We also
+set of cavitation.                                                              notice that an increase in peak velocity tends to make cavi-
+   Although the phase maps shown in Fig. 12 are useful for                      tation less likely for a given peak pressure. This is because
+our experimental setup, the parameters of pt,0 and pr,0 do not                  higher peak velocities are reached for lower liquid heights:
+have physical significance outside the context of this experi-                  experiments with small h have more travel distance and thus
+ment. The physical behavior can better be quantified using pa-                  reach greater upward velocities. The lower mass of the wa-
+rameters relating to the velocities and pressures measured for                  ter in these cases leads to a weaker pressure pulse generated
+each experiment. We found that the peak velocity (vpiston,max )                 at turnaround, and therefore a lower likelihood of cavitation.
+and peak pressure (pt,max ) reached in a given experiment is a                  These effects are accurately modeled by our modeling tool,
+good way to parametrize the results. Figure 13a shows a phase                   thus making it a useful tool for cavitation prediction in impul-
+map of all the simulated experiments based on these two pa-                     sively accelerated liquid columns.
+rameters, and Fig. 13b shows experimental results on the same
+axes. Red circular markers indicate cavitation, blue diamond                    VI.   CONCLUSION
+markers indicate no cavitation and full markers show experi-
+mental results whereas open markers show modeling results.                         We have presented a new experimental apparatus for cavi-
+   Both sets of experimental and modeling results occupy a                      tation in an impulsively accelerated liquid column and devel-
+similar region of the phase space. The fact that many simu-                     oped a modeling tool that allows us to simulate the experiment
+lations were run permits us to have wider and better-resolved                   and predict the onset of cavitation. The experiments presented
+areas of the phase space. The area of the phase space where                     used water columns between 100–200 mm accelerated at up to
+modeling results mostly show cavitation has been shaded in                      90 000 m/s2 , reaching pressures in the liquid of up to 6 MPa.
+red and the region where it sees no cavitation is shaded in                        The experimental measurements using high-speed imagery
+blue. We see that peak pressure and velocity define a bound-                    and piezoelectric pressure transducers revealed that cavitation
+ary between experiments that cavitate and experiments that                      onset occurs within about 1 ms after the column comes to a
+do not, and that the model and experiments are in good agree-                   stop and reaches peak pressure and acceleration. The com-
+ment. Some outliers can be seen and there is a slight overlap                   pression and ensuing pressure drop in the column can lead to
+at the boundary between the two regions, but overall this con-                  negative pressures in the liquid that are responsible for the on-
+firms that the modeling tool can accurately predict the onset                   set of cavitation. Pressure measurements and images revealed
+of cavitation in our experimental setup.                                        that cavitation may occur away from the top and bottom sur-
+   Figure 13 allows us to see that experiments where a higher                   faces of the liquid due to the reflection of compression and
+peak pressure is reached (corresponding to a more abrupt                        rarefaction waves in the liquid column. The cavitation was
+turnaround) are more likely to cavitate. This is in agree-                      observed to occur in the form of a dense bubble cluster, in
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                         14
+
+which growing bubbles tend to merge and collapse as a single          Author Contributions
+bubble. It was also observed that the collapse of the bubble             Taj Sobral: Conceptualization (equal); Data Cura-
+cluster generated a strong pressure increase emanating from           tion (lead); Formal Analysis (equal); Investigation (equal);
+the point of collapse, which can reflect off of free surfaces         Methodology (equal); Project Administration (equal); Soft-
+and induce secondary cavitation onset in the liquid.                  ware (lead); Validation (lead); Visualization (lead); Writing
+   The modeling tool developed was used to reproduce exper-           – original draft (lead); Writing – Review & Editing (lead).
+iments in a way that replicated both the motion and the pres-         John Kokkalis: Conceptualization (equal); Data Curation
+sure field within the liquid column. This pressure field and its      (support); Formal Analysis (equal); Investigation (equal);
+gradient illustrated the ability of the model to accurately pre-      Methodology (equal); Software (support); Visualization (sup-
+dict the wave dynamics and to reproduce the mechanism by              port). Kay Romann: Methodology (support); Validation
+which tension occurs in the liquid. The model was also run for        (support). Jovan Nedić: Conceptualization (equal); Project
+a large range of parameters to identify a boundary for regimes        Administration (equal); Supervision (equal); Writing – orig-
+of cavitation onset. The predicted boundary was compared to           inal draft (support); Writing – Review & Editing (support).
+the experimental results, and it was found that the model could       Andrew J. Higgins: Conceptualization (equal); Project Ad-
+accurately predict the onset of cavitation and could therefore        ministration (equal); Supervision (equal); Writing – original
+reliably be used as a prediction tool for cavitation.                 draft (support); Writing – Review & Editing (support).
+   The modeling results showed that predicting the pressure
+field in a liquid column can be done accurately with a spring-        DATA AVAILABILITY STATEMENT
+mass approach. This could in principle be generalized to any
+dynamical system in which a liquid column might be expected
+                                                                         The data that support the findings of this study are available
+to cavitate. The spring-mass model can readily be expressed
+                                                                      from the corresponding author upon reasonable request.
+for a system with different dynamics (e.g., drop-weight or
+tube-arrest experiment) and should be able to capture the wave
+                                                                      Appendix A: Model Convergence
+dynamics and the onset of tension. The accuracy of the cavita-
+tion prediction is dependent on a reliable model for the motion
+that the liquid column is subjected to. In the present study, the        As mentioned above, the model treats the water as a sys-
+modeling tool used to predict the motion of the liquid column         tem of discrete point masses connected by springs. We can
+was found to be less accurate at higher accelerations. Future         increase the spatial resolution by increasing the number of
+work will focus on modeling the dynamics of the system more           masses in the liquid column with every additional mass adding
+accurately to refine the cavitation prediction boundary.              two equations to our ODE system and therefore increases
+   Since this study is the first to provide a simple modeling         computing time. Figure 14 shows a convergence plot of the
+tool to relate the dynamics of an impulsively accelerated liq-        maximum pressure in the test section (pt,max ) for a given ex-
+uid column to its pressure field and tension in the column, its       periment as the model is refined from n = 3 to 100, with con-
+focus has mainly been on accurately predicting the onset of           vergence occurring for n = 10. We use n = 10 to run the
+tension and potential cavitation. However, the model currently        large phase maps shown in the paper because the low comput-
+is not able to model the growth and collapse of bubble clusters       ing time allows us to simulate more experiments and produce
+in the liquid and the ensuing pressure field. To resolve this
+shortcoming, the model could be coupled with a Rayleigh-                           3500
+Plesset-type model that could accurately predict the growth
+and collapse of cavitation bubbles in the liquid column given
+the pressure field using an approach similar to those used by                      3400
+Denner and Schenke29 and Bryngelson et al30 .
+
+
+
+                                                                    pt,max [kPa]
+ACKNOWLEDGMENTS                                                                    3300
+  The authors thank Andreas Hoffman, Ramnarine Harihar,
+Meisam Aghajani, Mathieu Beauchesne, and Sam Minter for
+assistance with the machining and design of the experimental                       3200
+apparatus. The authors also acknowledge helpful discussions
+with Nick Sirmas, Piotr Forysinski, and Fabian Denner. This
+work was supported by the Canadian Natural Science and En-                         3100
+gineering Research Council (grant nr. ALLRP/553986-2020),
+General Fusion, and the McGill Summer Undergraduate Re-
+search in Engineering program.                                                     3000
+                                                                                      100                 101                         102
+AUTHOR DECLARATION
+                                                                                                            n
+                                                                      FIG. 14. Convergence plot of modeling results showing the value of
+Conflict of Interest Statement                                        pt,max for mass numbers from n = 3 to 100.
+  The authors have no conflicts to disclose.
+Cavitation Onset in an Impulsively Accelerated Liquid Column                                                                                                   15
+
+better-resolved phase maps. To provide better spatial resolu-                      in drug delivery: From microbubble fundamentals to clinical translation,”
+tion, the results for individual modeled experiments shown in                      Langmuir 35, 10173–10191 (2019).
+                                                                                 5 J.-C. Veilleux and E. J. Shepherd, “Pressure and stress transients in autoin-
+the paper use n = 50.
+                                                                                   jector devices,” Drug Delivery and Translational Research 8, 1238–1253
+                                                                                   (2018).
+                                                                                 6 D. H. Trevena, “Cavitation and the generation of tension in liquids,” Journal
+Appendix B: Additional Experiments
+                                                                                   of Physics D: Applied Physics 17, 2139 (1984).
+                                                                                 7 R. T. Knapp, “Cavitation and Nuclei,” Transactions of the American Society
+   In addition to the experimental data shown in the main body                     of Mechanical Engineers 80, 1315–1324 (1958).
+                                                                                 8 Z. Pan, A. Kiyama, Y. Tagawa, D. J. Daily, S. L. Thomson, R. Hurd, and
+of the paper, we provide here some additional experimental
+data in order to illustrate the effect of water height on cavi-                    T. T. Truscott, “Cavitation onset caused by acceleration,” Proceedings of
+                                                                                   the National Academy of Sciences 114, 8470–8474 (2017).
+tation onset. Figure 15 shows images of typical experiments                      9 G. Garcia-Atance Fatjo, “New dimensionless number to predict cavitation
+in which cavitation occurs at different heights of the water                       in accelerated fluid,” International Journal of Computational Methods and
+column (multimedia available online). We can observe that                          Experimental Measurements 4, 484–492 (2016).
+                                                                                10 M. Berthelot, “Sur quelques phénomènes de dilatation forcée des liquides,”
+the height of the cavitation zone relative to the total height
+of the column is not constant across experiments. However,                         Annales de Physique et de Chimie 30, 232–237 (1850).
+                                                                                11 D. H. Trevena, “Marcelin Berthelot’s first publication in 1850, on the sub-
+the images (and associated videos) show that the behavior of                       jection of liquids to tension,” Annals of Science 35, 45–54 (1978).
+cavitation onset and collapse is qualitatively equivalent for all               12 J. Frenkel, Kinetic Theory of Liquids (Dover Publications, Inc., 1955).
+column heights.                                                                 13 T. H. Bull, “The tensile strengths of liquids under dynamic loading,” The
+
+                                                                                   Philosophical Magazine: A Journal of Theoretical Experimental and Ap-
+                                                                                   plied Physics 1, 153–165 (1956).
+                                                                                14 V. P. Skripov, Metastable Liquids (J. Wiley, 1974).
+                                                                                15 D. C. F. Couzens and D. H. Trevena, “Tensile failure of liquids under dy-
+
+                                                                                   namic stressing,” Journal of Physics D: Applied Physics 7, 2277 (1974).
+                                                                                16 B. E. Richards, D. H. Trevena, and D. H. Edwards, “Cavitation experiments
+
+                                                                                   using a water shock tube,” Journal of Physics D: Applied Physics 13, 1315
+                                                                                   (1980).
+                                                                                17 D. D. Joseph, “Cavitation and the state of stress in a flowing liquid,” Journal
+
+                                                                                   of Fluid Mechanics 366, 367–378 (1998).
+                                                                                18 P. R. Williams and R. L. Williams, “Cavitation and the tensile strength
+
+                                                                                   of liquids under dynamic stressing,” Molecular Physics 102, 2091–2102
+                                                                                   (2004).
+                                                                                19 J. Huneault and A. J. Higgins, “Shock wave induced cavitation of silicone
+
+                                                                                   oils,” Journal of Applied Physics 125, 245903 (2019).
+                                                                                20 P. Xu, S. Liu, Z. Zuo, and Z. H. Pan, “On the criteria of large cavitation
+
+                                                                                   bubbles in a tube during a transient process,” Journal of Fluid Mechanics
+                                                                                   913 (2020).
+                                                                                21 C. Qi-Dai and W. Long, “Production of large size single transient cavitation
+
+                                                                                   bubbles with tube arrest method,” Chinese Physics 13, 564 (2004).
+                                                                                22 M. Laberge, “Magnetized target fusion with a spherical tokamak,” Journal
+
+                                                                                   of Fusion Energy 35, 199203 (2019).
+                                                                                23 T. Sobral, J. Kokkalis, A. Higgins, J. Nedić, N. Sirmas, and P. Forysinski,
+
+                                                                                   “Acoustic pulse generation in collapse of a liquid cavity,” in Proceedings
+                                                                                   of the 34th International Symposium on Shock Waves (ISSW34), Daegu,
+                                                                                   Korea, July 16-21 (2023).
+                                                                                24 J. Kokkalis, Onset of Cavitation in a Dynamically Loaded Piston-Cylinder,
+
+                                                                                   Master’s thesis, McGill University (2023).
+                                                                                25 O. T. Strand, D. R. Goosman, C. Martinez, T. L. Whitworth, and W. W.
+      h = 125 mm              h = 175 mm             h = 200 mm                    Kuhlow, “Compact system for high-speed velocimetry using heterodyne
+                                                                                   techniques,” Review of Scientific Instruments 35, 083108 (2006).
+                                                                                26 D.      H.    Dolan,      “Accuracy     and      precision      in    photonic
+FIG. 15. Images of cavitation onset for typical experiments at                     Doppler       velocimetry,”      Review      of     Scientific     Instruments
+different heights (multimedia available online). The experimen-                    81,         053905          (2010),        https://pubs.aip.org/aip/rsi/article-
+tal conditions are: (left) h = 125 mm, pt,max = 4.0 MPa, and                       pdf/doi/10.1063/1.3429257/13678551/053905_1_online.pdf.
+vp,max = 10.1 m/s, (middle) h = 175 mm, pt,max = 3.7 MPa, and                   27 E. Richer and Y. Hurmuzlu, “A high performance pneumatic force actuator
+
+vp,max = 8.89 m/s, (right) h = 200 mm, pt,max = 4.0 MPa, and                       system: Part i—nonlinear mathematical model,” Journal of Dynamic Sys-
+vp,max = 10.4 m/s.                                                                 tems Measurement and Control-transactions of The ASME 122, 416–425
+                                                                                   (2000).
+                                                                                28 J. E. Shepherd and K. Inaba, “Shock loading and failure of fluid-filled tubu-
+
+                                                                                   lar structures,” in Dynamic Failure of Materials and Structures, edited by
+1 C. E. Brennen, Cavitation and Bubble Dynamics (Cambridge University              A. Shukla, G. Ravichandran, and Y. D. Rajapakse (Springer US, Boston,
+ Press, 2013).                                                                     MA, 2010) pp. 153–190.
+2 C. E. Brennen, Hydrodynamics of Pumps (Cambridge University Press,            29 F. Denner and S. Schenke, “Modeling acoustic emissions and shock forma-
+
+ 2011).                                                                            tion of cavitation bubbles,” Physics of Fluids 35, 012114 (2023).
+3 R. H. Cole, Underwater Explosions (Dover, 1965).                              30 S. H. Bryngelson, K. Schmidmayer, and T. Colonius, “A quantitative com-
+4 S. Roovers, T. Segers, G. Lajoinie, J. Deprez, M. Versluis, S. C. De Smedt,      parison of phase-averaged models for bubbly, cavitating flows,” Interna-
+ and I. Lentacker, “The role of ultrasound-driven microbubble dynamics             tional Journal of Multiphase Flow 115, 137–143 (2019).
+

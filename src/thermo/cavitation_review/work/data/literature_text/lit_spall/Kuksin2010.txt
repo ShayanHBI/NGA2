@@ -1,0 +1,711 @@
+                                               PHYSICAL REVIEW B 82, 174101 共2010兲
+
+                   Theory and molecular dynamics modeling of spall fracture in liquids
+
+                       A. Yu. Kuksin, G. E. Norman, V. V. Pisarev,* V. V. Stegailov, and A. V. Yanilkin
+                  Joint Institute for High Temperatures of RAS, 13 bldg. 2. Izhorskaya str., 125412 Moscow, Russia
+             Moscow Institute of Physics and Technology, 9 Institutskii per., Dolgoprudnyy, 141700 Moscow region, Russia
+                                         共Received 11 May 2010; published 1 November 2010兲
+                 The model of fracture of liquid under tension is developed. It is based on the “nucleation-and-growth”
+              approach introduced initially by D. R. Curran et al. 关Phys. Rep. 147, 253 共1987兲兴. The model derives the
+              kinetics of fracture at mesoscale from the kinetics of elementary processes of void nucleation and growth in
+              metastable liquid. The kinetics of nucleation and growth of voids in highly metastable liquid is studied in
+              molecular dynamics 共MD兲 simulations with the Lennard-Jones interatomic potential. The fracture under dy-
+              namic loading is considered, when the homogeneous void nucleation is relevant. The model is applied to the
+              estimation of the spall strength of liquid. The growth of nanometer-size voids is shown to be well described by
+              the Rayleigh-Plesset equation. The calculations of the void size distribution by the proposed kinetic model are
+              in agreement with the distributions obtained in the direct large-scale MD simulations. The spall strength
+              evaluated by the model is in a good agreement with the experimental data 共the shock wave tests on hexane兲 and
+              the direct MD simulations. The correspondence between our results on nucleation rate and the predictions of
+              the classical nucleation theory is discussed.
+
+              DOI: 10.1103/PhysRevB.82.174101                                        PACS number共s兲: 64.60.Q⫺, 62.10.⫹s
+
+
+                     I. INTRODUCTION                                   dynamic stretching, the threshold value of nucleation rate
+                                                                       may depend on the strain rate.11–13 This approach can be
+    Metastable 共stretched兲 liquids often appear during the op-         referred to as the nucleational approach. It is assumed that
+eration of technical equipment.1,2 Examples include hydrau-            strength of liquid is determined solely by void nucleation
+lic machines, water turbines, propellers, impulse heating of           kinetics. Usually the classic nucleation theory1,2 is used in
+liquids by high-energy laser pulses,3,4 or particle beams.             this approach to find the dependence of nucleation rate on
+Metastable liquid may appear in solids after an intense en-            pressure and temperature.
+ergy input. Examples include laser ablation5,6 and shock-                  In the second, energetic approach15 the energy change af-
+wave loading of solids.7,8 The characteristic lifetimes of             ter formation of new surfaces in liquid during the dynamic
+metastable liquids in different processes span from several            tension is considered. Energy balance between the energy
+                                                                       input during the deformation and energy consumption for the
+picoseconds to several seconds. Complex description of such
+                                                                       surface formation gives the minimal time needed for frag-
+processes should include the models of metastable liquid be-
+                                                                       mentation and thus the minimal spall strength. In this ap-
+havior and decay. In the case of relatively slow processes             proach, only energy balance is considered whereas elemen-
+共loading time ␶ ⲏ 10−3 s兲, static strength criterion 共cavitation       tary processes of void nucleation, growth, and coalescence
+threshold兲 is usually used.9,10 At such time scales, fracture is       are not considered explicitly. A similar approach is based on
+usually initiated heterogeneously on the bubbles of gases and          the consideration of momentum balance.16 Due to the sim-
+impurities in the liquid. In the case of very fast processes           plicity of final expressions for the spall time and the spall
+共␶ ⱗ 10−6 s兲, static strength criteria are inapplicable. Such          strength, this energetic spall criterion is often used for calcu-
+fast tension accompanies, e.g., shock-wave loading of liq-             lating the spall strength of liquid.17,18
+uids. Another example is melting of solids in the intense                  Both approaches have certain drawbacks. As the nucle-
+shockwaves. The melt is then exposed to the tension in the             ational approach does not take into account void growth, its
+rarefaction wave. The strain rates in shockwave experiments            usage for description of fracture in liquids with low viscosity
+reach 104 – 106 s−1.11–13 The strength of liquid depends on            is questionable. The energetic spall criterion gives only the
+heterogeneous processes and on homogeneous void nucle-                 minimal value of the spall strength assuming that there are
+ation and growth as well. The fracture rate is determined by           enough centers of void nucleation present initially in a
+the initial concentration of impurities due to heterogeneous           liquid.
+processes. At high strain rates, the liquid reaches high degree            Molecular dynamics 共MD兲 method allows atomistic simu-
+of metastability in a short time. That leads to the domination         lation of physical system behavior. It gives a possibility to
+of homogeneous processes in fracture initialization as the             perform a detailed study of fracture initiation during the dy-
+homogeneous nucleation occur throughout the whole volume               namic loading.19–22 Unfortunately, the system size in MD is
+of liquid.                                                             now limited by 1 ␮m3 and the simulation time is limited by
+    At present, two approaches are mainly used for describing          several nanoseconds even for the high-end supercomputers.
+and numerical modeling of fracture of liquids subjected to             At strain rates typical for experiments, the characteristic time
+dynamic loading. In the first approach, fracture due to spon-          scales are microseconds and spatial scales are several cubic
+taneous void nucleation in liquid under negative pressure is           micrometers. Moreover, it seems to be difficult to extend the
+considered. Fracture is supposed to occur when the nucle-              results of a single MD simulation to different loading condi-
+ation rate exceeds some threshold value.14 In the case of              tions. We find more promising to incorporate the results of
+
+1098-0121/2010/82共17兲/174101共10兲                                174101-1                            ©2010 The American Physical Society
+KUKSIN et al.                                                                            PHYSICAL REVIEW B 82, 174101 共2010兲
+
+multiple MD simulations into a higher-level fracture model         is changing at a constant given rate ␧˙ = V̇ / V0. Simulations are
+in order to describe the macroscopic kinetics of fracture at       performed for several strain rates.
+the strain rates achievable in practice. One way to construct a        According to Ref. 26, the size L of a molecular dynamics
+multiscale fracture model is to take into account two pro-         system should be greater 共or much greater兲 than the correla-
+cesses: void nucleation in a stretched matter and their conse-     tion length. In the case of fracture of liquid under tension, the
+quent growth. Such “nucleation-and-growth” 共NAG兲                   apparent length scale is the average distance between voids.
+approach23 is developed for modeling the fracture in solids.       Thus, the system size should be chosen such that fracture is
+At the initial stage of fracture, void concentration is small so   governed by the nucleation and growth of multiple voids. If
+coalescence may not be taken into account.24 Though this           the system size is insufficient, two effects are expected: over-
+approach is more complicated than the two approaches               estimation of the spall strength and vanishing of the depen-
+above, it gives more detailed information about fracture ki-       dence of spall strength on strain rate.
+netics. Also NAG approach allows to find not only the spall            The dependence of the sufficient system size on strain rate
+strength but also some other characteristics, for example, the     is estimated using the fracture model 共which will be de-
+size distribution of voids and detailed fracture kinetics for      scribed further兲. The estimates show that the average dis-
+the arbitrary loading history.                                     tance between voids is inversely proportional to the strain
+   The MD method allows us to study in detail the elemen-          rate. So, we should increase the size of MD system propor-
+tary processes of fracture: void nucleation and growth.24 Ki-      tionally. The sufficient number of particles in the simulation
+netic characteristics of those processes obtained from MD          is about 1 million for strain rates above 10−4␶−1 and about 10
+simulations can then be incorporated into a fracture model.        million for strain rates 共1 – 2兲 ⫻ 10−5␶−1. In our simulations,
+   The present work is devoted to the development of a             the system contains 512 000 particles for simulations at
+model of fracture of liquid on the base of MD simulations.         strain rates above 3 ⫻ 10−4␶−1 and 64 000 000 particles for
+Preliminary results were published in Ref. 25. We consider         the strain rates below 3 ⫻ 10−4␶−1. Direct MD simulations for
+the dynamic loading of liquid, when only the homogeneous           the strain rate 5 ⫻ 10−6␶−1 would require 1 billion particles in
+processes are relevant to the fracture. Section II describes the   the MD cell. Therefore, direct simulations for lower strain
+direct MD simulations of the fracture evolution. The limita-       rates cannot be performed because of too long simulation
+tions of such an approach are discussed. Sections III and IV       times and too large system needed.
+are devoted to the MD study of elementary fracture pro-                The degree of metastability increases with time under ten-
+cesses, void nucleation and void growth. In Sec. III, the tech-    sion and voids appear in the cell 共as the result of thermal
+nique of estimation of the nucleation rate from a series of        fluctuations兲. If their size is larger than the critical size for
+MD simulations is presented and the correspondence be-             the reached pressure, they continue growing. Figure 1 shows
+tween the results and the classical nucleation theory is dis-      consequent snapshots of the simulation cell during the
+cussed. In Sec. IV, the study of void growth in the MD sys-        stretching. At some moment the rate at which empty volume
+tem is presented. Section V is devoted to the development of       increases due to void nucleation and growth becomes equal
+a multiscale fracture model. The model is applied to the es-       to the strain rate. The stress at this moment reaches its maxi-
+timation of the spall strength of liquid hexane at a constant      mal value. This moment is considered as the spall moment,
+strain rate. The results of MD simulation and multiscale           tsp, and the value of stress is considered as the spall strength.
+modeling are compared with the experimental data.                      The dependence of spall strength on strain rate we ob-
+                                                                   tained is shown in Fig. 2. To show the order of magnitude,
+ II. DIRECT MD SIMULATION OF FRACTURE AT HIGH                      reduced pressure units are converted in real pressure units
+                  STRAIN RATE                                      using the Lennard-Jones potential parameters for liquid
+                                                                   hexane:27 ⑀ / kB = 413 K , ␴ = 5.909 Å. For the comparison,
+   Direct MD simulations are performed to study and visu-          the spall strength of liquid hexane under shockwave
+alize the process of the liquid fracture at high strain rates.     loading11 is shown. At the strain rates higher than 3
+Liquid is represented by a Lennard-Jones 共LJ兲 system with          ⫻ 108 s−1 the spall strength is nearly constant. Seemingly, at
+the potential                                                      high strain rates system reaches the kinetic stability limit.
+                                                                   The estimate of the thermodynamic stability limit of liquid
+            U共r兲 = 4⑀关共␴/r兲12 − 共␴/r兲6兴,   r ⬍ rcut
+                                                                   phase, spinodal, is also shown. The spinodal lines poses the
+with the cutoff radius rcut = 4.0␴. System with this potential     lower limit on the pressure at which thermodynamically and
+reproduces well the properties of many simple liquids. Fur-        mechanically stable liquid can exist. In our simulations, ki-
+ther, temperature, pressure, and other thermodynamic prop-         netic stability limit lies close to the thermodynamic spinodal.
+erties are given in reduced units: Tⴱ = kT / ⑀ , Pⴱ                    Figure 1 shows that the total empty volume at the moment
+= P␴3 / ⑀ , ␳ⴱ = ␳␴3 / m , Uⴱ = U / ⑀, where m is particle mass    when the stress reaches its maximal value is much less than
+and k the Boltzmann constant. Time is given in units ␶             the cell volume so there is no coalescence of voids yet. Thus,
+= 共m␴2 / ⑀兲1/2.                                                    void nucleation in the volume and their growth can be con-
+    The initial configuration for the simulation corresponds to    sidered as independent processes. This point is essential for
+the liquid phase at temperature Tⴱ = 0.71. The Langevin ther-      the NAG model.
+mostat is used to maintain constant temperature during the             The system size needed for simulation scales as ␧˙ −3 and
+MD run. Periodic boundary conditions are used to avoid sur-        the time of fracture progress scales as ␧˙ −1. For that reason,
+face effects. During the MD run the simulation box volume          the lower limit of the strain rate at which direct simulations
+
+                                                             174101-2
+THEORY AND MOLECULAR DYNAMICS MODELING OF…                                                                         PHYSICAL REVIEW B 82, 174101 共2010兲
+
+
+
+
+    FIG. 1. Simulation cell snapshots. Only particles with excess potential energy Uⴱ ⬎ −3.0 are shown. The snapshot at tⴱ = 120 corresponds
+to the moment when highest stress is reached.
+
+can be performed, is about 10−4␶−1. In our simulations, we              macrostate.28,30 In our case, macrostate is specified by a
+used 64 million particles for strain rate 10−4␶−1 and the simu-         given temperature Tⴱ and the pressure Pⴱ in the system. As
+lation time was about 100␶ or 105 steps. Thus, for direct               the systems of equations of motion for many particles are
+simulations at strain rate 10−6␶−1 共close to ones attained in           unstable, MD runs starting from a single initial state with
+shockwave experiments兲 about 10 trillion particles are                  slightly different integration steps diverge exponentially in
+needed and the simulation time would be 104␶ or 107 steps.              time.31 So, to create an ensemble of independent MD trajec-
+To find the spall strength at low strain rates, we used a two-          tories corresponding to one macrostate we carried out simu-
+level approach. The MD method was used to study void                    lations with different steps from a single initial
+nucleation in a range of pressures and to determine the nucle-          configuration.28 The integration steps varied from 1.7
+ation rate dependence on pressure and temperature. The                  ⫻ 10−3␶ to 2.3⫻ 10−3␶.
+growth kinetics of single voids was also studied in the MD                  If nucleation occurs randomly in the system and the aver-
+simulations. The results were then incorporated into the ki-            age lifetime of the homogeneous phase does not depend on
+netic fracture model, which was used to calculate the spall             the moment we start the observation, then the lifetime distri-
+strength.                                                               bution of trajectories corresponds to the law of exponential
+                                                                        decay nremain共t兲 = n0 exp共−t / 具t典兲.29,30,32 Figure 3 shows the
+            III. HOMOGENEOUS NUCLEATION                                 correspondence between the results of MD simulations and
+                                                                        the given stochastic model of nucleation. To analyze theo-
+                    A. Simulation technique                             retically the dependence of the nucleation rate on pressure,
+    Nucleation is an initial stage of a first-order phase transi-                                                                  ∙
+                                                                                                                                   ε (τ-1)
+tion. Homogeneous nucleation implies appearance of new                                   10   -8
+                                                                                                         10   -7
+                                                                                                                         10   -6
+                                                                                                                                             10-5         10-4         10-3
+phase nuclei in bulk volume of a single-phase system. The                        25                                                                                             0.9
+rate of a spontaneous phase transition is characterized by the
+nucleation rate, i.e., the average number of critical nuclei
+                                                                                                                                                                                0.8
+formed in unit volume per unit time.1 It is calculated as J
+= 1 / 共具t典V兲, where 具t典 is the average lifetime of a homoge-
+                                                                                 20
+neous system and V the volume of the system. The technique                                                                                                                      0.7
+
+
+                                                                         Psp (MPa)
+we used to calculate the average lifetime was proposed in
+Refs. 28 and 29.                                                                                                                                                                      Psp*
+                                                                                                                                                                                0.6
+    The initial states corresponding to the stretched liquid
+were obtained as follows. Initially particles in the simulation                  15
+were arranged in the sites of simple cubic lattice and had                                                                                                                      0.5
+randomly assigned velocities. Simple cubic lattice is unstable
+for the Lennard-Jones potential, so the system relaxes very
+quickly to the liquid state.                                                                                                                                                    0.4
+                                                                                 10
+    Then the liquid is equilibrated at a given temperature. The                    103             104             105                 106          107          108          109
+initial density of the liquid is chosen to give a negative pres-                                                               ε∙ (s-1)
+sure in the system. The main MD run starts from this state
+and a void nucleates at a random time during the run. The                   FIG. 2. Spall strength dependence on strain rate for the MD
+lifetime of the metastable phase is determined in a single run          model of the Lennard-Jones liquid considered 共stars兲, compared
+by the onset of the pressure increase which accompanies the             with the experimental data on liquid hexane by Utkin et al. 共Ref.
+void nucleation and growth process. The average lifetime of             11兲 共diamonds兲. Dashed line—the spinodal. Each MD point corre-
+homogeneous phase is calculated by averaging lifetimes over             sponds to one MD trajectory. The dashed and dotted line is a guide
+an ensemble of MD runs corresponding to one                             for an eye.
+
+                                                                 174101-3
+KUKSIN et al.                                                                                 PHYSICAL REVIEW B 82, 174101 共2010兲
+
+
+                       1
+                                                                        perature and negative pressure. Then the void of the radius r
+                                                                        is cut in the liquid and the stress relaxation is considered. If
+                                                                        the radius of void is smaller than a critical size, the void
+                                                                        collapses, if larger—it grows. There is a critical size of void
+                                                                        corresponding to the unstable equilibrium. This size requil is
+
+          nremain/n0
+                                                                        connected with the surface tension and pressure by the
+                                                                        Laplace equation: ␥ = 共Pvapor − Pliquid兲 · requil / 2
+                                                                           Figure 4共b兲 shows the dependences on the curvature of
+                   0.1                                                  the surface for several temperatures. The values for the flat
+                                                        1               surface 1 / r = 0 are given for the comparison. For large radius
+                                                        2
+                                                        3
+                                                                        up to 2␴ the surface tension decreases slowly and we must
+                                                                        consider the dependence of surface tension on radius.39,40
+                                                                        This dependence can be approximated by Tolman’s
+                           0     400          800   1,200               formula:41 ␥ / ␥⬁ = 1 / 共1 + 2␦ / r兲 with parameter ␦: T
+                                         t*
+                                                                        = 0.5, 0.6, 0.7− ␦ ⬇ 0.25⫾ 0.01, T = 0.8− ␦ ⬇ 0.1. We consider
+    FIG. 3. Distribution of MD trajectories over lifetimes at Tⴱ        the equilibrium radius to obtain the value of surface tension.
+= 0.71. nremain共t兲 is the number of trajectories in which nucleation    But the different radii corresponds to the different values of
+has not occurred by the moment t; n0 is the total number of per-        pressure. Pressure decreases with the decreasing of the radius
+formed MD runs for a given density. Dots show the simulation            and can influence on the surface tension. So we have two
+results: 1—␳ⴱ = 0.727, 具t典 = 57; 2—␳ⴱ = 0.730, 具t典 = 110; and 3—␳ⴱ      dependences of the surface tension. In this paper we are in-
+= 0.740, 具t典 = 550. Lines show the best fits by the exponential decay   terested in the void nucleation process and we need this com-
+law.                                                                    bined dependence to get the critical sizes of voids.
+
+we have to know the surface of tension of liquid.                       C. Dependence of nucleation rate on pressure and temperature
+
+                               B. Surface tension                          The dependence of nucleation rate on pressure is calcu-
+                                                                        lated for the isotherms Tⴱ = 0.52, Tⴱ = 0.71, Tⴱ = 0.75, and Tⴱ
+    We use two models to obtain the dependence of surface               = 0.8 and shown in Fig. 5. The number of particles in a
+tension on temperature and curvature of surface. The first              simulation cell varied from 8000 共high-J values兲 to 216 000
+one presents the flat layer of liquid which is in equilibrium           共low-J values兲. The classical homogeneous nucleation
+with its vapor.33–35 The value of surface tension can be cal-           theory1,2 predicts the dependence of the nucleation rate on
+culated from the forces acted on the boundaries of the simu-            pressure at a constant temperature in the form
+
+                                                                                                         冉 冊
+lation box. The results of surface tension of the flat surface
+are presented in Fig. 4共a兲. The increase in temperature leads                                                 W
+to the decrease in the surface tension and it vanishes in the                                 J = J0 exp −        ,                    共1兲
+                                                                                                             k BT
+critical point. The results are in a good agreement with other
+                                                                                     16␲␥3
+calculations.33,36 This approach, though, is usable only for            where W = 3共P−P  ⬘兲 2
+                                                                                              is the work of void formation, ␥ is the
+flat surface or infinite curvature.                                     surface tension at the void-liquid interface, P is the pressure
+    To obtain the dependence on curvature of surface we use             inside liquid, P⬘ is the vapor pressure inside the void. The
+the second model.37,38 The liquid is relaxed at certain tem-            kinetic coefficient J0 in Eq. 共1兲 is defined by the kinetics of
+
+
+
+
+    FIG. 4. 共a兲 The dependence of surface tension ␥ of a flat surface on temperature T: solid circles—this work, open squares—Ref. 33, open
+triangles—Ref. 36. 共b兲 The dependence of surface tension on curvature of surface for several temperatures Tⴱ: squares—0.5, circles—0.6,
+triangles—0.7, and diamonds—0.8. The solid lines correspond to the approximation by the Tolman’s formula with ␦ⴱ = 0.24 for Tⴱ = 0.5 and
+Tⴱ = 0.6, ␦ⴱ = 0.26 for Tⴱ = 0.7, ␦ⴱ = 0.1 for Tⴱ = 0.8.
+
+                                                                  174101-4
+THEORY AND MOLECULAR DYNAMICS MODELING OF…                                                                       PHYSICAL REVIEW B 82, 174101 共2010兲
+
+                     10-4                       (a)
+                                                                                                               (b)
+                                                                                              10-6
+                     10-5
+
+                                                                                              10-8
+                       -6
+                     10
+                                                                                           10-12
+                  J*                                                                     J*
+                     10-7
+                                                                                           10-14
+
+
+                     10-8                                                                  10-16
+
+
+                                                                                           10-18
+                     10-9
+                            0.4 0.6 1.6 1.8 2.0 2.4 2.6   3.2 3.4 3.6 3.8 4.0 4.2 4.4                1.5   2   2.5       3         3.5   4     4.5
+                                                1/P*2                                                                  1/P*2
+
+    FIG. 5. The nucleation rate dependence on pressure and temperature on 共a兲 large and 共b兲 small scales. Circles—Tⴱ = 0.50; squares—Tⴱ
+= 0.71; diamonds—Tⴱ = 0.75; and triangles—Tⴱ = 0.80. Solid lines—calculations by Eq. 共1兲 with J0 = 3 ⫻ 105 and pressure-dependent surface
+tension. Dashed lines—calculations by Eq. 共1兲 with J0 in form 共2兲 and pressure-independent surface tension.
+
+growth of near-critical voids. In the case of stretched liquid,                         following scheme is used. First, the system is equilibrated at
+classical theory gives the following expression:14,42                                   a given temperature. Then, a spherical cavity is cut out the
+                                                                                        simulation box and the further MD simulation is performed.
+                                   2 ␳ l␥
+                 J0共T兲 = ␳l                冑kBT␥ ,                             共2兲      As the result we have the system with only one void with a
+                                2␩共P⬘ − P兲                                              known position. Such technique simplifies the diagnostics of
+                                                                                        void size. In order to calculate the cavity volume, the simu-
+where ␳l is the density of liquid and ␩ is the dynamic vis-
+                                                                                        lation box is covered by a grid of cells. Each cell contains
+cosity coefficient.
+                                                                                        two particles on average and the particles are represented as
+    When MD simulation results are compared with Eq. 共1兲,
+                                                                                        cubes with a size less than cell size. Empty cells are consid-
+pressure and temperature of liquid are considered to be equal
+                                                                                        ered as “voids.” The cavity volume equals to the total vol-
+to their mean values at the equilibrium section of MD trajec-
+                                                                                        ume of the empty cells. The radius of the spherical cavity is
+tory. The pressure P⬘ inside void is considered to be negli-
+                                                                                        given by the formula,
+gibly small compared to pressure P inside liquid. Indeed, the
+
+                                                                                                                              冑
+                                                                ⴱ
+critical temperature for the Lennard-Jones system is Tcr                                                                       3
+                                                                                                                                    3
+⬇ 1.3.43,44 The temperatures under consideration are substan-                                                        r共t兲 =           Vc共t兲,
+                                                                                                                                   4␲
+tially lower than Tcr therefore the pressure of saturated vapor
+is low and small voids are virtually empty.                                             where Vc共t兲 is the net volume of empty cells at the moment t.
+    The comparison between our simulation results and the                                  Only the initial stage of the growth is studied while dis-
+predictions of the classical nucleation theory is shown in Fig.                         turbance from the growing bubble has not crossed the bound-
+5共b兲. The classical nucleation theory underestimates nucle-                             aries of the simulation box. In this case, the growth of the
+ation rates by many orders of magnitude. There are two rea-                             bubble is the same as the expansion inside an infinite me-
+sons for that. First, in classical nucleation theory, the value of                      dium. Then the pressure increases and the conditions of the
+surface tension ␥ is usually assumed to be constant and equal                           simulation do not correspond to the expansion inside infinite
+to its value for the flat surface, ␥0. As shown in Sec. III A,                          medium because of usage of periodic boundary conditions.
+the surface tension depends on bubble radius and it is lower                            To study void growth at long times, large simulation cells are
+for small bubbles. Thus, the classical nucleation theory over-                          used: V = 200⫻ 200⫻ 200a3, where a is the average distance
+estimates the work of the critical bubble formation. In fact,                           between particles. Sound speed is cs = 共⳵ P / ⳵␳兲1/2 ⬇ 2␴ / ␶ in
+in Eq. 共1兲 we should assume ␥ = ␥关Rcr共P兲兴. Second, Eq. 共2兲                              the pressure range under interest. With particle separation a
+gives the value J0 ⬃ 1 in the range 0.5⬍ Tⴱ ⬍ 0.8. The results                          ⬃ ␴ the cell size we use allows to study void growth up to
+of MD simulations in all temperature and pressure range can                             times 50␶. In order to compare the void growth kinetics with
+be fitted in form 共1兲 assuming the surface tension dependent                            the theoretical model, we should know the viscosity as a
+on pressure and with the preexponential factor J0 = 3 ⫻ 105.                            function of pressure and temperature.
+Seemingly, the approach used for J0 calculation in the clas-
+sical nucleation theory is not applicable for highly meta-
+stable liquids.                                                                                                         B. Viscosity
+                                                                                           The values of viscosity are obtained by the model, pro-
+                       IV. VOID GROWTH                                                  posed in Ref. 45. The main idea of the model is the artificial
+                                                                                        momentum flux. The flux is created by the momentum ex-
+                             A. Simulations
+                                                                                        change between atoms in the opposite sides of calculation
+   The void growth kinetics is studied in MD experiments                                cell. It results in the opposite physical momentum flux and
+for isolated voids. To study the void growth in liquid, the                             velocity gradient. We can calculate the value of the viscosity
+
+                                                                                174101-5
+KUKSIN et al.                                                                           PHYSICAL REVIEW B 82, 174101 共2010兲
+
+   12
+                (a)     12
+
+   10
+                                                                                                    FIG. 6. The dependence of
+                                                                                                 viscosity 共a兲 on temperature at P
+     8
+                                                                                                 = 0 and 共b兲 on density for four
+η*                                                                                               temperatures. 共a兲 Squares—MD,
+     6
+                                   1/T                                                           dashed line—the approximation
+                                                                                                 ␩ = 0.145e2.12/T. 共b兲 Tⴱ: 1—0.5,
+     4
+                                                                                                 2—0.6, 3—0.7, 4—0.8, and the
+                                                                                                 dashed line 共5兲—the general ap-
+     2
+                                                                                                 proximation 1 / ␩ = 2.2/ ␳ − 2.1.
+         0.5          0.6          0.7          0.8
+                            T*
+
+from Newton’s law: j共px兲z = −␩ ⳵ vx / ⳵z. The calculated values                       C. Theoretical analysis
+of viscosity are shown in Fig. 6. There are two types of              In the hydrodynamics, motion of void surface is described
+approximation in literature: Frenkel-Andrade 共Arrhenius            by the Rayleigh-Plesset equation9
+type兲 and Batchinski. The Frenkel-Andrade equation is based
+on the activation nature of momentum transfer and corre-                               3      4␩ Ṙ 2␥   P
+sponds to the temperature dependence of viscosity,                                RR̈ + Ṙ2 +      +   =− ,                     共5兲
+                                                                                       2       ␳ R ␳R    ␳
+
+                        ␩ = ␩0 exp       冉 冊
+                                         E
+                                         RT
+                                            ,               共3兲
+                                                                   where ␩ is the viscosity of liquid, ␥ the surface tension, and
+                                                                   ␳ the density.
+                                                                      With known viscosity, surface tension, and initial condi-
+                                                                   tions, Eq. 共5兲 can be solved. The initial conditions that cor-
+where E is the activation energy and ␩0 is a constant. The         respond to the conditions in MD simulations are
+dependence on temperature at P = 0 is presented in Fig. 6共a兲.
+The data are approximated by formula 共3兲 with ␩0 = 0.145                              R共0兲 = Rcr,   Ṙ共0兲 = 0.
+and E = 2.12.
+                                                                   For void growth in metals, a simplified form of Eq. 共5兲 is
+   The second approximation was found empirically by
+                                                                   often used.46 When the dominant terms are the viscosity and
+Batchinski,
+                                                                   the pressure terms, we obtain the following relation:
+
+                                    c                                                   4␩Ṙ/共␳R兲 = − P/␳ .                    共5⬘兲
+                             ␩=          ,                  共4兲
+                                  vm − w                           This equation has an apparent solution
+                                                                                    R共t兲 = R0 exp关− P/共4␩兲 · t兴.                共6兲
+where vm = ␳−1 l is the specific volume, c , w are constants.
+The results for different temperatures are shown in Fig. 6共b兲.     This relation is known as the law of viscous growth.
+They can be approximated by one curve in terms of the Eq.              The comparison of the void growth kinetics in MD simu-
+共4兲: 1 / ␩ = 2.2/ ␳ − 2.1. There is no explicit dependence on      lations and the corresponding solutions of Eq. 共5兲 is shown in
+temperature in this approximation. Temperature dependence          Fig. 7. The hydrodynamic approach describes the initial
+is included in the dependence of ␳ on the temperature along        stage of void growth fairly well. Exact solution of Eq. 共5兲
+isobar P = 0.                                                      reveals asymptotically linear growth R ⬃ 冑−2P / 3␳ · t at t
+    In our calculations we use the density dependence of vis-      → ⬁. Estimates show that void growth should be almost lin-
+cosity 1 / ␩ = 2.2/ ␳ − 2.1, that is a good approximation of the   ear at t ⲏ 50␶. MD simulations also show nearly linear
+MD results for different temperatures.                             growth at t ⬇ 50␶. Figure 7共b兲 shows that Eq. 共6兲 is inappli-
+
+
+
+                                                                                                     FIG. 7. Comparison of the MD
+                                                                                                 simulations with 共a兲 the Rayleigh-
+                                                                                                 Plesset equation and 共b兲 the law of
+                                                                                                 viscous     growth.    共a兲    Solid
+                                                                                                 lines—MD simulations, dashed
+                                                                                                 lines—calculations by Eq. 共5兲. 共b兲
+                                                                                                 1—viscous growth, Eq. 共6兲;
+                                                                                                 2—MD          simulation;       and
+                                                                                                 3—calculations by Eq. 共5兲.
+
+
+
+
+                                                             174101-6
+THEORY AND MOLECULAR DYNAMICS MODELING OF…                                                    PHYSICAL REVIEW B 82, 174101 共2010兲
+
+
+
+
+                                                                                                            FIG. 8. 共a兲 Spall strength de-
+                                                                                                        pendence on strain rate for hex-
+                                                                                                        ane. 1—NAG model calculations,
+                                                                                                        2—nucleational model calcula-
+                                                                                                        tions, 3—energetical spall crite-
+                                                                                                        rion, 4—experimental data 共Ref.
+                                                                                                        11兲, 5—direct MD simulations,
+                                                                                                        and 6—spinodal. 共b兲 Size distribu-
+                                                                                                        tion of voids in liquid hexane at
+                                                                                                        the spall moment t = tsp for the
+                                                                                                        strain rate ␧˙ = 3 ⫻ 108 s−1.
+
+
+
+
+cable in the case of the Lennard-Jones liquid. Relation 共6兲                                   B. Modeling results
+gives the wrong asymptotics of the solutions. The viscous                    Figure 8共a兲 shows spall strength calculated by the pro-
+growth reveals a permanent acceleration of the void surface              posed model, along with the spall strength of hexane in di-
+instead of the asymptotically linear growth. So, the fracture            rect MD simulations and experimental data.11 A good agree-
+model should exploit the void growth kinetics derived from               ment of the NAG model results with the experimental data
+the Rayleigh-Plesset equation, in order to have the correct              and the direct MD simulation results proves the applicability
+accounting of the void growth.                                           of the proposed model to the fracture description at experi-
+                                                                         mentally attainable strain rates.
+                                                                             Our model predicts that at the strain rate ␧˙ ⬇ 3 ⫻ 108 s−1
+              V. KINETIC FRACTURE MODEL                                  the spall strength reaches the spinodal strength of the LJ
+                                                                         liquid. It means that at higher strain rates the spall strength
+                      A. Model formulation                               should show no dependence on strain rate. In the direct MD
+   The proposed model for describing fracture in liquid is               simulations spall strength is independent on strain rate for
+the development of the model presented in Ref. 24.                       ␧˙ ⬎ 3 ⫻ 108 s−1.
+                                                                             The comparison of the calculated void size distribution
+   We assume the strain rate to be constant: V̇ / V0 = ␧˙                with the one obtained in the direct MD simulations is the
+= const. The total volume of voids at a time t can be found as           direct verification of the NAG model predictions. The void
+
+                 Vcav共t兲 =   冕
+                             0
+                                 t
+                                     vcav共t − ␶兲ṅ共␶兲d␶ ,
+                                                                         size distributions at the spall moment for strain rate ␧˙ = 6
+                                                                         ⫻ 107 s−1 are shown in Fig. 8共b兲. The calculations show very
+                                                                         good agreement with the direct simulations. There are sev-
+where vcav共t − ␶兲 is the volume of one cavity appeared at                eral large voids along with many small ones. One should
+moment ␶ and ṅ共␶兲 is the void nucleation rate in the volume             note that the volume of large voids is larger than the sum-
+V.                                                                       mary volume of small voids. Thus, the growth of voids ap-
+    The volume of a single cavity and the nucleation rate can            peared at the initial stages gives essential contribution to
+be expressed in terms of kinetics 共homogeneous nucleation                fracture kinetics, comparable with the void nucleation just
+and growth rates兲 obtained from molecular dynamics simu-                 before the spall moment.
+lations,                                                                     The spall strength calculated without accounting of void
+                                                                         growth 关i.e., under assumption R共t兲 = Rcr兴 is shown in Fig.
+                     4                                                   8共a兲 with the dashed and dotted line. Such a simplification of
+        vcav共t − ␶兲 = ␲关R共t − ␶兲兴3,            ṅ共␶兲 = J关P共␶兲兴V,
+                     3                                                   the NAG model gives an overestimate of spall strength of
+                                                                         ⬃20%. As shown above, large voids with size much more
+where R共t − ␶兲 is void radius given by solution of Eq. 共5兲.              than critical radius account for the maximal fraction of the
+    We take the spall time tsp as the time when the rate of the          empty volume. Fracture occurs not only due to nucleation of
+increase in the volume of voids is equal to the strain rate:             new voids but due to void growth too. Modeling results show
+ 1 dVcav
+V0 dt 共tsp兲 = ␧. Using the given dependence P共t兲, we obtain
+               ˙                                                         that taking into account the void growth diminishes the spall
+the achievable pressure at the spall time, i.e., the spall               strength significantly.
+strength. This spall criterion is consistent with the spall cri-             The spall strength calculated using the energetic spall
+terion for direct MD simulations 共maximal stress兲.                       criterion15 is shown in Fig. 8共a兲 with the dashed line. In this
+    To find the pressure dependence on time, the expression              case, spall strength is given by the formula,
+P共t兲 = P关␳0 / 共1 + ␧˙ t兲 , T兴 is used. Here P共␳ , T兲 is the equation
+                                                                                              Psp = 共6␳2cs3␥␧˙ 兲1/3 ,                 共7兲
+of state of the liquid. Temperature is supposed to be constant
+and pressure P共␳兲 along isotherms is calculated by MD                    where ␳ is the liquid density, cs is the sound speed, and ␥ is
+method.                                                                  the surface tension. The values of the spall strength calcu-
+
+                                                                   174101-7
+KUKSIN et al.                                                                                        PHYSICAL REVIEW B 82, 174101 共2010兲
+
+lated using the energetic spall criterion are several times
+lower than experimentally observed values. When expression
+共7兲 is derived, the limiting case is implied: all the energy that
+                                                                                      ṅ共t兲 ⬀ J关P共t兲兴 ⬀ exp −冋 册 冉 冊   b2
+                                                                                                                      P 共t兲
+                                                                                                                       2
+                                                                                                                                   a2
+                                                                                                                            ⬀ exp − 2 .
+                                                                                                                                    t
+has been put in the liquid by stretching is spent on the new                Now we make a simplification. We assume that the voids
+surface formation. This assumption may be correct when                      which account for fracture appear in a narrow time interval
+there is a sufficient number of void nucleation centers 共gas                共tm ; tm + ⌬t兲 and then their growth occurs. Really, there is a
+microbubbles, solid includings, etc.兲 present in the liquid ini-            distribution of void sizes. Because of the sharp dependence
+tially. In our case the homogeneous void nucleation in liquid               of the nucleation rate on pressure too few voids nucleate at
+seems to be the limiting stage of spallation. All the energy is             early times to affect significantly on the empty volume. On
+not spent on the new surface formation and this leads to the                the other side, voids which appear at moments close to the
+increase in the spall strength compared to Eq. 共7兲.                         spall moment are very small at this moment. Thus, they do
+                                                                            not give significant contribution to the rate of increase in
+        C. Spall strength dependence on the strain rate                     empty volume either. So, the voids which give a significant
+                                                                            contribution to the rate of increase in empty volume nucleate
+   The dependence of the spall strength on the strain rate for              around some moment tm ⬍ tsp. Assume that for all strain rates
+the NAG model and the nucleational model is well approxi-                   tm / tsp = ␣ ⬇ const and ⌬t / tsp = ␦ ⬇ const. Then the total num-
+mated by the formula Psp ⯝ A/冑ln共B / ␧˙ 兲. In the case of the               ber of voids is
+
+                                                                                                                         冋          册
+nucleational model this dependence may be derived from the
+classical theory of homogeneous nucleation under the as-                                                                       b2
+                                                                                    N = ṅ共tm兲⌬t = J共tm兲V0⌬t ⬀ exp −                · ␦ · tsp
+sumption that the average volume of the nucleus depends                                                                      P 共tm兲
+                                                                                                                              2
+
+weakly on pressure.11
+                                                                            and the fracture rate at the spall moment
+   This relation is also valid for NAG model. Below we
+present a simplified analytical model which accounts for
+such a form of dependence. The rate of volume increase for
+a void of radius R is
+                                                                                 V̇cav共tsp兲
+                                                                                     V0
+                                                                                            = N · 4␲关␮0共1 − ␣兲tsp兴2␮0 ⬀ tsp
+                                                                                                                         3
+                                                                                                                            exp − 2 冋
+                                                                                                                                   b2
+                                                                                                                                 P 共tm兲
+                                                                                                                                        .       册
+                                                                                                                 dV
+                                                                            Having the spall criterion V10 dtcav 共tsp兲 = ␧˙ and the requirement
+                      v̇cav共␶兲 = 4␲R 共␶兲Ṙ.
+                                      2
+                                                                            ␧˙ tsp ⬇ const we conclude that
+For N identical voids we have
+
+                        V̇cav = 4␲R2Ṙ · N.
+                                                                                                      冋
+                                                                                                  exp −
+                                                                                                             b2
+                                                                                                           P 共tm兲
+                                                                                                             2    =   册冉冊
+                                                                                                                    ␧˙ 4
+                                                                                                                    B
+                                                                                                                         .
+
+                                                                                That gives an expression for the spall strength Psp
+The number dN = ṅ共t兲dt of voids appear in the time interval                = tsp / tm · P共tm兲 ⯝ tsp / tm · b / 2冑ln共B / ␧˙ 兲 共where B is a constant兲,
+共t ; t + dt兲. The rate of their volume increase at the spall time           that is, the spall strength dependence on strain rate has the
+moment 共i.e., the time of growth is tsp − t兲 is                             same form as in the nucleational model. In this simplified
+                                                                            model b2 ⯝ 16␲␥3 / 3kBT. For T = 292 K MD simulations
+  dV̇cav共t兲 = v̇cav共tsp − t兲 · dN共t兲 = 4␲关R共tsp − t兲兴2Ṙ共t兲ṅ共t兲dt,         give 冑16␲␥3 / 3kBT = 96 MPa. The calculations by the pro-
+                                                                            posed equation coincide with the curve 1 in Fig. 8 if we take
+where ṅ共t兲 is the void nucleation rate at the time t, R共tsp − t兲 is        b = 115 MPa and B = 2.1⫻ 1011 s−1 so the simple estimate of
+the void radius at the time tsp, and Ṙ共t兲 is the void growth               the value of b is reasonable. We can also conclude that the
+rate.                                                                       voids which give the main contribution to the spall form
+   The void nucleation rate increases sharply as the stress                 about at tm ⬃ 0.8tsp.
+increases. Thus a large difference in the rates of increase in                  Such a weak dependence of the spall strength on the strain
+empty volume 共that “compensates” the effect of the strain                   rate results from a very strong dependence of nucleation rate
+rate兲 can be attained by small change in stress. It means that              on pressure. A several percent increase in stress leads to a
+the spall strength should depend on the strain rate only                    several orders of magnitude increase in the nucleation rate.
+weakly: Psp ⬇ const. Then we assume for simplicity the lin-                 Thus an order of magnitude change in strain rate changes
+ear dependence of pressure on time,                                         spall strength just by several percent.
+
+                         P共t兲 = − KT␳0␧˙ t,
+                                                                                                    VI. CONCLUSIONS
+where KT is bulk modulus of liquid. Then relation Psp                          A mechanism of fracture in liquid under dynamic loading
+⬇ const means that ␧˙ tsp ⬇ const. At t ⬇ tsp the void growth               comprising homogeneous void nucleation and growth is con-
+rate Ṙ ⯝ Ṙ共tsp兲 = ␮0 and the void radius R共tsp − t兲 ⬇ ␮0共tsp − t兲.        sidered. Fracture of the Lennard-Jones liquid is studied in the
+Thus we have                                                                large-scale MD simulations 共64 million atoms兲 and MD
+                                                                            simulations of elementary processes of void nucleation and
+              dV̇cav共t兲 ⬇ 4␲关␮0共tsp − t兲兴2␮0ṅ共t兲dt.                        growth. On the basis of the MD simulation results, a model
+                                                                            of fracture is proposed which allows to extend the spatial and
+The void nucleation rate in volume V is                                     temporal scales of the modeling in comparison with direct
+
+                                                                      174101-8
+THEORY AND MOLECULAR DYNAMICS MODELING OF…                                                   PHYSICAL REVIEW B 82, 174101 共2010兲
+
+MD simulations. Using this model, the spall strength of liq-           on spall strength at strain rates 107 – 109 s−1. The void vol-
+uid under high strain rates is calculated. For the comparison          ume distribution at the spall moment calculated in the NAG
+of the results with the available experimental data, param-            model is in a good agreement with the one obtained in the
+eters of the Lennard-Jones potential for the liquid hexane are         direct MD simulations. At strain rates 104 – 105 s−1 the NAG
+used. 共1兲 The large-scale MD simulations of fracture process           model gives the results well consistent with the experimental
+in the Lennard-Jones liquid are performed for the strain rates         data.
+10−4 − 2 ⫻ 10−3␶−1 and the spall strength is calculated. The              共5兲 For the comparison, the nucleational fracture model
+spall strength is nearly constant at strain rates higher than          and the energetic spall criterion are applied to calculate the
+10−3␶−1. It is shown that maximal stress in liquid is reached          spall strength. They are shown to give incorrect results on
+while voids appeared still do not coalesce. The void size              spall strength of liquids. In nucleational model void growth
+analysis shows that fracture occurs not only through nucle-
+                                                                       is not taken into account but this factor is crucial for the
+ation of new voids just before the spall moment but also
+                                                                       fracture description. The energetic spall criterion does not
+through the growth of voids that have appeared earlier.
+                                                                       consider homogeneous void nucleation as the limiting stage
+    共2兲 The kinetics of void nucleation is studied in the MD
+                                                                       of spallation and gives a large underestimate of the spall
+simulations. The results are compared with the classical
+                                                                       strength.
+nucleation theory. The dependence of the nucleation rate on
+pressure calculated from the MD simulations shows that the
+work of the critical void formation can be expressed through                                ACKNOWLEDGMENTS
+the surface tension in the same way as in the classical theory.
+But the surface tension value itself depends on the radius of              This work is partially supported by the RAS under Pro-
+the critical void.                                                     grams No. 2 共coordinator V. E. Fortov兲, No. 13 共G. I. Savin兲,
+    共3兲 The void growth is simulated. The kinetics of void             No. 14 共Yu. I. Zhuravlev兲, No. 22 共N. F. Morozov兲, and No.
+growth obtained is well described by the Rayleigh-Plesset              OE 12 共D. M. Klimov兲 and RFBR under Grants No. 09-08-
+equation.                                                              12161-ofi-m and No. 09-08-01116-a. V.V.P. acknowledges
+    共4兲 The data obtained for the nucleation rates and void            the financial support of the “Dynasty” foundation. MD simu-
+growth are incorporated in a model of fracture based on the            lations are performed using the LAMMPS package 共Ref. 47兲
+NAG approach. The spall strength of the liquid hexane at a             on the clusters of the Joint Supercomputer Center of RAS
+constant strain rate is calculated using the proposed model.           共MVS-100K兲 and Moscow Institute of Physics and Technol-
+The NAG model reproduces the direct MD simulation results              ogy 共MIPT-60兲.
+
+
+
+
+*pisarevvv@gmail.com                                                   14 V. E. Vinogradov and P. A. Pavlov, High Temp. 38, 379 共2000兲.
+ 1
+   V. P. Skripov, Metastable Liquids 共Wiley, New York, 1974兲.          15
+                                                                          D. Grady, J. Mech. Phys. Solids 36, 353 共1988兲.
+ 2 P. Debenedetti, Metastable Liquids: Concept and Principles          16 A. A. Gruzdkov and Y. V. Petrov, Tech. Phys.      53, 291 共2008兲.
+   共Princeton University Press, Princeton, NJ, 1996兲.                  17
+                                                                          M. Povarnitsyn, K. Khishchenko, and P. Levashov, Int. J. Impact
+ 3 S. I. Kudryashov, K. Lyon, and S. D. Allen, Phys. Rev. E 73,
+                                                                          Eng. 35, 1723 共2008兲.
+   055301 共2006兲.                                                      18 M. E. Povarnitsyn, T. E. Itina, M. Sentis, K. V. Khishchenko, and
+ 4 S. I. Kudryashov, K. Lyon, and S. D. Allen, Phys. Rev. E 75,
+                                                                          P. R. Levashov, Phys. Rev. B 75, 235414 共2007兲.
+   036313 共2007兲.                                                      19
+                                                                          J. Belak, J. Comput.-Aided Mater. Des. 5, 193 共1998兲.
+ 5
+   N. A. Inogamov, V. V. Zhakhovskii, S. I. Ashitkov, Y. V. Petrov,    20
+                                                                          J. Belak, J. Comput.-Aided Mater. Des. 9, 165 共2002兲.
+                                                                       21 A. Y. Kuksin, G. E. Norman, V. V. Stegailov, A. V. Yanilkin, and
+   M. B. Agranat, S. I. Anisimov, K. Nishihara, and V. E. Fortov, J.
+   Exp. Theor. Phys. 107, 1 共2008兲.                                       P. A. Zhilyaev, Int. J. Fract. 162, 127 共2010兲.
+ 6 D. S. Ivanov and L. V. Zhigilei, Phys. Rev. B 68, 064114 共2003兲.    22 V. V. Stegalov and A. V. Yanilkin, Sov. Phys. JETP 104, 928
+ 7
+   G. Kanel, S. Razorenov, A. Utkin, and D. Grady, Shock Com-             共2007兲.
+                                                                       23 D. R. Curran, L. Seaman, and D. A. Shockey, Phys. Rep. 147,
+   pression of Condensed Matter 1995, AIP Conf. Proc. No. 370
+   共AIP, New York, 1996兲, p. 503.                                         253 共1987兲.
+ 8 T. de Rességuier, L. Signor, A. Dragon, P. Severin, and M.          24 A. Y. Kuksin and A. V. Yanilkin, Dokl. Phys. 52, 186 共2007兲.
+
+   Boustie, J. Appl. Phys. 102, 073535 共2007兲.                         25
+                                                                          A. Y. Kuksin, G. E. Norman, V. V. Pisarev, V. V. Stegailov, and
+ 9 C. Brennen, Cavitation and Bubble Dynamics 共Oxford Univer-
+                                                                          A. V. Yanilkin, High Temp. 48, 511 共2010兲.
+                                                                       26
+   sity Press, New York, 1995兲.                                           A. Y. Kuksin, I. V. Morozov, G. E. Norman, V. V. Stegailov, and
+10 D. D. Joseph, Phys. Rev. E 51, R1649 共1995兲.
+                                                                          I. A. Valuev, Mol. Simul. 31, 1005 共2005兲.
+11 A. V. Utkin, V. A. Sosikov, and A. A. Bogach, J. Appl. Mech.        27 Spravochnik Himika, edited by B. P. Nikol’skiy 共Himiya, Mos-
+
+   Tech. Phys. 44, 174 共2003兲.                                            cow, Leningrad 1966兲, Vol. 1 共in Russian兲.
+12
+   A. V. Utkin and V. A. Sosikov, J. Appl. Mech. Tech. Phys. 46,       28
+                                                                          G. E. Norman and V. V. Stegailov, Dokl. Phys. 47, 667 共2002兲.
+                                                                       29 G. E. Norman and V. V. Stegailov, Mol. Simul. 30, 397 共2004兲.
+   481 共2005兲.
+13                                                                     30
+   A. A. Bogach and A. V. Utkin, J. Appl. Mech. Tech. Phys. 41,           T. T. Bazhirov, G. E. Norman, and V. V. Stegailov, J. Phys.:
+   752 共2000兲.                                                            Condens. Matter 20, 114113 共2008兲.
+
+                                                                 174101-9
+KUKSIN et al.                                                                                    PHYSICAL REVIEW B 82, 174101 共2010兲
+
+31
+   G. E. Norman and V. V. Stegailov, Sov. Phys. JETP 92, 879                  44, 1849 共2001兲.
+   共2001兲.                                                               39 D. I. Zhukhovitskii, Colloid J. 65, 440 共2003兲.
+32
+   V. P. Skripov and V. P. Koverda, Spontaneous Crystallization of       40
+                                                                            J. W. P. Schmelzer, I. Gutzow, and J. Schmelzer, Jr., J. Colloid
+   Supercooled Liquids 共Nauka, Moscow, 1984兲 共in Russian兲.                  Interface Sci. 178, 657 共1996兲.
+33 V. Baidakov, G. Chernykh, and S. Protsenko, Chem. Phys. Lett.
+                                                                         41 R. Tolman, J. Chem. Phys. 17, 333 共1949兲.
+    321, 315 共2000兲.                                                     42 Y. Kagan, Zh. Fiz. Khim. XXXIV, 92 共1960兲.
+34
+   G. V. Kharlamov, A. A. Onischuk, P. A. Purtov, S. V. Vosel, and       43 A. Y. Kuksin, G. E. Norman, and V. V. Stegailov, High Temp.
+   A. V. Bolesta, Atmos. Oceanic Opt. 21, 679 共2008兲.
+35 G. V. Kharlamov, A. A. Onischuk, P. A. Purtov, S. V. Vosel, and           45, 37 共2007兲.
+                                                                         44
+   A. V. Bolesta, e-J. Surf. Sci. Nanotechnol. 8, 197 共2010兲.               V. G. Baidakov and S. P. Protsenko, Phys. Rev. Lett. 95, 015701
+36 M. Mecke, J. Winkelmann, and J. Fischer, J. Chem. Phys. 107,             共2005兲.
+   9264 共1997兲.
+                                                                         45
+                                                                            F. Müller-Plathe, Phys. Rev. E 59, 4894 共1999兲.
+                                                                         46
+37
+   Z. Insepov, A. Hassanein, T. Bazhirov, G. Norman, and V. Ste-            E. Dekel, S. Eliezer, Z. Henis, E. Moshe, A. Ludmirsky, and I.
+   gailov, Fusion Sci. Technol. 52, 885 共2007兲.                             Goldberg, J. Appl. Phys. 84, 4851 共1998兲.
+38 S. H. Park, J. G. Weng, and C. L. Tien, Int. J. Heat Mass Transfer    47 S. Plimpton, J. Comput. Phys. 117, 1 共1995兲.
+
+
+
+
+                                                                  174101-10
+

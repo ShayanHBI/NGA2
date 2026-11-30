@@ -1,0 +1,1674 @@
+RESEARCH ARTICLE | JANUARY 06 2023
+
+A phenomenological analysis of droplet shock-induced
+cavitation using a multiphase modeling approach
+Special Collection: Cavitation
+
+L. Biasiori-Poulanges 
+
+; K. Schmidmayer
+
+Physics of Fluids 35, 013312 (2023)
+https://doi.org/10.1063/5.0127105
+
+ 
+View
+Online
+
+Export
+Citation
+
+Articles You May Be Interested In
+Geometry effects on the droplet shock-induced cavitation
+Physics of Fluids (June 2023)
+
+A numerical assessment of shock–droplet interaction modeling including cavitation
+Physics of Fluids (February 2023)
+
+Analysis of pressure variation within multiple water columns induced by shock wave
+13 May 2026 14:16:00
+
+Physics of Fluids (August 2025)
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+A phenomenological analysis of droplet
+shock-induced cavitation using a multiphase
+modeling approach
+Cite as: Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+Submitted: 19 September 2022 . Accepted: 11 December 2022 .
+Published Online: 6 January 2023
+L. Biasiori-Poulanges1,a)
+
+and K. Schmidmayer2,b)
+
+AFFILIATIONS
+1
+
+ETH Zurich, Department of Mechanical and Process Engineering, Institute of Fluid Dynamics, Sonneggstrasse 3, Zurich 8092,
+Switzerland
+2
+INRIA Bordeaux Sud-Ouest, project-team CAGIRE, Universite de Pau et des Pays de l’Adour, E2S UPPA, Laboratory of Mathematics
+and Applied Mathematics (LMAP), Pau, France
+Note: This paper is part of the special topic, Cavitation.
+a)
+Author to whom correspondence should be addressed: lbiasiori@ethz.ch
+b)
+URL: https://kevinschmidmayer.github.io/
+
+Investigations of shock-induced cavitation within a droplet are highly challenged by the multiphase nature of the mechanisms involved.
+Within the context of heterogeneous nucleation, we introduce a thermodynamically well-posed multiphase numerical model accounting for
+phase compression and expansion, which relies on a ﬁnite pressure-relaxation rate formulation. We simulate (i) the spherical collapse of a
+bubble in a free ﬁeld, (ii) the interaction of a cylindrical water droplet with a planar shock wave, and (iii) the high-speed impact of a gelatin
+droplet onto a solid surface. The determination of the ﬁnite pressure-relaxation rate is done by comparing the numerical results with
+the Keller–Miksis model, and the corresponding experiments of Sembian et al. and Field et al., respectively. For the latter two, the pressurerelaxation rate is found to be l ¼ 3:5 and l ¼ 0:5, respectively. Upon the validation of the determined pressure-relaxation rate, we run
+parametric simulations to elucidate the critical Mach number from which cavitation is likely to occur. Complementing simulations with a
+geometrical acoustic model, we provide a phenomenological description of the shock-induced cavitation within a droplet, as well as a discussion on the bubble-cloud growth effect on the droplet ﬂow ﬁeld. The usual prediction of the bubble cloud center, given in the literature, is
+eventually modiﬁed to account for the expansion wave magnitude.
+C
+V 2023 Author(s). All article content, except where otherwise noted, is licensed under a Creative Commons Attribution (CC BY) license (http://
+creativecommons.org/licenses/by/4.0/). https://doi.org/10.1063/5.0127105
+
+I. INTRODUCTION
+The interaction of a liquid droplet with a shock wave, or the
+impact of the droplet on a solid substrate, results in the transmission of a conﬁned shock to the droplet. Because of the large acoustic impedance ratio between the surrounding gas and the liquid,
+and so a poor gas-to-liquid energy transfer,3 the droplet interface
+acts as a nearly perfect mirror that traps the transmitted wave
+energy within the droplet. The conﬁned shock therefore experiences near total reﬂections, as well as focusing which results in the
+ampliﬁcation of the shock local interaction with the liquid.4 The
+reﬂected wave of the transmitted shock being an expansion wave,
+and some regions of the droplet are thus exposed to a tensile force
+which, under some conditions, may generate hydrodynamic
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+cavitation (i.e., isothermal inertia-driven phase change). Liquid
+rupture arises when subject to tension exceeding a threshold value,
+which depends on the nature of the liquid and its purity. Pure
+liquids cavitate when the random thermal motions of molecules
+cause microscopic voids.5 This process is usually referred to as
+homogeneous cavitation. When liquids are not pure, that is, contain pre-existing nuclei/impurities, cavitation results from the
+expansion of submicroscopic gas pockets trapped on particles present in the liquid. The process of bubble formation by this mechanism is referred to in the literature as heterogeneous nucleation.
+Shock-induced cavitation within a droplet, upon impact or interaction with a shock wave, occurs in wide range of applications, as a
+desired or adverse effect, ranging from raindrop impact on aircraft,6 to
+
+35, 013312-1
+
+13 May 2026 14:16:00
+
+ABSTRACT
+
+Physics of Fluids
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+scitation.org/journal/phf
+
+computed from the numerics, and complemented with the geometrical acoustic model of Biasiori-Poulanges and El-Rabii. We ﬁnally
+examine the sensitivity of l on the material properties of the liquid
+mixture constituting the droplet, by simulating the high-speed droplet
+impact experiments of Field et al.
+II. PROBLEM DESCRIPTION
+The interaction of a conﬁned ﬂuid volume with a shock wave is
+known to generate a complex time-dependent wave pattern. Taking
+into account for the compression and expansion effects in a two-phase
+liquid–gas droplet, the canonical wave structure is modiﬁed. Based on
+the droplet internal wave structure, this section ﬁrst gives a phenomenological description of the shock-induced cavitation within a liquid
+droplet. It also introduces recent works on the analytical description of
+the wave pattern, which has been interpreted using the classical raytracing approach to geometrical acoustics. Note that, in this section,
+the description is based on the interaction of a shock wave with a
+droplet, but the phenomenology is also valid for the high-speed droplet impact.
+A. Phenomenology
+The phenomenology of the shock-induced cavitation within a
+liquid droplet is sketched in Fig. 1, where the wave pattern inside
+the droplet is drawn as time proceeds. The time origin, t ¼ 0, corresponds to the instant at which the shock wave interacts with the
+droplet. This interaction results in the transmission of a shock to
+the droplet [Fig. 1(a)], while part of the incident shock is diffracted
+around the droplet. The transmitted shock is a compression wave
+that spherically propagates in the stream direction. When the
+transmitted shock meets the droplet boundary, and as a consequence of the large water-to-air acoustic impedance ratio, the
+transmitted shock reﬂects at the interface as an expansion wave
+[Fig. 1(a)], thereby forming low-pressure regions in the internal
+ﬂow ﬁeld. At the early stage, the acoustic ray theory has shown this
+reﬂection to be a two-segment wavefront. On reaching the downstream droplet surface, the transmitted shock is completely
+reﬂected back [Fig. 1(b)]. The only expansion wave remains and
+propagates upstream by converging and amplifying due to the
+droplet curvature. The low-pressure region generated by the
+expansion wave thus locally exposes the liquid to a pulling force,
+which, under some conditions, results in the cavitation and growth
+of bubbles [Figs. 1(a)–1(d)]. Once the convergence of the expansion wave is completed, it diverges by shaping a horseshoe
+[Fig. 1(d)]. Before this transition, portion of the expansion wave
+crosses at the droplet axis where the bubbles eventually meet, and
+form a single bubble cloud. The bubble cloud collapses over time
+[Figs. 1(d)–1(f)], while the expansion wave continues to propagate
+upstream. When the collapse is completed, a spherical shock wave
+(CiS) originating from the cloud center is emitted [Fig. 1(f)]. Upon
+reaching the droplet interface, the CiS similarly reﬂects as an
+expansion wave [Fig. 1(g)], which, under some conditions, may
+also result in the cavitation and growth of bubbles. The wave pattern drawn in Figs. 1(f) and 1(g) corresponds to some of the successive reﬂections of the transmitted shock, that is, the reﬂections
+of the TS reﬂection. Note that when the expansion wave reﬂects at
+the droplet interface, it transforms into a compression wave.
+
+35, 013312-2
+
+13 May 2026 14:16:00
+
+combustion and detonation of multiphase mixtures,7 through ink-jet
+printing or liquid jet-based physical cleaning,8,9 to name but a few.
+The comprehension of the bubble dynamics within the droplet is thus
+of major importance to evaluate the erosion efﬁciency of the bubblecompounded droplet, related to the collapse and jetting processes of
+the cavitation bubbles. Given that the presence of cavities inside the
+droplet alters its interfacial dynamics,10,11 under some conditions,
+changes in the fragmentation process are to be expected.
+The experimental characterization of shock-induced cavitation
+within a droplet is particularly challenging.11 By reducing the droplet
+to a water column, Sembian et al. and Field et al. however successfully
+imaged the growth of a bubble cloud during the interaction of a cylindrical droplet with a planar shock wave, and the high-speed impact of
+a cylindrical droplet with a solid substrate, respectively. To overcome
+the experimental limitations and address the shock-induced cavitation
+within a droplet under near-reality conditions, previous attempts to
+explicit the conditions for the bubbles to grow mostly relied on numerical simulations. As a ﬁrst approach, past numerical studies used
+numerical models not accounting for phase change or phase expansion.1,4,12–14 The occurrence and intensity of the cavitation were evaluated by probing the pressure ﬁeld and comparing the low-pressure
+region magnitude to the cavitation threshold given by the classical
+nucleation theory for homogeneous cavitation (134 MPa at 300 K),15
+or the Blake threshold pressure.16 Recently, Kyriazis et al. simulated
+the experiment of Field et al., that is, high-speed droplet impact, using
+a thermodynamically well-posed model incorporating phase change.
+They successfully demonstrated that such models are well adapted to
+simulate the growth of bubbles and to examine its effect on the droplet
+dynamics. However, a direct comparison of the numerical results with
+the experimental observations revealed that the numerical model signiﬁcantly overestimates the size of the bubble cloud. This is because of
+the thermodynamic equilibrium assumption, corresponding to an
+instantaneous equilibrium of pressures, temperatures, and velocities,
+in other words an analogous to inﬁnite relaxation rates for the pressures, temperatures, and velocities, which enable the instantaneous
+expansion of the gas phase when subjected to a tensile wave.
+In this work, we introduce a multiphase numerical model, in
+velocity equilibrium, with a ﬁnite pressure-relaxation rate, l, to
+address the over-expansion of the gas phase as previously reported for
+an inﬁnite l. The ﬁnite pressure-relaxation rate is deﬁned on the
+0; 1 range. Shock-induced cavitation primary resulting from heterogeneous cavitation, we do not account for phase change. The droplet
+containing preexisting nuclei is modeled as a liquid–gas mixture.
+Considering the difference in the acoustic impedance between both
+phases, such a modeling enables to simulate each phase response,
+within the mixture, to compression and expansion effects. We ﬁrst
+simulate the spherical collapse of an air bubble in a free ﬁeld, over the
+l range, and compare the results with the solution of the
+Keller–Miksis equation to eliminate l values that do not agree with
+the theoretical bubble behavior. Second, we simulate the experiment of
+Sembian et al. with a Mach 2.4 shock wave for which cavitation bubbles have been imaged. After investigating the inﬂuence of l on the
+shock-induced cavitation, we calibrate the ﬁnite pressure-relaxation
+rate against the experimental image and eventually validate the calibrated value by computing the experiment with a Mach 1.75 shock
+wave. A phenomenological analysis of the shock-induced cavitation is
+eventually proposed by interpreting the droplet internal wave pattern,
+
+ARTICLE
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+B. Analytical wave description
+The wave pattern inside a spherical water droplet impacted
+with a planar shock wave has recently been extensively analyzed.
+Within the context of ray theory, Biasiori-Poulanges and El-Rabii
+described the time-dependent shape of the internal wavefront
+whose dominant feature has been shown to be the existence of
+cusp singularities, and examined in detail the focusing of the singly
+reﬂected wavefront. Authors also derived the parametric equations
+for the transmitted wavefront and its multiple internal reﬂections,
+which read
+
+equations of the caustic surface associated with the kth reﬂected wavefront, which are given by
+xcaustic ¼ Rd f ðaÞ cos ck þ Rd ½ f ðaÞ  1 cos ðck  2hÞ;
+
+(2a)
+
+ycaustic ¼ Rd f ðaÞ sin ck þ Rd ½ f ðaÞ  1 sin ðck  2hÞ;
+
+(2b)
+
+where
+f ðaÞ ¼
+
+1 2n2 ðk  1Þ sin 2a  sin 2h
+:
+2 n2 ð2k  1Þ sin 2a  sin 2h
+
+(3)
+
+xM ¼ ½cl t  nRd ð1  cos aÞ  2ðk  1ÞRd cos h cos ðck  hÞ
+Rd cos ðck  2hÞ;
+(1a)
+yM ¼ ½cl t  nRd ð1  cos aÞ  2ðk  1ÞRd cos h sin ðck  hÞ
+Rd sin ðck  2hÞ;
+(1b)
+where k ¼ 1 corresponds to the transmitted shock and k ¼ 2; 3; … to
+the successive internal reﬂections, and n is the water-to-air sound
+speed ratio cl =cg and ck ¼ 2kh  a  ðk  1Þp. Rd is the droplet
+radius. We denote fk the wavefront associated with the kth reﬂection.
+The incident and refraction angles, a and h, are related by the fundamental law of refraction, sin h ¼ n sin a.
+As visible in Fig. 1, internal reﬂections are two-segment fronts,
+which exhibit a singular point. These points trace out surfaces that are
+the caustics of the associated kth reﬂection, which also have a singular
+point (Fig. 2). From the singularities of the energy ﬂux density of the
+refracted wave, Biasiori-Poulanges and El-Rabii derived the parametric
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+FIG. 2. Caustic traced out by the singular point ðsÞ of the singly reﬂected wavefront. The caustic exhibits a cusp ðcÞ. The red-to-blue colored segments are the
+singly reﬂected wavefronts as time proceeds.
+
+35, 013312-3
+
+13 May 2026 14:16:00
+
+FIG. 1. (a)–(g) Sketch of the internal wave pattern and phenomenology of the shock-induced cavitation within a liquid droplet. Time is indicated with a red-to-blue colormap,
+with t ¼ 0 the instant at which the incident shock reaches the droplet. Not all internal reﬂections are drawn for the sake of clarity and educational purposes.
+
+Physics of Fluids
+
+ARTICLE
+
+The cuspidal point of the caustic is located on the droplet axis
+yc ¼ 0, while the x-coordinate has been found to be
+ð1Þk n
+xc ¼
+Rd :
+ð2k  1Þn  1
+
+(4)
+
+C. Problem dimensions
+The Mach number M of the shock wave, the Weber number We,
+and the Reynolds number Re are deﬁned as
+M¼
+
+Us
+;
+c
+
+We ¼
+
+qU 2 d0
+;
+r
+
+and
+
+Re ¼
+
+qUd0
+:
+l
+
+(5)
+
+~¼ L
+L
+d0
+
+~ ¼ T cl ;
+and T
+d0
+
+(6)
+
+A. Governing equations
+The thermodynamically well-posed, pressure- and temperaturedisequilibrium, multi-component ﬂow model conserves mass,
+momentum, and total energy. It reads for N phases
+@ak
+þ u  rak ¼ dpk ;
+@t
+@ak qk
+þ r  ðak qk uÞ ¼ 0;
+@t
+@qu
+þ r  ðqu  u þ pIÞ ¼ 0;
+@t
+
+@ak qk ek
+þ r  ðak qk ek uÞ þ ak pk r  u ¼ pI dpk ;
+@t
+where ak, qk, pk, and ek are the volume fraction, density, pressure, and
+internal energy of each phase, respectively, for which k indicates the
+phase index. The mixture density and pressure are
+q¼
+
+N
+X
+
+ak qk
+
+p¼
+
+and
+
+k¼1
+
+We use herein a slightly modiﬁed version of the modeling
+proposed by Schmidmayer et al.18 to simulate the compression and
+expansion of each phase within the liquid–gas mixture, while
+ignoring phase change. The modiﬁcation is only related to the
+form of the pressure-relaxation terms (right-hand side) and is
+detailed in Sec. III B.
+
+(8)
+
+while the mixture total energy is
+1
+E ¼ e þ jjujj2 ;
+2
+
+(9)
+
+where e is the mixture-speciﬁc internal energy
+e¼
+
+N
+X
+
+Yk ek ðqk ; pk Þ:
+
+(10)
+
+k¼1
+
+In Eq. (10), ek ðqk ; pk Þ is deﬁned via an equation of state (EOS) and Yk
+are the mass fractions
+Yk ¼
+
+ak qk
+:
+q
+
+(11)
+
+Herein, we consider two-phase mixtures of gas (g) and liquid (l) for
+which the gas is modeled by the ideal-gas EOS
+pg ¼ qg ðcg  1Þðeg  eg;ref Þ;
+
+(12)
+
+TABLE I. Weber and Reynolds numbers associated with the experiments of
+Sembian et al. and Field et al.
+
+Configuration
+
+We
+
+Re
+
+Shock–droplet1
+High-speed impact2
+
+103
+106
+
+106
+106
+
+(13)
+
+19
+
+where c, eref , and p1 are model parameters. The interfacial pressure
+is deﬁned as
+0
+
+N
+X
+
+N
+X
+
+k
+
+j6¼k
+
+@pk
+
+pI ¼
+
+ðN  1Þ
+
+Author(s) 2023
+
+ak pk ;
+
+k¼1
+
+pl ¼ ql ðcl  1Þðel  el;ref Þ  cl p1 ;
+
+III. NUMERICAL MODELLING
+
+C
+V
+
+N
+X
+
+and the liquid is modeled by the stiffened-gas (SG) EOS
+
+where ð~Þ denotes a non-dimensional quantity.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+
+(7)
+
+1
+zj A
+
+N
+P
+
+;
+
+(14)
+
+zk
+
+k
+
+where zk ¼ qk ck and ck are the acoustic impedance and speed of
+sound of the phase k, respectively.
+Since pressures are in disequilibrium here, the total energy equation of the mixture is replaced by the internal-energy equation for
+each phase. Nevertheless, the conservation of the mixture total energy
+can be written in its usual form
+
+35, 013312-4
+
+13 May 2026 14:16:00
+
+In the conﬁguration of the shock–droplet interaction (high-speed
+droplet impact, respectively), Us is the incident shock wave velocity
+(impact velocity, respectively), c is the gas sound speed in the preshocked state (sound speed in the liquid, respectively), q is the density
+of the post-shocked gas (droplet density, respectively), U is the postshocked gas velocity (impact velocity, respectively), l is the dynamic
+viscosity of the gas (dynamic viscosity of the liquid, respectively), and
+r is the surface tension coefﬁcient and d0 is the diameter of the cylindrical droplet.
+Table I reports high values of We and Re, indicating that, in both
+experiments, the inertial forces dominate the ﬂow over the surface tension and the viscous forces, respectively.
+In addition to the shock–droplet interaction and high-speed
+droplet impact conﬁgurations, we herein also simulate the spherical collapse of an air bubble in a free ﬁeld. Viscous and capillary
+effects are trivially shown to be also negligible by computing the
+Rayleigh–Plesset equation. In this work, inviscid ﬂows are therefore modeled and capillary effects are not accounted for.
+The phenomenology of the shock-induced cavitation within a
+droplet is described using dimensionless parameters. Unless otherwise
+speciﬁed, non-dimensionalization of the space and time variables, L
+and T, is done using the initial droplet diameter d0 and the sound
+speed in water cl
+
+scitation.org/journal/phf
+
+Physics of Fluids
+
+ARTICLE
+
+@qE
+þ r  ½ðqE þ pÞu ¼ 0:
+@t
+
+(15)
+
+We note that (15) is redundant when the internal energy equations are
+also computed. However, in practice, we include it in our computations to ensure that the total energy is numerically conserved, and thus
+preserve a correct treatment of shock waves.
+Based on the hyperbolic study, the mixture speed of sound, also
+called frozen speed of sound, is derived as
+N
+X
+
+c2 ¼
+
+Yk c2k ;
+
+(16)
+
+k¼1
+
+which is found to be in agreement with previously reported
+expression.20
+We also recall that the model is in velocity equilibrium, respects
+the second law of thermodynamics, and is hyperbolic with eigenvalues
+either equal to u or u 6 c, where u is the velocity in the x direction.
+B. Expression of dpk
+For the pressure-relaxation terms between the phases, dpk reads
+under its general form
+dpk ¼
+
+N
+X
+
+lk;j ðpk  pj Þ;
+
+(17)
+
+j6¼k
+
+dpk ¼ lak
+
+N
+X
+
+aj ðpk  pj Þ:
+
+(18)
+
+j6¼k
+
+P
+First, this expression is consistent for N phases, meaning k dpk ¼ 0,
+and it does not alter the model properties (ﬁrst and second law of thermodynamics and hyperbolicity). Second, the combination of the volume fractions allows speciﬁc behaviors:
+• a dilute phase takes time to reach equilibrium with the carrier
+
+ﬂuid,
+• two phases with approximately the same volume fraction (close
+
+to 0.5), for example, interfaces, or bubbles or droplets of approximately the size of the computational cells, quickly reach equilibrium, and
+• two dilute phases within a carrier ﬂuid hardly communicate and
+therefore take a signiﬁcantly long time to reach equilibrium
+through their own interactions.
+Hence, the local relaxation rate adapts over time to the volumefraction conﬁguration within the computational cell. Note that l is a
+ﬁnite parameter, which can be selected in the 0; 1 range. However,
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+for a given mixture and ﬂow regime, only one value within this range
+accurately reproduces the physics. This value changes from one conﬁguration to another and must be determined by comparison with
+appropriated experimental data.
+C. Numerical method
+We numerically solve Eq. (7) using a splitting procedure between
+the left-hand-side terms associated with the ﬂow and the right-handside terms associated with our relaxation procedure.
+The left-hand-side terms are solved by an explicit ﬁnite-volume
+Godunov scheme where, to ensure the conservation of total energy, a
+procedure correcting the non-conservative terms of the internalenergy equations is required and it uses the mixture total-energy relation (15). The method corrects the total energy before the relaxation
+procedure, during the ﬂux computation of the hyperbolic step, and
+therefore allows ﬁnite or inﬁnite relaxations.18
+The relaxation terms (system of ordinary differential equations)
+are integrated with a ﬁrst-order, explicit, Euler scheme with time step
+subdivisions.18 The number of subdivisions is adapted at each time
+step to verify the volume-fraction and pressure constraints. During
+this procedure, if the pressures are completely relaxed, that is, a unique
+pressure for all phases, we terminate the Euler scheme and we perform
+from the initial state an inﬁnite-relaxation procedure20 to guarantee a
+unique pressure and better estimate the solution. This also assures a
+faster computation.
+As a side note, after applying an inﬁnite pressure relaxation
+(l ¼ 1), the model converges to the mechanical-equilibrium model
+of Kapila et al.24 and the effective mixture speed of sound matches
+Wood’s
+N
+X ak
+1
+¼
+:
+2
+qcw k¼1 qk c2k
+
+(19)
+
+A second-order-accurate MUSCL scheme with two-step time
+integration is used,25 where the ﬁrst step is a predictor step for the second and the usual piece-wise linear MUSCL reconstruction26 with the
+monotonized central (MC)27 slope limiter is used for the primitive
+variables.
+In order to resolve the wide range of spatial and temporal scales
+of wavefronts and interfaces, an adaptive mesh reﬁnement technique
+is employed.28 The cell i is reﬁned when the following criterion is
+fulﬁlled
+jXNbði;jÞ  Xi j
+> e;
+minðXNbði;jÞ  Xi Þ
+
+(20)
+
+where X is a given ﬂow variable. The criterion is tested for all neighboring cells, denoted by the subscript Nb(i, j), where the jth cell is the
+corresponding neighbor of the ith cell. The threshold is conservatively
+set to e ¼ 0:02. The above reﬁnement criterion is tested for density,
+velocity, pressure, and volume fraction and reﬁnes the cell if the criterion is fulﬁlled for any of these variables. In addition, neighboring cells
+of reﬁned cells are also reﬁned to prevent oscillations as well as loss of
+precision.
+This modeling is implemented in ECOGEN,25 which has been
+validated, veriﬁed, and tested for ﬁnite-relaxation rate in various setups
+such as gas bubble dynamics problems, including free-space and
+
+35, 013312-5
+
+13 May 2026 14:16:00
+
+where the relaxation coefﬁcients lk;j , related to the k–j interactions (j
+are components different from k) and appearing in the original form
+of the complete disequilibrium model,21 can be expressed under different forms.
+In most if not all the literature, for example, Schmidmayer
+et al.,18 Saurel et al.,20 Baer and Nunziato,22 Saurel and Abgrall,23 the
+relaxation coefﬁcients are taken as unique and constant for all interactions, that is, lk;j ¼ l.
+Herein, we propose to use a different approach and to express
+them as lk;j ¼ ak aj l, where l is a constant parameter. This leads to
+
+scitation.org/journal/phf
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+near-wall bubble collapses, and liquid–gas shock tubes. Using inﬁniterelaxation rate, it has also been validated for surface-tension problems
+as well as column and droplet breakup due to high-speed ﬂow (see,
+e.g., Refs. 18 and 29–33).
+D. Computational setup
+The determination of the pressure-relaxation rate l is a two-step
+approach. The ﬁrst step consists in reducing the l-range by simulating
+the spherical collapse of a bubble in a free ﬁeld and determined l values that agree with the predicted bubble dynamics given by the
+Keller–Miksis equation.34 The second step consists in calibrating l
+against the experiment of Sembian et al., where a Mach 2.4 planar
+shock wave interacts with a cylindrical water droplet. In this experiment, the growth of a bubble cloud has been imaged. The calibrated l
+is eventually validated against a second experiment of Sembian et al.
+with M ¼ 1.75, for which no bubble cloud has been recorded. This
+determination procedure is done for a given ﬂuid, that is, water droplet. To evaluate the sensitivity of l on the material properties of the
+mixture constituting the droplet, the experiment of Field et al., also
+showing shock-induced cavitation, is simulated. It consists in a spherical gelatin droplet, which is impacted by a metallic slider at 110 m/s.
+1. Spherical bubble collapse in a free field
+
+2. Cylindrical droplet interaction with a planar shock
+wave
+
+The two-dimensional (2D) computational setup, corresponding
+to Sembian et al. experiments, is shown in Fig. 3(b), where the x axis is
+the axis of symmetry on which the center of the cylindrical droplet of
+radius Rd is located. Simulations are performed in a ½12Rd  6Rd  rectangular computational domain. A symmetric boundary condition is
+applied to the bottom side of the computational domain, and nonreﬂective boundary conditions are imposed to the remaining boundaries. The droplet is initially located at the center and is assumed to be
+in mechanical equilibrium with the surrounding air. The initial droplet
+is resolved by 100 cells per diameter. Adaptive mesh reﬁnement
+(AMR) composed out of three grid levels and adapted to follow the
+ﬂow discontinuities is used. The AMR level is selected based on the
+analysis of the grid sensitivity (see Sec. III E). The shock wave is
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+13 May 2026 14:16:00
+
+This test case aims to present the behavior of the relaxation rate
+during the spherical collapse of a bubble in a free ﬁeld [Fig. 3(a)]. To
+reduce the computational cost, a one-dimensional (1D) domain of
+3 mm long is used with spherical axisymmetry to mimic a threedimensional bubble.31 The domain consists in high-pressure water at
+p1 ¼ 50 atm with density ql ¼ 1000 kg=m3 . An air bubble is located
+at the origin of the computational domain. The initial bubble radius is
+R0 ¼ 0:1 mm. The bubble pressure and density are pb ¼ 3550 Pa (i.e.,
+vapor pressure) and qb ¼ 0:027 kg=m3 , respectively. Initial velocities
+are nulls. One could note that this conﬁguration enforces an initial
+interface disequilibrium. A nonreﬂecting boundary condition is used
+at the far ﬁeld limit, while a symmetry boundary condition is used at
+the origin of the domain. The mesh contains 150 cells from 0 to
+0:3 mm, which corresponds to 100 cells per bubble diameter, and
+then, the grid is stretched non-uniformly to accommodate the large
+computational domain.
+
+FIG. 3. (a) Volumetric representation of the spherical collapse of a bubble in a free
+ﬁeld. (b) and (c) Computational setups corresponding to the experiments of
+Sembian et al. and Field et al., respectively.
+
+initialized inside the domain and travels from left to right in air at
+atmospheric conditions. For the incident shock Mach number M, the
+initial ﬂow ﬁeld is determined from the Rankine–Hugoniot jump relations using a downstream density of 1:204 kg=m3 and a 1 atm pressure. The water has a density of 1028 kg=m3 and is modeled using the
+SG EOS [the water density is calculated to agree with the sound speed
+in water calculated from the experimental observations of Sembian
+et al. ( 1512 m/s), when using the Eq. (13)],19 with c ¼ 2:35 and
+p1 ¼ 109 . The initial air volume fraction in water is 106 . This corresponds to the preexisting nuclei in non-puriﬁed water. We recall that
+considering the difference in the acoustic impedance between both
+phases, the modeling enables to simulate each phase response, within
+the mixture, to compression and expansion effects, that is, heterogeneous cavitation (without phase change).
+3. High-speed cylindrical droplet impact
+
+The computational setup corresponding to Field et al. experiments is shown in Fig. 3(c). The spherical droplet is modeled using a
+2D formulation, where the y axis is the axis of symmetry on which the
+center of the droplet of radius Rd is located. Simulations are performed
+
+35, 013312-6
+
+Physics of Fluids
+
+in a ½6Rd  6Rd  square computational domain. A wall boundary condition and a symmetry boundary condition are applied to the bottom
+and left sides of the computational domain, respectively. Nonreﬂective boundary conditions are imposed to the two remaining
+boundaries. The droplet moves downward with a velocity
+ui ¼ 110 m=s. The initial droplet is resolved by 100 cells per diameter,
+and the three-grid level AMR is used. In the experiments, the droplet
+is made of a 12 wt. % gelatin. It is modeled using the SG EOS13,35 with
+c ¼ 6:72 and p1 ¼ 3:70  108 . Similarly to the previous computational setup, the initial air volume fraction within the droplet is 106 .
+As a simpliﬁcation of the experiments, the present setup does not
+account for the material properties of the metallic slider, used in the
+experiments, and simulates a droplet impacting a wall at velocity
+110 m=s.17
+E. Grid convergence for finite pressure relaxation
+
+where Vd is the droplet volume.
+
+FIG. 4. Growth and collapse of the gas phase within the droplet at four grid resolutions. The pressure-relaxation rate is l ¼ 10. The droplet is initially resolved by 100
+cells per diameter.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+scitation.org/journal/phf
+
+One can observe the convergence of the bubble-cloud radius. We
+consider the solution with three levels of reﬁnement to be sufﬁciently
+converged for the purpose of the paper.
+The rate of convergence is also presented in Fig. 5 in terms of the
+discrete L2-error e as
+e¼
+
+t
+X
+1 N
+jjRðti Þ  Rref ðti Þjj
+;
+Nt i¼0
+Rref ðti Þ
+
+(22)
+
+where Nt is the number of time steps in the temporal window ~t
+2 ½0; 3:25; Rðti Þ is the bubble radius at time ti of our simulations, and
+Rref is the reference solution, here chosen as the solution of the simulation AMR level 3. We see that the method converges at 1.7 order,
+matching the expected rate for AMR simulations of ﬂows mainly governed by tension waves and exhibiting shocks and interfaces.
+IV. RESULTS AND DISCUSSION
+In this section, we discuss the results from the three-step procedure for the determination of the pressure-relaxation rate.
+A. Spherical bubble collapse in a free field
+The ﬁnite pressure-relaxation-based method allows for an inﬁnite
+range of pressure-relaxation rate. As a ﬁrst approach, it is instructive to
+evaluate the sensitivity of l by simulating the spherical collapse of a bubble in free ﬁeld [Fig. 3(a)] for various orders of magnitude of l and compare the bubble response to the analytical solution of the Keller–Miksis
+equation,34 and the compressible form of the Rayleigh–Plesset equation.
+Assuming a spherical collapse, the Keller–Miksis equation is based on
+an asymptotic expansion in the Mach number of the Bernoulli equation.
+The use of the Keller–Miksis equation in the present work is predicated
+on larger measured relative errors than errors related to the asymptotic
+expansion and the inherent presumption of sphericity. This assumption
+is borne out by the results displayed in Fig. 6, which discloses the comparison between numerical simulations and the Keller–Miksis solution
+
+FIG. 5. Convergence order of the numerical method. The discrete L2-error, e, representative of the convergence rate is given by Eq. (22).
+
+35, 013312-7
+
+13 May 2026 14:16:00
+
+To consider the spatial convergence of the numerical method,
+a grid resolution study is performed by simulating the interaction
+of the cylindrical water droplet with a Mach 2.4 plane shock wave
+at four different resolutions (Fig. 4). Keeping constant the initial
+mesh size to 100 cells per diameter, four AMR grid levels are used
+which eventually result in 100, 200, 400, and 800 cells per diameter. For this study, the pressure-relaxation rate is chosen equal to
+l ¼ 10. As time proceeds, the grid sensitivity is examined by comparing the growth and collapse of the shock-induced bubble
+cloud, within the droplet. Note that in this work, the “shockinduced bubble cloud” is a liquid–gas mixture. Figure 4 plots the
+equivalent radius of the gas phase within the droplet, denoted R
+and deﬁned as
+ ð
+1=2
+1
+R¼
+ag dV
+;
+(21)
+p Vd
+
+ARTICLE
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 6. (a) Radial bubble-wall evolution for a spherical bubble collapse with p1 =pb ¼ 1427 and N ¼ 100 cells, with (b) a magniﬁed view in the rebound region.
+
+by plotting the radial bubble-wall evolution. In agreement with the 1D
+formulation, the effective bubble radius, Rb, is deﬁned as
+Rb ¼
+
+N
+X
+
+ag;i Vc;i ;
+
+(23)
+
+i¼1
+
+which is the nominal total collapse time, that is, the time required for
+the bubble to complete its collapse.36 Note that the solutions are only
+displayed until t ¼ 1:05tc , right after the minimum bubble radius is
+reached, since the subsequent rebounds for large pressure ratios for
+the Keller–Miksis equation are well-known to be physically inaccurate.37 When comparing the Keller–Miksis equation with our simulations, our results are expected to converge toward the analytical
+solution up to the ﬁrst rebound because of the reducing diffusion.
+Beyond the collapse, the solution of the Keller–Miksis equation is here
+not accurate as the Mach of the interface is high at the time of the collapse, and so the compressibility effects are important. These conditions appear to be out of the validity domain on which the
+Keller–Miksis equation has been derived (i.e., low Mach number). The
+convergence should thus not occur.
+Figure 6 and Table II show that pressure-relaxation rates 1ⱗ l
+ⱗ 1 are in satisfying agreement with theory, while underestimating
+TABLE II. Relative error, er , between the numerics and the Keller–Miksis solution on
+the minimum bubble radius.
+
+M
+
+0.01
+
+0.1
+
+1
+
+10
+
+1
+
+er (%)
+
+735
+
+275
+
+10
+
+19
+
+18
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+B. Cylindrical droplet interaction with a planar shock
+wave
+In this section, we simulate the experiments of Sembian et al. to
+ﬁrst investigate the inﬂuence of l on the droplet internal ﬂow ﬁeld,
+and then to calibrate and validate the corresponding pressurerelaxation rate. Upon validation, parametric simulations are eventually
+run to evaluate the critical Mach number from which, bubbles are
+likely to grow.
+1. Influence of the pressure-relaxation rate
+
+The effect of the pressure-relaxation rate is investigated by comparing numerical results at four different rates, 1, 10, 100, and 1, and
+by using the computational setup dedicated to the shock–droplet
+interaction [Fig. 3(b)]. Figure 7 shows that larger values of R are
+reached for higher values of l. The maximum radius asymptotically
+increases with l, so that maxðR=R0 Þjl¼100  2maxðR=R0 Þjl¼10 and
+Rðl ¼ 100Þ  Rðl ¼ 1Þ. The simulation thus converges to an inﬁnite pressure-relaxation rate modeling as l increases. Conversely,
+smaller R are reported for lower values of l. Numerical results
+
+35, 013312-8
+
+13 May 2026 14:16:00
+
+where N is the number of grid cells, and ag;i and Vc;i are the gas volume fraction and the volume of the ith cell, respectively. The dimensionless time is given by the ratio of the dimensional time t with the
+Rayleigh collapse time
+rﬃﬃﬃﬃﬃﬃ
+ql
+;
+(24)
+tr ¼ 0:915R0
+p1
+
+the minimum radius up to 19%. The best agreement with theory is
+given for l ¼ 1, where the relative error er on the minimum bubble
+radius, with respect to the Keller–Miksis solution, is 10%. Note that
+minðRb =R0 Þjl¼10  minðRb =R0 Þjl¼1 . One should also note that
+decreasing errors is expected for reﬁned grids and for threedimensional simulations, for which the non-conservative terms of the
+axisymmetry are absent. Major discrepancies are however reported for
+l ⱗ 0:1, which signiﬁcantly overestimate the minimum bubble radius.
+From this ﬁrst sensitivity analysis on l, the range of pressurerelaxation rate can be restricted to 0:1; 1. Note that this range
+can be extended when reﬁning the mesh size, so that l 2 a; 1 with
+a ! 0 for an inﬁnitely small mesh size. The l-range 0:1; 1 is here
+valid for a reasonable resolution of 100 cells/diameter. In the following,
+we calibrate l upon experimental observations, which is therefore
+expected to be in the l-domain here determined.
+
+Physics of Fluids
+
+FIG. 7. Effect of the pressure-relaxation rate on the growth and collapse of the gas
+phase within the cylindrical droplet.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+scitation.org/journal/phf
+
+As a result of this scattering process, only f2;a remains and continues
+to propagate while expanding the gas phase within the droplet [see
+Fig. 8 at ~t ¼ 1:21 for l ¼ 10 and l ¼ 100, and the schematics in
+Fig. 8(c)]. In this context and assuming an inﬁnite pressure-relaxation
+rate, the volume of the bubble cloud corresponds to volume through
+which segment f2;a propagates. The complete singly reﬂected wavefront (f2;a and f2;b ) is known to be a spherically converging wavefront whose intensity is ampliﬁed due to the focusing. The maximum
+intensity is reached at the cuspidal point of the caustic (c). When the
+wavefront meets c, it then spherically diverges by propagating
+upstream (Fig. 8 at t~ ¼ 1:56  1:90 for l ¼ 1). However, due to the
+scattering of f2;b , the energy collected at c decreases as l increases.
+This is qualitatively visible in Fig. 8 at time t~ ¼ 1:56, where a slight
+diverging wave is observed for l ¼ 10 (light blue box), and no discontinuity is detected for l ¼ 100. Note that the Schlieren in the light blue
+box has been post-processed with a contrast enhancement algorithm
+to highlight the wavefront. In the case of l ¼ 10, the diverging wavefront propagating upstream weakens as traveling and reﬂects again at
+the droplet boundary (Fig. 8 at t~ ¼ 1:90). The resulting multiple wavefronts are ﬁnally invisible on the numerical Schlieren and other computed ﬂow ﬁelds. From time 1.56 to 2.56 (2.93, respectively), the
+simulation with l ¼ 10 (l ¼ 100, respectively) does not exhibit any
+ﬂow discontinuity related to the internal wave reﬂections. Between
+time 2.56 and 2.76 (2.93 and 3.28, respectively), the bubble cloud collapse has been completed in the case l ¼ 10 (l ¼ 100, respectively)
+and the collapse-induced shock (CiS) has been emitted (Fig. 8 at t~
+¼ 2:76 for l ¼ 10). Upon collapse, the bubble cloud does not experience an additional growth phase, which allows the reﬂection of the CiS
+at the rear side of the droplet to propagate upstream without being
+scattered (Fig. 8 at ~t ¼ 2:93 for l ¼ 10 and ~t ¼ 3:28 for l ¼ 100). The
+CiS is a compression wave, which implies that its reﬂection is an
+expansion wave. This expansion is strong enough to generate a new
+bubble cloud as clearly visible with the third discontinuities at time
+3.28 for l ¼ 100. This last phenomenon is consistent with Figs. 4 and
+7, where a rebound in the time-dependent R=R0 -ratio is observed
+between ~t ¼ 3:00 and ~t ¼ 3:25.
+2. Pressure-relaxation rate calibration with experiment
+
+The pressure ﬁeld within the droplet has been previously shown
+to be dependent on the pressure-relaxation rate (Sec. IV B 1). We now
+determine the pressure-relaxation rate by calibrating the simulation
+against the experimental data of Sembian et al. We ﬁrst compare and
+analyze three different orders of magnitude of l. For l equals to 1, 10,
+and 100, Fig. 9 displays a comparison of the numerical solutions with
+an experimental Schlieren photograph at same initial conditions and
+time. The numerics plot the colored volume fraction of air (yellow-toblack colormap) overlaid with the grayscale Schlieren. Note that the
+numerical Schlieren can only contour the interface between the gas
+and the liquid phase, while an experimental Schlieren photograph,
+sensitive to the ﬁrst derivative in density, images the line-path integrated volume of the cloud (dark area).
+Test case l ¼ 1 shows a very good agreement in both shape and
+location of the internal wavefronts, but does not disclose the existence
+of a bubble cloud as evidenced by the volume fraction mapping and
+the lack of collapse-induced shock (CiS). This suggests that l ¼ 1
+underestimates the experimental relaxation rate. The internal wave
+
+35, 013312-9
+
+13 May 2026 14:16:00
+
+computed for l ¼ 1 seem to approximate simulations that do not
+account for cavitation.
+The image sequences of Fig. 8 show the internal ﬂow ﬁeld of the
+droplet and illuminate the various discontinuities using a numerical
+Schlieren (i.e., exponential of the negative, normalized density gradient32,38). Image sequences are displayed for simulations with l in the
+[1, 10, 100] range. For l ¼ 1, the numerical Schlieren images are overlaid with the predicted wavefronts computed from Eq. (1) (solid red
+lines), as well as the caustic associated with the singly reﬂected wavefront given by Eq. (2) (dashed red line). This superposition reveals an
+excellent agreement between the simulation and the theory. The parametric equations of the transmitted shock and the kth reﬂections being
+derived by assuming they propagate in an homogeneous phase, and
+this agreement indicates the absence of bubble growth within the
+droplet. This is consistent with Fig. 7, where the dimensionless ratio
+R=R0 does not increase as time proceeds. Note that both the theoretical and numerical singular points ðsÞ well trace out the caustic associated with the ﬁrst reﬂection (k ¼ 2).
+Now considering the simulation results for l ¼ 10 and l ¼ 100,
+Fig. 8 shows a very similar phenomenology. It however displays strong
+discrepancies with the simulation with l ¼ 1 that the comparison of
+the theoretical wave pattern with the numerical Schlieren, along with
+Fig. 7, evidences to be related to the growth of the gas phase within the
+droplet. First, the transmitted shock propagates downstream. Upon
+interaction with the droplet boundary, it reﬂects as an expansion wave.
+As previously described, this wavefront consists in two segments, f2;a
+and f2;b [see Fig. 8 at ~t ¼ 0:87 for l ¼ 1 and l ¼ 10, and the schematics in Fig. 8(a)]. This expansion wave generates a low-pressure
+region, which, under some conditions, is likely to expand the gas phase
+within the droplet. When the expansion wave is strong enough to generate a bubble cloud, it modiﬁes the canonical wave pattern observed in
+the simulation with l ¼ 1. In this conﬁguration, the forehead segment
+f2;a initiates the growth of the gas phase, which scatters the incoming
+subsequent segment f2;b [see Fig. 8 from t~ ¼ 0:87 for l ¼ 100 and
+from t~ ¼ 1:21 for l ¼ 10, and the schematics in Figs. 8(a) and 8(b)].
+
+ARTICLE
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+13 May 2026 14:16:00
+
+FIG. 8. Inﬂuence of l on the internal ﬂow ﬁeld of a 22-mm-diameter cylindrical droplet interacting with a planar shock wave propagating at M ¼ 2.4. (a)–(c) Schematics of the
+bubble formation and the scattering process.
+
+structure reported for l ¼ 10 does not agree neither with the experiments nor the theory, but however reveals a CiS generated by the previous growth and collapse of a bubble cloud. The absence of the
+wavefront as predicted, and seen for l ¼ 1, results from the early
+development of the cloud that scattered the segment f2;b .
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+Discrepancies are also observed by comparing the center of the experimental bubble cloud and the origin of the CiS. These observations
+indicate that l ¼ 10 overestimates the experimental relaxation rate.
+The pressure-relaxation rate l ¼ 100 is eventually simulated. As
+expected, it also overestimates the experimental relaxation rate. The
+
+35, 013312-10
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 9. Comparison of the internal droplet structure, at ~t ¼ 2:72, between (top) numerical simulations at different l and (bottom) experiments of Sembian et al. The upperhalves display the volume fraction of air (yellow-to-black colormap) overlaid with numerical Schlieren images (white). The lower-halves disclose experimental Schlieren images,
+which, for l ¼ 1, is compared with the theoretical predictions given by Eq. (1) for k 2 ½1; 7. Reproduced with the permission from Sembian, et al., “Plane shock wave interaction with a cylindrical water column,” Phys. Fluids, 28, 056102 (2016). Copyright 2016 AIP Publishing.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+the numerical Schlieren. Figure 13(a) reports an excellent agreement
+both on the internal wave structure (dashed red line), and the size and
+location of the bubble cloud (solid red line). Within the region r
+delimited by the dashed red line, one can note the growth of a second
+bubble cloud. It results from the interaction of the third reﬂected
+transmitted shock (f3 , red dashed line) with the CiS reﬂection. It is
+
+FIG. 10. Interaction of a planar shock wave at M ¼ 2.4 with a 22-mm-diameter
+cylindrical water droplet. The upper half is a numerical Schlieren and the lower-half
+is a Schlieren photograph from Reproduced with permission from Sembian et al.
+“Plane shock wave interaction with a cylindrical water column,” Phys. Fluids 28,
+056102 (2016). Copyright 2016 AIP Publishing. The agreement in the internal and
+external wave locations enables to calibrate the dimensional time of the experiments. Both the numerics and the experiment image the irregular Mach reﬂection
+over the droplet, which consists in the reﬂected shock wave, the Mach stem, the
+slip surface, and the incident shock wave (not visible here) all connected by the triple point. They also image the third internal reﬂection, f3 , of the transmitted
+shock.
+
+35, 013312-11
+
+13 May 2026 14:16:00
+
+internal wave structure does not agree with the experiments due to the
+obvious growth of the gas phase, which has not yet completed its collapse. Finally, comparing simulation results for l equals to 1, 10, and
+100 indicates that the experimental relaxation rate should be between
+1 and 10.
+To identify the pressure-relaxation rate exhibiting the better
+agreement with the experiments of Sembian et al., we compared the
+center of the bubble cloud and the collapse time, denoted xc and tc ,
+respectively, between the experiments and the numerical simulations.
+The experimental center of the cloud is determined by detecting the
+cloud contour on the lower halves of Fig. 9 using an edge detection
+algorithm, and computing the center-of-mass. The collapse time is
+determined based on the image sequence available in Fig. 8 in
+Sembian et al. from which we assume the collapse to occur between
+frame (e) and (f). Using the position of the internal and external wavefronts (see Fig. 10), and knowing the size of the droplet as well as the
+shock wave Mach number, the dimensional time of frames (e) and (f)
+has been determined. We denote Dtc the time interval between frames
+(e) and (f).
+Figure 11 shows the functional dependency of xc and tc on the
+pressure-relaxation rate, which is estimated using non-linear least
+squares ﬁts of the form alb þ c. The two plots exhibit an asymptotic
+behavior as l ! 1, which is consistent with the analysis of Fig. 9.
+Figure 12 plots the ðxc ; tc Þ-coordinates for various l in the ½3; 1
+range. The dark solid line corresponds to the experimental xc -coordinate, and the gray ﬁlled area to Dtc . It appears that the dimensionless
+cloud center coordinate x~ c linearly depends on the collapse time ~t c .
+The linear interpolation of the ðxc ; tc Þ-coordinates intersects the
+experimental xc coordinate on l ¼ 3:5, and within the Dtc window.
+Figure 13 shows the numerical results for l ¼ 3:5 compared
+with the experimental Schlieren image. The upper half of Fig. 13(a)
+plots the volume fraction of air with a numerical Schlieren, and the
+upper half of Fig. 13(b) maps the mixture pressure ﬁeld overlaid with
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+evidenced by Fig. 13(b) which shows two regions r1 and r2 with
+opposite curvatures and propagation directions. Region r1 is driven
+by the downstream propagation of the f3 wavefront, while region r2
+is induced by the upstream propagation of the CiS reﬂection. The
+interplay between f3 and the CiS reﬂection results in a low-pressure
+region at the origin of the growth of a second bubble cloud. A closer
+look at the experimental Schlieren image [see the magniﬁed view in
+Fig. 13(b)] shows discontinuities, highlighted with dashed-dotted
+
+FIG. 13. Simulation results for l ¼ 3:5 compared with the experimental Schlieren
+image of Reproduced with the permission from Sembian et al., “Plane shock wave
+interaction with a cylindrical water column,” Phys. Fluids 28, 056102 (2016).
+Copyright 2016 AIP Publishing. The upper half shows (a) the volume fraction of air
+with numerical Schlieren and (b) the mixture pressure ﬁeld superposed with the
+numerical Schlieren.
+
+white lines, which align with the upstream contour of region r2
+(white dashed line). We infer these discontinuities to be the CiS reﬂection. In light of the comparison displays in Fig. 13, the numerical simulation very well agrees with the experiment of Sembian et al. (note
+that Fig. 10 is plotted for l ¼ 3:5), thus validating the pressurerelaxation rate l ¼ 3:5.
+A descriptive comparison of the numerical simulations with the
+experimental observations for l 2 ½1; 3:5; 10, and different times, is
+given in Appendix A.
+3. Validation and critical Mach number
+
+FIG. 12. Identiﬁcation of the pressure-relaxation rate corresponding to the experiment of Sembian et al. and based on the time and x-location of the cloud center.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+Sembian et al. carried out experiments at M ¼ 2.4 and M ¼ 1.75.
+They observed the growth of a bubble cloud for M ¼ 2.4, but they did
+not capture it for M ¼ 1.75. We thus simulate the experiments at
+M ¼ 1.75 with l ¼ 3:5 to assess the determined value of the pressurerelaxation rate. Figure 14 plots the dimensionless equivalent radius of
+the cloud for various shock wave numbers. It shows that the gas phase
+inside the droplet does not expand for M ¼ 1.75, which agrees with
+~  1010 ]. Running the
+the experimental observations [maxðRÞ
+
+35, 013312-12
+
+13 May 2026 14:16:00
+
+FIG. 11. Dependence of x~ c and ~t c coordinates on l. Both ﬁts are non-linear least
+squares ﬁts of the form alb þ c with (a) a ¼ 0:15; b ¼ 0:90, and c ¼ 0.36,
+and (b) a ¼ 2:61; b ¼ 0:73, and c ¼ 3.10.
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+parametric simulations for M 2 ½1:75; 2:4 to evaluate the critical
+Mach number, Mc, from which cavitation occurs. From Fig. 14, we
+RÞ varies from
+estimate Mc to be in the [1.9,2.0] range where maxð ~
+109 to 108 . For M ¼ 1.9 (M ¼ 2.0, respectively), the minimum
+pressure behind the expansion wave f2 , measured from its total
+reﬂection to complete focusing, ranges from –0.37 to –1.9 MPa (from
+–0.5 to –2.4 MPa, respectively). This is consistent with the pressure
+thresholds for the heterogeneous cavitation reported in the literature
+and found to be between –0.1 and –1 MPa.39
+C. High-speed droplet impact
+
+FIG. 14. Parametric simulations of the shock–droplet interaction for various shock
+wave Mach numbers ranging from 1.75 to 2.4. Labels indicate the ðM; lÞ combination used in the simulations.
+
+FIG. 15. Comparison of the numerical simulation (left) with the experiments of Field et al.2 (right). Reproduced with the permission from Field et al., “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65, 533–540 (1989). Copyright 1989 AIP Publishing. The numerical image shows (a) the colored volume fraction of air overlaid
+with a Schlieren image. (b) the numerical Schlieren image alone. (c) is a magniﬁed view of the bubble cloud observed on (b). (d) is a second magniﬁed view of the bubble
+cloud showing, in white dashed line, the bubble cloud contour computed from the numerics.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+35, 013312-13
+
+13 May 2026 14:16:00
+
+simulation for M ¼ 1.75, but with l ¼ 1, however, shows the
+signiﬁcant expansion of the gas phase, which is completely off the
+experimental observations. Hence, we validate the value l ¼ 3:5. Note
+that similar results than for ðM; lÞ ¼ ð1:75; 1Þ would also be
+expected for thermodynamically consistent, mechanical-equilibrium,
+or thermodynamical-equilibrium models. In addition, we also run
+
+We previously determined and validated the pressure-relaxation
+rate for a water droplet impacted by a planar shock wave. To evaluate
+the dependence of l on the material properties, we now simulate the
+high-speed impact of a cylindrical gelatin droplet on a solid substrate
+[Fig. 3(c)] and compare the results to the experiment of Field et al.
+After parametric investigation on the pressure-relaxation rate
+and calibration on the experimental observations, the simulation,
+which agrees best with the experiment, uses l ¼ 0:5. A comparison
+between the numerics and the experiment is shown in Fig. 15. The
+left-hand side of Fig. 15(a) plots the volume fraction of air, superposed
+with a numerical Schlieren. The only numerical Schlieren is plotted in
+Fig. 15(b). Figure 15(c) sheds light on common features reported on
+both numerical and experimental images, used to validate the simulation. The dashed gray line corresponds to the contour of the volume
+fraction of air as drawn in Fig. 15(a) with the dashed white line. The
+red dashed lines are discontinuities extracted from the photograph,
+while the white dashed lines have been plotted from the numerical discontinuities. While discrepancies in the shape and the location of all
+
+Physics of Fluids
+
+these discontinuities are observed, numerics and experiments present
+a very similar pattern. Among others, a very good agreement is
+reported on the shape and location of the denser region of the bubble
+cloud, that is, the centered dark region on the Schlieren images.
+Finally, we plotted the contour of the bubble cloud computed from the
+numerical simulation [white dashed line in Fig. 15(d)]. We remember
+that the numerical Schlieren only contours the cloud. The palm-like
+shape of the bubble cloud relatively well agrees with the experimental
+observation. The location and the curvature of the stem perfectly
+match the darker region in the experiments, while the top of the palm
+connects the streamers experimentally observed.
+V. LOCATION OF THE BUBBLE CLOUD
+
+scitation.org/journal/phf
+
+while an asymptotic behavior of the relative error between xc;n and xc
+is reported when l ! 1.
+Three regimes of droplet shock-induced cavitation can be
+deﬁned: (i) no-cavitation regime, (ii) convergence-driven cavitation
+regime, and (iii) the immediate cavitation regime. When the transmitted shock is not strong enough, the droplet never experiences cavitation and bubble growth. This is the no-cavitation regime. We note i1
+the intensity of the transmitted shock in this regime. In the other
+extreme, the strongest transmitted shock instantaneously results in
+cavitation upon the reﬂection of the transmitted shock as an expansion
+wave. This corresponds to the immediate cavitation. We note i2 the
+intensity of the transmitted shock in this regime. However, for transmitted shock with intensity i1 < i < i2 , cavitation does not immediately occur upon reﬂection, but during the convergence of the
+expansion wave, which induces its ampliﬁcation. This corresponds to
+the transitional convergence-driven cavitation regime.
+We denote, xt, the location of the expansion wave f2 , during its
+convergence, where the critical amplitude for the expansion wave to
+sufﬁciently expand the gas is reached. Locating the droplet center at
+the domain origin so that ðx; yÞ ¼ ð0; 0Þ, the xt-coordinate is bounded
+as xc < xt < Rd . Note that xt ¼ Rd is the condition for the immediate
+cavitation regime. The diameter of the bubble cloud measured on the
+x axis is then given by xt  xc . Assuming a volumetric collapse of the
+cloud, this implies that the cloud center Dx is given by
+Dx ¼ xc þ
+
+xt  xc
+:
+2
+
+(25)
+
+The bottom graph in Fig. 16 plots the xc;n =Dx ratio over the pressurerelaxation rate l and shows a very good agreement between the bubble
+cloud center measured on the numerical simulation and the computed
+Dx. Note that the second term in the right-hand side of the Eq. (25),
+xt  xc =2, is a corrective term to Obreschkow et al.’s theory to estimate the location of the cavitation region in the convergence-driven
+cavitation regime. Equation (25) agrees to locate the highest density
+of shock-induced cavitation at the caustic’s cuspidal point
+(limxt !xc Dx ¼ xc ). In the immediate cavitation regime, Dx ¼ xc
+þ ðRd  xc Þ=2. In agreement with the numerical simulations and the
+experimental observations, and using Eq. (4) for k ¼ 2, the location of the
+bubble cloud center during droplet shock-induced cavitation thus obeys
+
+
+n
+Dx 1
+n
+1þ
+:
+(26)
+3n  1 Rd 2
+3n  1
+Note that the analysis on the cloud center, here shown for the conﬁguration of Sembian et al., is also valid for the high-speed droplet impact
+conﬁguration.
+VI. CONCLUSION
+
+FIG. 16. Comparison between the bubble cloud centers measured from the numerical simulations and theoretical predictions.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+In this paper, we introduce a multiphase numerical model, in
+velocity equilibrium, using a ﬁnite pressure-relaxation rate. In the context of heterogeneous cavitation, we demonstrate the ﬁnite formulation to be more suitable and effective to simulate shock-induced
+cavitation. Based on the shock–droplet interaction experiments of
+Sembian et al., where cavitation bubbles within the droplet have been
+reported, we calibrate and validate the pressure-relaxation rate, which
+is found to be l ¼ 3:5. A parametric investigation on l shows the
+effect of the bubble cloud of the internal wave structure, which, for a
+signiﬁcant growth, scatters the incoming wavefronts resulting in their
+
+35, 013312-14
+
+13 May 2026 14:16:00
+
+The location of the caustic’s cuspidal point ðxc ; yc Þ has been
+proven to be the highest density of shock-induced cavitation.40 This is
+because the density of rays tangent to the caustic, which gives a relative
+measure of the focusing strength over the caustic, is maximum at the
+intersection of the caustic and the droplet axis (y ¼ 0).4 Consequently,
+previous research efforts on shock-induced cavitation within a cylindrical droplet assumed the cavitation bubble cloud to appear at the
+focus of the reﬂected wavefront ðxc ; yc Þ.2,13 However, a close examination of the bubble cloud center as seen in the experimental observations shows discrepancies between the theoretical xc value and
+experimental measurements, errors of 42%610% and 23%65% for
+the shock–droplet interaction and the high-speed droplet impact,
+respectively. As clearly visible in Fig. 8, the center of the cloud on the x
+axis does not agree with the cuspidal point of the caustic ðcÞ. In the
+following, we denote xc;n the location of the cloud determined from
+the numerical simulations. The top graph in Fig. 16 plots the xc;n =xc
+ratio over the pressure-relaxation rate l. It is obvious that the theoretical value xc does not agree with the numerical value xc;n . Note that, in
+the absence of the bubble cloud growth (l ¼ 1), a very good match has
+nevertheless been reported between xc and the focal point of the
+reﬂected wave simulated. As l decreases, the xc;n converges toward xc ,
+
+ARTICLE
+
+Physics of Fluids
+
+ACKNOWLEDGMENTS
+Authors thank Fabien Petitpas and Nicolas Favrie for their
+participation in the determination of the lk;j formulation. Authors
+acknowledge the ﬁnancial support from the ETH Zurich
+Postdoctoral Fellowship program.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+scitation.org/journal/phf
+
+AUTHOR DECLARATIONS
+Conflict of Interest
+The authors have no conﬂicts to disclose.
+Author Contributions
+Luc Biasiori-Poulanges: Conceptualization (equal); Data curation
+(equal); Formal analysis (equal); Investigation (equal); Methodology
+(equal); Validation (equal); Writing – original draft (equal); Writing –
+review & editing (equal). Kevin Schmidmayer: Conceptualization
+(equal); Data curation (equal); Formal analysis (equal); Investigation
+(equal); Methodology (equal); Validation (equal); Writing – original
+draft (equal); Writing – review & editing (equal).
+DATA AVAILABILITY
+The data that support the ﬁndings of this study are available
+from the corresponding author upon reasonable request.
+APPENDIX A: TIME SEQUENCES OF SHOCK–DROPLET
+INTERACTION
+Figure 17 shows image sequences for the interaction of a 22-mmdiameter cylindrical droplet with a planar shock wave propagating at
+Mach 2.4. The upper halves are the colored volume fraction of air (yellow-to-black colormap) overlaid with a numerical Schlieren in grayscale. The lower-halves are the experimental Schlieren photographs
+from Sembian et al. The comparison is disclosed for l equals 1, 3.5,
+and 10. On frames (a) and (b), the three simulations are in excellent
+agreement with the experiments. The transmitted shock and the expansion wave both agree on time and space. The simulations do not exhibit
+the expansion of the gas phase within the droplet, which is in accordance with the absence of bubble cloud on the photographs. On frame
+(c), the three numerical wave patterns are still in line with the experiments. However, discrepancies on the volume fraction of air arise for
+l ¼ 10 (red box), which shows the growth of the gas phase downstream
+the expansion wave, while no bubble cloud is imaged in the experiment.
+On frame (d), only l ¼ 1 and l ¼ 3:5 well simulate the diverging
+expansion wave, which is invisible in the simulations with l ¼ 10.
+Simulations with l ¼ 1 and l ¼ 3:5 also show a horseshoe-like shape
+bubble cloud behind the expansion wave. It is difﬁcult to discuss the
+validity of this cloud against the experiment, as the Schlieren photograph exhibits an intricate structure inside the horseshoe shape, which
+complicates the analysis of the image. However, it is obvious that the
+size of the cloud simulated with l ¼ 10 is signiﬁcantly overestimated.
+On frame (e), experiments show a bubble cloud (contoured with the
+red dashed line). In the simulation with l ¼ 1, no cloud is visible. In
+addition, the intensity of the numerical Schlieren is the same for the
+various internal reﬂections, while the f2 wavefront is signiﬁcantly
+stronger on the experimental Schlieren. Note that these observations
+hold for frame (f). The wave pattern and the bubble cloud observed in
+the simulation with l ¼ 3:5 are however in a very good agreement,
+which is also true for frame (f). Although the simulation with l ¼ 10
+signiﬁcantly fails to reproduce the wave pattern, we note that a relatively good match is reported on the bubble cloud. However, on frame
+(f) and still for l ¼ 10, the CiS reveals a late collapse of the bubble
+when comparing with the discontinuities seen in the experiment [see
+the magniﬁed view in Fig. 13(b)].
+
+35, 013312-15
+
+13 May 2026 14:16:00
+
+annihilation. For l > 3:5, the size, the location, and the collapse time
+of the bubble cloud are overestimated as l increases, and conversely,
+these parameters are underestimated when l, below 3.5, decreases. We
+eventually determined the critical shock Mach number Mc from which
+shock-induced cavitation is possible, to be 1:9 < Mc < 2:0. This is
+consistent with Sembian et al. who observed cavitation at M ¼ 2.4,
+while no bubbles has been imaged at M ¼ 1.75.
+Complementing the phenomenological analysis, based on the
+numerical results, with ray theory from geometrical acoustics, we discussed the theoretical location of the bubble cloud center. Although
+usually approximated to be located at the focal point of the singly
+reﬂected wavefront, we actually show that it depends on the magnitude
+of the continuously amplifying expansion wave, so that Dx xc jk¼2 .
+The correction of the Dx is done by adding the ðxt  xc Þ=2 term to the
+f2 ’s focal point location xc . Future work should address the analytical
+determination of the xt location, which is here numerically determined.
+To evaluate the sensitivity of the pressure-relaxation rate on the
+material properties where the cavitation occurs, we then simulated the
+experiment of Field et al. consisting in the impact of a solid surface
+onto a gelatin droplet. Field et al. observed the cavitation of bubbles
+under the internal reﬂection of the water hammer shock. Our calibration procedure identiﬁed l ¼ 0:5 to best match the experimental
+observations. The droplet dependency on l is consistent with the previous observations in the simulation of Sembian et al.’s conﬁguration.
+Simulating the spherical collapse of a bubble in a free ﬁeld and comparing the bubble dynamics to the analytical solution of the
+Keller–Miksis equation, the 0:1; 1 range has been found to very well
+agree with theory. Encouragingly, the two pressure-relaxation rates
+determined ﬁts in this l interval. Note that, in this work, the calibrated
+values of l are only valid for the two conﬁgurations we have been concerned with and for an initial gas volume fraction ag ¼ 106 . Effects
+of ag on the phenomenology of the shock-induced cavitation require
+additional research efforts based on complementary experiments,
+which are out of the scope of this paper. However, to shed light on the
+possible inﬂuence of ag on the physics and the calibrated l, additional
+simulations have been run and discussed in Appendix B.
+Future works would be to integrate phase change in the numerical model, which would require to calibrate again the pressurerelaxation rate along with the chemical-potential relaxation rate. A
+closer examination on the dependence of l on the material properties
+should also be considered. In this work, we infer the difference in the
+l values between the two conﬁgurations investigated to be related to
+the changes in the properties of the material constituting the droplet,
+that is, water vs gelatin. The present modeling and existing experimental datasets do not allow for the identiﬁcation of the governing parameters, while the viscoelasticity, the spatial arrangement of molecules,
+the concentration and size of nuclei, or the equations of state should
+be considered. Additional experiments, varying the material properties
+and the regimes, should be conducted to independently investigate the
+inﬂuence of these parameters on the cavitation dynamics.
+
+ARTICLE
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+APPENDIX B: EFFECT OF THE INITIAL GAS VOLUME
+FRACTION
+In this work, we are concerned with the growth and collapse
+of the gas phase involved in the liquid–gas mixture initially constituting the droplet. This requires to set the initial gas volume fraction, ag within the droplet. In the experiments of Sembian et al.
+
+and Field et al., ag is an unknown parameter. We therefore estimated ag to be equal to 106 , which is assumed to be representative of puriﬁed water. The calibrated pressure-relaxation rates for
+the two conﬁgurations are thus only valid for simulations with
+ag ¼ 106 . To assess the sensitivity of the pressure-relaxation rate
+on the initial gas volume fraction, we run additional simulations,
+corresponding to the experiment of Sembian et al., with ag ¼ 105
+and ag ¼ 107 . Figure 18 plots the variation of the volume of the
+gas phase within the droplet as time proceeds for various (ag, l)
+combinations. Comparing the results for the calibrated l ¼ 3:50
+with ag ¼ 106 , relative errors between 40% and 60% are reported
+on the maximal volume, which remain relatively low when compared to the errors resulting from an inﬁnite pressure-relaxation
+rate (650%). The relative errors on the numerical location of the
+bubble cloud center with respect to the experiments are found to
+be 10% for both ag ¼ 105 and ag ¼ 107 with l ¼ 3:50. We
+then calibrated again the pressure-relaxation rates for ag ¼ 105
+and ag ¼ 107 and found l ¼ 2:50 and l ¼ 4:60, respectively. It
+appears that changing ag by one order of magnitude (lower or
+higher) does not change the order of magnitude of the pressurerelaxation rate.
+REFERENCES
+1
+
+FIG. 18. Variation of the volume of the gas phase within the droplet as time proceeds for various initial gas volume fraction ag and pressure-relaxation rate l.
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+S. Sembian, M. Liverts, N. Tillmark, and N. Apazidis, “Plane shock wave interaction with a cylindrical water column,” Phys. Fluids 28, 056102 (2016).
+2
+J. E. Field, J. P. Dear, and J. E. Ogren, “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65, 533–540 (1989).
+3
+H. Chen and S. M. Liang, “Flow visualization of shock/water column interactions,” Shock Waves 17, 309–321 (2008).
+
+35, 013312-16
+
+13 May 2026 14:16:00
+
+FIG. 17. (a)–(f) Comparison of the internal droplet structure between (top) numerical simulations at different l and (bottom) the experiment of Sembian et al. The upper-halves
+display the volume fraction of air (yellow-to-black colormap) overlaid with numerical Schlieren images (white). The lower-halves disclose experimental Schlieren images.
+Reproduced with the permission from Sembian et al., “Plane shock wave interaction with a cylindrical water column,” Phys. Fluids 28, 056102 (2016). Copyright 2016 AIP
+Publishing. The dashed red lines on frames (e) contour the bubble cloud as indicated in Sembian et al.
+
+Physics of Fluids
+
+4
+
+Phys. Fluids 35, 013312 (2023); doi: 10.1063/5.0127105
+C
+V
+
+Author(s) 2023
+
+scitation.org/journal/phf
+
+23
+
+R. Saurel and R. Abgrall, “A multiphase Godunov method for compressible
+multiﬂuid and multiphase ﬂows,” J. Comput. Phys. 150, 425–467 (1999).
+24
+A. Kapila, R. Menikoff, J. Bdzil, S. Son, and D. Stewart, “Two-phase modeling
+of DDT in granular materials: Reduced equations,” Phys. Fluids 13, 3002–3024
+(2001).
+25
+K. Schmidmayer, F. Petitpas, S. L. Martelot, and E. Daniel, “ECOGEN: An
+open-source tool for multiphase, compressible, multiphysics ﬂows,” Comput.
+Phys. Com. 251, 107093 (2020).
+26
+E. F. Toro, Riemann Solvers and Numerical Methods for Fluid Dynamics
+(Springer Verlag, Berlin, 1997).
+27
+B. Van Leer, “Towards the ultimate conservative difference scheme III.
+Upstream-centered ﬁnite-difference schemes for ideal compressible ﬂow,”
+J. Comput. Phys. 23, 263–275 (1977).
+28
+K. Schmidmayer, F. Petitpas, and E. Daniel, “Adaptive mesh reﬁnement algorithm based on dual trees for cells and faces for multiphase compressible
+ﬂows,” J. Comput. Phys. 388, 252–278 (2019).
+29
+B. Dorschner, L. Biasiori-Poulanges, K. Schmidmayer, H. El-Rabii, and T.
+Colonius, “On the formation and recurrent shedding of ligaments in droplet
+aerobreakup,” J. Fluid Mech. 904, A20 (2020).
+30
+T. Trummler, S. H. Bryngelson, K. Schmidmayer, S. J. Schmidt, T. Colonius,
+and N. A. Adams, “Near-surface dynamics of a gas bubble collapsing above a
+crevice,” J. Fluid Mech. 899, A16 (2020).
+31
+K. Schmidmayer, S. H. Bryngelson, and T. Colonius, “An assessment of multicomponent ﬂow models and interface capturing schemes for spherical bubble
+dynamics,” J. Comput. Phys. 402, 109080 (2020).
+32
+Y. A. Pishchalnikov, W. M. Behnke-Parks, K. Schmidmayer, K. Maeda, T.
+Colonius, T. W. Kenny, and D. J. Laser, “High-speed video microscopy and
+numerical modeling of bubble dynamics near a surface of urinary stone,”
+J. Acoust. Soc. Am. 146, 516–531 (2019).
+33
+K. Schmidmayer, F. Petitpas, E. Daniel, N. Favrie, and S. L. Gavrilyuk, “A
+model and numerical method for compressible ﬂows with capillary effects,”
+J. Comput. Phys. 334, 468–496 (2017).
+34
+J. B. Keller and M. Miksis, “Bubble oscillations of large amplitude,” J. Acoust.
+Soc. Am. 68, 628–633 (1980).
+35
+V. Coralic and T. Colonius, “Finite-volume WENO scheme for viscous compressible multicomponent ﬂows,” J. Comput. Phys. 274, 95–121 (2014).
+36
+C. E. Brennen, Cavitation and Bubble Dynamics (Oxford University Press, 1995).
+37
+D. Fuster, C. Dopazo, and G. Hauke, “Liquid compressibility effects during the
+collapse of a single cavitating bubble,” J. Acoust. Soc. Am. 129, 122–131
+(2011).
+38
+J. J. Quirk and S. Karni, “On the dynamics of a shock–bubble interaction,”
+J. Fluid Mech. 318, 129–163 (1996).
+39
+F. Caupin and E. Herbert, “Cavitation in water: A review,” C. R. Phys. 7,
+1000–1017 (2006).
+40
+D. Obreschkow, N. Dorsaz, P. Kobel, A. de Bosset, M. Tinguely, J. Field, and
+M. Farhat, “Conﬁned shocks inside isolated liquid volumes: A new path of
+erosion?,” Phys. Fluids 23, 101702 (2011).
+
+35, 013312-17
+
+13 May 2026 14:16:00
+
+L. Biasiori-Poulanges and H. El-Rabii, “Shock-induced cavitation and wavefront analysis inside a water droplet,” Phys. Fluids 33, 097104 (2021).
+5
+S. Balibar and F. Caupin, “Metastable liquids,” J. Phys.: Condens. Matter 15,
+S75 (2003).
+6
+K. Ando, “Effects of polydispersity in bubbly ﬂows,” Ph.D. thesis (California
+Institute of Technology, 2010).
+7
+J. C. Meng and T. Colonius, “Numerical simulations of the early stages of
+high-speed droplet breakup,” Shock waves 25, 399–414 (2015).
+8
+H. F. Okorn-Schmidt, F. Holsteyns, A. Lippert, D. Mui, M. Kawaguchi, C.
+Lechner, P. E. Frommhold, T. Nowak, F. Reuter, M. B. Pique, C. Cair
+os, and R.
+Mettin, “Particle cleaning technologies to meet advanced semiconductor device
+process requirements,” ECS J. Solid State Sci. Technol. 3, N3069 (2014).
+9
+Y. Tatekura, T. Fujikawa, Y. Jinbo, T. Sanada, K. Kobayashi, and M. Watanabe,
+“Observation of water-droplet impacts with velocities of o (10 m/s) and subsequent ﬂow ﬁeld,” ECS J. Solid State Sci. Technol. 4, N117 (2015).
+10
+S. R. G. Avila and C.-D. Ohl, “Fragmentation of acoustically levitating droplets
+by laser-induced cavitation bubbles,” J. Fluid Mech. 805, 551–576 (2016).
+11
+L. Biasiori-Poulanges and H. El-Rabii, “Multimodal imaging for intra-droplet
+gas-cavity observation during droplet fragmentation,” Opt. Lett. 45, 3091–3094
+(2020).
+12
+K. K. Haller, Y. Ventikos, D. Poulikakos, and P. Monkewitz, “Computational
+study of high-speed liquid droplet impact,” J. Appl. Phys. 92, 2821–2828
+(2002).
+13
+T. Kondo and K. Ando, “One-way-coupling simulation of cavitation accompanied by high-speed droplet impact,” Phys. Fluids 28, 033303 (2016).
+14
+L. Biasiori-Poulanges, G. T. Bokman, E. Baumann, and O. Supponen,
+“Dynamics of a shocked bubble-encapsulated droplet,” Appl. Phys. Lett. 120,
+260601 (2022).
+15
+J. C. Fisher, “The fracture of liquids,” J. Appl. Phys. 19, 1062–1067 (1948).
+16
+R. E. Apfel, “Acoustic cavitation prediction,” J. Acoust. Soc. Am. 69, 1624–1633
+(1981).
+17
+N. Kyriazis, P. Koukouvinis, and M. Gavaises, “Modelling cavitation during
+drop impact on solid surfaces,” Adv. Colloid Interface Sci. 260, 46–64 (2018).
+18
+K. Schmidmayer, J. Caze, F. Petitpas, E. Daniel, and N. Favrie, “Modelling
+interactions between waves and diffused interfaces,” Int. J. Numer. Methods
+Fluids (publised online, 2022).
+19
+O. L. Metayer, J. Massoni, and R. Saurel, “Elaborating equations of state of a
+liquid and its vapor for two-phase ﬂow models,” Int. J. Therm. Sci. 43, 265–276
+(2004).
+20
+R. Saurel, F. Petitpas, and R. A. Berry, “Simple and efﬁcient relaxation methods
+for interfaces separating compressible ﬂuids, cavitating ﬂows and shocks in
+multiphase mixtures,” J. Comput. Phys 228(5), 1678–1712 (2009).
+21
+D. A. Drew and S. L. Passman, Theory of Multicomponent Fluids, Applied
+Mathematical Sciences Vol. 135 (Springer, New York, 1998).
+22
+M. R. Baer and J. W. Nunziato, “A two-phase mixture theory for the deﬂagration-to-detonation transition (DDT) in reactive granular materials,” Int. J.
+Multiphase Flow 12, 861–889 (1986).
+
+ARTICLE
+
+

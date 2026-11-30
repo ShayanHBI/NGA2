@@ -1,0 +1,975 @@
+                      PHYSICAL REVIEW FLUIDS 11, 044301 (2026)
+
+
+
+       Numerical analysis of the interaction between planar shock waves and
+               cylindrical droplets containing a solid particle rod
+
+                     Haojun Zhao ,1 Wei Wang,2 Sheng Xu ,1,* and Bing Wang                  1,3,†
+          1
+              School of Aerospace Engineering, Tsinghua University, Beijing, People’s Republic of China
+                2
+                  Senior Department of Orthopedics, Fourth Medical Center of PLA General Hospital,
+                                            Beijing, People’s Republic of China
+                  3
+                    Institute for Aero Engine, Tsinghua University, Beijing, People’s Republic of China
+
+                       (Received 7 May 2025; accepted 17 February 2026; published 2 April 2026)
+
+                When a cylindrical droplet containing a solid particle rod interacts with a planar shock
+              wave, the evolution of its internal wave structure becomes increasingly complex due to
+              the presence of the solid particle rod. In this study, the interaction between planar shock
+              waves and cylindrical droplets containing a solid particle rod is numerically simulated,
+              and the evolution of the wave structure is analyzed in detail using the ray analysis
+              method. Compared to a cylindrical droplet without particle, the negative pressure regions
+              within the particle-containing droplet are more distinctly separated. At the same incident
+              shock wave intensity, the minimum pressure inside the cylindrical droplet with a solid
+              particle rod is significantly higher than that in a pure droplet, owing to the transmitted
+              shock wave’s inability to be fully focused within the droplet. When the incident shock
+              wave’s intensity is sufficiently high, multiple cavitation regions form inside the droplet.
+              Additionally, variations in the eccentricity of the solid particles markedly influence the
+              evolution of the wave structure and cavitation behavior, allowing for control over the
+              location and size of cavitation regions. This investigation into wave structure evolutions
+              and cavitation mechanisms within droplets is expected to contribute to advancements in
+              biomedical applications.
+
+              DOI: 10.1103/gb42-zcpj
+
+                                                I. INTRODUCTION
+    The interaction between shock waves and droplets represents a fundamental and challenging
+problem in two-phase flow dynamics. Due to its critical significance in industrial applications and
+scientific research, this phenomenon has been extensively studied in various contexts, including
+ultrasound medicine, shockwave-assisted additive manufacturing, cavitation, and two-phase super-
+sonic combustors [1–3]. The significance of controlling the cavitation region is to optimize the
+performance and reliability of fluidic systems. For example, in ultrasound medicine, precise control
+of the cavitation region can enhance the therapeutic effect and reduce tissue damage; in 3D printing
+and additive manufacturing, shock wave and droplet interactions can be used to control the ejection
+and deposition of liquid materials, resulting in improved printing accuracy and material properties;
+in microfluidic devices, modulation of the cavitation can improve the mixing efficiency or enable
+precise microscale manipulation. Due to the very short timescales and high flow compressibility
+effects, it is difficult to get a full picture of the spatial and temporal evolution of the phase interface
+in experiments or numerical simulations. As for the wave evolution characteristics and the cavitation
+inside the shocked droplet have been studied for decades.
+
+ *
+     Contact author: meredith.xs@163.com
+ †
+     Contact author: wbing@tsinghua.edu.cn
+
+2469-990X/2026/11(4)/044301(24)                        044301-1                 ©2026 American Physical Society
+                                   ZHAO, WANG, XU, AND WANG
+
+    The evolution of internal wave structures within droplets has become a key research focus in re-
+cent years, with theories in both experimental and numerical simulations gradually being developed.
+In the context of droplet breakup, the interaction between shock waves and droplets directly induces
+a series of complex hydrodynamic phenomena, making the early-stage evolution of wave structures
+a critical area of study [4,5]. Studies have demonstrated that two-dimensional cylindrical liquid
+columns and spherical droplets exhibit many common characteristics under similar hydrodynamic
+conditions [6]. This discovery has provided a significant impetus for advancing research on the
+evolution of wave structures within droplets. Due to the limitations imposed by transient timescales,
+directly observing the evolution of complex wave structures inside spherical droplets during experi-
+ments remains challenging [7]. However, investigations based on two-dimensional cylindrical liquid
+columns offer clearer insights into the evolution of wave structures during the interaction between
+planar shock waves and liquid columns. Experimental studies have meticulously documented the
+evolution of wave structures during the initial stages of interaction between planar shock waves and
+cylindrical liquid columns under varying intensities of incident shock waves, providing valuable
+data for understanding the internal hydrodynamic behavior of droplets [8]. In the field of numerical
+simulation, the interaction processes between planar shock waves and liquid columns have been
+explored [9] further using ray-based analytical methods [10–12]. Additionally, the interactions
+between shock waves of varying geometries and droplets have been studied, with particular focus
+on wave convergence phenomena within droplets [13]. It has also been shown that curved droplet
+geometries lead to more complex wave reflections [14].
+    Existing papers show that the negative pressure region that induces cavitation is caused by
+rarefaction waves propagating inside the droplet. However, due to the highly transient character
+of this process, its theory has not been fully developed. In experimental studies, the focusing of
+rarefaction waves may trigger cavitation in the water column when the Mach number of the incident
+shock wave is high [8]. In the experiments of high-speed cylindrical droplets impacting with the
+rigid wall, the convergence of reflected rarefaction waves may lead to the generation of cavitation
+bubbles [15,16], and the properties of these cavitation bubbles have been studied in detail [17].
+These studies consistently point out that the occurrence of cavitation inside the droplet depends on
+the intensity of the incident shock wave and the cavitation threshold pressure [9,18]. In the field
+of numerical simulation, studies have explored the interaction between planar shock waves and
+cylindrical droplets containing embedded bubbles [18]. On this basis, an in-depth analysis has been
+carried out for the cavitation induced by the impact of a high-speed cylindrical droplet on a rigid wall
+[12,16,19]. In addition, to further improve the theory, it has been pointed out that different shapes
+of incident shock waves lead to different locations where the rarefaction waves converge inside the
+droplet [13]. Cavitation differs in cylindrical and spherical droplets, with less energy transferred
+within spherical droplets and a lower potential for cavitation [20].
+    With the improvement of basic theories, the upgrading of experimental equipment and the
+enhancement of numerical methods, more studies focus on controlling the cavitation position. To
+summarize the above, the adjustment of the focal position and the intensity of negative pressure
+near the focal point is crucial to obtain the ideal cavitation phenomenon [21,22]. In artificial heart
+valves, cavitation can cause significant damage to red blood cells [23]. Similarly, in liquid-propelled
+rocket engines, bubbles pose a serious threat to the stability and reliability of the propulsion system
+[1]. In addition, for droplets containing solid particles, air bubbles within the cavitation region
+can have a significant impact on the solid material [24]. In summary, the research of localizing
+the cavitation region within a droplet containing solid particle is critical. In practice, the effect of
+different positions of the solid particle inside the droplet on the cavitation region and its properties
+should also be considered.
+    The paper is organized as follows. In Sec. II, the physical model for the interaction of a planar
+shock wave with a water column is described, and the governing equations, numerical treatment
+and numerical validation are given. Section III analyzes the evolution of the wave structure inside
+a droplet in detail using a solid particle at the center of the droplet as an example, and verifies
+the possibility of generating multiple cavitation regions inside the droplet. In Sec. IV, the effect of
+
+                                               044301-2
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+    FIG. 1. Schematic diagram of the interaction of a planar shock wave with a cylindrical droplet containing
+solid particle.
+
+
+eccentric solid particles on the evolution of the internal wave structure and the properties of the
+cavitation regions are investigated. Finally, conclusions are given in Sec. V.
+
+                    II. PROBLEM DESCRIPTION AND NUMERICAL METHOD
+                                            A. Physical model
+   When a planar shock wave interacts with a droplet, hydrodynamics typically involves inertial
+forces, viscous forces, and surface tension. The flow Reynolds number (Re) and Weber number
+(We) are defined as follows, representing the relative importance of the different forces,
+                                                  ρgugdD
+                                           Re =          ,                                 (2.1)
+                                                    μg
+                                                     ρgug2 dD
+                                              We =          ,                                       (2.2)
+                                                       σ
+where ρg and ug are the density and velocity of the shocked gas. μg is the dynamic viscosity of the
+gas, σ is the surface tension coefficient of the liquid and dD is the initial diameter of the cylindrical
+droplet. The Weber numbers in the present numerical simulations are taken as higher than 1000 and
+the corresponding Reynolds numbers are over 40 000. Therefore, both the viscous effect and the
+surface tension can be neglected in the numerical simulations [25].
+    The two-dimensional water column and solid rod [26] are selected for this numerical study to
+minimize computational costs and maximize computational efficiency. The interaction between the
+planar incident shock wave and the droplet containing a solid particle is illustrated schematically in
+Fig. 1. The initial intensity of the incident shock wave is denoted as M0 . RD and RS represent the
+radius of the cylindrical droplet and the solid particle rod, respectively. The position of the water
+droplet and the solid particle is held fixed. In this study, solid particle is assumed to be rigid body
+with infinite acoustic impedance according to the previous numerical simulation settings by Chaud-
+huri et al. [26]. Referring to experiments [27] and numerical simulations [18], the initial value of RD
+is taken as 2.4 mm and the initial value of RS is 1.2 mm. In addition, we use C and O to represent the
+center of the solid particle and the origin of the coordinate, respectively, and the distance between
+above two points is denoted by the eccentricity e. The droplet and the gas in front of the shock wave
+are initially in equilibrium, with the temperature of 300 K and the pressure of 101 325 Pa.
+
+                                                 044301-3
+                                   ZHAO, WANG, XU, AND WANG
+
+                                          B. Numerical models
+   In this study, numerical simulations are conducted using the self-developed programme SCP-
+tran, which has been previously utilized to investigate many multiphase flow problems [12,13,18].
+For highly compressible multi-component two-phase flows involving phase transitions, the govern-
+ing equations can be expressed as follows:
+                             ∂ (αk ρk )
+                                        + ∇ · (αk ρk u) = Ṡρ,k , k = v, l, g,                    (2.3)
+                                ∂t
+                                       ∂ (ρu)
+                                               + ∇ · (ρu2 + pI) = 0,                              (2.4)
+                                          ∂t
+                                         ∂E
+                                             + ∇ · [(E + p)u] = 0,                                (2.5)
+                                          ∂t
+                                    ∂αk
+                                          + u · ∇αk = Ṡα,k , k = v, l,                           (2.6)
+                                     ∂t
+where αk , ρk , and αk ρk represent the volume fraction, the density and the value of volume mass
+of components k, respectively. ρ, u, p, I, E = ρem + (1/2)ρu2 and em are the density, velocity,
+pressure, unit tensor, total energy, and internal specific energy of the mixture, respectively. Three
+components are included, indicated by the subscripts k can be v, l, or g, which represent the vapor,
+liquid, and gas, respectively. The saturation constraint of these three volumes of fractions yields
+                                                        
+                                              αn = 1 −       αk .                                 (2.7)
+                                                           k=n
+
+In both the initial field setup and subsequent calculations, αn always satisfies 1 − 2ε > αn > ε, ε is
+an infinitesimal quantity. Ṡρ,k and Ṡα,k are the source terms for the volume mass and volume fraction
+related to the phase transition, which can be respectively expressed as
+                 Ṡρ,ν = ṁ = η(gl − μv ),        Ṡρ,l = −ṁ = η(μv − gl ),     Ṡρ,g = 0,       (2.8)
+                                         ṁ       η
+                               Ṡα,k =        =        (gl − μv ),   k = v, l,                    (2.9)
+                                          k        k
+
+where η (⩾0) is the relaxation parameter for the chemical potential, gl is the Gibbs free energy of
+the liquid phase, and μv is the chemical potential of the vapor phase, respectively. In this study, the
+parameter η is set to 0, and if the phase transition condition is available, the parameter η takes an
+infinite value. The parameters k is same physical dimension as density [28].
+    The thermodynamic condition of the fluid is characterized by the stiffened gas equation of state
+(SG-EOS) [12],
+                                                  p + γk p∞,k
+                                    ek (p, ρk ) =              + qk ,                           (2.10)
+                                                  ρk (γk − 1)
+                                                      p + p∞,k
+                                     ρk (p, T ) =                  ,                            (2.11)
+                                                   Cv,k T (γk − 1)
+                                         hk (T ) = γk Cv,k T + qk ,                             (2.12)
+                                                                         T γk
+                   gk (p, T ) = (Cv,k γk − qk )T − Cv,k T log            γk−1 + qk ,           (2.13)
+                                                              (p + p∞,k )
+                                                                          αv
+                        μv (T, gv , αv , αl ) = gv + (γv − 1)Cv,v T log        ,                (2.14)
+                                                                        1 − αl
+where ek , hk , gk , and μk are internal energy, enthalpy, Gibbs free energy, and chemical potential
+of the considered component, respectively; γk , p∞,k , Cv,k , qk , and qk are the specific heat ratio,
+material reference parameter with the dimension of pressure, specific heat capacity at constant
+
+                                                   044301-4
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+                          TABLE I. Parameters involved in the SG-EOS [12].
+
+Component          γk          p∞,k (Pa)           Cv,k (J kg−1 K−1 )              qk (J kg−1 )   qk (J kg−1 K−1 )
+Vapor            1.327            0                      1200                   1.995 × 106        2.410 × 103
+Water            2.057       1.066 × 109                 3449                  −1.995 × 106        3.578 × 104
+Gas              1.4              0                       717                       0                   0
+
+
+
+volume, heat of formation, and entropy constant, respectively. The corresponding values of these
+parameters are listed in Table I.
+   The interface extends over several cells due to numerical diffusion inherent in the interface
+capturing scheme. In this diffuse region, the mixture fluid properties are defined as follows [28–30]:
+                                      
+                                      K                         
+                                                                K
+                                ρ=           αk ρk ,   ρe =           αk ρk ek ,                           (2.15)
+                                       k=1                      k=1
+                                           K                 K αk γk p∞,k
+                                   ρe −       k=1 αk ρk qk −    k=1 γk −1
+                             p=                   K       αk
+                                                                            ,                              (2.16)
+                                                      k=1 γk −1
+                                                 
+                                K
+                                αk ρk             γk (pk + p∞,k )
+                            c=         ck , ck =
+                                         2                          .                                      (2.17)
+                                 k=1
+                                     ρ                     ρk
+
+
+                                       C. Numerical treatments
+    To enhance generality, SCP-tran fluid dynamics software uses the finite volume method [31] to
+discretize the governing equations on a unified Cartesian grid system. The component-wise fifth-
+order incremental weighted essentially nonoscillatory reconstruction method is utilized [32]. The
+improved numerical stability of the proposed method, compared to the classical WENO scheme,
+enables the multi-dimensional simulation of five-equation two-phase flows involving high-density
+ratios and strong shock-interface interactions. The Harten-Lax-van Leer contact approximate Rie-
+mann solver [33] is used to solve for the numerical fluxes in the unit surface. To advance the solution
+over time, this paper adopts the third-order total variation decreasing Runge-Kutta method. To
+adopt the HLLC Riemannian solver, the advection Eq. (2.6) are reformulated into a mathematically
+equivalent form by applying the chain rule [34]. Considering that the solid particle boundaries
+do not coincide with the interfaces of the grid cells, as shown in Fig. 1, the ghost cell immersed
+boundary method, which is used to differentiate geometrically complex boundaries of the solid
+particles [35,36], is employed just to realize the boundary condition.
+    Based on the relative location of the boundary grid and the immersed body, the cells are divided
+into three types: fluid cell, ghost cell, and solid cell. They are marked with βk , where
+                                               ⎧
+                                               ⎨ 1 Fluid cell,
+                                         βk =      0 Ghost cell,                                 (2.18)
+                                               ⎩−1 Solid cell.
+
+   In computational domains, ghost cells serve as template points for interpolation and reconstruc-
+tion along complex boundaries. The number of ghost cell layers is determined by the order of the
+interpolation scheme, as shown in Fig. 2. For instance, when a fifth-order WENO-IS reconstruction
+scheme is employed, three layers of ghost cells are required at the boundary.
+   Based on the geometric properties of the immersed body’s boundary, the mirror points of all ghost
+points relative to the immersed body’s boundary can be found. To satisfy the different boundary
+conditions of the immersed boundary, this study adopts the following treatment method. When the
+
+                                                  044301-5
+                                    ZHAO, WANG, XU, AND WANG
+
+
+
+
+    FIG. 2. Schematic diagram of the immersed boundary method strategy. (a) The case where all neighboring
+cells are liquid cells. (b) The case where ghost cells exist among neighboring points.
+
+flow field parameter satisfy the Dirichlet boundary conditions, then
+                                             ϕMP + ϕGC
+                                     ϕWP =               + o( l 2 ),                            (2.19)
+                                                  2
+where l is the spatial distance between the center of the ghost cell and its mirror point. When the
+discrete grid spacing is small, i.e., the value of l tends to a minimum, the influence of the second
+term on the right side of the equation on the interpolation of the ghost cell can be ignored, i.e., the
+flow field parameters at the ghost cell can be expressed as
+                                         ϕGC = 2ϕWP − ϕMP .                                        (2.20)
+   When the flow field parameter ϕ satisfy the Newman boundary conditions, then
+                                              ϕMP − ϕGC
+                             (∂ϕ/∂n)WP =                + o( l 2 ),                                (2.21)
+                                                   l
+                                    ϕGC = ϕMP − (∂ϕ/∂n)WP ·        l.                              (2.22)
+    To close the above equations, it is necessary to determine the flow field parameter ϕ for each
+mirror point. Each mirror point can be traced to four neighboring points, as shown in Fig. 2(a). Cal-
+culate the distance from the mirror point to the four neighboring points, and use the inverse distance
+weighting method to calculate the initial weight. As shown in Fig. 2(b), when the neighboring points
+are not fluid cells, this flow field variable has no physical significance or is arbitrarily set based on
+boundary conditions. If the values of these points are included in the interpolation of mirror points
+within the fluid domain, then nonphysical information will be introduced. Therefore, the cell type
+(only fluid cells contribute) should be considered in the calculation. This initial weighting coefficient
+is calculated using the following formula for the four nodes surrounding the mirror point. dk is the
+Euclidean distance between the mirror point and the four neighboring points, ε is an infinitesimally
+small quantity:
+                                         max(0, αk )
+                                  k =                  k= 1, 2, 3, 4.                             (2.23)
+                                           dk2 +ε
+
+                                                044301-6
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+       FIG. 3. Treatment of the phase-transition procedure in the present numerical simulations [12].
+
+
+   After normalizing the weighted coefficients, the ratio of the weights corresponding to different
+points to the total weight coefficient is considered as the final weighted coefficient:
+                                             k
+                                    δk = 4            k= 1, 2, 3, 4,                        (2.24)
+                                            m=1 m
+
+                                            
+                                            4
+                                    ϕMP =         δk ϕk   k = 1, 2, 3, 4.                               (2.25)
+                                            k=1
+
+   In this study, the normal velocity un and tangential velocity ur satisfy the Dirichlet boundary
+conditions, while the remaining parameters satisfy the Neumann boundary conditions. It is note-
+worthy that after obtaining the normal velocity un and tangential velocity ur in the curve coordinate
+system of the ghost cell, it is necessary to further convert them to obtain the x-direction velocity u
+and y-direction velocity v in the global Cartesian coordinate system:
+                                        u = un cos θ + ur sin θ ,
+                                                                                                        (2.26)
+                                        v = un sin θ − ur cos θ .
+    In the equation, θ represents the orientation angle of the normal vector at the immersed boundary
+of the ghost cell.
+    For the two-phase flow problems involving phase transitions considered in this study, two
+different modes of phase transition are involved, i.e., the mutual transition of the vapor phase and the
+liquid phase. For the liquid phase transitioning into the vapor phase, the phase transition is initiated
+when the local pressure drops below the cavitation threshold. This threshold pressure serves as the
+criterion for initiating the phase transition process which is set at pthreshold = −2.3 MPa according
+to the experiment [8,37]. For the vapor phase transitioning into the liquid phase, the phase transition
+is triggered when the chemical potential (μv ) of the vapor phase exceeds the Gibbs free energy (gl )
+of the liquid phase. The chemical potential and Gibbs free energy are expressed as functions of the
+liquid volume fraction, as shown in Eqs. (2.13) and (2.14). This criterion is particularly useful for the
+numerical treatment of phase-transition source terms. In this numerical study, only the homogeneous
+cavitation process of pure water is considered. The changes of the phase-transition source term in
+the program are described in detail in Fig. 3. When the above conditions are satisfied, the transient
+relaxation process is adopted in this paper to solve for the parameters which are in thermodynamic
+equilibrium, and local thermodynamic equilibrium is reached when chemical potential equals to
+Gibbs free energy. Through iteration, the liquid volume fraction can be solved, which is the only
+
+                                                  044301-7
+                                    ZHAO, WANG, XU, AND WANG
+
+
+
+
+      FIG. 4. Dimensionless pressure along the line y/RS = 1 under three grid resolutions, t ∗ = 1.17.
+
+
+global unknown variable. A value ε, typically set to 10−6 , is employed as the convergence criterion
+for the iterative process.
+
+                                       D. Gird sensitivity analysis
+   In this section, the grid sensitivity analysis is first investigated. In this paper, the dimensionless
+time t ∗ , the ratio of the physical time over the characteristic time τ (τ = 2RD /Vts , where Vts is
+the speed of the transmitted shock wave), is used for qualitative comparison. The moment when
+the incident planar shock wave first contacts the droplet is labeled t0 (t ∗ = 0.0) for convenience.
+According to the Rankine–Hugoniot relation, Vts can be estimated as
+                                                  
+                                    +2                           1
+                             Vts =          ul + ul2 + 16              c2 ,                        (2.27)
+                                       4                      ( + 2)2 l,0
+
+where  represents the Grueneisen exponent [10]. In this case, cl,0 (∼1500.0 m/s) represents the
+speed of sound in water at initial state, while ul denotes the velocity of the liquid within the water
+column behind the transmitted shock wave. The majority of the energy from the incident shock wave
+is loss due to the significantly higher acoustic impedance of water compared to gas. Therefore, the
+incident shock wave has a negligible effect on the liquid-phase velocity ul , and its amplitude remains
+within 5.0 m/s. Based on the above, the speed of the transmitted shock wave Vts can be considered
+equivalent to the speed of sound in water cl,0 .
+    In this paper, three different grid resolutions are chosen to analyze grid sensitivity: 2.88 (Grid-
+level I), 8.0 (Grid-level II), and 15.68 million cells (Grid-level III). Figure 4 presents the pressure
+contours extracted along the line y/RS = 1 for three different grid resolutions, which was selected
+to ensure that all measurement points lie within the fluid region, enabling continuous pressure
+extraction. The pressure profiles overlap well for different grid sizes demonstrates the reliability of
+the solver. However, in Grid-level I, the pressure distribution observed is slightly deviated due to the
+lower grid resolution. In contrast, the pressure distributions for the two higher grid resolutions show
+excellent agreement. To achieve a balance between computational efficiency and grid accuracy,
+Grid-level II is ultimately selected. A symmetric boundary condition is applied along the axis of the
+liquid column to improve computational efficiency in numerical simulations.
+
+                           E. Validation of the immersed boundary method
+   An example of the interaction between the plane shock wave and the rigid cylinder is used to
+verify the numerical reliability of the complex geometric boundary treatment strategy based on the
+Cartesian grid in the immersed boundary method described in this paper. The computational domain
+dimensions are (x, y) ࢠ [−0.03, 0.07] × [−0.05, 0.05] m, using a 6000 × 6000 Cartesian grid.
+
+                                                 044301-8
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+   FIG. 5. Numerical schlieren contour at t = 46.7 µs for the interaction of a plane shock wave with a rigid
+cylinder.
+
+
+The left and right boundaries are set as inlet and outlet conditions, respectively, while the upper
+and lower boundaries are both adiabatic sliding walls. The center of the rigid cylinder is located
+at the origin of the coordinate system, with a radius R = 0.005 m. Its surface satisfies adiabatic,
+slip, and no-penetration boundary conditions. At the initial time, the shock wave front is located at
+x = −0.005 m. The region to the left of the shock wave is the post-shock region compressed by a
+plane shock wave with Mach number Ma = 2.81, while the region to the right is stationary air with
+a temperature of 145.0 K and pressure of 0.5 bar, the result is shown in Fig. 5.
+    The numerical simulation results clearly captured the key flow structures in the interaction
+between a plane shock wave with Ma = 2.81 and a rigid cylinder, including the incident shock
+wave (ISW), reflected shock wave, Mach stem, triple points, and slip surface. This indicates that
+the immersed boundary method based on the Cartesian grid in the SCP-tran software demonstrates
+excellent numerical simulation capabilities in complex compressible flow problems. Furthermore,
+the trajectories of the three-wave points TP1 and TP2 were obtained through SCP-tran calculations.
+AS shown in Fig. 6, compared with the experimental results of Bryson and Gross [38] and the
+numerical results of Chaudhuri et al. [26]. The results show that the numerical results in this study
+are highly consistent with the experimental and numerical data of previous studies, further validating
+the numerical reliability of the immersed boundary method.
+
+       III. INTERACTION OF SHOCK WAVE WITH DROPLET CONTAINING PARTICLE
+   Figure 7 clearly illustrates the evolution of the internal wave structure and the pressure contours
+of a cylindrical droplet containing a solid particle rod when subjected to a planar shock wave with
+M0 = 2.4. To better investigate the evolution characteristics of the wave structure, the cavitation
+model was intentionally omitted at this stage.
+
+                             A. Evolution characteristics of wave structure
+   It is evident that the presence of the solid particle significantly complicates the internal wave
+structure of the droplet compared to the case of a liquid droplet without a particle. The TSW can
+be divided into two components: one that is reflected by the solid particle and another that is not.
+Both components generate rarefaction waves upon reflection from the droplet’s surface, which in
+
+                                                 044301-9
+                                     ZHAO, WANG, XU, AND WANG
+
+
+
+
+   FIG. 6. Comparison of trajectories of triple points (TP1 and TP2 ) in the interaction of a plane shock wave
+with a rigid cylinder.
+
+
+turn lead to the formation of a negative pressure region within the droplet. Meanwhile, it can be
+seen from Figs. 4(d)–4(f) that multiple negative pressure regions generate inside the droplet, the
+locations of which have been labeled in the figures. The negative pressure region A is located at the
+solid-liquid Interaction region on the left side, the negative pressure region B is located at the right
+surface of the droplet, and the negative pressure region C is located at the right center axis. The
+present study concludes at the characteristic time point illustrated in Fig. 7(f). In the following of
+this section, the origin of the negative pressure regions will be explained through a detailed analysis
+of the evolution characteristics of wave structure.
+    To better analyze the evolution of the wave structure, employing the method of ray analysis [13].
+Consider a droplet impacted by the ISW at time t0 . At each subsequent moment, as illustrated in
+Fig. 8(a), a distinct compression wave is emitted from the point of contact between the planar shock
+wave and the cylindrical droplet, denoted as Pθ . This wave propagates with a hydroacoustic velocity
+VS , where the angle θ represents the angle between the line and the transverse axis of the droplet.
+From the previous analysis, it can be seen that in the problem of interaction between a shock wave
+and a liquid droplet, the velocity VS can be replaced by the initial state acoustic velocity of the liquid
+droplet cl,0 . As the interaction process continues, the point Pθ moves upwards along the left surface
+of the droplet with a velocity of Vp,l . According to the relative velocity triangle shown in Fig. 8, the
+velocity of the Pθ satisfy the following equation:
+                                                        V0
+                                               VP,l =       ,                                        (3.1)
+                                                      sin θ
+where the wave speed of the incident shock wave V0 is the product of the Mach number of the
+incident shock wave M0 and the acoustic velocity of the gas in front of the wave cg,0 . From the
+initial moment, these compression waves originating from different contact points contribute to the
+formation of the TSW.
+    According to Huygens’ principle, when the propagation speed of a compression wavelet exceeds
+that of a newly generated compression wavelet, the latter cannot catch up with the shock wave’s
+propagation speed. As the interaction between the incident wave and the droplet continues, the
+contact angle θ gradually increases and the value of VP,l gradually decreases. When the value
+of VP,l decreases to the same value as that of the propagation velocity VS of the compression
+wave, the TSW reaches the critical state, and the critical moment is denoted as tc . The contact point
+Q of the TSW at the droplet surface coincides with the interaction point P of the incident shock wave
+at the droplet surface. At the critical moment tc , the corresponding contact angle is the critical angle
+
+                                                 044301-10
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+   FIG. 7. Numerical schlieren contours (top) and pressure contours (bottom) at different time intervals for
+the interaction between the planar shock wave and the cylindrical droplet for intensity M0 = 2.4, with solid
+particle located in the center of the droplet.
+
+
+θc , a and the corresponding contact point is Pθc . Consequently, the newly generated compression
+wavelet does not effectively contribute to the shock wave envelope, leading to the separation of the
+TSW, as depicted in Fig. 8(b). This phenomenon results are shown in Fig. 7(b).
+    Furthermore, not all rays emitted from the same compression wavelet contribute effectively to the
+shock wave envelope. Therefore, to elucidate the physical mechanism underlying the propagating
+
+                                                044301-11
+                                    ZHAO, WANG, XU, AND WANG
+
+
+
+
+    FIG. 8. Schematic diagrams of the generation and motion of the TSW during the interaction of the shock
+wave with the droplet: (a) Schematic diagram of the moment of separation of the ISW and the TSW (t ∗ = tc );
+(b) Schematic diagram of the ISW, the TSW, and the compression wavelet after the separation.
+
+
+shock wave motion, it is essential to identify the specific rays that contribute to the compression
+wavelet envelope. The emission angle αθ , defined as the angle between the vector of the emitted
+rays and the tangent vector at the cylindrical droplet, can be derived as follows [13]:
+                                             cosαθ = κ sin θ .                                        (3.2)
+    In this paper, the dimensionless parameter κ represents the ratio of the speed of sound in water
+to the speed of sound in gas. Among the multitude of rays generated at the same contact point, only
+a single ray with a specific emission angle significantly influences the envelope of the compression
+wavelet. Consequently, the subsequent analysis is confined to these particular rays emitted from
+different contact points, while the effects of other rays are neglected. It can be derived that the time
+required for the incident shock wave to travel from point O to emit a wavelet at an angle θ is
+                                                 R0 (1 − cos θ )
+                                          tθ =                   .                                    (3.3)
+                                                       V0
+Derive the length of the particular ray corresponding to angle θ at moment t, that is, the radius of
+the wavelet is
+                                                                             
+                                                             R0 (1 − cos θ )
+                     r(θ , t ) = (t − t0 − tθ )VS = t − t0 −                  VS .             (3.4)
+                                                                   V0
+    After a certain period of time, rays traveling inside the droplet undergo reflection. Due to the
+presence of a solid particle within the droplet, the rays can be divided into two categories: those
+reflected by the solid particle and those not reflected by it. Based on the reflective properties, it can
+be determined that the distance traveled by the ray remains constant for each reflection, regardless
+of whether it is reflected by the solid particle or not. The distance travelled per reflection is shown
+as
+                                               
+                              L=    R D sin α −   RS2 − RD2 cos2 α α > αr ,                         (3.5)
+                                    2RD sin α                       α < αr ,
+where αr = arccos(RS /RD ), the ray corresponding to this emission angle is tangent to the solid
+particle. If the ray undergoes N (N = 1, 2, 3, . . .) times reflections at this point, then the radius of
+
+                                                 044301-12
+                          NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+    FIG. 9. Schematic diagram of ray analysis during the interaction of M0 = 2.4 incident shock wave with the
+droplet: (a) Schematic diagram of ray analysis at the moment of t (t ∗ = 0.38); (b) Structural diagram of the
+wave structure at the moment of t (t 8 = 0.61); (c) Schematic diagram of ray analysis of RSI DI -RW in panel (b);
+(d) Schematic diagram of ray analysis of the UTS.
+
+
+the wavelet needs to satisfy
+                                      N L < r(θ , t ) < (N + 1) L.                                         (3.6)
+    As illustrated in Fig. 9, the rays forming the TSW can be categorized into two groups: those
+reflected by the solid particle and those not reflected. Specifically, as shown in Fig. 9(a), after
+propagating within the droplet for a certain period, a portion of the rays are reflected by the solid
+particle. Given that the acoustic impedance of the solid particle is assumed to approach infinity, the
+reflected wave, referred to as RSI -CW, remains a compression wave. Only rays with an emission
+angle smaller than a specific critical angle αr avoid reflection by the solid particle. TSW diffracts
+when interacting with solid particle. The morphology of the diffracted wave is depicted in Figs. 9(b)
+and 9(d), although it is not explored in detail here.
+    When the time progresses to t ∗ = 0.61, the wave structure inside the droplet is depicted in
+Fig. 9(b). From the presented wave structure, it is evident that a wave, upon reflection, generates a
+reflected wave that remains connected to its nonreflected portion. At this stage, the rays reflected
+by the solid particle are further reflected by the liquid droplet surface. Given that the acoustic
+impedance of gas is lower than that of the droplet, this reflection results in the formation of the
+RSI DI -RW. The RSI DI -RW gradually converges and is subsequently reflected again by the solid
+particle. This phenomenon is one of the reasons for the observed negative pressure region in
+Fig. 7(d).
+    At this moment, the ISW transitions from regular reflection to Mach reflection. Additionally, the
+unreflected transmitted shock wave (UTS) is reflected by the droplet surface, generating a series
+of RDI -RW. The pressure behind these rarefaction waves decreases, forming a negative pressure
+region. Due to the cylindrical geometry, the RDI -RW bifurcates into two branches: the far branch
+and the near branch, determined by their distance from the axis of the cylindrical droplet. Similarly,
+the RDI -RW undergoes secondary reflection at the cylindrical droplet surface, resulting in RDII -
+CW, which consists of two distinct branches: the secondary reflected compression wave and the
+secondary reflected rarefaction wave. The phenomena observed in this study are consistent with the
+experimental result [8] and the numerical finding [13].
+
+                                                  044301-13
+                                      ZHAO, WANG, XU, AND WANG
+
+
+
+
+   FIG. 10. (a) Evolution of the wave structure of RSI DI -RW and RSI DII -RW (top) and ray analysis of three
+consecutive reflections of rays reflected by solid particle (top). (b) Evolution of the wave structure and focus
+point of RDI -RW (top) and the envelope obtained by ray analysis (bottom).
+
+
+    As time progresses, the rarefaction wave RSI DI -RW, formed by reflection from the droplet
+surface, is reflected again by the solid particle. It can be observed in the Fig. 10(a) that the
+connection point between RSI DI -RW and RSI DII -RW lies on the at the solid-liquid Interaction
+region. This unique physical scenario indicates that each point on the surface of the solid particle
+sequentially experiences the influence of two rarefaction waves. Under the combined effect of these
+rarefaction waves, the pressure decreases twice consecutively, which is the primary responsible for
+the formation of the obvious negative pressure region on the surface of the solid particle. Due to the
+reflection characteristics of the rays, the ray tangent to the solid particle at point R1 is reflected by
+the droplet surface at point R2 . The reflected ray then becomes tangent to the solid particle again
+at point R3 . This indicates that the transmitted wave rays reflected by the solid particle undergo
+continuous reflection within the droplet by the solid particle.
+    For the portion of the TSW that is not reflected by the solid particle, the TSW is reflected by
+the droplet surface, forming RDI -RW, which generates two rarefaction waves. Due to the curvature
+of the cylindrical droplet surface, the leading rarefaction wave acts as a converging wave, tending
+to focus within the cylindrical droplet. By analyzing the rays of the TSW reflected by the droplet
+surface, the envelope of the converging rarefaction waves is determined in Fig. 10(b), with the focus
+point located at the end of the envelope. The position of the minimum pressure inside the droplet
+moves along this envelope. Figure 11 monitors the position of the minimum pressure inside the
+droplet at different times, revealing that the trajectory of the minimum pressure on the right side of
+the droplet remains nearly consistent. During the convergence of the rarefaction waves, the pressure
+inside the droplet fluctuates and is generally decreasing. At t ∗ = 1.12, the pressure reaches local
+minimum and the leading RDI -RW fully converges at the position shown in Fig. 11.
+    Simultaneously, as shown in Fig. 10, both the RSII DI -RW and RDI -RW formed are divergent
+waves. Additionally, the diffraction waves caused by the presence of solid particle, upon reflection
+by the droplet surface, also generate rarefaction waves. Over time, these waves propagate and form
+a negative pressure region along the central axis on the right side of the droplet, as illustrated in
+Fig. 11. In principle, the TSW continuously reflects off the surfaces of the droplet and the solid
+particle, resulting in persistent pressure oscillations on the left side of the droplet. The presence of
+RSII DI -RW and RDI -RW further complicates the wave structure on the right side of the droplet.
+    When no solid particle is present inside the droplet, RDI -RW converges along the central axis
+of the droplet, creating a connected negative pressure region on the right side of the droplet [8,13].
+
+                                                  044301-14
+                          NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+      FIG. 11. Position of the point of minimum pressure inside the droplet at each moment over time.
+
+
+However, when solid particle is present inside the droplet, the propagation of the TSW is affected.
+Based on the above analysis, the negative pressure region does not appear continuously, resulting in
+discontinuous negative pressure regions.
+
+                                   B. Cavitation region inside the droplet
+   In the previous, the evolution of the internal wave structure of the droplet containing the solid
+particle is discussed after it is shocked by the planar shock wave, and elaborated on the reasons
+for the generation of the negative pressure region inside the droplet. When the pressure is below
+the cavitation threshold pressure, cavitation occurs inside the droplet after the moment marked in
+Fig. 13. As shown in Fig. 12(a), droplet containing the solid particle generates a smaller cavitation
+region only on the right of the droplet central axis, which is located at the position of the minimum
+pressure in Fig. 11. And as shown in Fig. 13, the minimum pressure inside the droplet is only
+−2.9 MPa, which corresponds to the point of minimum pressure in Fig. 11. As shown in Fig. 12(b),
+in the case of a pure water droplet, the complete focusing of RDI -RW leads to a rapid decrease in
+pressure and the formation of a large cavitation region inside the droplet. At the moment of full
+focusing, the maximum negative pressure inside the cylindrical droplet as shown in Fig. 13 is about
+−8.9 MPa. The location of this point can be determined through theoretical calculation [13]. The
+
+
+
+
+   FIG. 12. Numerical schlieren contours (top) and pressure contours (bottom) inside the droplet after the
+generation of complete cavitation regions, strength M0 = 2.4, (a) droplet with solid particle, (b) pure droplet.
+
+                                                  044301-15
+                                    ZHAO, WANG, XU, AND WANG
+
+
+
+
+  FIG. 13. Minimum pressure for droplet containing solid particle and droplet without solid particle
+(M0 = 2.4).
+
+
+
+main reason for this is that the presence of the solid particle prevents the full development of the
+TSW, which leads to a high minimum pressure at the convergence point of the rarefaction wave,
+which is not enough to induce cavitation. Although the presence of the solid particle can generate
+multiple negative pressure regions inside the droplet, the area of the cavitation region is significantly
+smaller compared to the case of a pure droplet. Therefore, it is concluded that the presence of the
+solid particle can effectively inhibit the generation of cavitation inside the droplet.
+    Multiple negative pressure regions separate from each other are generated inside the droplet,
+but not all of them have the ability to induce cavitation behavior. To further verify whether the
+negative pressure region inside the droplet has the ability to induce cavitation behavior, increasing
+the intensity of the incident planar shock wave. As shown in Fig. 14, we can clearly observe that
+the cavitation region A grows along the boundary of the solid particle in Figs. 14(a)–14(c), with a
+large cavitation area appearing at the solid-liquid Interaction region. The convergence of rarefaction
+waves also induces cavitation regions B on the right surface of the droplet in Fig. 14(c). Compared
+to the case of a droplet without a solid particle, this cavitation region is independent. This is because
+the presence of the solid particle prevents the leading RDI -RW from converging along the central
+axis of the droplet, causing it to converge at an internal point instead. Additionally, a large cavitation
+region C forms on the right side of the central axis inside the droplet in Fig. 14(d), consistent with
+the conclusions drawn from ray analysis. Comparing Fig. 15(a) with Fig. 15(b), it is obvious that
+with the same intensity of the incident shock wave, the presence of the solid particle changes the
+position of the cavitation region within the droplet, causing cavitation regions inside the droplet that
+are separated from each other.
+
+
+                          IV. EFFECT OF SOLID PARTICLE LOCATIONS
+   In this section, the evolution of the wave structure inside the droplet and the generation of
+possible cavitation regions are observed by varying the eccentricity of the solid particles in the
+droplet with different eccentricity distances, as shown in Fig. 1.
+
+                                               044301-16
+                           NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+   FIG. 14. Numerical schlieren contours (top) and pressure contours (bottom) at different time intervals for
+the interaction between the planar shock wave and the cylindrical droplet in the case of intensity (M0 = 3.0).
+Note that the black part in the schlieren is solid particle.
+
+
+
+
+    FIG. 15. Numerical schlieren contours (top) and pressure contours (bottom) for the interaction between the
+planar shock wave and the cylindrical droplet in the case of intensity (M0 = 3.0) (a) droplet with solid particle,
+(b) pure droplet.
+
+
+
+                                                   044301-17
+                                     ZHAO, WANG, XU, AND WANG
+
+
+
+
+   FIG. 16. Numerical schlieren contours (top) and pressure contours (bottom) at different time intervals for
+the interaction between the planar shock wave and the cylindrical droplet for intensity M0 = 3.0, with solid
+particle located to the left of the droplet (e = −0.8 mm).
+
+
+                                    A. Solid particle located on the left
+    The RSI -CW formed by the reflection of the TSW propagates in the opposite direction and is
+reflected again by the droplet surface which forms the RSI DI -RW. This process is repeated for
+all evolutions of the wave structure inside the droplet afterwards, as shown in Fig. 16(b). After
+a period of time, the internal wave structure of the droplet presents a pattern of compression
+
+                                                 044301-18
+                         NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+                    FIG. 17. Variation of pressure on the left side of the solid particle.
+
+
+wave-rarefaction wave-compression wave. The internal pressure fluctuates between regions of high
+and low pressure as shown in Fig. 16(c). However, as the reflection number increases, the intensity
+of the wave gradually decreases, and a significant difference in the pressure of the two negative pres-
+sures in Fig. 16(e) can be clearly observed As shown in Fig. 17, the pressure fluctuates continuously
+at points on the right side of the solid particle boundary. It increases after the compression wave and
+decreases after the rarefaction wave, and the lowest pressure is always greater than the cavitation
+threshold, so the liquid on the left side of the solid particle does not experience any cavitation.
+    Two connected cavitation regions can be found on the right side of the droplet. The one cavitation
+region A that appears first, as shown in Fig. 16(d), is caused by RSI DI -RW. It is formed by the
+formation of a rarefaction wave by the transmission shock wave reflected twice from the solid
+particle and the surface of the droplet, and this branch of the cavitation region has a larger area.
+The second cavitation region B is caused by RDI -RW, as shown in Fig. 16(e), which has a smaller
+area because most of the TSW is reflected by the solid particle in advance. Finally, the cavitation
+region C also appears on the right side of the droplet on the central axis, which is caused by the
+convergence of the RDI -RW and the propagation of the RSI DI -RW.
+
+
+                                  B. Solid particle located on the right
+   When the solid particle is located on the right side of the droplet interior, the TSW develops more
+completely, as shown in Fig. 18(a). In Fig. 18(c), the UTS is reflected by the surface of the droplet
+to form the RDI -RW. The cavitation region A generates after the RDI -RW wave on the right side
+surface of the droplet as shown in Fig. 18(d).The RDI -RW is reflected by the solid particle, and due
+to the reflection of the wave, the cavitation region moves along the solid particle, and the liquid at
+the solid-liquid Interaction region occurs the cavitation as shown in Fig. 18(d). At the same time
+RSI DI -RW is reflected by solid particle. Similarly, due to the reflection of the rarefaction wave, a
+cavitation region moving along the solid particle appears, inducing the cavitation of the liquid at
+the solid-liquid Interaction region. The cavitation region B is developed from the ends of the solid
+particle toward the central axis, which is opposite to the case when the solid particle is located in
+the center of the droplet. Due to the intensity of RSI DI -RW, at first the cavitation region is generated
+
+                                                 044301-19
+                                     ZHAO, WANG, XU, AND WANG
+
+
+
+
+   FIG. 18. Numerical schlieren contours (top) and pressure contours (bottom) at different time intervals for
+the interaction between the planar shock wave and the cylindrical droplet for intensity M0 = 3.0, with solid
+particle located to the right of the droplet (e = 0.8 mm).
+
+
+
+close to the boundary of the solid particle, but subsequently, with the convergence of RSI DI -RW,
+on the left side of the solid particle, the formation and large cavitation region B In Fig. 18(e), the
+negative pressure region A generated by RDI -RW can no longer induce cavitation. In addition, the
+RDI -RW that is not reflected by the solid particle still focuses on the right side of the solid particle,
+producing a smaller cavitation region C. It is not difficult to see the cavitation region almost generate
+
+                                                 044301-20
+                           NUMERICAL ANALYSIS OF THE INTERACTION …
+
+
+
+
+    FIG. 19. Maximum volume fraction of liquid on the left side of a solid particle, note that e is the eccentricity
+distance.
+
+
+
+on the boundary of solid particle. If the intensity of the incident shock wave is large enough, then the
+liquid on the solid-liquid boundary occurs cavitation, which has a great impact on the solid particle.
+
+
+                                     C. Comparison of cavitation regions
+    Due to the different positions of the solid particle inside the droplet, the TSW and RSI DI -RW
+have different propagation times inside the droplet and the evolution of the wave structure is
+different. And in the case of incident shock wave intensity M0 = 3.0, the cavitation behavior
+occurring at the left boundary of the solid particle is all due to the propagation of the RSI DI -RW.
+As shown in Fig. 19, the maximum volume fraction of gas on the left side of the solid particle of
+the droplet gradually increases with the eccentricity from e = −0.8 mm to e = 0.8 mm. It is easy
+to find that no cavitation occurs on the left side of the solid particle when e = −0.8 mm, as shown
+in Fig. 19. As the solid particle moves away from the ISW, the cavitation behaviour of the liquid
+at the solid-liquid Interaction region becomes progressively more intense. Also by comparing the
+cavitation region A in Fig. 14 with the cavitation region B in Fig. 18, we find that the cavitation
+region develops in different routes with different particle locations. This property indicates that the
+cavitation can be controlled by changing the position of the solid particle inside the droplet.
+    Compare the cavitation region B in Fig. 14, the cavitation region B in Fig. 17, and the cavitation
+region A in Fig. 19. These cavitation regions are all induced by the RDI -RW formed after UTS is
+reflected by the droplet surface. Figure 20 shows in detail the pressure variations at points where
+the UTS propagates through x = 0.8 mm, and the magnitude of these values is closely related to
+the development of the TSW and diffraction due to solid particles. It can be seen that the higher
+the UTS intensity, the larger the area of the cavitation region induced by RDI -RW. Which means
+that the solid particle position can be changed to control the size of the cavitation region induced by
+RDI -RW.
+
+                                                    044301-21
+                                    ZHAO, WANG, XU, AND WANG
+
+
+
+
+                FIG. 20. Variation of pressure along the line at x = 0.8 mm at each moment.
+
+
+                                            V. CONCLUSION
+    This paper investigates the evolution of the internal wave structure of droplets containing solid
+particles interacting with a planar shock wave and further explores the cavitation inside the droplets.
+The study uses a two-phase flow program for numerical simulations and the theory of ray analysis is
+introduced. First, because of the presence of solid particles, part of the TSW is reflected by the solid
+particles in advance. Three separated negative pressure regions appear inside the droplet in this case
+compared to the connected negative pressure region generated in the pure droplet case. Second, by
+observing the minimum pressure inside the droplet, it is found that the minimum pressure inside the
+droplet with solid particle is significantly higher compared with the pure droplet, which indicates
+that the solid particles can effectively inhibit the occurrence of cavitation inside the droplet. Next, it
+is verified that all the negative pressure regions inside the droplets containing solid particles have the
+ability to induce cavitation. Finally, the effect of different solid particle eccentricity on the cavitation
+phenomenon is explored. By controlling the eccentricity e, the cavitation behavior on the left side
+of the solid particles can be controlled or even inhibited, while the size of the cavitation region on
+the right side of the droplet surface changes.
+    Based on the above analysis, the mechanism and basic influencing factors of wave structure
+evolution are helpful for practical application scenarios such as ultrasound medicine. Future work
+will further investigate the deformation and breakup of droplets.
+
+
+                                        ACKNOWLEDGMENTS
+  The authors acknowledge support from the National Natural Science Foundation of China (Grant
+No. 12441201) and the Young Scientists Fund of the National Natural Science Foundation of China
+(Grant No. 52306152).
+
+                                                044301-22
+                          NUMERICAL ANALYSIS OF THE INTERACTION …
+
+   The authors declare that they have no known competing financial interests or personal relation-
+ships that could have appeared to influence the work reported in this paper.
+
+                                           DATA AVAILABILITY
+   The data that support the findings of this article are not publicly available upon publication
+because it is not technically feasible and/or the cost of preparing, depositing, and hosting the data
+would be prohibitive within the terms of this research project. The data are available from the authors
+upon reasonable request.
+
+
+
+
+ [1] C. E. Brennen, Cavitation in medicine, Interface Focus 5, 20150022 (2015).
+ [2] E. Johnsen and T. Colonius, Numerical simulations of non-spherical bubble collapse, J. Fluid Mech. 629,
+     231 (2009).
+ [3] S. Kylychbekov, A. Menon, S. Hakimov, G. Toker, K. Lemmen, H. Karaca, and A. O. Er, Magnetically
+     enhanced shockwave-assisted three-dimensional imprinting and applications on NiTi shape memory
+     alloys, in Laser-Based Micro- and Nanoprocessing XVI (SPIE LASE, San Francisco, CA, 2022), Vol.
+     11989, pp. 174–180.
+ [4] D. Igra and K. Takayama, Investigation of aerodynamic breakup of a cylindrical water droplet, AAS 11,
+     20 (2001).
+ [5] J. C. Meng and T. Colonius, Numerical simulations of the early stages of high-speed droplet breakup,
+     Shock Waves 25, 399 (2015).
+ [6] D. Igra and M. Sun, Shock-water column interaction, from initial impact to fragmentation onset, AIAA J.
+     48, 2763 (2010).
+ [7] S. V. Poplavski, A. V. Minakov, A. A. Shebeleva, and V. M. Boyko, On the interaction of water droplet
+     with a shock wave: Experiment and numerical simulation, Int. J. Multiphase Flow 127, 103273 (2020).
+ [8] S. Sembian, M. Liverts, N. Tillmark, and N. Apazidis, Plane shock wave interaction with a cylindrical
+     water column, Phys. Fluids 28, 056102 (2016).
+ [9] L. Biasiori-Poulanges and H. El-Rabii, Shock-induced cavitation and wavefront analysis inside a water
+     droplet, Phys. Fluids 33, 097104 (2021).
+[10] K. K. Haller, D. Poulikakos, Y. Ventikos, and P. Monkewitz, Shock wave formation in droplet impact on a
+     rigid surface: Lateral liquid motion and multiple wave structure in the contact line region, J. Fluid Mech.
+     490, 1 (2003).
+[11] F. J. Heymann, High-speed impact between a liquid drop and a solid surface, J. Appl. Phys. 40, 5113
+     (1969).
+[12] W. Wu, G. Xiang, and B. Wang, On high-speed impingement of cylindrical droplets upon solid wall
+     considering cavitation effects, J. Fluid Mech. 857, 851 (2018).
+[13] S. Xu, W. Fan, W. Wu, H. Wen, and B. Wang, Analysis of wave converging phenomena inside the shocked
+     two-dimensional cylindrical water column, J. Fluid Mech. 964, A12 (2023).
+[14] R. W. Forehand, K. C. Nguyen, C. J. Anderson, R. Shannon, S. M. Grace, and M. P. Kinzel, A numerical
+     assessment of shock–droplet interaction modeling including cavitation, Phys. Fluids 35, 023315 (2023).
+[15] J. E. Field, J. P. Dear, and J. E. Ogren, The effects of target compliance on liquid drop impact, J. Appl.
+     Phys. 65, 533 (1989).
+[16] J. E. Field, J.-J. Camus, M. Tinguely, D. Obreschkow, and M. Farhat, Cavitation in impacted drops and
+     jets and the effect on erosion damage thresholds, Wear 290-291, 154 (2012).
+[17] L. Heijnen, P. A. Quinto-Su, X. Zhao, and C. D. Ohl, Cavitation within a droplet, Phys. Fluids 21, 091102
+     (2009).
+[18] G. Xiang and B. Wang, Numerical study of a planar shock interacting with a cylindrical water column
+     embedded with an air cavity, J. Fluid Mech. 825, 825 (2017).
+
+                                                  044301-23
+                                      ZHAO, WANG, XU, AND WANG
+
+[19] W. Wu, Q. Liu, and B. Wang, Curved surface effect on high-speed droplet impingement, J. Fluid Mech.
+     909, A7 (2021).
+[20] K. Schmidmayer and L. Biasiori-Poulanges, Geometry effects on the droplet shock-induced cavitation,
+     Phys. Fluids 35, 063315 (2023).
+[21] L. Landgraf, A. Kozlowski, X. Zhang, M. Fournelle, F.-J. Becker, S. Tretbar, and A. Melzer, Focused
+     ultrasound treatment of a spheroid in vitro tumour model, Cells 11, 1518 (2022).
+[22] D. R. Mittelstein, J. Ye, E. F. Schibber, A. Roychoudhury, L. T. Martinez, M. H. Fekrazad, M. Ortiz, P. P.
+     Lee, M. G. Shapiro, and M. Gharib, Selective ablation of cancer cells with low intensity pulsed ultrasound,
+     Appl. Phys. Lett. 116, 013701 (2020).
+[23] C. M. Zapanta et al., In vivo observation of cavitation on prosthetic heart valves, ASAIO. J. 42, M550
+     (1996).
+[24] Y. Sun, Y. Du, Z. Yao, Q. Zhong, S. Geng, and F. Wang, The effect of surface geometry of solid wall on
+     the collapse of a cavitation bubble, J. Fluids Eng. 144, 071402 (2022).
+[25] T. G. Theofanous and G. J. Li, On the physics of aerobreakup, Phys. Fluids 20, 052103 (2008).
+[26] A. Chaudhuri, A. Hadjadj, and A. Chinnayya, On the use of immersed boundary methods for
+     shock/obstacle interactions, J. Comput. Phys. 230, 1731 (2011).
+[27] D. Igra and K. Takayama, Numerical simulation of shock wave interaction with a water column, Shock
+     Waves 11, 219 (2001).
+[28] A. Zein, M. Hantke, and G. Warnecke, Modeling phase transition for compressible two-phase flows
+     applied to metastable liquids, J. Comput. Phys. 229, 2964 (2010).
+[29] F. Petitpas, E. Franquet, R. Saurel, and O. Le Metayer, A relaxation-projection method for compressible
+     flows. Part II: Artificial heat exchanges for multiphase shocks, J. Comput. Phys. 225, 2214 (2007).
+[30] R. Saurel, F. Petitpas, and R. Abgrall, Modelling phase transition in metastable liquids: Application to
+     cavitating and flashing flows, J. Fluid Mech. 607, 313 (2008).
+[31] V. A. Titarev and E. F. Toro, Finite-volume WENO schemes for three-dimensional conservation laws,
+     J. Comput. Phys. 201, 238 (2004).
+[32] B. Wang, G. Xiang, and X. Y. Hu, An incremental-stencil WENO reconstruction for simulation of
+     compressible two-phase flows, Int. J. Multiphase Flow 104, 20 (2018).
+[33] E. F. Toro, The Riemann solver of Roe, in Riemann Solvers and Numerical Methods for Fluid Dynamics:
+     A Practical Introduction, edited by E. F. Toro (Springer, Berlin, Heidelberg, 2009), pp. 345–376.
+[34] E. Johnsen and T. Colonius, Implementation of WENO schemes in compressible multicomponent flow
+     problems, J. Comput. Phys. 219, 715 (2006).
+[35] Y.-H. Tseng and J. H. Ferziger, A ghost-cell immersed boundary method for flow in complex geometry,
+     J. Comput. Phys. 192, 593 (2003).
+[36] H. Chen, X. Jin, W. Wang, S. Xu, and B. Wang, Investigation on the dynamic characteristics of a droplet
+     subjected to a divergent shock wave, Phys. Fluids 37, 086159 (2025).
+[37] L. J. Briggs, Limiting negative pressure of water, J. Appl. Phys. 21, 721 (1950).
+[38] A. E. Bryson and R. W. F. Gross, Diffraction of strong shocks by cones, cylinders, and spheres, J. Fluid
+     Mech. 10, 1 (1961).
+
+
+
+
+                                                  044301-24
+

@@ -534,12 +534,14 @@ contains
       init_eos_and_flow: block
          use messager, only: log
          use string,   only: str_long
+         use relax_igmix_sg_class, only: CAV_CONSTANT,CAV_CNT
          character(len=str_long) :: message
          real(WP) :: A,B,C
          real(WP) :: GammaL,PinfL,bL,CvL,qpL
          real(WP) :: GammaA,CvA
          real(WP) :: GammaV,CvV,qV,qpV
-         real(WP) :: T_G
+         real(WP) :: T_G,p1SI,T1SI,rho1SI
+         character(len=str_medium) :: cav_name
          ! Air EoS parameters (ideal gas, carrier species)
          call param_read('GammaA',GammaA)
          ! Vapor EoS parameters
@@ -586,14 +588,34 @@ contains
          call param_read('Liquid covolume',bL)
          call param_read('Liquid cv',CvL)
          call param_read('Liquid qp',qpL)
-         if (trim(relaxation_type).eq.'pTg') then
-            call param_read('Cavitation pressure threshold coefficient',p_cav_cof)
-            call param_read('Condensation temperature tolerance',Tctol)
-            relax_model%p_cav=-p_cav_cof*PinfL
-            relax_model%Tctol=Tctol
-         end if
          ! Pre-shock gas temperature (ideal gas, T = p/((gamma-1)*Cv*rho))
          T_G=pG1/(rhoG1*(GammaA-1.0_WP)*CvA)
+         if (trim(relaxation_type).eq.'pTg') then
+            call param_read('Condensation temperature tolerance',Tctol)
+            relax_model%Tctol=Tctol
+            ! Cavitation threshold: constant (-coefficient*PinfL) or CNT (De Andrade et al. 2021, needs the SI pre-shock state for the code units)
+            call param_read('Cavitation model',cav_name)
+            select case (trim(cav_name))
+            case ('constant')
+               relax_model%cav_model=CAV_CONSTANT
+               call param_read('Cavitation pressure threshold coefficient',p_cav_cof)
+               relax_model%p_cav=-p_cav_cof*PinfL
+            case ('CNT')
+               relax_model%cav_model=CAV_CNT
+               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
+               call param_read('Pre-shock pressure SI',p1SI)
+               call param_read('Pre-shock temperature SI',T1SI)
+               call param_read('Pre-shock density SI',rho1SI)
+               relax_model%cav_pref=p1SI/pG1
+               relax_model%cav_Tref=T1SI/T_G
+               relax_model%cav_rhoref=rho1SI/rhoG1
+               write(message,'("[Cavitation] CNT lambda=",es12.5," Vtau=",es12.5," units: p=",es12.5," T=",es12.5," rho=",es12.5)') relax_model%cav_lambda,relax_model%cav_Vtau,relax_model%cav_pref,relax_model%cav_Tref,relax_model%cav_rhoref
+               call log(message)
+            case default
+               call die('[simulation_init] Cavitation model must be constant or CNT')
+            end select
+         end if
          ! Pressure equilibrium (Laplace jump): liquid pressure = gas + surface tension
          pL1=pG1+4.0_WP/Weber                   ! 3D Laplace pressure
          if (amr%nz.eq.1) pL1=pG1+2.0_WP/Weber  ! 2D Laplace pressure

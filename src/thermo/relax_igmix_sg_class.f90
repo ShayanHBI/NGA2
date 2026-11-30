@@ -14,6 +14,7 @@ module relax_igmix_sg_class
 
    public :: relax_igmix_sg
    public :: Prelax,PTrelax,PTgrelax,PThybrid
+   public :: CAV_CONSTANT,CAV_CNT,CAV_FUNCTION
    public :: Mv,Ma
    public :: apply   !< Exported so extensions can call it on their own polymorphic this (this%relax_igmix_sg%apply loses dispatch)
    ! debug: (dbg_i,dbg_j,dbg_k) identifies the cell CURRENTLY being traced; caller sets it to
@@ -39,6 +40,11 @@ module relax_igmix_sg_class
    integer, parameter :: PTrelax =2   !< Mechanical + thermal
    integer, parameter :: PTgrelax=3   !< Mechanical + thermal + chemical/phase change
    integer, parameter :: PThybrid=4   !< Mechanical below Tratmax temperature contrast, mechanical+thermal above
+
+   !> Cavitation threshold model enum
+   integer, parameter :: CAV_CONSTANT=1   !< Constant p_cav
+   integer, parameter :: CAV_CNT     =2   !< Classical nucleation theory for water (De Andrade et al. 2021, eqs. 11 and 17)
+   integer, parameter :: CAV_FUNCTION=3   !< Case-supplied user_p_cav(T_l)
 
    !> Case-supplied cavitation threshold as a function of the liquid temperature
    abstract interface
@@ -73,6 +79,21 @@ module relax_igmix_sg_class
       logical  :: do_nucleate=.true.       !< Seed opposite phase in near-pure metastable cells (cavitation/condensation)
       real(WP) :: p_cav=huge(1.0_WP)       !< Cavitation delay: nucleate only when pL < p_cav (default: nucleate at p_sat)
       procedure(p_cav_func), pointer, nopass :: user_p_cav=>null() !< Optional p_cav(T_l), replaces p_cav when set
+      integer  :: cav_model=CAV_CONSTANT   !< Cavitation threshold model; CAV_CONSTANT and CAV_FUNCTION use user_p_cav if set, p_cav otherwise
+      real(WP) :: cav_lambda=1.0_WP        !< CNT water-quality factor on Psi (1: clean water)
+      real(WP) :: cav_Vtau=2.4e-18_WP      !< CNT stretched volume times tension duration [m^3 s]
+      real(WP) :: cav_pref=1.0_WP          !< SI value of the code pressure unit [Pa] (CNT only)
+      real(WP) :: cav_Tref=1.0_WP          !< SI value of the code temperature unit [K] (CNT only)
+      real(WP) :: cav_rhoref=1.0_WP        !< SI value of the code density unit [kg/m^3] (CNT only)
+      real(WP) :: cav_timeref=1.0_WP       !< SI value of the code time unit [s] (nag_rate)
+      real(WP) :: cav_n0=-1.0_WP           !< Type-I site density [1/m^3] for nag_rate (<0: Herbert et al. 2006 n0(T))
+      real(WP) :: cav_lamh=2.5617_WP       !< Psi factor of the homogeneous branch of nag_rate (-121 MPa at 20 C and cav_Vtau)
+      real(WP), dimension(:,:), allocatable :: nag_tab !< nag_rate coefficients p_sat (code units), lnG, B1, lnJh, Bh, n0 at 263.15-413.15 K
+      real(WP) :: cav_gas_N=0.0_WP         !< Gas-nuclei count [1/m^3] of the spectrum N(R0)=a*R0^-b on [cav_gas_Rlo,cav_gas_Rhi] (gas_act)
+      real(WP) :: cav_gas_b=4.0_WP         !< Gas-nuclei spectrum exponent b
+      real(WP) :: cav_gas_Rlo=1.0e-6_WP    !< Smallest gas-nucleus radius [m]
+      real(WP) :: cav_gas_Rhi=1.0e-4_WP    !< Largest gas-nucleus radius [m]
+      real(WP) :: cav_gas_p0=101325.0_WP   !< Liquid pressure at which the spectrum radii are measured [Pa]
       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
@@ -118,6 +139,8 @@ module relax_igmix_sg_class
       procedure :: get_pvsat
       procedure :: get_xv
       procedure :: get_p_cav
+      procedure :: nag_rate
+      procedure :: gas_act
    end type relax_igmix_sg
 
 contains
@@ -1488,17 +1511,214 @@ contains
       end subroutine resid_all_liquid
    end subroutine pTg_relax
 
-   !> Cavitation threshold at liquid temperature T: the case function if set, the constant p_cav otherwise
+   !> Cavitation threshold at liquid temperature T: CNT if selected, else the case function if set, else the constant p_cav
    real(WP) function get_p_cav(this,T)
       implicit none
-      class(relax_igmix_sg), intent(in) :: this
+      class(relax_igmix_sg), intent(inout) :: this
       real(WP), intent(in) :: T
-      if (associated(this%user_p_cav)) then
+      if (this%cav_model.eq.CAV_CNT) then
+         get_p_cav=cnt_p_cav()
+      else if (associated(this%user_p_cav)) then
          get_p_cav=this%user_p_cav(T)
       else
          get_p_cav=this%p_cav
       end if
+   contains
+      !> De Andrade et al. (2021) eqs. 11 and 17 in SI, returned in code units
+      real(WP) function cnt_p_cav() result(pcav)
+         real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,NA=6.02214076e23_WP
+         real(WP), parameter :: Tc=647.096_WP
+         real(WP) :: TSI,psat,rhol,rhov,tau,sig,Psi,m,J0,zeta,y(this%gas%ns)
+         logical  :: conv
+         ! No barrier without a saturation state or above the critical point: fall back to the constant p_cav
+         pcav=this%p_cav
+         TSI=T*this%cav_Tref
+         tau=1.0_WP-TSI/Tc
+         if (tau.le.0.0_WP) return
+         call this%get_psat(T,psat,conv)
+         if (.not.conv) return
+         ! Coexisting densities at (p_sat,T) from the phase EOS
+         y=0.0_WP; y(this%indV)=1.0_WP
+         rhol=this%liq%get_rho_from_p_T(p=psat,T=T,y=[1.0_WP])
+         rhov=this%gas%get_rho_from_p_T(p=psat,T=T,y=y)
+         zeta=1.0_WP-rhov/rhol+0.5_WP*(rhov/rhol)**2
+         ! IAPWS R1-76(2014) surface tension and the activity factor Psi (eq. 17)
+         sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
+         Psi=this%cav_lambda*(0.4869_WP-6.1425e-4_WP*TSI)
+         ! Kinetic prefactor J0=(rho_l/m)*sqrt(2*Psi*sigma/(pi*m)), m the molecular mass
+         m=Mv/NA
+         J0=rhol*this%cav_rhoref/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
+         ! Eq. 11: p_cav=p_sat-[16*pi*(Psi*sigma)^3/(3*zeta*kB*T*ln(J0*Vtau))]^(1/2)
+         pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*zeta*kB*TSI*log(J0*this%cav_Vtau)))/this%cav_pref
+      end function cnt_p_cav
    end function get_p_cav
+
+   !> SI coefficients of the NAG rates at TSI: p_sat (code units), rho_l, K_l, type-I prefactor lnG and barrier B1 (Herbert 2006
+   !> eq. 15, barrier from the CNT threshold of cav_lambda at cav_Vtau), homogeneous lnJh, Bh (factor cav_lamh), n0, CNT threshold sref
+   subroutine nag_coef(this,TSI,psat,rhol,K,lnG,B1,lnJh,Bh,n0,sref)
+      implicit none
+      class(relax_igmix_sg), intent(inout) :: this
+      real(WP), intent(in) :: TSI
+      real(WP), intent(out) :: psat,rhol,K,lnG,B1,lnJh,Bh,n0,sref
+      real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,NA=6.02214076e23_WP,hP=6.62607015e-34_WP
+      real(WP) :: Tc_,rhov,el,cl,zeta,tau,sig,m,Psi,Psih,J0,yv(this%gas%ns)
+      logical :: conv
+      Tc_=TSI/this%cav_Tref
+      call this%get_psat(Tc_,psat,conv)
+      yv=0.0_WP; yv(this%indV)=1.0_WP
+      rhol=this%liq%get_rho_from_p_T(p=psat,T=Tc_,y=[1.0_WP])
+      rhov=this%gas%get_rho_from_p_T(p=psat,T=Tc_,y=yv)
+      el=this%liq%get_e_from_p_T(p=psat,T=Tc_,y=[1.0_WP])
+      cl=this%liq%get_c_from_rho_e(rho=rhol,e=el,y=[1.0_WP])
+      K=rhol*cl**2*this%cav_pref
+      rhol=rhol*this%cav_rhoref; rhov=rhov*this%cav_rhoref
+      zeta=1.0_WP-rhov/rhol+0.5_WP*(rhov/rhol)**2
+      tau=1.0_WP-TSI/647.096_WP
+      sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
+      m=Mv/NA
+      Psi=this%cav_lambda*(0.4869_WP-6.1425e-4_WP*TSI)
+      J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
+      sref=sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*zeta*kB*TSI*log(J0*this%cav_Vtau)))
+      n0=this%cav_n0
+      if (n0.le.0.0_WP) n0=exp(log(1.4e16_WP)+(log(9.1e13_WP)-log(1.4e16_WP))*(TSI-273.25_WP)/80.0_WP)
+      lnG=log(n0*kB*TSI/hP)
+      B1=sref**2*(lnG+log(this%cav_Vtau))
+      Psih=this%cav_lamh*(0.4869_WP-6.1425e-4_WP*TSI)
+      lnJh=log(rhol/m*sqrt(2.0_WP*Psih*sig/(Pi*m)))
+      Bh=16.0_WP*Pi*(Psih*sig)**3/(3.0_WP*zeta*kB*TSI)
+   end subroutine nag_coef
+
+   !> NAG rates of a liquid at (T,pL) in code units holding n activated nuclei per volume [1/m^3]: tension s [Pa], nucleation
+   !> rate J [1/(m^3 s)] (type-I sites depleted as 1-n/n0, plus homogeneous) and its steepness mexp=dlnJ/dlns
+   subroutine nag_rate(this,T,pL,n,s,J,mexp)
+      implicit none
+      class(relax_igmix_sg), intent(inout) :: this
+      real(WP), intent(in) :: T,pL,n
+      real(WP), intent(out) :: s,J,mexp
+      real(WP), parameter :: T0=263.15_WP,dT=0.5_WP
+      integer, parameter :: nT=300
+      real(WP), dimension(6) :: c
+      real(WP) :: rhol,K,sref,TSI,w,JI,JH
+      integer :: n_
+      ! Coefficients tabulated once, linear in T; outside the table they are computed directly
+      if (.not.allocated(this%nag_tab)) then
+         allocate(this%nag_tab(6,0:nT))
+         do n_=0,nT
+            call nag_coef(this,T0+real(n_,WP)*dT,this%nag_tab(1,n_),rhol,K,this%nag_tab(2,n_),this%nag_tab(3,n_),this%nag_tab(4,n_),this%nag_tab(5,n_),this%nag_tab(6,n_),sref)
+         end do
+      end if
+      TSI=T*this%cav_Tref
+      if (TSI.ge.T0.and.TSI.lt.T0+real(nT,WP)*dT) then
+         n_=int((TSI-T0)/dT); w=(TSI-T0)/dT-real(n_,WP)
+         c=(1.0_WP-w)*this%nag_tab(:,n_)+w*this%nag_tab(:,n_+1)
+      else
+         call nag_coef(this,TSI,c(1),rhol,K,c(2),c(3),c(4),c(5),c(6),sref)
+      end if
+      s=(c(1)-pL)*this%cav_pref; J=0.0_WP; mexp=0.0_WP
+      if (s.le.0.0_WP) return
+      JI=exp(c(2)-c(3)/s**2)*max(1.0_WP-n/c(6),0.0_WP)
+      JH=exp(c(4)-c(5)/s**2)
+      J=JI+JH
+      if (J.gt.0.0_WP) mexp=2.0_WP*(c(3)*JI+c(5)*JH)/(s**2*J)
+   end subroutine nag_rate
+
+   !> Blake activation of the gas-nuclei spectrum N(R0)=a*R0^-b (Pardo-Vigil et al. 2026 eqs. 33, 38, 40-42) when the tension rises
+   !> from smax to s [Pa] at liquid temperature T: moments dG(0:3) [m^k/m^3] of the cohort at its critical radii Rc, mg=dln(n_act)/dln(s)
+   subroutine gas_act(this,T,s,smax,dG,mg)
+      implicit none
+      class(relax_igmix_sg), intent(inout) :: this
+      real(WP), intent(in) :: T,s,smax
+      real(WP), dimension(0:3), intent(out) :: dG
+      real(WP), intent(out) :: mg
+      integer, parameter :: ng=16
+      real(WP), dimension(ng), save :: xg,wg
+      logical, save :: gl_set=.false.
+      real(WP) :: psat,pv,TSI,tau,Sg,dp0,a,b,R1,R2,Rm,ss,u1,u2,R0,Rc,w
+      logical :: conv
+      integer :: n
+      dG=0.0_WP; mg=0.0_WP
+      if (this%cav_gas_N.le.0.0_WP) return
+      if (.not.gl_set) then
+         call gauss_legendre()
+         gl_set=.true.
+      end if
+      ! Surface tension (IAPWS R1-76) and vapor pressure at T; dp0=p0-pv sets the gas pressure of eq. 38
+      TSI=T*this%cav_Tref
+      tau=1.0_WP-TSI/647.096_WP
+      if (tau.le.0.0_WP) return
+      Sg=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
+      call this%get_psat(T,psat,conv)
+      pv=psat*this%cav_pref
+      dp0=this%cav_gas_p0-pv
+      b=this%cav_gas_b
+      a=this%cav_gas_N/cum(this%cav_gas_Rlo)
+      ! Eq. 42: nuclei with R0 >= R0,min(s) are active; the cohort lies between R0,min(s) and R0,min(smax)
+      ss=max(s,smax)
+      Rm=r0min(ss)
+      if (Rm.gt.this%cav_gas_Rlo.and.Rm.lt.this%cav_gas_Rhi) then
+         mg=ss*Rm**(-b)*(64.0_WP*Sg**3/(27.0_WP*ss**3))/(3.0_WP*dp0*Rm**2+4.0_WP*Sg*Rm)/cum(Rm)
+      end if
+      if (s.le.smax) return
+      R1=max(r0min(s),this%cav_gas_Rlo)
+      R2=min(r0min(smax),this%cav_gas_Rhi)
+      if (R1.ge.R2) return
+      dG(0)=a*(cum(R1)-cum(R2))
+      ! Eq. 40: each nucleus starts to grow at its critical radius Rc=sqrt(3*pG0*R0^3/(2S)); Gauss-Legendre in ln(R0)
+      u1=log(R1); u2=log(R2)
+      do n=1,ng
+         R0=exp(0.5_WP*(u1+u2)+0.5_WP*(u2-u1)*xg(n))
+         Rc=sqrt(3.0_WP*(dp0+2.0_WP*Sg/R0)*R0**3/(2.0_WP*Sg))
+         w=0.5_WP*(u2-u1)*wg(n)*a*R0**(1.0_WP-b)
+         dG(1)=dG(1)+w*Rc
+         dG(2)=dG(2)+w*Rc**2
+         dG(3)=dG(3)+w*Rc**3
+      end do
+   contains
+      !> Integral of R^-b from R to Rhi
+      real(WP) function cum(R)
+         real(WP), intent(in) :: R
+         if (abs(b-1.0_WP).lt.1.0e-12_WP) then
+            cum=log(this%cav_gas_Rhi/R)
+         else
+            cum=(this%cav_gas_Rhi**(1.0_WP-b)-R**(1.0_WP-b))/(1.0_WP-b)
+         end if
+      end function cum
+      !> Eq. 41 with eq. 38 (implicit): smallest R0 activated at tension t, root of dp0*R^3+2S*R^2=32S^3/(27t^2) (Newton from above)
+      real(WP) function r0min(t) result(R)
+         real(WP), intent(in) :: t
+         real(WP) :: C,dR
+         integer :: it
+         R=huge(1.0_WP)
+         if (t.le.0.0_WP) return
+         C=32.0_WP*Sg**3/(27.0_WP*t**2)
+         R=sqrt(C/(2.0_WP*Sg))
+         if (dp0.gt.0.0_WP) R=min(R,(C/dp0)**(1.0_WP/3.0_WP))
+         do it=1,60
+            dR=(dp0*R**3+2.0_WP*Sg*R**2-C)/(3.0_WP*dp0*R**2+4.0_WP*Sg*R)
+            R=R-dR
+            if (abs(dR).lt.1.0e-13_WP*R) exit
+         end do
+      end function r0min
+      !> Nodes and weights of the ng-point Gauss-Legendre rule on [-1,1]
+      subroutine gauss_legendre()
+         real(WP), parameter :: Pi=3.1415926535897932385_WP
+         real(WP) :: z,p1,p2,p3,pp,z1
+         integer :: i,j
+         do i=1,ng
+            z=cos(Pi*(real(i,WP)-0.25_WP)/(real(ng,WP)+0.5_WP))
+            do
+               p1=1.0_WP; p2=0.0_WP
+               do j=1,ng
+                  p3=p2; p2=p1; p1=((2.0_WP*real(j,WP)-1.0_WP)*z*p2-(real(j,WP)-1.0_WP)*p3)/real(j,WP)
+               end do
+               pp=real(ng,WP)*(z*p1-p2)/(z**2-1.0_WP)
+               z1=z; z=z1-p1/pp
+               if (abs(z-z1).lt.1.0e-15_WP) exit
+            end do
+            xg(i)=-z; wg(i)=2.0_WP/((1.0_WP-z**2)*pp**2)
+         end do
+      end subroutine gauss_legendre
+   end subroutine gas_act
 
    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
    real(WP) function pTsat(this,pl_,pv_,T_)

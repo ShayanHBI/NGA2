@@ -1,0 +1,305 @@
+                                                            International Journal of Multiphase Flow 175 (2024) 104822
+
+
+                                                                      Contents lists available at ScienceDirect
+
+
+                                                   International Journal of Multiphase Flow
+                                                           journal homepage: www.elsevier.com/locate/ijmulflow
+
+
+Express Track Article
+
+Cavitation and jetting from shock wave refocusing near convex liquid
+surfaces
+Hendrik Reese a ,∗, Claus-Dieter Ohl a , Juan Manuel Rosselló a,b
+a Department Soft Matter, Institute of Physics, Otto-von-Guericke-University Magdeburg, Universitätsplatz 2, Magdeburg, 39106, Germany
+b
+    Faculty of Mechanical Engineering, University of Ljubljana, Aškerčeva 6, Ljubljana, 1000, Slovenia
+
+
+
+ARTICLE                  INFO                                ABSTRACT
+
+Keywords:                                                    We study the physical mechanisms behind the ejection of a liquid jet from a curved free surface, specifically
+Shock waves                                                  a free-falling water drop. The jet is produced after a spherical shock wave emitted from a micro-explosion
+Cavitation                                                   created by a focused laser pulse is refocused on the opposite side of its source. The analysis of high-speed
+Jetting
+                                                             videos of the liquid jet formation revealed that it originates from a larger, prolate cavitation bubble created
+Computational fluid dynamics
+                                                             by the strong tension produced after the reflection of the original wave on the air–liquid interface. The shock
+                                                             wave propagation and jet formation are modeled separately with finite volume simulations in OpenFOAM.
+                                                             Initially we study the pressure evolution inside the drop by comparing the numerical simulations with the
+                                                             distribution of bubbles nucleated after the passage of the negative pressure wave. The jet formation dynamics
+                                                             is explained by comparing the experiments with numerical results. The jet velocity is higher if the laser focus
+                                                             is closer to the drop surface.
+
+
+
+    The collapse of a previously expanded cavitation bubble near the                               2023). In those experiments we showed that, as the shock wave emitted
+free surface of a liquid is known to induce a jet directed away from                               by the laser bubble is largely confined within the liquid, its successive
+the liquid (Saade et al., 2021; Heijnen et al., 2009). Such an expanding                           reflection, self-interference and refocusing causes complex cavitation
+gas cavity can be produced by focusing a pulsed laser near a flat or                               patterns to emerge within the drop.
+convex free surface (Thoroddsen et al., 2009; Rosselló et al., 2022). The                              As a natural extension of that work, we here further study this
+sudden and highly localized phase transition produced by the focused                               phenomenon, with the spotlight on cases where the laser is focused
+laser beam results in the emission of a shock wave (Vogel et al., 1996;
+                                                                                                   near the drop surface. That results in the ejection of a liquid filament
+Noack and Vogel, 1998; Vassholz et al., 2021). When this shock wave
+                                                                                                   from the side of the drop opposite to the laser focus, as shown in
+reaches a concave free surface in a liquid, it can give rise to a fast jet
+                                                                                                   Fig. 1. In this study, we propose an explanation to the formation of the
+through momentum focusing (Tagawa et al., 2012; Zeng et al., 2018).
+If the free surface is convex, for instance in the case of a liquid drop,                          jetting phenomenon from a convex liquid–gas interface and analyze its
+the shock wave gets reflected on the liquid surface as a rarefaction                               dependence on the laser focus position.
+wave, which can induce secondary cavitation after refocusing in other                                  An overview of the phenomenon is sketched in Fig. 2 (a). The initial
+regions inside the drop (Avila and Ohl, 2016; Biasiori-Poulanges and El-                           shock wave is reflected at the lower liquid–air interface of the drop
+Rabii, 2021; Biasiori-Poulanges and Schmidmayer, 2023; Rosselló et al.,                            as a rarefaction wave, which travels upwards into the drop. On its
+2023; Tang et al., 2023, 2024). Fragmentation of droplets following the                            passage, it nucleates numerous cavitation bubbles. While the shock
+irradiation of laser pulses has gained attraction of research with the                             wave trails and propagates as a diverging wave, the rarefaction wave
+invention of the tin droplet-based EUV light source (Versolato et al.,                             focuses along a caustic near the upper drop surface. This eventually
+2022). With sufficient laser energy, a cavitation bubble is nucleated                              results in enhanced cavitation nucleated along the symmetry axis on
+within the droplet, in which case jets and drop fragmentation have                                 the side opposite to the laser focus. Around the same time, a liquid jet
+been observed (Lindinger et al., 2004; Avila and Ohl, 2016; Klein et al.,                          is observed emerging from the drop surface near the tip of this prolate
+2020).
+                                                                                                   cavitation region.
+    Recently, we reported experimental and numerical results on the
+                                                                                                       The phenomenon can be divided into two stages. The first stage,
+non-spherical collapse of a laser induced bubble in the proximity of a
+                                                                                                   starting with the seeding of the primary bubble via a focused laser
+curved free boundary given by a free-falling water drop (Rosselló et al.,
+
+
+    ∗ Corresponding author.
+       E-mail address: hendrik.reese@ovgu.de (H. Reese).
+
+https://doi.org/10.1016/j.ijmultiphaseflow.2024.104822
+Received 9 February 2024; Received in revised form 21 March 2024; Accepted 5 April 2024
+Available online 9 April 2024
+0301-9322/© 2024 The Author(s). Published by Elsevier Ltd. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+H. Reese et al.                                                                                                            International Journal of Multiphase Flow 175 (2024) 104822
+
+
+                                                                                              positions are corrected using the Snell law. Similarly, we have applied
+                                                                                              an in-house correction algorithm to account for the image distortion
+                                                                                              when comparing simulated and experimental images (Martins et al.,
+                                                                                              2018).
+                                                                                                   The experimental results are supplemented by finite volume simu-
+                                                                                              lations of the compressible Navier–Stokes equations using the Open-
+                                                                                              FOAM framework (OpenFOAM-v2006, 2020). The particular solver
+                                                                                              (Reese, 2023) models three compressible, viscous fluids using phase-
+                                                                                              fraction based interface modeling for the purpose of simulating a single
+                                                                                              expanding and collapsing cavitation bubble near a liquid–liquid or
+                                                                                              a liquid–gas interface. Heat transfer is neglected, so that all density
+                                                                                              changes of the fluids are taken to be adiabatic. It was described and
+                                                                                              tested in detail in previous works (Rosselló et al., 2023, 2022; Ashoke
+                                                                                              Raman et al., 2022) with experiments studying bubble dynamics, nucle-
+                                                                                              ation and jetting. Due to prevalent axisymmetry of the experiment, we
+                                                                                              only solve the governing equations in the radial and axial coordinates.
+                                                                                                   The nearly spherical drop is modeled as a mildly deformed sphere
+                                                                                              having the shape of an ellipsoid with 1400 μm radial and 1440 μm axial
+                                                                                              semi-axis. The simulation is initiated at the center of a cylindrical, gas-
+                                                                                              filled domain of 3 mm radius and 6 mm height. For the computational
+                                                                                              mesh, a square grid of 40 μm grid size is used, which is refined to a grid
+                                                                                              size of 10 μm in the region occupied by the drop. The energy deposited
+                                                                                              by the focused laser on a reduced liquid volume induces a cavitation
+                                                                                              bubble initially filled with plasma at a high pressure. Since the laser
+                                                                                              pulse is at least three orders of magnitude shorter than the relevant
+                                                                                              time scales of shock wave emission and bubble expansion, we assume
+                                                                                              that the initial bubble density is equal to the density of the surrounding
+Fig. 1. High-speed surface jet observed on a falling drop of average diameter (2.84 ±         liquid. This criterion, combined with the Tait equation of state (EOS)
+0.03) mm. A laser pulse with an energy of (2.4±0.1) mJ was focused at 𝑟 = 853 μm below        used for the bubble gas, results in an initial pressure of 1.69 GPa (for
+the drop center. The time is 10 μs after the laser pulse.
+                                                                                              EOS parameters see Rosselló et al., 2023). The bubble seed is taken
+                                                                                              to be spherical and its initial radius is set to 25.7 μm such that the
+                                                                                              maximum bubble radius 𝑅max (≈ 700 μm for 𝑟 = 0) matches the one
+pulse, is dominated by acoustic wave propagation and acoustic cavi-                           in the experiment.
+tation nucleation and ultimately leads to the creation of the prolate                              Fig. 3 depicts the propagation dynamics of the shock wave emitted
+cavitation region on the upper pole of the drop. These bubbles then                           by the high-pressure region induced by the laser pulse. Upon reflection
+coalesce into a single and expanding prolate cavity. In the second stage,                     on the drop’s surface, it turns into a wave with a negative amplitude.
+the inertial dynamics of the prolate cavity cause the ejection of the                         As the tension wave advances, the negative pressure induces cavitation,
+liquid jet. Fig. 2 (b) shows relevant geometric parameters for each of                        leaving in its wake a cloud of tiny bubbles. It gets focused along a
+the two mentioned stages, here modeled separately with finite volume                          caustic region and reaches its maximum amplitude near the conjugate
+simulations.                                                                                  position of the laser bubble. Subsequent wave reflections on the drop
+    The experiments were carried out using the same setup as detailed                         surface and on the laser bubble lead to a cascade of further high-
+in our previous work (Rosselló et al., 2023) and is briefly repeated:                         pressure and tension phases on the conjugated side of the laser bubble.
+A laser-induced cavitation bubble emits a spherical expanding shock                           While the first tension phase creates an umbrella-shaped cavitation
+wave upon nucleation. The bubble is created by focusing a Nd:YAG                              cloud, the second induces a cloud of bubbles along the axis of sym-
+laser (Q2-1064 series, pulse duration 4 ns, wavelength 1064 nm and                            metry, reaching close to the drop surface as seen in the last two frames
+pulse energy of (2.4 ± 0.1) mJ) into the drop. The resulting bubble                           of Fig. 3. As these cavitation bubbles are created nearly simultaneously,
+and jetting dynamics are imaged at 5 Mfps using a high-speed camera                           they expand together and coalesce to form bigger bubbles, behaving as
+(Shimadzu XPV-X2) equipped with a macro lens (Canon MP-E, 65 mm                               a single prolate cavity.
+f/2.8 1-5x Macro Photo). Since the drop acts as a lens which radially                              We employ a simplified approach to model the phenomenon. In our
+distorts the apparent position of bubbles inside, any measured radial                         simulations, we analyze the expansion dynamics of a single elongated
+
+
+
+
+Fig. 2. (a) Schematic overview of the jet formation process. The shock wave generated by the cavitation bubble nucleated with a laser is reflected at the liquid–air interface close
+to the focus. Upon passage, this reflected rarefaction wave triggers cavitation within the bulk liquid drop and is focused geometrically near the top of the drop. There it nucleates
+a prolate cavitation cloud, which we abstract as a single yet elongated bubble. We suggest that the dynamics of this expanding prolate cavitation bubble results in the ejection
+of a liquid jet at the upper part of the drop. (b) Geometric parameters used to characterize the phenomenon. Maximum radius 𝑅max and radial position 𝑟 = 853 μm of the laser
+bubble. Width 𝑤 = 40 μm, length 𝑙 = 400 μm and stand-off distance 𝑎 = 60 μm of the prolate cavitation bubble.
+
+
+                                                                                          2
+H. Reese et al.                                                                                                          International Journal of Multiphase Flow 175 (2024) 104822
+
+
+
+
+Fig. 3. Shock wave propagation and cavitation cloud formation. Experiments and corresponding simulations for a case where the laser beam is focused at 𝑟 = 853 μm. The average
+drop diameter is (2.84 ± 0.03) mm. The inter-frame time is 0.2 μs. The simulation frames were radially distorted to align with the optical distortion caused by the liquid drop.
+
+
+
+
+Fig. 4. Details of the jet formation. Experiment with 𝑟 = 853 μm is compared to simulation with 𝑤 = 40 μm, 𝑙 = 400 μm, 𝑎 = 60 μm. The optical distortion in the experimental frames
+was reverted. The first experimental frame is at 2.8 μs after the laser pulse. The first simulation frame is at 3 μm after bubble seeding. The inter-frame time is 3 μs.
+
+
+bubble as shown in 4. To reflect the high curvature near the ends of
+                                                                                                     ( )2
+the string-shaped cavitation cloud, in the finite-volume simulation it is                             𝑙                      𝑙2   𝑤
+                                                                                             𝑅2c =        + (𝑅c − 𝑤)2 ⇔ 𝑅c =    +   = 520 μm                                   (1)
+approximated by the rotational body of a circle segment. It is initiated                              2                      8𝑤   2
+at an over-pressure of 4.5 MPa. This pressure, which corresponds to                          In the simulations, a square mesh of 40 μm grid size is used, which is
+the cavitation threshold pressure found in our previous work (Rosselló                       refined to a grid size of 2.5 μm near the bubble and also in the region
+                                                                                             above the drop to resolve the resulting ejected jet.
+et al., 2023), induces the initial expansion of the bubble, but drops
+                                                                                                 The jet ejection mechanism is compared with experimental frames
+below the ambient pressure within a few μs, after which the bubble
+                                                                                             in Fig. 4. We reverted the optical distortion of the drop interior using
+expansion is purely driven by inertia and evolves in accordance with                         Snell’s law. Since the prolate bubble is created close to the drop bound-
+the experimental conditions. The radius of curvature 𝑅c of the circle                        ary, it can expand towards it with little inertial resistance, creating a
+segment is determined by its width 𝑤 = 40 μm and length 𝑙 = 400 μm as                        liquid shell that expands beyond the drop’s limits, forming a cavity with
+
+                                                                                         3
+H. Reese et al.                                                                                                               International Journal of Multiphase Flow 175 (2024) 104822
+
+
+                                                                                                 Additionally, for large 𝑟 there is a high sensitivity of the measured jet
+                                                                                                 speed to the precise location of cavitation bubbles nucleated in the
+                                                                                                 prolate cavitation region.
+                                                                                                     The spatio-temporal tension regions obtained by finite-volume sim-
+                                                                                                 ulations show an excellent agreement with the regions of cavitation
+                                                                                                 observed in the experiment, including the first tension phase nucle-
+                                                                                                 ating an umbrella-shaped cavitation cloud and the second tension
+                                                                                                 phase which initiates the prolate cavity. Despite using a simplified
+                                                                                                 model for the prolate cavity, we were able to qualitatively explain
+                                                                                                 the formation mechanism of the observed jet and achieved a good
+                                                                                                 agreement between the simulations and the experiments. The jetting
+                                                                                                 mechanism at a convex liquid–gas interface is fundamentally different
+                                                                                                 to the jetting observed from concave interfaces. Here, the focusing of
+                                                                                                 the flow is a result of the water bell closure (Rosselló et al., 2022).
+                                                                                                 The jet dynamics are well reproduced by the model, lying well within
+                                                                                                 the range of various jet speeds observed in the experiment. We leave
+                                                                                                 a more comprehensive parameter study as well as full modeling of the
+                                                                                                 cavitation nucleation leading to the formation of the prolate cavity for
+                                                                                                 future studies.
+
+                                                                                                 CRediT authorship contribution statement
+
+                                                                                                     Hendrik Reese: Data curation, Formal analysis, Investigation, Vi-
+                                                                                                 sualization, Writing – original draft, Writing – review & editing. Claus-
+Fig. 5. (a) Jet tip trajectory for the cases shown in Fig. 4. The error bars show ±25 μm.
+The error in time due to camera jitter is on the scale of nanoseconds and thus negligible.
+                                                                                                 Dieter Ohl: Funding acquisition, Resources, Supervision, Writing – re-
+(b) Average jet velocity (until 16 μs) for experimental cases of various radial positions        view & editing. Juan Manuel Rosselló: Data curation, Formal analysis,
+of the laser bubble 𝑟. The size of each marker is the error of about ±3 m/s in the jet           Funding acquisition, Investigation, Methodology, Project administra-
+speed and about ±12.5 μm in 𝑟. Due to the optical distortion within the drop, the error          tion, Writing – review & editing, Writing – original draft, Visualization.
+in 𝑟 is about 10% larger for the rightmost markers compared to the leftmost markers.
+The circled marker corresponds to the example shown in (a) and in previous Figs. with
+𝑟 = 853 μm. The fitted trend line is 𝐴 ⋅ 𝑟 − 𝐵 with 𝐴 = 0.088 m∕s∕μm and 𝐵 = −8.9 m∕s.
+                                                                                                 Declaration of competing interest
+
+                                                                                                     The authors declare that they have no known competing finan-
+                                                                                                 cial interests or personal relationships that could have appeared to
+the shape of a bell, here referred to as a ‘‘water bell’’. If the elongated
+                                                                                                 influence the work reported in this paper.
+bubble is sufficiently close to drop, the surface of the water bell might
+eventually open, as depicted in Fig. 4. The reduced pressure inside the
+                                                                                                 Data availability
+prolate bubble induces a flow of atmospheric gas into the cavity. The
+liquid film between the cavity and the outside gas is accelerated along
+                                                                                                     Data will be made available on request.
+its normal vector, which points diagonally into the cavity. The radial
+component of this acceleration causes the liquid to converge at the axis
+                                                                                                 Acknowledgments
+of symmetry, leading to the closure of the cavity and the formation
+of a stagnation point. From this point, two jets are ejected along the
+                                                                                                     We thank K. Ashoke Raman for his help with setting up the experi-
+axis in opposite directions. The axial component of the acceleration
+                                                                                                 ments and acquiring experimental data. This project has received fund-
+causes the liquid film to recede back towards the drop. Even after the jet
+                                                                                                 ing from the Deutsche Forschungsgemeinschaft (DFG, German Research
+formation, the lower part of the bubble still expands due to the inertia
+                                                                                                 Foundation) under contract OH75/4-1 and INST 272/280-1, as well
+of the liquid. Since the expansion of the simulated bubble is caused by
+                                                                                                 as the European Union’s Horizon research and innovation programme
+an over-pressure, the inward force acting on the liquid film is expected
+                                                                                                 under the Marie Skłodowska-Curie grant agreement No. 101064097.
+to be smaller, which explains the delayed dynamics of the water bell as
+compared to the observed one in the experiment. In the experiments,
+                                                                                                 Appendix A. Supplementary data
+it was common to observe the formation of spray just before the jet
+formation, stemming from the surface breakup of the water bell and the
+                                                                                                     Supplementary material related to this article can be found online
+jet tip. The formation of the jet is mainly driven by inertia; therefore,
+                                                                                                 at https://doi.org/10.1016/j.ijmultiphaseflow.2024.104822.
+changes in the surface tension of the liquid, such as those resulting from
+adding salt or a surfactant, are not expected to significantly influence
+                                                                                                 References
+the jetting dynamics. However, higher surface tension may enhance the
+liquid’s resistance to breakup due to shearing air currents, while also                          Ashoke Raman, K., Rosselló, J.M., Reese, H., Ohl, C.D., 2022. Microemulsification from
+promoting breakup through the Rayleigh-Plateau instability (Avila and                                single laser-induced cavitation bubbles. J. Fluid Mech. 953, A27. http://dx.doi.org/
+Ohl, 2016; Zeng et al., 2018; Rosselló et al., 2023). A detailed analysis                            10.1017/jfm.2022.971.
+of these effects is beyond the scope of this work.                                               Avila, S.R.G., Ohl, C.D., 2016. Fragmentation of acoustically levitating droplets by
+                                                                                                     laser-induced cavitation bubbles. J. Fluid Mech. 805, 551–576. http://dx.doi.org/
+    The motion of the jet tip for the case presented in Fig. 4 is plotted
+                                                                                                     10.1017/jfm.2016.583.
+in Fig. 5 (a). The average jet speeds until 16 μs are 60 m/s for the ex-                         Biasiori-Poulanges, L., El-Rabii, H., 2021. Shock-induced cavitation and wavefront
+periment and 46 m/s for the simulation. As shown in Fig. 5 (b), varying                              analysis inside a water droplet. Phys. Fluids 33 (9), 097104. http://dx.doi.org/
+the laser focus position 𝑟 results in varying jet speeds, with higher jet                            10.1063/5.0063827, arXiv:2107.05508.
+speeds being achieved for larger 𝑟. Interestingly, there is a threshold at                       Biasiori-Poulanges, L., Schmidmayer, K., 2023. A phenomenological analysis of droplet
+                                                                                                     shock-induced cavitation using a multiphase modeling approach. Phys. Fluids 35
+𝑟 ∼ 400μs, below that no jets were observed. A significant uncertainty                               (1), 013312. http://dx.doi.org/10.1063/5.0127105.
+for larger values of 𝑟 arises from the higher distortion of the image                            Heijnen, L., Quinto-Su, P.A., Zhao, X., Ohl, C.D., 2009. Cavitation within a droplet.
+in regions close to the drop surface, which is not optically accessible.                             Phys. Fluids 21 (9), http://dx.doi.org/10.1063/1.3200931.
+
+
+                                                                                             4
+H. Reese et al.                                                                                                                  International Journal of Multiphase Flow 175 (2024) 104822
+
+
+Klein, A.L., Kurilovich, D., Lhuissier, H., Versolato, O.O., Lohse, D., Villermaux, E.,           Tagawa, Y., Oudalov, N., Visser, C.W., Peters, I.R., van der Meer, D., Sun, C.,
+    Gelderblom, H., 2020. Drop fragmentation by laser-pulse impact. J. Fluid Mech.                    Prosperetti, A., Lohse, D., 2012. Highly focused supersonic microjets. Phys. Rev. X
+    893, A7. http://dx.doi.org/10.1017/jfm.2020.197.                                                  2, 031002. http://dx.doi.org/10.1103/PhysRevX.2.031002.
+Lindinger, A., Hagen, J., Socaciu, L.D., Bernhardt, T.M., Wöste, L., Duft, D., Leisner, T.,       Tang, M., Sun, M., Zhang, H., Lu, J., 2024. Laser-induced shock inside a cylindrical
+    2004. Time-resolved explosion dynamics of H2O droplets induced by femtosecond                     water column. Phys. Fluids 36 (1), 016147. http://dx.doi.org/10.1063/5.0185415.
+    laser pulses. Appl. Opt. 43 (27), 5263–5269. http://dx.doi.org/10.1364/AO.43.                 Tang, M., Zhang, H., Lu, J., 2023. Pressure dynamics of an internal shock wave emission
+    005263.                                                                                           inside a water droplet and potential cavitation. New J. Phys. http://dx.doi.org/10.
+Martins, F.J.W.A., da Silva, C.C., Lessig, C., Zähringer, K., 2018. Ray-tracing based                 1088/1367-2630/ad1419.
+    image correction of optical distortion for PIV measurements in packed beds. J.                Thoroddsen, S.T., Takehara, K., Etoh, T.G., Ohl, C.D., 2009. Spray and microjets
+    Adv. Opt. Photonics 1 (2), 71–94. http://dx.doi.org/10.32604/jaop.2018.03870.                     produced by focusing a laser pulse into a hemispherical drop. Phys. Fluids 21
+Noack, J., Vogel, A., 1998. Single-shot spatially resolved characterization of laser-                 (11), 112101. http://dx.doi.org/10.1063/1.3253394.
+    induced shock waves in water. Appl. Opt. 37 (19), 4092–4099. http://dx.doi.org/               Vassholz, M., Hoeppe, H.P., Hagemann, J., Rosselló, J.M., Osterhoff, M., Mettin, R.,
+    10.1364/AO.37.004092.                                                                             Kurz, T., Schropp, A., Seiboth, F., Schroer, C.G., Scholz, M., Möller, J., Hallmann, J.,
+OpenFOAM-v2006,         https://www.openfoam.com/download/release-history,          https:            Boesenberg, U., Kim, C., Zozulya, A., Lu, W., Shayduk, R., Schaffer, R., Madsen, A.,
+    //Openfoam.Org/.                                                                                  Salditt, T., 2021. Pump-probe X-ray holographic imaging of laser-induced cavitation
+Reese, H., 2023. MultiphaseCavBubbleFoam. http://dx.doi.org/10.5281/zenodo.                           bubbles with femtosecond FEL pulses. Nature Commun. 12 (1), 3468. http://dx.
+    8163234, GitHub. URL https://github.com/hedare/MultiphaseCavBubbleFoam.                           doi.org/10.1038/s41467-021-23664-1.
+Rosselló, J.M., Reese, H., Ohl, C.D., 2022. Dynamics of pulsed laser-induced cavities on          Versolato, O.O., Sheil, J., Witte, S., Ubachs, W., Hoekstra, R., 2022. Microdroplet-tin
+    a liquid–gas interface: from a conical splash to a ‘bullet’ jet. J. Fluid Mech. 939,              plasma sources of EUV radiation driven by solid-state-lasers (Topical Review). J.
+    A35. http://dx.doi.org/10.1017/jfm.2022.223.                                                      Opt. 24 (5), 054014. http://dx.doi.org/10.1088/2040-8986/ac5a7e.
+Rosselló, J.M., Reese, H., Raman, K.A., Ohl, C.D., 2023. Bubble nucleation and jetting            Vogel, A., Busch, S., Parlitz, U., 1996. Shock wave emission and cavitation bubble
+    inside a millimetric droplet. J. Fluid Mech. 968, A19. http://dx.doi.org/10.1017/                 generation by picosecond and nanosecond optical breakdown in water. J. Acoust.
+    jfm.2023.542.                                                                                     Soc. Am. 100 (1), 148–165. http://dx.doi.org/10.1121/1.415878.
+Saade, Y., Jalaal, M., Prosperetti, A., Lohse, D., 2021. Crown formation from a                   Zeng, Q., Gonzalez-Avila, S.R., Voorde, S.T., Ohl, C.D., 2018. Jetting of viscous droplets
+    cavitating bubble close to a free surface. J. Fluid Mech. 926, A5. http://dx.doi.                 from cavitation-induced Rayleigh-Taylor instability. J. Fluid Mech. 846, 916–943.
+    org/10.1017/jfm.2021.676.                                                                         http://dx.doi.org/10.1017/jfm.2018.284.
+
+
+
+
+                                                                                              5
+

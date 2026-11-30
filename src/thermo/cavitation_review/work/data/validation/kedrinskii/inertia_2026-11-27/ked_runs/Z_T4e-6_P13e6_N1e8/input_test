@@ -1,0 +1,90 @@
+# Planar spall of water (Bogach & Utkin 2000, J. Appl. Mech. Tech. Phys. 41, 752), staggered solver, SI units
+# 1D: water at rest left of the free surface, air right of it; a right-going compression pulse reflects at the surface as tension
+# Measured: free-surface velocity W(t); spall strength Ps=0.5*rho0*c0*(W0-Wm) with rho0*c0=1.5e6 (their Table 1)
+
+# Grid: 5.104 mm, dx=2 um (nx divisible by the blocking factor 8; Delta W converged within 1 m/s at 2 um)
+Base nx       : 1152
+Max level     : 0
+Domain length : 23.04e-3
+Regrid nsteps : 10
+
+# Ambient state (20 C, 1 atm) and free surface
+Ambient pressure      : 101325
+Ambient temperature   : 293.15
+Free surface location : 22.5e-3
+
+# Pulse: front particle velocity u0, linear decay to rest over the pulse length behind the front
+# Test 2: u0, length calibrated to the measured W0=413 m/s and unloading 2*c0*9e4 1/s (spall_calib.py); front and surface on 4 um faces
+Pulse shape          : sine-exp
+Pulse amplitude      : 13e6
+Pulse duration       : 4e-6
+Pulse decay time     : 2.85e-6
+Pulse front location : 22.4e-3
+
+# EOS (field_impact_stag): NASG liquid water with rho0, c0, cp exact at 300 K, 1 atm and Hugoniot slope s=2.2; ideal-gas vapor; air carrier
+Liquid gamma    : 1.12055
+Liquid pinf     : 5.1911e8
+Liquid covolume : 7.43586e-4
+Liquid cv       : 3730.32
+Liquid q        : -1.14106e6
+Liquid qp       : 0
+Vapor gamma     : 1.37242
+Vapor cv        : 1237.81
+Vapor q         : 2.04109e6
+Vapor qp        : 17025.5
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : pTg
+# Cavitation model: constant (pressure threshold [Pa]), CNT (De Andrade 2021) or NAGM (nucleation and growth carried with the liquid)
+Cavitation model                   : NAGM
+Cavitation pressure threshold      : -25e6
+# CNT water-quality factor (1: clean water) and stretched volume times tension duration [m^3 s]
+Cavitation lambda                  : 1
+Cavitation Vtau                    : 2.4e-18
+# NAGM: type-I site density [1/m^3] (<0: Herbert et al. 2006 n0(T))
+Cavitation site density            : -1
+# Gas nuclei of distilled water (Besov et al. 1984 in Kedrinskii 2005 Table 6.1): R0=1.5+-0.2 um, N=1e3-1e4 cm^-3
+Gas nuclei density                 : 1e8
+Gas nuclei exponent                : 0
+Gas nuclei min radius              : 1.3e-6
+Gas nuclei max radius              : 1.7e-6
+Cavitation relief                  : growth
+# Bubble inertia: shared wall velocity, R32*dU/dt+1.5*U^2=s/rho_l (otherwise quasi-steady Rayleigh velocity)
+Bubble inertia                     : .true.
+Bubble collapse                    : inertial
+# Superheat and condensation tolerances [K]
+Cavitation superheat tolerance     : 0
+Condensation temperature tolerance : 5
+Finite-rate closure   : restore_faster_eq
+Whole-cell relaxation : .false.
+VF relaxation band    : 0.49
+# Kinetic-energy residual of each face CV attributed by dual faces (needed for the opening spall cavity)
+Kinetic-energy dual faces : .true.
+Sliver fraction       : 1e-2
+
+# Transport properties, surface tension and artificial viscosity (production settings)
+Liquid viscosity                      : 1e-3
+Gas viscosity                         : 1.8e-5
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Surface tension                       : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 1e-2
+Max viscous CFL                       : 0.5
+
+# Time integration
+Max dt        : 6e-9
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 7.0000e-06
+
+# Output
+Output period     : 1
+Checkpoint period : 1
+Restart from      :
+
+# Run label appended to the case name (plotfiles, restarts)
+Run label : Z_T4e-6_P13e6_N1e8

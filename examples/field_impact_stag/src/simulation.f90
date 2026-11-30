@@ -12,6 +12,7 @@ module simulation
    use amrio_class,            only: amrio
    use nasg_class,             only: nasg
    use igmix_class,            only: igmix
+   use bubbly_liquid_class,    only: bubbly_liquid
    use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
    implicit none
    private
@@ -26,6 +27,9 @@ module simulation
    type(amrmpcompstag), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach,Schlieren
    type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
+   type(bubbly_liquid), target :: bliq   !< Liquid with the dispersed void of growth-limited relief
+   logical :: bubbly=.false.
+   type(amrdata) :: PLMIN,TPLMIN      !< Running minimum of the bulk liquid pressure (VF>=0.5) and its time
 
    !> Previous sub-iterate, for the convergence monitor
    type(amrdata) :: Qprev,rhoUprev
@@ -391,6 +395,32 @@ contains
          call param_read('Air cv',CvA)
          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
+         ! NAGM cavitation: the liquid carries the nuclei moments M0-M3, the peak tension and optionally the gas-nuclei moments G0-G3 (NASG ignores composition)
+         block
+            character(len=str_medium) :: cav_name0,relief0
+            real(WP) :: Ngas
+            call param_read('Cavitation model',cav_name0,default='constant')
+            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
+            call param_read('Cavitation relief',relief0,default='gate')
+            bubbly=(trim(cav_name0).eq.'NAGM'.and.trim(relief0).eq.'growth')
+            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
+               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
+            else if (trim(cav_name0).eq.'NAGM') then
+               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
+            end if
+            ! Growth-limited relief: the void per liquid mass and the bubble wall velocity are the last passive species, the solver sees the bubbly liquid
+            if (bubbly) then
+               call liquid%add_species(['bubVoid','bubVel ','bubVelN'])
+               liquid%species_names=[liquid%species_names(4:liquid%ns-1),liquid%species_names(1:3),liquid%species_names(liquid%ns)]
+               block
+                  logical :: keb
+                  integer :: ig3
+                  call param_read('Bubble kinetic energy',keb,default=.false.)
+                  ig3=0; if (Ngas.gt.0.0_WP) ig3=9
+                  call bliq%initialize(base=liquid,iw=liquid%ns-3,iM3=4,iG3=ig3,iU=liquid%ns-2,iUn=liquid%ns-1,ke_b=keb)
+               end block
+            end if
+         end block
          ! Max-ent pTg requires the unclamped NASG liquid
          liquid%brhomax=1.0_WP
          ! Drop and impact
@@ -489,17 +519,17 @@ contains
          use amrex_amr_module,     only: amrex_bc_foextrap,amrex_bc_reflect_even,amrex_bc_reflect_odd
          use amrmpcompstag_class,  only: BC_REFLECT
          use messager,             only: log
-         use string,               only: str_short,str_long
-         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
+         use string,               only: str_long
+         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,CAV_CONSTANT,CAV_CNT,CAV_FUNCTION
          use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
          character(len=str_long) :: message
-         character(len=str_medium) :: closure_name,wall_bc_type
-         character(len=str_short)  :: pl_cav
+         character(len=str_medium) :: closure_name,wall_bc_type,cav_name
          real(WP) :: psat0,Tsat0
          logical :: conv
          integer :: it
          ! Assign materials
          fs%liq=>liquid; fs%gas=>gas
+         if (bubbly) fs%liq=>bliq
          ! Band momentum flux: CTU below the staggered phase fraction CTU alpha, MC elsewhere
          call param_read('CTU alpha',fs%alpha_ctu,default=0.5_WP)
          ! Relaxation and build_plic keep the transported VF
@@ -509,6 +539,7 @@ contains
          fs%sigma=sigma
          ! Gas fraction below which the sliver step resets the gas energy (0: off)
          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
+         call param_read('Kinetic-energy dual faces',fs%ke_dual,default=fs%ke_dual)
          ! Every cell relaxes whole (no split-remix, near-pure mixed cells included)
          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
          ! Split-remix only: cells with abs(VF-0.5)<VFrb relax whole
@@ -537,12 +568,49 @@ contains
          call log(message)
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then
-            call param_read('Cavitation pressure threshold',pl_cav)
-            if (trim(pl_cav).eq.'function') then
+            ! Cavitation threshold: constant [Pa], CNT (De Andrade et al. 2021) or the Wu et al. 2018 line
+            call param_read('Cavitation model',cav_name)
+            select case (trim(cav_name))
+            case ('constant')
+               relax_model%cav_model=CAV_CONSTANT
+               call param_read('Cavitation pressure threshold',relax_model%p_cav)
+            case ('CNT')
+               relax_model%cav_model=CAV_CNT
+               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
+            case ('function')
+               relax_model%cav_model=CAV_FUNCTION
                relax_model%user_p_cav=>get_liq_pcav
-            else
-               read(pl_cav,*) relax_model%p_cav
-            end if
+            case ('NAGM')
+               ! Nucleation and inertial growth carried with the liquid gates cavitation (relax_igmix_sg%nag_rate, Herbert et al. 2006 sites)
+               relax_model%cav_model=CAV_CONSTANT
+               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
+               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
+               fs%nag_hist=.true.
+               ! Relief: gate, or growth (bubble growth relieves the liquid), with bubble inertia and inertial collapse
+               block
+                  character(len=str_medium) :: relief,coll
+                  call param_read('Cavitation relief',relief,default='gate')
+                  fs%nag_growth=(trim(relief).eq.'growth')
+                  if (fs%nag_growth) call param_read('Bubble inertia',fs%nag_inertia,default=.false.)
+                  call param_read('Bubble collapse',coll,default='instantaneous')
+                  fs%nag_collapse_in=(fs%nag_inertia.and.trim(coll).eq.'inertial')
+                  fs%nag_mu=muL
+               end block
+               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
+               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
+               if (relax_model%cav_gas_N.gt.0.0_WP) then
+                  fs%nag_gas=.true.
+                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
+                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
+                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
+                  relax_model%cav_gas_p0=p0
+               end if
+            case default
+               call die('[simulation_init] Cavitation model must be constant, CNT, function or NAGM')
+            end select
+            write(message,'("[Cavitation] model=",a," lambda=",es12.5," Vtau=",es12.5)') trim(cav_name),relax_model%cav_lambda,relax_model%cav_Vtau; call log(message)
             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
             call param_read('Condensation temperature tolerance',relax_model%Tctol)
          end if
@@ -598,6 +666,8 @@ contains
          call Schlieren%initialize(amr,name='DensityGradient',ncomp=1,ng=0,interp=interp_none); call Schlieren%register()
          call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
          call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
+         call PLMIN%initialize (amr,name='PLMIN' ,ncomp=1,ng=0,interp=interp_const); call PLMIN%register()
+         call TPLMIN%initialize(amr,name='TPLMIN',ncomp=1,ng=0,interp=interp_const); call TPLMIN%register()
       end block create_workspace
 
       ! Initialize grid: the finest level holds all liquid, the interface and the wall strip
@@ -624,6 +694,7 @@ contains
          call fs%get_cell_velocity()
          call CRRloc%setval(val=0.0_WP)
          call tauCloc%setval(val=0.0_WP)
+         call PLMIN%setval(val=huge(1.0_WP)); call TPLMIN%setval(val=0.0_WP)
       end block init_grid
 
       ! Initialize checkpoint save event
@@ -651,9 +722,20 @@ contains
          call viz%add_scalar(Mach,1,'Mach')
          call viz%add_scalar(Schlieren,1,'DensityGradient')
          call viz%add_scalar(fs%Yg,1,'Yv')
+         ! Liquid passive species (nuclei moments, peak tension, void, wall velocity) when the liquid carries any
+         if (fs%liq%ns.gt.1) then
+            block
+               integer :: n
+               do n=1,fs%liq%ns-1
+                  call viz%add_scalar(fs%Yl,n,'Yl_'//trim(fs%liq%species_names(n)))
+               end do
+            end block
+         end if
          call viz%add_scalar(fs%beta,1,'beta')
          call viz%add_scalar(CRRloc,1,'CRR')
          call viz%add_scalar(tauCloc,1,'tauC')
+         call viz%add_scalar(PLMIN,1,'PLMIN')
+         call viz%add_scalar(TPLMIN,1,'TPLMIN')
          call viz%add_surfmesh(fs%smesh,'plic')
          viz_evt=event(time=time,name='Visualization output')
          call param_read('Output period',viz_evt%tper)
@@ -835,6 +917,9 @@ contains
          ! Stop on nonfinite or negative state
          call check_state()
 
+         ! Running minimum of the bulk liquid pressure
+         call update_plmin()
+
          ! Regrid if event triggers
          if (regrid_evt%occurs()) then
             call amr%regrid(baselvl=0,time=time%t)
@@ -928,6 +1013,30 @@ contains
       cvgU=0.0_WP; if (ref.gt.0.0_WP) cvgU=rhoUprev%norm0(lvl=0)/ref
    end subroutine get_convergence
 
+   !> Running minimum of the liquid pressure over cells with VF>=0.5, on every level, and the time it occurred
+   subroutine update_plmin()
+      use amrex_amr_module, only: amrex_mfiter,amrex_box
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), contiguous, pointer :: pVF(:,:,:,:),pPL(:,:,:,:),pM(:,:,:,:),pT(:,:,:,:)
+      integer :: i,j,k,lvl
+      do lvl=0,amr%clvl()
+         call amr%mfiter_build(lvl,mfi)
+         do while(mfi%next())
+            bx=mfi%tilebox()
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPL=>fs%PL%mf(lvl)%dataptr(mfi)
+            pM=>PLMIN%mf(lvl)%dataptr(mfi); pT=>TPLMIN%mf(lvl)%dataptr(mfi)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (pVF(i,j,k,1).lt.0.5_WP) cycle
+               if (pPL(i,j,k,1).lt.pM(i,j,k,1)) then
+                  pM(i,j,k,1)=pPL(i,j,k,1); pT(i,j,k,1)=time%t
+               end if
+            end do; end do; end do
+         end do
+         call amr%mfiter_destroy(mfi)
+      end do
+   end subroutine update_plmin
+
    !> Stop if any cell has a nonfinite state or negative phasic mass
    subroutine check_state()
       use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
@@ -965,6 +1074,7 @@ contains
       call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize(); call Mach%finalize(); call Schlieren%finalize()
       call CRRloc%finalize(); call tauCloc%finalize()
+      call PLMIN%finalize(); call TPLMIN%finalize()
       call liquid%finalize()
       call gas%finalize()
       call viz%finalize()

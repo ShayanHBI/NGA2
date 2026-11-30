@@ -1,0 +1,1914 @@
+                                                 Journal of Computational Physics 228 (2009) 1678–1712
+
+
+
+                                                     Contents lists available at ScienceDirect
+
+
+                                         Journal of Computational Physics
+                                        journal homepage: www.elsevier.com/locate/jcp
+
+
+
+
+Simple and efﬁcient relaxation methods for interfaces
+separating compressible ﬂuids, cavitating ﬂows and
+shocks in multiphase mixtures
+Richard Saurel a,b,*, Fabien Petitpas a, Ray A. Berry c
+a
+  Polytech’Marseille, Aix-Marseille University and SMASH Project UMR CNRS 6595 – IUSTI-INRIA, 5 rue E. Fermi, 13453 Marseille Cedex 13, France
+b
+  University Institute of France and SMASH Project UMR CNRS 6595 – IUSTI-INRIA, 5 rue E. Fermi, 13453 Marseille Cedex 13, France
+c
+  Multiphysics Methods Group, Advanced Nuclear Energy Systems Department, Idaho National Laboratory, P.O. Box 1625, Idaho Falls, ID 83415-3885, United States
+
+
+
+a r t i c l e        i n f o                         a b s t r a c t
+
+Article history:                                     Numerical approximation of the ﬁve-equation two-phase ﬂow of Kapila et al. [A.K. Kapila,
+Received 16 April 2008                               R. Menikoff, J.B. Bdzil, S.F. Son, D.S. Stewart, Two-phase modeling of deﬂagration-to-deto-
+Received in revised form 13 October 2008             nation transition in granular materials: reduced equations, Physics of Fluids 13(10) (2001)
+Accepted 3 November 2008
+                                                     3002–3024] is examined. This model has shown excellent capabilities for the numerical
+Available online 13 November 2008
+                                                     resolution of interfaces separating compressible ﬂuids as well as wave propagation in com-
+                                                     pressible mixtures [A. Murrone, H. Guillard, A ﬁve equation reduced model for compress-
+                                                     ible two phase ﬂow problems, Journal of Computational Physics 202(2) (2005) 664–698;
+Keywords:
+Hyperbolic systems
+                                                     R. Abgrall, V. Perrier, Asymptotic expansion of a multiscale numerical scheme for com-
+Multiﬂuid                                            pressible multiphase ﬂows, SIAM Journal of Multiscale and Modeling and Simulation (5)
+Multiphase                                           (2006) 84–115; F. Petitpas, E. Franquet, R. Saurel, O. Le Metayer, A relaxation-projection
+Real gases                                           method for compressible ﬂows. Part II. The artiﬁcial heat exchange for multiphase shocks,
+Cavitation                                           Journal of Computational Physics 225(2) (2007) 2214–2248]. However, its numerical
+Multiphysic                                          approximation poses some serious difﬁculties. Among them, the non-monotonic behavior
+Godunov                                              of the sound speed causes inaccuracies in wave’s transmission across interfaces. Moreover,
+                                                     volume fraction variation across acoustic waves results in difﬁculties for the Riemann
+                                                     problem resolution, and in particular for the derivation of approximate solvers. Volume
+                                                     fraction positivity in the presence of shocks or strong expansion waves is another issue
+                                                     resulting in lack of robustness. To circumvent these difﬁculties, the pressure equilibrium
+                                                     assumption is relaxed and a pressure non-equilibrium model is developed. It results in a
+                                                     single velocity, non-conservative hyperbolic model with two energy equations involving
+                                                     relaxation terms. It fulﬁlls the equation of state and energy conservation on both sides
+                                                     of interfaces and guarantees correct transmission of shocks across them. This formulation
+                                                     considerably simpliﬁes numerical resolution. Following a strategy developed previously for
+                                                     another ﬂow model [R. Saurel, R. Abgrall, A multiphase Godunov method for multiﬂuid and
+                                                     multiphase ﬂows, Journal of Computational Physics 150 (1999) 425–467], the hyperbolic
+                                                     part is ﬁrst solved without relaxation terms with a simple, fast and robust algorithm, valid
+                                                     for unstructured meshes. Second, stiff relaxation terms are solved with a Newton method
+                                                     that also guarantees positivity and robustness. The algorithm and model are compared to
+                                                     exact solutions of the Euler equations as well as solutions of the ﬁve-equation model under
+                                                     extreme ﬂow conditions, for interface computation and cavitating ﬂows involving dynam-
+                                                     ics appearance of interfaces. In order to deal with correct dynamic of shock waves propa-
+                                                     gating through multiphase mixtures, the artiﬁcial heat exchange method of Petitpas et al.
+                                                     [F. Petitpas, E. Franquet, R. Saurel, O. Le Metayer, A relaxation-projection method for
+
+
+ * Corresponding author. Address: Polytech’Marseille, Aix-Marseille University and SMASH Project UMR CNRS 6595 – IUSTI-INRIA, 5 rue E. Fermi, 13453
+Marseille Cedex 13, France. Tel.: +33 339 128 8511; fax: +33 339 128 8322.
+   E-mail address: Richard.Saurel@polytech.univ-mrs.fr (R. Saurel).
+
+0021-9991/$ - see front matter Ó 2008 Elsevier Inc. All rights reserved.
+doi:10.1016/j.jcp.2008.11.002
+                                  R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                        1679
+
+
+                                            compressible ﬂows. Part II. The artiﬁcial heat exchange for multiphase shocks, Journal of
+                                            Computational Physics 225(2) (2007) 2214–2248] is adapted to the present formulation.
+                                                                                              Ó 2008 Elsevier Inc. All rights reserved.
+
+
+
+
+1. Introduction
+
+    Compressible multi-material ﬂows and multiphase mixtures arise in many natural and industrial situations including
+bubble dynamics, shock wave interaction with material discontinuities, detonation of high energetic materials, hyperveloc-
+ity impacts, cavitating ﬂows, combustion systems to name only a few. The motivation of the present work is the accurate and
+computationally efﬁcient resolution of interface problems in extreme ﬂow conditions (high pressure ratios 107, high den-
+sity ratios 103), as well as the computation of dynamic appearance of interfaces, that occur in cavitating ﬂows and spall-
+ation phenomena. These interfaces are often separating pure media but also mixtures of materials in which wave dynamics
+is also important. Such situations appear frequently in astrophysics, physics of explosives, nuclear physics, powder engineer-
+ing and many other applications. The aim of the present paper is to develop a general formulation and algorithm to solve
+interface problems separating compressible media or mixtures in extreme situations.
+    Godunov type schemes and variants have now reached a level of maturity to solve single phase ﬂows in the presence of
+discontinuities. However, the presence of large discontinuities of thermodynamic variables and equations of state at material
+interfaces result in numerical instabilities, oscillations and computational failure [24,1].
+    To circumvent these difﬁculties, two classes of methods have been developed:
+
+– Methods that consider the interface as a sharp discontinuity (Sharp Interface Methods – SIM).
+– Methods that consider the interface as a diffuse zone, like contact discontinuities in gas dynamics (Diffuse Interface
+  Methods – DIM).
+
+    The Lagrangian class of SIM is the most natural (see for example [21,14]). In this context, the computational mesh moves
+and distorts with the material interface. However, when dealing with ﬂuid ﬂows, deformations are unbounded and resulting
+mesh distortions can make the Lagrangian approach unpractical [46]. Eulerian methods use a ﬁxed mesh with an additional
+equation for tracking or reconstructing the material interface. In the volume of ﬂuid (VOF) approach [20], each computa-
+tional cell is assumed to possibly contain a mixture of both ﬂuids and the volume occupied by each ﬂuid is represented
+by the volume fraction, transported with the ﬂow. This method is widely used for incompressible ﬂows as there is no special
+thermodynamics to compute in mixture cells [19]. For compressible ﬂows, extra energy equations are used as well as pres-
+sure relaxation procedures [7,32]. These methods seem efﬁcient as a result of subtle management at the discrete level of the
+various equations. The literature does not provide a clear link of this discrete management to a given system of continuous
+partial differential equations. In the present paper an attempt to clarify, improve and generalize these methods will be
+developed.
+    Another class of popular Eulerian methods is based on the level-set equation [13,34,36,47] to locate the interface. Again,
+for compressible ﬂows, special management of the interface is needed to guarantee interface conditions. Relevant work in
+this direction was done by Fedkiw et al. [16] with the Ghost Fluid Method, Abgrall and Karni [2] with a simpliﬁed version
+of this method and Khoo et al. [25]. This method is attractive for its apparent simplicity and versatility versus various prob-
+lems of physics. However, its use in arbitrary conditions, with large pressure and density ratios does not seem obvious. More-
+over, it is non-conservative regarding mixture variables (momentum and energy). The last class of SIM corresponds to Front
+Tracking methods where the interface is explicitly tracked over a ﬁxed Eulerian mesh. Considerable efforts have been done to
+develop computational codes employing this approach [18,30].
+    It is worth mentioning that none of these methods is able to dynamically create interfaces and to solve interfaces sepa-
+rating pure media and mixtures.
+    The second type of methods (DIM) considers interfaces as numerically diffused zones, like contact discontinuities in gas
+dynamics. Diffuse interfaces correspond to artiﬁcial mixtures created by numerical diffusion. A pioneering work in this direc-
+tion was performed by Abgrall [1]. Determination of thermodynamic ﬂow variables in these zones is achieved on the basis of
+multiphase ﬂow theory ([40,4,42,35,3,43,37]). The challenge is to derive physically, mathematically, and numerically consis-
+tent thermodynamic laws for the artiﬁcial mixture. The key issue is to fulﬁll interface conditions within this artiﬁcial mix-
+ture. This second category possesses several advantages:
+
+– The same algorithm is implemented globally in both pure ﬂuids and in mixture zones. An extended hyperbolic system is
+  used to solve every location of the ﬂow.
+– These models and methods are able to dynamically create interfaces that are not present initially, e.g. in cavitating ﬂows
+  where gas pockets dynamically appear in a liquid [41,29,45].
+– These methods are also able to deal with interfaces separating pure ﬂuids and ﬂuid mixtures, e.g. in the computation of
+  detonation waves in condensed explosives where chemical decomposition produces multiphase mixtures of materials
+  [41,8,38].
+1680                              R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+   Methods in this second category are based on hyperbolic multiphase ﬂow models, consisting of two main classes:
+
+– Models for mixtures in total non-equilibrium: Baer and Nunziato [5] model and its variants, and
+– Models for mixtures in mechanical equilibrium [49,23].
+
+   This paper deals with the building of a simple, robust, fast and accurate formulation for single velocity and single pressure
+multiphase ﬂows. The Kapila et al. [23] model is of particular interest for the computation of interfaces separating compress-
+ible ﬂuids, as well as barotropic and non-barotropic cavitating ﬂows. Speciﬁc numerical schemes have been derived recently
+in Murrone and Guillard [35], Abgrall and Perrier [3], Saurel et al. [43], Petitpas et al. [37].
+   This model is apparently simple. In the context of two ﬂuids it is composed of two mass equations, a mixture momentum
+equation and a mixture energy equation. These equations express in conservative formulation. The closure is achieved by the
+pressure equilibrium condition that results in a differential transport equation for the volume fraction containing a non-con-
+servative term, involving the velocity divergence and phasic bulk modulii. However this last equation poses serious compu-
+tational challenges which include:
+
+– Shock computations within the context of a non-conservative model.
+– Volume fraction positivity, when dealing with shocks and strong expansion waves. The term involving a velocity diver-
+  gence in the volume fraction evolution equation is particularly difﬁcult to approximate [37]. This is particularly important
+  for the dynamic appearance of interfaces in cavitating ﬂows.
+– Non-monotonic behavior of the sound speed [54] resulting in inaccurate wave transmission across diffuse interfaces. In
+  the diffuse interface the sound speed presents large variations resulting in wrong acoustic wave dynamics. The wave’s
+  chronology is thus in error, as will be shown in more details in the next paragraph.
+
+   Moreover, in order to consider future extensions with additional physics to reach multiphysics modeling of continuous
+media with a multiphase approach, the computational efﬁciency of existing algorithms must be improved. The multiphysics
+challenge we consider deals with:
+
+– Sophisticated equations of state (EOS): Mie-Gruneisen for condensed materials, JWL for explosive products [28], etc.
+– Granular materials that involve extra EOS expressing contact granular energy and contact pressure [6].
+– Capillary effects modeling [39] with eventually phase transition [45].
+– Interfaces separating compressible ﬂuids and elastic solids in extreme deformations [33,50,17,15]. This instance is partic-
+  ularly difﬁcult as the EOS for solids depends on the deformation tensor.
+
+   The present paper does not deal with all these extensions, but it is clear that such a goal needs simple and robust mul-
+tiphase formulations. The present paper addresses this issue in the context of the simplest version of the Kapila et al. [23]
+model.
+   The main difﬁculty with this model comes from the pressure equilibrium condition, which results in the non-conservative
+equation for the volume fraction. A conservative formulation can be obtained with the help of the entropy equations. How-
+ever, this conservative formulation is untenable in the presence of shocks.
+   To circumvent these difﬁculties, pressure non-equilibrium effects are restored in the Kapila et al. [23] model. This results
+in a 6-equation model with a single velocity but with two pressures and associated relaxation terms. This extended model
+was already presented as a ﬁrst reduction of the Baer and Nunziato [5] model in [23], but never considered for the descrip-
+tion of diffuse interfaces. A seventh equation is added describing the mixture total energy in order to guarantee a correct
+treatment of shocks in the single phase limit. This apparent complexity with an extended model actually leads to consider-
+able simpliﬁcations regarding numerical resolution. Indeed, this model remains hyperbolic with only three characteristic
+wave propagation speeds and volume fraction positivity is easily preserved. The building of a simple and efﬁcient method
+for the numerical approximation of this ﬂow model in the context of diffuse interfaces is the aim of the present paper.
+   When relaxation terms are omitted the volume fraction remains constant across acoustic waves and the Riemann prob-
+lem is easily solved with approximate Riemann solvers (acoustic and HLLC-type solvers, [52]). Moreover, the building of a
+positivity preserving scheme guarantees robustness when considering cavitating ﬂows [26,48,37] where interfaces appear
+dynamically. Dynamic appearance of these interfaces is a consequence of pressure relaxation, done at the end of each hyper-
+bolic evolution step, in order to match asymptotically solutions of the Kapila et al. [23] reduced model.
+   This paper is organized as follows. In Section 2 the Kapila et al. [23] model is recalled and the non-equilibrium 6-equation
+model is presented. This 6-equation model tends to the 5-equation model of Kapila et al. [23] in the limit of stiff pressure
+relaxation. Basic properties of these models are presented: Entropy inequality and hyperbolicity. In Section 3 the numerical
+method is built. Approximate Riemann solvers are presented for the hyperbolic part and a Godunov type scheme is built. The
+pressure relaxation algorithm is also presented in this Section. Special attention is given to the role of the seventh equation
+used to correct the computation of non-conservative energies in the single phase limit, on both sides of an interface. Various
+test cases are presented in Section 4, together with validations against exact solutions of the Euler equations and of the 5-
+equation model of Kapila et al. [23]. Some examples consider interfaces initially present in the ﬂow, while others involve
+the dynamic appearance of interfaces. Section 5 presents the extension of the method to shock propagation in physical
+                                           R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712           1681
+
+
+multiphase mixtures. This extension is not important for interfaces separating pure (or nearly pure) ﬂuids. But it has impor-
+tance when the interface separates pure ﬂuids and mixtures of materials. Finally, conclusions and future investigations are
+discussed in Section 6.
+   Difﬁculties are often reported to solve barotropic cavitating ﬂow models. The present method being general, it can also be
+applied to this type of model. Thus, comparisons of the 6-equation model have been added with existing barotropic cavitat-
+ing ﬂow models [53] in Appendix A. These models are recovered as limiting cases of the present 6-equation model. Moreover,
+a simple algorithm is proposed to solve cavitating barotropic ﬂows.
+
+2. Pressure equilibrium and non-equilibrium single velocity multiphase ﬂow models
+
+    The single velocity pressure equilibrium model corresponds to the one of Kapila et al. [23]. It has been obtained as the
+asymptotic limit of the Baer and Nunziato [5] model in the limit of both stiff velocity and pressure relaxation. It involves
+5 partial differential equations, one of them being non-conservative. Its resulting speed of sound corresponds to that of
+[54] which exhibits a non-monotonic variation with volume fraction. These two difﬁculties (non-conservativity and non-
+monotonicity) present serious computational challenges. To circumvent them, a pressure non-equilibrium 6-equation model
+is constructed (ﬁrst reduced model in [23]), also non-conservative but easier to solve with a relaxation method. Both models
+are presented hereafter.
+
+2.1. Five-equation model
+
+   The Kapila et al. [23] is the zero-order approximation of the Baer and Nunziato [5] with stiff mechanical relaxation. It
+reads in the context of two ﬂuids:
+       @ a1    @ a1 q2 c22  q1 c21 @u
+            þu     ¼ q c2 q c2         ;
+        @t      @x    1 1
+                           þ 2 2 @x
+                             a1       a2
+       @ðaqÞ1 @ðaqÞ1 u
+               þ        ¼ 0;
+          @t        @x
+       @ðaqÞ2 @ðaqÞ2 u                                                                                                       ðII:1Þ
+               þ        ¼ 0;
+          @t        @x
+                  2
+       @ qu @ qu þ p
+             þ         ¼ 0;
+        @t       @x
+       @ qE @ðqE þ pÞu
+             þ          ¼ 0;
+        @t        @x
+where a, q, u, p, E ðE ¼ e þ 12 u2 Þ, and e represent respectively the volume fraction, the mixture density, the velocity, the mix-
+ture pressure, the mixture total energy and the mixture internal energy.
+   The mixture internal energy is deﬁned as
+      e ¼ Y 1 e1 ðq1 ; pÞ þ Y 2 e2 ðq2 ; pÞ                                                                                  ðII:2Þ
+                                                   ðaqÞk
+and the mass fraction is given by: Y k ¼ q .
+  The mixture density is deﬁned by q = (aq)1 + (aq)2.
+  Each ﬂuid is governed by its own convex equation of state (EOS),
+      ek ¼ ek ðqk ; pÞ;
+which allows the determination of the phases’ sound speed,
+      ck ¼ ck ðqk ; pÞ:
+The mixture pressure p is determined by solving Eq. (II.2). In the particular case of ﬂuids governed by the stiffened gas EOS,
+      pk ¼ ðck  1Þqk ek  ck p1k ;                                                                                          ðII:3Þ
+the resulting mixture EOS reads,
+                                                       
+                            qe  a1cc111
+                                       p11
+                                           þ a2cc21
+                                                2
+                                                  p12
+
+      pðq; e; a1 ; a2 Þ ¼           a1      a2                                                                               ðII:4Þ
+                                   c1 1 þ c2 1
+
+It is straightforward to obtain the entropy equations:
+      dsk
+          ¼ 0;     k ¼ 1; 2:
+      dt
+Consequently, this model needs speciﬁc relations for its closure in the presence of shocks. In the limit of weak shocks, appro-
+priate shock relations have been determined in [44]:
+1682                                       R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+        Y k ¼ Y 0k ;
+        qðu  rÞ ¼ q0 ðu0  rÞ ¼ m;
+        p  p0 þ m2 ðv  v 0 Þ ¼ 0;                                                                                                                    ðII:5Þ
+                            0
+                       pþp
+        ek  e0k þ         ðv k  v 0k Þ ¼ 0;
+                        2
+where r denotes the shock speed and the upperscript ‘0’ represents the unshocked state.
+  These relations have been intensively validated against a large experimental data base for weak and strong shocks in the
+same reference.
+  Even equipped with these relations, this apparently simple model involves many difﬁculties:
+
+– With the help of relations (II.5), it is possible to solve exactly or approximately the Riemann problem [37]. Even when this
+  solution is exact, it is shown in the same reference that convergence of a numerical scheme to the exact solution is extre-
+  mely difﬁcult as the system is non-conservative: The cell average of non-conservative variables has no physical sense. Cell
+  averages were replaced by a relaxation procedure in [43,37]. To reach convergence for shock propagating in multiphase
+  mixtures, artiﬁcial heat exchanges were needed in the shock layer [37].
+– Another issue is related to the volume fraction positivity in the presence of shocks and even in the presence of strong rar-
+  efaction waves. Indeed, when dealing with liquid–gas mixtures for example, the liquid compressibility is so weak that the
+  pressure tends to become negative, resulting in computational failure in the gas sound speed computation. Such situation
+  occurs frequently in cavitation test problems.
+– An extra difﬁculty is related to the mixture sound speed that obeys the Wood [54] formula qc12 ¼ qa1c2 þ qa2c2 . The mixture
+                                                                                                                           eq     1 1    2 2
+
+   sound speed has a non-monotonic variation with volume fraction, as shown in Fig. 1. Here ceq represents the mechanical
+   equilibrium mixture sound speed.
+
+    To illustrate the difﬁculties related to the non-monotonic sound speed in this model, numerical results obtained with the
+method of Petitpas et al. [37] are recalled. This method solves interfaces as diffuse numerical zones with the help of a
+Lagrange-relaxation algorithm. A 1-m long shock tube containing two chambers separated by an interface at the location
+x = 0.8 m is considered. Each chamber contains a mixture of water and air. The initial density of the water is
+qwater = 1000 kg m3 and the stiffened gas EOS parameters are cwater = 4.4 and p1,water = 6  108 Pa. The initial density of
+air is qair = 10 kg m3 and EOS parameters are cair = 1.4 and p1,air = 0 Pa. The left chamber contains a very small volume frac-
+tion of air aair = 106 and the pressure is equal to 109 Pa. The right chamber contains the same ﬂuids but the volume fractions
+are reversed. Its pressure is equal to 105 Pa. In both chambers the initial velocity is zero. The exact solution of the single
+phase Euler equations and the multiphase ﬂow model with ﬁve equations are compared in Fig. 2 at time t = 220 ls.
+    A bad consequence of the Wood [54] speed of sound appears when a pressure wave interacts with a diffuse interface. To
+illustrate this difﬁculty, let us consider the advection of a water–air interface at the velocity of 50 m/s. The numerical solu-
+tion of this advection test with a ﬁrst-order accuracy method is shown in Fig. 3 where the behaviors of the equilibrium speed
+of sound [54] and another mixture sound speed (frozen) are compared. The frozen speed of sound is deﬁned by
+c2f ¼ Y water c2water þ Y air c2air and will appear as a major feature of the non-equilibrium 6-equation model.
+    It is clear that the use of the equilibrium speed of sound creates a zone where the speed of sound is lower than those of
+the two initial media. This may have serious consequences regarding wave’s propagation. To illustrate the difﬁculty let us
+consider the interaction of an acoustic wave with this diffused interface. When a wave propagates through the interface,
+
+
+
+
+Fig. 1. Representation of the mixture equilibrium speed of sound ð1=qc2eq ¼ a1 =q1 c21 þ a2 =q2 c22 Þ of the 5-equation model for the liquid water–air mixture
+under atmospheric conditions.
+                                           R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                      1683
+
+
+
+
+Fig. 2. Liquid/gas shock tube. The Lagrange-relaxation method (symbols) of Petitpas et al. [37] is compared to the exact solution (solid). A 1000 cells mesh is
+used. The density ratio is 100 and the pressure ratio is 10,000 at the initial discontinuity. A Mach oscillation appears in the numerical diffusion zone at the
+interface and is due to the non-monotonic behavior of the speed of sound of this model.
+
+
+it crosses a ﬁrst zone with stiff variation of the sound speed, possibly resulting in partial diffraction. The transmitted wave
+propagates in the numerical diffusion zone with very low velocity before reaching the second stiff variation of sound speed,
+resulting in a second diffraction. These various effects (multiple diffractions) and low sound speed induce delay for the
+wave’s transmission (Fig. 4).
+    The method developed in the present paper is aimed to improve accuracy, robustness and computational efﬁciency of
+existing methods for the Kapila et al. [23] model regarding:
+
+– Volume fraction positivity. This is a particularly difﬁcult issue when dealing with dynamic appearance of interfaces in
+  nearly pure liquids and solids.
+– Computation of cavitating ﬂows. These ﬂows involve extra difﬁculties related to the drastic Mach number evolutions
+  ranging from 0.01 to 100 [26,11,48]. These references report this problem in the simpler context of a cavitation model
+  in conservative form that will be examined in Appendix A.
+– Riemann problem resolution, that is quite difﬁcult to solve with the Wood [54] sound speed.
+1684                                     R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+
+
+Fig. 3. Comparison of equilibrium (lines) and frozen (dashed lines) speed of sound during numerical advection of a water–air interface. In the numerical
+diffusion zone at the interface the equilibrium speed of sound is lower than in pure ﬂuids. This may have serious consequences on wave transmission (in
+particular regarding chronology) when a pressure wave interacts with this diffused zone.
+
+
+
+
+Fig. 4. Schematic representation in the (x, t) diagram of the interaction between an acoustic wave and the numerical diffusion zone of an interface
+computed with the equilibrium speed of sound [54]. In the numerical diffusion zone, the transmitted wave propagates at a lower velocity than in the pure
+ﬂuids. This induces a delay s in the wave’s transmission through the interface.
+
+
+
+– Wave transmission through diffuse interfaces, as presented in Fig. 4.
+– Computations on unstructured meshes. Not all existing methods for the Kapila et al. [23] model are able to deal with
+  unstructured meshes.
+
+   A pressure non-equilibrium model is considered in these aims.
+
+2.2. Six-equation model
+
+    The 6-equation model is also derived from the 7-equation model of Baer and Nunziato [5] in the asymptotic limit of stiff
+velocity relaxation only (ﬁrst reduced model in [23]). Pressure non-equilibrium effects are maintained. The 6-equation mod-
+el should not be considered as a physical model, but more as a step-model to solve the 5-equations model (second reduced
+model of [23]). Indeed, the model with 6-equations has better properties for numerical approximations than the mechanical
+equilibrium one:
+
+– Positivity of the volume fraction is easily preserved.
+– The mixture sound speed has a monotonic behavior which seems to be more attractive regarding diffused interfaces and
+  acoustic wave transmission.
+
+   These two properties are key points for the building of a simple, robust and accurate hyperbolic solver. Moreover, with
+proper treatment of relaxation terms, solutions of the 5-equation model will be recovered.
+
+2.2.1. Flow model
+   The 6-equation model reads:
+        @ a1    @ a1
+             þu      ¼ lðp1  p2 Þ;
+         @t      @x
+                                       R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712             1685
+
+
+      @ a1 q1 @ a1 q1 u
+              þ          ¼ 0;
+         @t        @x
+      @ a2 q2 @ a2 q2 u
+              þ          ¼ 0;
+         @t        @x
+                  2
+      @ qu @ qu þ ða1 p1 þ a2 p2 Þ
+            þ                          ¼ 0;
+       @t               @x
+      @ a1 q1 e1 @ a1 q1 e1 u         @u
+                þ             þ a1 p1    ¼ pI lðp1  p2 Þ;
+          @t          @t              @x
+      @ a2 q2 e2 @ a2 q2 e2 u         @u
+                þ             þ a2 p2    ¼ pI lðp1  p2 Þ:                                                                 ðII:6Þ
+          @t          @t              @x
+The interfacial pressure pI is obtained as the asymptotic limit of the interfacial pressure of the symmetric non-equilibrium
+model with 7-equations of Saurel et al. [42]. This estimate in the limit of equal velocities reads:
+
+             Z 2 p1 þ Z 1 p2
+      pI ¼                   ;
+                 Z1 þ Z2
+where Zk = qkck represents the acoustic impedance of phase k.
+   The combination of the two internal energy equations with mass and momentum equations results in the additional mix-
+ture energy equation:
+                                                                                     
+      @ qðY 1 e1 þ Y 2 e2 þ 12 u2 Þ @u qðY 1 e1 þ Y 2 e2 þ 12 u2 Þ þ ða1 p1 þ a2 p2 Þ
+                                   þ                                                    ¼ 0:                               ðII:7Þ
+                  @t                                      @x
+This extra equation will be important during numerical resolution, in order to correct inaccuracies due to the numerical
+approximation of the two non-conservative internal energy equations in the presence of shocks.
+   There is no difﬁculty to check that the second law of thermodynamics is fulﬁlled by this model. The phasic entropy equa-
+tions are readily obtained:
+
+               ds1                   Z1
+      a1 q1 T 1    ¼ lðp1  p2 Þ2         ;
+               dt                 Z1 þ Z2
+               ds                    Z2
+      a2 q2 T 2 2 ¼ lðp1  p2 Þ2          ;
+               dt                 Z1 þ Z2
+insuring that the mixture entropy (s = Y1s1 + Y2s2) always evolve with positive or null variations.
+   This model exhibits a nice feature with respect to the mixture sound speed. The mixture sound speed,
+
+      c2f ¼ Y 1 c21 þ Y 2 c22 ;
+
+has a monotonic behavior versus volume and mass fractions and represents the frozen mixture sound speed.
+   The model is thus strictly hyperbolic with waves speeds: u + cf, u  cf, u. A more detailed analysis of hyperbolicity and
+sound speed will be carried out in Section 3 with the approximate acoustic Riemann solver.
+
+2.2.2. About shock relations
+   As with the previous 5-equation model, the new model is also non-conservative, and shock relations have to be pre-
+scribed. However, the preceding remarks about shock relations for the ﬁve equations model and numerical approximation
+of shocks with non-conservative systems yield the following conclusion:
+   Even when shock relations are known or accepted for a non-conservative system, it is very difﬁcult to make the numerical solu-
+tion converge to the end shock state solution.
+   There is thus no need to determine precise shock relations for the 6-equation model, in particular since it is intended only
+to approximate the 5-equation model for which shock relations are known.
+   However, some admissibility conditions have to be respected by a given Hugoniot approximate model. Jump conditions
+must at least respect [44]:
+
+– Energy conservation of the mixture.
+– Tangency of the mixture Hugoniot curve and mixture isentrope.
+– Single phase limit for which jump conditions are unambiguously known.
+– Symmetry.
+– Entropy production.
+
+   Jump conditions for the mass equations are
+
+      a1 q1 ðu  rÞ ¼ a01 q01 ðu0  rÞ ¼ m1 ;
+      a2 q2 ðu  rÞ ¼ a02 q02 ðu0  rÞ ¼ m2 :
+1686                                         R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+Let us denote the mixture pressure by p = a1p1 + a2p2 and the shock mass ﬂow rate by m = m1 + m2. With these notations, the
+momentum jump condition can be written
+
+       p  p0 þ m2 ðv  v 0 Þ ¼ 0:
+The mixture energy jump condition is:
+                    p þ p0
+       e  e0 þ            ðv  v 0 Þ ¼ 0;
+                      2
+with e = Y1e1 + Y2e2 and v = Y1v1 + Y2v2 ðv k ¼ q1 Þ.
+                                                  k
+   In the absence of relaxation effects the volume fraction jump is simply:
+       a1 ¼ a01 :
+The non-conservative internal energy equations are not adapted to the determination of jump conditions. Following the pre-
+ceding admissibility conditions the following jump conditions are proposed:
+                     pk þ p0k
+       ek  e0k þ             ðv k  v 0k Þ ¼ 0:                                                                          ðII:8Þ
+                        2
+The conditions that must be satisﬁed include:
+
+ Energy conservation
+
+   The sum of the internal energy jump equations yields:
+                           p1 þ p01                                          p þ p02
+       Y 1 ðe1  e01 Þ þ            ðY 1 v 1  Y 1 v 01 Þ þ Y 2 ðe2  e02 Þ þ 2      ðY 2 v 2  Y 2 v 02 Þ ¼ 0:
+                              2                                                 2
+As Y k ¼ avk v , we have:
+            k
+
+                    p1 þ p01                    p þ p02
+       e  e0 þ              ða1 v  a01 v 0 Þ þ 2      ða2 v  a02 v 0 Þ ¼ 0:
+                       2                           2
+With the volume fraction jump relation, this equation becomes
+                    a1 p1 þ a2 p2 þ a1 p01 þ a2 p02
+       e  e0 þ                                       ðv  v 0 Þ ¼ 0;
+                                    2
+or simply
+                    p þ p0
+       e  e0 þ            ðv  v 0 Þ ¼ 0:
+                      2
+This result guarantees that the phasic energy jump conditions are compatible with the mixture energy conservation.
+
+ Tangency of the mixture Hugoniot curve and isentrope
+
+   This is a mandatory property for the Riemann problem solution. As the volume fraction is constant across shocks and rar-
+efaction waves (in absence of relaxation effects) and the phasic Hugoniots are tangent to phasic isentropes, the mixture
+Hugoniot is necessarily tangent to the mixture isentrope.
+
+ Single phase limit
+
+  When one of the phases disappears the energy jump condition of the remaining ﬂuid is in agreement with the single
+phase energy jump.
+
+ Symmetry
+
+   Symmetry in the formulation allows an easy extension to an arbitrary number of ﬂuids.
+
+ Entropy production
+
+    As each phase evolves along its own Hugoniot (II.8) there is no doubt that the mixture entropy evolves positively.
+    Through application of these relations, the Riemann problem can now be solved. Numerical issues pertaining to the Rie-
+mann problem solution are addressed in the next section. Let us insist on the fact that jump conditions are not the key to
+shock computation in multiphase mixtures. It has been shown that even when shock relations are known, the convergence
+of a numerical scheme to the exact solution is very difﬁcult. This is due to the lack of deﬁnition for cell averages of non-con-
+servative variables [37].
+                                           R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712        1687
+
+
+2.2.3. Asymptotic limit
+   As the method will solve the 6-equation model with stiff relaxation terms, it is important to check that in the limit of
+inﬁnitely fast pressure relaxation the 5-equation model is recovered. This proof is given in Appendix B.
+
+3. Numerical method
+
+    Numerical resolution of the 6-equation model in the limit of stiff pressure relaxation is addressed in the present section.
+In regular zones, this model is self consistent. But in the presence of shocks the internal energy equations are inappropriate.
+To correct the thermodynamic state predicted by these equations in the presence of shocks, the total mixture energy equa-
+tion will be used. This correction will be valid on both sides of an interface, when the ﬂow tends to the single phase limits.
+The details of this correction will be examined further. For now, the 6-equation system is augmented by a redundant equa-
+tion regarding the total mixture energy. The system to consider during numerical resolution thus involves seven equations:
+       @ a1      @ a1
+             þu        ¼ lðp1  p2 Þ;
+        @t        @x
+       @ a1 q1 e1 @ a1 q1 e1 u          @u
+                  þ             þ a1 p1    ¼ pI lðp1  p2 Þ;
+           @t            @x             @x
+       @ a2 q2 e2 @ a2 q2 e2 u          @u
+                  þ             þ a2 p2    ¼ pI lðp1  p2 Þ;
+           @t            @x             @x
+       @ a1 q1 @ a1 q1 u
+               þ            ¼ 0;                                                                                         ðIII:1Þ
+          @t          @x
+       @ a2 q2 @ a2 q2 u
+               þ            ¼ 0;
+          @t          @x
+                     2
+       @ qu @ qu þ ða1 p1 þ a2 p2 Þ
+             þ                           ¼ 0;
+        @t                 @x                                                       
+       @ qðY 1 e1 þ Y 2 e2 þ 2 u Þ @u qðY 1 e1 þ Y 2 e2 þ 12 u2 Þ þ ða1 p1 þ a2 p2 Þ
+                             1 2
+                                  þ                                                    ¼0
+                    @t                                    @x
+with pI ¼ Z2 Zp11 þZ 1 p2
+                  þZ 2
+                          and appropriate equations of state ek = ek(qk,pk).
+   This system is equipped with the approximate shock relations of the preceding section, in particular relation (II.8).
+
+3.1. Approximate Riemann solvers
+
+   Two types of approximate Riemann solvers will be considered:
+
+   – Acoustic linearized Riemann solver,
+   – HLLC Riemann solver.
+
+   These two solvers are detailed in the context of the Euler equations in Toro [52].
+
+3.1.1. Acoustic solver
+   This approximate solver assumes that shocks are absent or sufﬁciently weak. The last equation of system (III.1) can thus
+be suppressed. Indeed, this last equation is only used to correct some deﬁciencies of the numerical resolution of phase’s
+internal energy equations in the presence of shocks. The 6-equation system free of relaxation terms can thus be written with
+the following variables:
+       @W         @W
+           þ AðWÞ     ¼ 0;
+        @t         @x
+with W = (a1,s1,s2,u,p1,p2)T and,
+                  0                                     1
+                       u        0 0    0       0    0
+              B                                        C
+              B 0               u 0    0       0    0C
+              B                                        C
+              B 0
+              B                 0 u    0       0    0C C
+       AðWÞ ¼ B p1 p2                         a1   a2 C:
+              B q               0 0    u       q    q C
+              B                                        C
+              B                                        C
+              @ 0               0 0 q1 c21     u    0A
+                  0             0 0 q2 c22     0    u
+Eigenvalues of the propagation matrix are:
+   k0 = u, four times fold, k1 = u  c, k2 = u + c, with,
+       c2 ¼ Y 1 c21 þ Y 2 c22                                                                                            ðIII:2Þ
+The frozen sound speed introduced in Section 2 is now established.
+1688                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+The acoustic solver is based on characteristic equations that are readily obtained:
+
+   – Along trajectories deﬁned by dx
+                                  dt
+                                     ¼u
+       da1           ds1              ds2
+           ¼ 0;          ¼ 0;             ¼ 0:
+        dt           dt               dt
+   – Along trajectories deﬁned by dx
+                                  dt
+                                     ¼uc
+                                                            
+           p1  p2 da1               du      a1 dp1     a2 dp2
+                                þ                             ¼0
+             qc dt       uc         dt uc qc dt uc qc dt uc
+   – Along trajectories deﬁned by dx
+                                  dt
+                                     ¼uþc
+                                                        
+       p1  p2 da1               du      a1 dp1     a2 dp2
+                             þ         þ          þ          ¼ 0:
+         qc dt        uþc        dt uþc qc dt uþc qc dt uþc
+These relations are used to solve the linearized Riemann problem. By assuming weak variations across left- and right-facing
+waves, the acoustic impedance Z = qc (with c deﬁned by (III.2) and q the mixture density) are assumed constant. The corre-
+sponding jump relations are:
+   – Across a right-facing wave,
+       a1R ¼ a1R ; s1R ¼ s1R ; s2R ¼ s2R ;
+       ða1 p1 þ a2 p2 ÞR  Z R uR ¼ ða1 p1 þ a2 p2 ÞR  Z R uR with Z R ¼ qR cR :
+   – Across a left-facing wave,
+       a1L ¼ a1L ; s1L ¼ s1L ; s2L ¼ s2L ;
+       ða1 p1 þ a2 p2 ÞL þ Z L uL ¼ ða1 p1 þ a2 p2 ÞL þ Z L uL with Z L ¼ qL cL :
+The upperscript ‘*’ stands for the perturbated state.
+
+   The velocity and pressure solution of the Riemann problem are thus easily obtained with the help of the interface
+conditions:
+       ða1 p1 þ a2 p2 ÞL ¼ ða1 p1 þ a2 p2 ÞR ¼ ða1 p1 þ a2 p2 Þ ¼ p ;
+       uL ¼ uR ¼ u :
+The velocity and pressure solution of the Riemann problem read:
+            Z L uL þ Z R uR þ pL  pR
+       u ¼                              ;
+                     ZL þ ZR
+                                                                                                                            ðIII:3Þ
+            Z L pR þ Z R pL þ Z R Z L ðuL  uR Þ
+       p ¼                                      :
+                          ZL þ ZR
+With
+       p ¼ a1 p1 þ a2 p2 ;       Z ¼ qc;     q ¼ a1 q1 þ a2 q2 ; c2 ¼ Y 1 c21 þ Y 2 c22 :
+Relations (III.3) are the same for the 6-equation model and for the Euler equations. The differences appear through the def-
+initions of the mixture pressure, mixture sound speed and mixture density.
+    Once the pressure is determined in the star region the phase’s densities are determined with the help of the entropy
+jumps.
+    This solver is simple and efﬁcient for subsonic ﬂows or ﬂows in absence of strong shocks. Characteristic relations are also
+useful for boundary conditions treatment. But we prefer a solver able to deal with arbitrary shocks, genuinely positive (and
+consequently robust), able to deal with arbitrary convex EOS. The HLLC solver of Toro et al. [51] fulﬁls these requirements.
+
+3.1.2. HLLC-type solver
+   Consider a cell boundary separating a left state (L) and a right state (R). The left- and right-facing waves speeds are readily
+obtained, following Davis [12] estimates:
+       SR ¼ maxðuL þ cL ; uR þ cR Þ;         SL ¼ minðuL  cL ; uR  cR Þ;
+where the sound speed still obeys to Relation (III.2).
+  The speed of the intermediate wave (or contact discontinuity) is estimated using the HLL approximation
+              ðqu2 þ pÞL  ðqu2 þ pÞR  SL ðquÞL þ SR ðquÞR
+       SM ¼                                                 ;
+                      ðquÞL  ðquÞR  SL qL þ SR qR
+with the mixture density and mixture pressure deﬁned previously.
+                                            R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                1689
+
+
+   From these wave speeds, the following variable states are determined
+                              SR  uR
+       ðak qk ÞR ¼ ðak qk ÞR           ;
+                              S R  SM
+                              SL  uL
+       ðak qk ÞL ¼ ðak qk ÞL          ;
+                              S L  SM
+                                                                                X
+       p ¼ pR þ qR uR ðuR  SR Þ  qR SM ðSM  SR Þ;             with qR ¼       ðak qk ÞR ;
+                                                                                k
+            qR ER ðuR  SR Þ þ pR uR  p SM
+       ER ¼                                 ;
+                      qR ðSM  SR Þ
+            q EL ðuL  SL Þ þ pL uL  p SM                             1
+       EL ¼ L                              ; with E ¼ Y 1 e1 þ Y 2 e2 þ u2 :
+                     qL ðSM  SL Þ                                     2
+
+The volume fraction jump is readily obtained, as in the absence of relaxation effects the volume fraction is constant along
+ﬂuid trajectories
+      akR ¼ akR ; akL ¼ akL :
+As the volume fraction is constant across left- and right-facing waves, the ﬂuid density is determined from the preceding
+relations:
+                   u R  SR
+      qkR ¼ qkR            :
+                   S M  SR
+Internal energy jumps are determined with the help of the Hugoniot relation (II.8). Let us consider the example of ﬂuids gov-
+erned by the stiffened gas EOS (II.3). With the help of the EOS, the phasic pressures are constrained along their Hugoniot
+curves to be functions only of the corresponding phase density:
+                                 ðck  1Þqk  ðck þ 1Þqk
+      pk ðqk Þ ¼ ðpk þ p1k Þ                             p1k :
+                                 ðck  1Þqk  ðck þ 1Þqk
+The phase’s internal energies are then determined from the EOS: ekR ¼ ekR ðpk ; qk Þ.
+  Equipped with these approximate Riemann solvers, the next step is to develop a Godunov type scheme.
+
+3.2. Godunov type method
+
+   For the sake of simplicity, the method is presented at ﬁrst-order. The extension to second-order is detailed in Appendix C.
+
+3.2.1. First-order method
+   In the absence of relaxation terms, the conservative part of System (III.1) is updated with the conventional Godunov
+scheme:
+                       Dt  n n
+      U nþ1
+        i   ¼ U ni       ðF ðU i ; U iþ1 Þ  F  ðU ni1 ; U ni ÞÞ;
+                       Dx
+where U = ((aq)1, (aq)2, qu, qE)T and F = ((aq)1u, (aq)1u, qu2 + p, (qE + p)u)T, E ¼ Y 1 e1 þ Y 2 e2 þ 12 u2 and p = a1p1 + a2p2.
+  The volume fraction equation is also updated using the Godunov method for advection equations:
+                       Dt
+      anþ1
+       1i  ¼ an1i        ððua1 Þiþ1=2  ðua1 Þi1=2  an1i ðuiþ1=2  ui1=2 ÞÞ:
+                       Dx
+This scheme guarantees volume fraction positivity during the hyperbolic step. Other options are possible, like for example,
+VOF type methods [32]. Using a reconstruction algorithm may have nice features when dealing with interfaces only, these
+interfaces having to be present at the initial time. As we also deal with dynamic appearance of interfaces, a capturing method
+is preferred. This is not the only difference between the Miller and Puckett [32] method and the present one. The mixture
+pressure and sound speed used in the present formulation are very different from the single phase estimates used by these
+authors.
+    Regarding the non-conservative energy equations, there is no hope to determine accurate approximation in the presence
+of shocks [22]. Therefore, we use the simplest approximation of the corresponding equations by assuming the product ðapÞnki
+constant during the time step:
+                                   Dt
+      ðaqeÞnþ1
+           ki  ¼ ðaqeÞnki            ððaqeuÞkiþ1=2  ðaqeuÞki1=2 þ ðapÞnki ðuiþ1=2  ui1=2 ÞÞ:
+                                   Dx
+The lack of accuracy in the internal energy computation resulting from the present scheme is not so crucial. The internal
+energies will be used only to estimate the phase’s pressure at the end of the hyperbolic step, before the relaxation one.
+The relaxation step will give a ﬁrst correction to the internal energies, in agreement with the second law of thermodynamics.
+1690                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+A second correction will be made with the help of the total mixture energy. The details of these two steps are described in the
+next two subsections. Before giving these details, let us examine a basic situation of fundamental importance when dealing
+with interface problems; namely uniform ﬂow conditions.
+
+3.2.2. Uniform ﬂow test
+   The main difﬁculty in solving interface problems as diffused numerical zones lies in the building of a ﬂow model and a
+numerical scheme that preserve interface conditions. The uniform ﬂow test problem was proposed by Abgrall [1] in the con-
+text of the Euler equations. Let us consider a one-dimensional ﬂow in mechanical equilibrium. A volume fraction disconti-
+nuity propagates at constant velocity u in a constant pressure ﬂow ﬁeld p1 = p2 = p. This ﬂow system is initially in mechanical
+equilibrium and therefore must remain in mechanical equilibrium during its time evolution.
+   Let us examine the behavior of the present Godunov method for the conservative part of this model in the particular case
+of uniform pressure and velocity ﬁelds. The Godunov method for the mass equations is:
+                                 Dt
+       ðaqÞnþ1
+           ki  ¼ ðaqÞnki           ððaquÞkiþ1=2  ðaquÞki1=2 Þ;      k ¼ 1; 2:
+                                 Dx
+Because the velocity is uniform we have:
+                                 Dt
+       ðaqÞnþ1
+           ki  ¼ ðaqÞnki           uððaqÞkiþ1=2  ðaqÞki1=2 Þ:
+                                 Dx
+The mixture density thus obeys to the discrete formula:
+                         Dt
+       qnþ1
+        i   ¼ qni          uðqiþ1=2  qi1=2 Þ:
+                         Dx
+The discrete momentum equation under the same uniform ﬂow conditions becomes
+                                Dt 2 
+       ðquÞnþ1
+           i   ¼ ðquÞni           u ðqiþ1=2  qi1=2 Þ:
+                                Dx
+That is
+
+       ðquÞnþ1
+           i   ¼ uðqÞnþ1
+                     i   :
+Thus the ﬂow will necessarily retain its uniform velocity at the next time step: uinþ1 ¼ u.
+  The adopted numerical scheme for the internal energies becomes in the present situation
+                                    Dt
+       ðaqeÞnþ1
+            ki  ¼ ðaqeÞnki            uððaqeÞkiþ1=2  ðaqeÞki1=2 Þ:
+                                    Dx
+Consider, for example, the stiffened gas (SG) EOS (II.3): qk ek ¼ pk þc c1
+                                                                         k p1k
+                                                                               .
+                                                                                     k
+
+   The discrete approximation of the internal energy now becomes
+                       nþ1              n                                    !
+              p þ cp1              p þ cp1      Dt     p þ cp1           p þ cp1
+          a                    ¼ a                u a                a                 :
+               c1       ki         c  1 ki Dx         c  1 kiþ1=2      c  1 ki1=2
+As the EOS parameters are constant in each ﬂuid, this expression simpliﬁes to:
+                                                      Dt
+       ðaðp þ cp1 ÞÞnþ1
+                    ki  ¼ ðaðp þ cp1 ÞÞnki              uððaðp þ cp1 ÞÞkiþ1=2  ðaðp þ cp1 ÞÞki1=2 Þ;
+                                                      Dx
+which can be rewritten as
+                                                                                     
+                                              Dt                                                Dt
+       ðapÞnþ1
+           ki  þ ðcp1 Þk ðaÞinþ1 ¼ p ðaÞnki     uððaÞkiþ1=2  ðaÞki1=2 Þ þ ðcp1 Þk ðaÞnki     uððaÞkiþ1=2  ðaÞki1=2 Þ :
+                                              Dx                                                Dx
+The adopted numerical scheme for the volume fraction evolution, in uniform velocity ﬂow conditions becomes:
+                         Dt
+       anþ1
+        ki  ¼ anki         uððak Þiþ1=2  ðak Þi1=2 Þ:
+                         Dx
+Using this, the internal energy equation reduces to:
+        nþ1
+       pki  ¼ p:
+The adopted numerical approximation thus preserves interface conditions in mechanical equilibrium ﬂows.
+   When the EOS are more sophisticated than the SG one, i.e. Mie Gruneisen EOS for example that can be written under the
+form,
+                 p þ ck p1k ðqk Þ
+       qk ek ¼ k                  :
+                    ck  1
+                                             R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712           1691
+
+
+The same properties of interface preserving are observed experimentally. The reason is that Godunov type methods used for
+mass and volume fraction equations result in prolonged density ﬁeld through the interface. Locally, these more sophisticated
+EOS thus reduce to the SG one.
+
+3.3. Relaxation step
+
+   This step is of major importance to fulﬁll interface conditions in non-uniform velocity and pressure ﬂows. It also forces the
+solution of the 6-equation model to converge to that of the 5-equation model.
+   In the relaxation step we must solve
+       @ a1
+             ¼ lðp1  p2 Þ;
+        @t
+       @ a1 q1 e1
+                  ¼ pI lðp1  p2 Þ;
+           @t
+       @ a2 q2 e2
+                  ¼ pI lðp1  p2 Þ;
+           @t
+       @ a1 q1
+                ¼ 0;
+          @t
+       @ a2 q2
+                ¼ 0;
+          @t
+       @ qu
+             ¼ 0;
+        @t
+       @ qE
+             ¼0
+        @t
+with pI ¼ Z2 Zp11 þZ 1 p2
+                  þZ 2
+                          and in the limit l ? +1.
+   After some manipulations the internal energy equations become
+       @e1      @v 1
+           þ pI      ¼ 0;
+       @t        @t
+       @e2      @v 2
+           þ pI      ¼ 0:
+       @t        @t
+This system can be written in integral formulation
+                 ^Ik ðv k  v 0k Þ ¼ 0;
+      ek  e0k þ p
+                     R
+where p^Ik ¼ 1 0 0Dt pI @@tv k dt.
+            v k v k
+   Determination of pressure averages ^
+                                      pIk has to be done in agreement with thermodynamic considerations. By summing the
+internal energy equations we have:
+                                            ^I1 ðY 1 v 1  Y 1 v 01 Þ þ p
+      Y 1 e1  Y 1 e01 þ Y 2 e2  Y 2 e02 þ p                           ^I2 ðY 2 v 2  Y 2 v 02 Þ ¼ 0:
+
+The mixture mass equation can be written as
+
+      ðY 1 v 1  Y 1 v 01 Þ þ ðY 2 v 2  Y 2 v 02 Þ ¼ 0:
+Using these relations the mixture energy equation becomes
+
+      e  e0 þ ðp     ^I2 ÞðY 1 v 1  Y 1 v 01 Þ ¼ 0:
+                ^I1  p
+
+In order that the mixture energy conservation be fulﬁlled it is necessary that: p ^I1 ¼ p
+                                                                                        ^I2 ¼ p                           ^I ¼ p0I or
+                                                                                              ^I . Possible estimates are p
+^I ¼ p, the initial and relaxed pressures respectively. These estimates are compatible with the entropy inequality [43]. With
+p
+regard to the choice of one or the other estimate, upon computation of the relaxed state the resulting difference in practical
+computations is negligible. This negligible inﬂuence will be illustrated in the results section. The system to solve is thus com-
+posed of equations
+
+      ek ðp; v k Þ  e0k ðp0k ; v 0k Þ þ p
+                                         ^I ðv k  v 0k Þ ¼ 0;   k ¼ 1; 2;
+which involves 3 unknowns, vk(k = 1,2) and p. Its closure is achieved using the saturation constraint
+      X
+            ak ¼ 1;
+        k
+
+or
+      X
+       ðaqÞk v k ¼ 1:
+        k
+
+Here the (aq)k are constant during the relaxation process. This system can be replaced by a single equation with a single
+unknown (p). With the help of the EOS (II.3) the energy equations become
+1692                                       R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+                        p0 þ ck p1k þ ðck  1Þp
+                                              ^I
+       v k ðpÞ ¼ v 0k                            ;
+                        p þ ck p1k þ ðck  1Þ^
+                                             pI
+and thus the only equation to solve (for p) is
+       X
+        ðaqÞk v k ðpÞ ¼ 1:                                                                                                    ðIII:4Þ
+        k
+
+Once the relaxed pressure is found, the phase’s speciﬁc volumes and volume fractions are determined.
+   In the Miller and Puckett [32] method, the relaxed pressure is used to advance the solution to the next time step. How-
+ever, there is no guarantee that the mixture EOS or the mixture energy be in agreement with this relaxed pressure. In order
+to respect total energy and correct shock dynamics on both sides of the interface, the following correction is employed.
+
+3.4. Reinitialization step
+
+    As the volume fractions have been estimated previously by the relaxation method, the mixture pressure can be deter-
+mined from the mixture EOS based on the mixture energy which is known from the solution of the total energy equation.
+Because the mixture total energy obeys a conservation law, its evolution is accurate in the entire ﬂow ﬁeld and in particular
+at shocks.
+    Again considering ﬂuids governed by the stiffened gas EOS, the mixture EOS in this context relates mixture energy, den-
+sity and volume fractions (II.4):
+                                                        
+                             qe  a1cc111
+                                        p11
+                                            þ a2cc21
+                                                 2
+                                                   p12
+
+       pðq; e; a1 ; a2 Þ ¼           a1      a2              :
+                                    c1 1 þ c2 1
+
+This EOS is valid in pure ﬂuids and in the diffuse interface zone. As it is valid in pure ﬂuids, and based on the total energy
+equation, it guarantees correct and conservative wave dynamics on both sides of the interface. Inside the numerical diffusion
+zone of the interface, numerical experiments show that the method is accurate too, as the volume fractions used in the mix-
+ture EOS (II.4) have a quite accurate prediction from the relaxation method.
+   Once the mixture pressure is determined from (II.4) the internal energies of the phases are reinitialized with the help of
+their respective EOS before going to the next time step
+       ek ¼ ek ðp; ak qk ; ak Þ:                                                                                              ðIII:5Þ
+
+
+3.5. Summary
+
+   The numerical method can be summarized as follows:
+
+   – At each cell boundary solve the Riemann problem of System (III.1) with favorite solver. The HLLC solver of Section 3.1 is
+     recommended.
+   – Evolve all ﬂow variables with the Godunov type method of Section 3.2.
+   – Determine the relaxed pressure and especially the volume fraction by solving Eq. (III.4). The Newton method is appro-
+     priate for this task.
+   – Compute the mixture pressure with Eq. (II.4).
+   – Reset the internal energies with the computed pressure with the help of their respective EOS (III.5).
+   – Go to the ﬁrst item for the next time step.
+
+4. Tests and validations
+
+4.1. Advection of an interface in a uniform pressure and velocity ﬂow
+
+     A discontinuity of volume fraction (thus a mixture density discontinuity) is moving in a uniform pressure and velocity
+ﬂow at 100 m/s. Initially the discontinuity is located at x = 0.5 m in a 1 m length tube. This discontinuity separates two nearly
+pure ﬂuids, liquid water on the left deﬁned by qwater = 1000 kg m3, and the stiffened gas EOS parameters cwater = 4.4,
+p1,water = 6  108 Pa and air on the right deﬁned by qair = 10 kg m3 with the ideal gas EOS parameters cair = 1.4 and p1,
+air = 0 Pa. In the left chamber, the water volume fraction is set to awater = 1  e and in the right chamber its value is awater = e,
+with e = 108. The uniform pressure is set equal to p = 105 Pa.
+     The numerical solution is plotted in Fig. 5 at time t = 2.79 ms and is compared to the exact one. A mesh with 200 uniform
+cells is used with a second-order extension of the method (see Appendix C for details).
+     The agreement between the numerical and analytical solutions is excellent and the numerical solution is oscillation free,
+except for the Mach number, computed with the equilibrium sound speed ceq. For this test case, the ﬂow being in mechanical
+equilibrium, relaxation terms present in the volume fraction and energy equations have no importance, as well as the pres-
+                                         R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                1693
+
+
+
+
+Fig. 5. Advection of a volume fraction discontinuity in a uniform pressure and velocity ﬂow. Comparison of the relaxation method with Superbee limiter
+(symbols) and the exact solution (solid). A 200 cells mesh is used. Excellent agreement is observed.
+
+
+sure relaxation step. The respect of interface conditions is just a consequence of the clean numerical approximation with the
+Godunov method of conservative and non-conservative equations of Section 3.2.
+
+4.2. Shock tube with Mie-Grüneisen type EOS
+
+   In order to show the method’s capabilities, in particular when dealing with more general equations of state, a test involv-
+ing the [9] EOS (CC EOS) is considered. This EOS is of Mie-Grüneisen type. The same shock tube problem presented in Saurel
+et al. [43] is considered. In this example, a single ﬂuid is considered governed by CC EOS, with a density discontinuity in a
+shock tube. As there is a single ﬂuid, the Godunov method is expected to be valid. However, it was shown in the same
+reference that due to the nonlinearity of p1(q) in the EOS, the Godunov method produced pressure and velocity oscillations.
+A cure to these difﬁculties was proposed in that same reference. Here, with the help of the multiphase ﬂow model, these
+1694                                      R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+difﬁculties can be solved by considering the single ﬂuid as a two-phase media with the initial discontinuity in the shock tube
+separating the two states.
+   Initially, the high pressure chamber is set to 20 GPa, while the pressure is set equal to 0.2 MPa in the low pressure cham-
+ber. Both chambers are ﬁlled with liquid nitromethane, governed by the CC EOS in which densities are respectively set to
+1134 kg m3 and 1200 kg m3. In the high pressure chamber, volume fraction of the ﬁrst phase is set to a1 = 1  e and in
+the right chamber its value is a1 = e (e = 108). Thus, the model is used in the single phase limit, i.e. the same EOS is used
+for both ﬂuids but with different initial densities:
+       pðq; eÞ ¼ qCðe  ek ðqÞÞ þ pk ðqÞ;
+with
+                                        !E1 1                            !E2 1
+                         A1       q                        A2       q
+        ek ðqÞ ¼                                                                  ;
+                   qref ðE1  1Þ qref                qref ðE2  1Þ qref
+                            !E 1             !E 2
+                     q                q
+        pk ðqÞ ¼ A1              A2                 :
+                    qref             qref
+The data used in the present simulation are: C = 1.19, qref = 1134 kg m3, A1 = 0.819181  109 Pa, A2 = 1.50835  109 Pa,
+E1 = 4.52969 and E2 = 1.42144.
+   The solution is presented at time t = 67 ls in Fig. 6. The present relaxation method is compared to the exact solution of the
+Euler equations. Results are similar to those of Saurel et al. [43] but the present algorithm is easier to implement. A magniﬁed
+view of pressure and velocity around the contact discontinuity is given in Fig. 7. It presents a solution free of oscillations.
+
+4.3. Water–air shock tubes
+
+4.3.1. Water–air shock tube with moderate pressure ratio and high density ratio
+   A 1 m long shock tube containing two chambers separated by an interface at the location x = 0.75 m is considered. Each
+chamber contains a nearly pure ﬂuid. The initial density of water is qwater = 1000 kg m3 and the stiffened gas EOS param-
+eters are cwater = 4.4 and p1,water = 6  108 Pa. The initial density of air is qair = 1 kg m3 and EOS parameters are cair = 1.4 and
+
+
+
+
+Fig. 6. Shock tube with Mie-Grüneisen type EOS. The present relaxation method based on the 6-equation model (symbols) is compared to the exact solution
+of the Euler equations (solid). A 500 cells mesh is used. Results are in perfect agreement.
+                                          R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                   1695
+
+
+
+
+Fig. 7. Shock tube with Mie-Grüneisen type EOS. Magniﬁed view of pressure and density around the contact discontinuity. Results are in perfect agreement
+with the exact solution and the solution is oscillation free.
+
+
+p1, air = 0 Pa. The left chamber contains a very small volume fraction of air aair = 106 and the initial pressure is set equal to
+1 GPa. The right chamber contains the same ﬂuids but the volume fractions are reversed. The initial pressure is set equal to
+0.1 MPa. In both chambers the initial velocity is equal to 0.
+   The numerical solution of the 6-equation model is compared to the exact solution of the Euler equations. A mesh employ-
+ing 1000 uniform cells is used in Fig. 8 and a mesh employing 100 cells is used in Fig. 9. Comparison with the exact solution is
+shown in both ﬁgures at time t = 240 ls. Again this test poses no computational difﬁculty.
+
+
+
+
+Fig. 8. Liquid/gas shock tube. The present relaxation method is used to solve the 6-equation model. Numerical results are shown with symbols and
+compared to the exact solution (solid). A 1000 cells mesh is used. The density ratio is 1000 and the pressure ratio is 10,000 at the initial discontinuity.
+A second-order extension of the method with van Leer limiter is used. Results are in excellent agreement.
+1696                                      R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+
+
+Fig. 9. Same liquid/gas shock tube as those of Fig. 8 with 100 cells. Numerical results are shown with symbols and compared to the exact solution (solid).
+A second-order extension of the method with van Leer limiter is used. Results are in good agreement.
+
+
+
+   In this test case and in all subsequent tests, strong pressure waves propagate. Relaxation terms present in the volume
+fraction and energy equations become important, as well as the pressure relaxation step. Robustness and convergence of
+the algorithm in the unsteady building of the solution are improved by pressure relaxation.
+
+4.3.2. Water–air shock tube in extreme conditions
+    The same shock tube problem is solved, but initially, the left chamber pressure is set to 1 TPa (10 Mbars) and the density
+of air is set to 10 kg m3. The exact solutions of the single phase Euler equations and the multiphase ﬂow model with 6 equa-
+tions are compared in Fig. 10 at time t = 8.3 ls. This test illustrates the robustness and convergence of the algorithm.
+
+                 ^I in the relaxation method
+4.4. Inﬂuence of p
+
+   During the relaxation step, we have highlighted different possible estimates for the pressure average ^   pI . In order to dem-
+onstrate the weak inﬂuence of the estimate, the liquid/gas shock tube test presented in Fig. 8 is examined with different esti-
+mates of p                                                                                 ^I ¼ p0I or p
+          ^I . In Fig. 11, results are presented and compared with two possible estimates: p           ^I ¼ p. No differences are
+visible.
+
+4.5. Cavitation test
+
+   A 1 m length tube is ﬁlled with liquid water at atmospheric pressure and with density q = 1000 kg m3. A small volume
+fraction of air (aair = 102) is initially present everywhere. An initial velocity discontinuity is located at x = 0.5 m. On the left,
+the velocity is set to u = 100 m/s and on the right, u = 100 m/s. Solution is shown in Fig. 12 at time t = 1.85 ms, using 1000
+uniform mesh cells.
+   Strong rarefaction waves propagate in the tube and the liquid pressure decreases. As gas is present, the pressure cannot
+become negative. To maintain positive pressure, the gas volume fraction increases and creates a cavitation pocket. This re-
+sults in the dynamic appearance of two interfaces that were not present initially. Excellent agreement with the exact solu-
+tion of the 5-equation model [37] is obtained. Interface creation is readily handled by the present algorithm.
+                                           R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                       1697
+
+
+
+
+Fig. 10. Liquid/gas shock tube. The present relaxation method is used to solve the 6-equation model. Numerical results are shown with symbols and are
+compared to the exact solution (solid). A 1000 cells mesh is used. The initial density ratio is 100 and the initial pressure ratio is 107. This test illustrates
+robustness and convergence of the algorithm.
+
+
+
+
+4.6. Multidimensional validation: shock–bubble interaction
+
+   Multidimensional ﬁnite volume extension of the method is presented in Appendix D. The method is validated against
+shock tube experiments of shock–bubble interaction. The experiment is one of those proposed in Layes and Le Métayer
+[27] where full description of the experimental setup is provided. The conﬁguration under study consists in a shock wave
+propagating at Mach number 1.5 into air at atmospheric conditions and interacting with a helium bubble. The initial density
+of air is qair = 1.29 kg m3 and the initial density of helium is qhelium = 0.167 kg m3. In the simulation both ﬂuids are con-
+sidered as ideal gases with polytropic coefﬁcients cair = 1.4 and chelium = 1.67.
+1698                                      R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+
+
+                                                                                                           ^I ¼ p0I on the left the and ^
+Fig. 11. Comparison of two different pressure averages estimates. The test case of Fig. 8 is computed with p                            pI ¼ p on the right.
+From top to bottom, pressure, velocity and mixture density remains unchanged.
+
+
+
+   The initial conﬁguration is represented in Fig. 13. Computed results are compared with experimental ones in Fig. 14.
+
+4.7. Cavitating Richtmyer–Meshkov instability (RMI)
+
+   To illustrate the method capabilities a 2D test involving a RMI with a liquid–gas interface is considered. As the liquid is
+not pure, new interfaces appear during the development of the instability, due to cavitation effects. The shape of the result-
+ing interface and the entire ﬂow ﬁeld show a non-conventional behavior, that was never computed before, as the model and
+method must deal with liquid gas interfaces and dynamic appearance of gas pockets in severe conditions.
+                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                1699
+
+
+
+
+Fig. 12. Expansion tube with cavitation pocket appearance. The present relaxation method is used to solve the 6-equation model. Numerical results are
+shown with symbols and are compared to the exact solution (solid) of the 5-equation model [37]. A 1000 cells mesh is used.
+
+
+
+
+                                          Fig. 13. Initial conﬁguration of the shock–bubble interaction test.
+
+
+
+
+    The left part of the computational domain is ﬁlled with nearly pure water and the right part with nearly pure gas. They are
+initially separated by a curved interface. It is a portion of circle with 0.6 m radius centered at x = 1.2 m, y = 0.5 m. The phys-
+ical domain is 3 m long and 1 m high. The mesh contains 900 cells along x-direction and 400 cells along y-direction. Both
+water and gas have an initial velocity of 200 m/s. Top, bottom and left boundaries are treated as solid walls. The initial den-
+sity of water is qwater = 1000 kg m3 and the stiffened gas EOS parameters are cwater = 4.4 and p1,water = 6  108 Pa. The initial
+density of gas is qgas = 100 kg m3 and EOS parameters are cgas = 1.8 and p1,gas = 0 Pa. The left chamber contains a very small
+volume fraction of gas agas = 106 and the right chamber contains a very small volume fraction of water awater = 106. The
+initial conﬁguration is represented in Fig. 15. Results are shown in Fig. 16.
+    When the ﬂow impacts the left wall, a right-facing shock propagates in the domain through the water/gas discontinuity. A
+conventional RMI appears ﬁrst. Then expansion waves are produced as the jet elongates. It results in expanded zones near
+the solid boundary where gas in-homogeneities grow, producing dynamic appearance of gas pockets. As the pressure is very
+low in these zones, the jet dynamics is modiﬁed compared to conventional RMI with pure ﬂuids. The various gas pockets
+1700                                       R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+
+
+Fig. 14. Shock–bubble interaction test. Experimental results (left) and computed results (right) are compared at different times. Because of the difference in
+gas properties, the transmitted shock wave is faster than the incident one in air. Pressure and density gradients create vorticity.
+
+
+
+
+          Fig. 15. Initial conﬁguration of the water–gas Richtmyer–Meshkov instability. Both liquid and gas have initial velocity of 200 m/s.
+
+
+
+near the solid boundary and in the jet core are clearly visible in Fig. 17 where the gas volume fraction is shown. Relaxation
+terms present in the volume fraction and energy equations are responsible for the dynamic appearance of these gas pockets.
+   The link between the 6-equation model and conventional barotropic cavitating ﬂow models that are the most popular in
+cavitation modeling is detailed in Appendix A. These models are composed of one or two mass conservation equations and
+one momentum equation. They consist in hyperbolic systems of conservation laws. These models involve an important dif-
+ﬁculty related to the non-monotonic behavior of the sound speed versus volume fraction [26,11,48]. It is thus interesting to
+examine how the various ingredients developed in the context of the 6-equation model can be used for these barotropic
+models in order to solve this difﬁculty.
+
+5. Method extension for shocks in multiphase mixtures – artiﬁcial heat exchanges
+
+   The present reﬁnement of the algorithm is needed only when shock propagation in real multiphase mixtures is under
+study. For other situations with interfaces separating pure ﬂuids or cavitating ﬂows, there is no need to account for the arti-
+ﬁcial heat exchanges detailed hereafter. The artiﬁcial heat exchange is used to correct the partition of the energies among the
+various phases in the mixture and to propagate shocks in these mixtures at the correct speed with the correct shocked state.
+                                          R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                  1701
+
+
+
+
+Fig. 16. Water–gas Richtmyer–Meshkov instability. Mixture density contours are shown at time t0 = 0 ms, t1 = 2 ms, t2 = 3.1 ms, t3 = 4.8 ms, t4 = 6.4 ms,
+t5 = 8.6 ms. The mesh contains 900  400 cells. New interfaces appear dynamically near the solid boundary as a result of expansion waves focusing. They
+result in cavitation pockets that considerably modify the jet and spike shape.
+
+
+
+
+Fig. 17. Water–gas Richtmyer–Meshkov instability. Volume fraction contours of gas are shown at time t5 = 8.6 ms. The gas volume fraction increase into the
+liquid jet and near the solid wall boundary. The spike shape is also modiﬁed.
+
+
+   Some preliminary observations of numerical schemes in the context of single phase ﬂows are ﬁrst necessary to introduce
+the numerical issues associated with multiphase shocks.
+   Consider a shock wave propagating in a pure material, governed by the Euler equations. Shock capturing schemes pro-
+duce a smearing of discontinuities and it is interesting to compare the thermodynamic path followed by the ﬂuid in the
+shock layer to the theoretical Hugoniot curve. Such comparison is shown in Fig. 18.
+
+
+
+
+Fig. 18. Comparison of the numerical Hugoniot curve (symbols) and the theoretical one (lines) in the numerical diffusion zone for single phase ﬂows. The
+two thermodynamic paths are different but the end states are the same.
+1702                                     R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+   It appears clearly that the thermodynamic paths are very different. This is due to the succession of numerical weak shocks
+that propagate into the cell that do not impose the same thermodynamic transformation as a single strong shock [10]. The
+successive cell averages produce also transformations in disagreement with the single shock Hugoniot.
+   However, this numerical phenomenon has no consequence on the computation of the shocked state for single phase
+ﬂows. As shown in Fig. 18, the end of the shock layer merges with the theoretical Hugoniot state. This is a consequence
+of conservation properties of the Euler equations.
+   When dealing with multiphase mixtures, the same deviation from the theoretical Hugoniot appears and has more serious
+consequences. The reason is that for each weak shock that enter the cell, the equation of state changes. Indeed, for multi-
+phase mixtures, there is an extra degree of freedom characterized by the volume fraction. At a given point of the numerical
+
+
+
+
+Fig. 19. Epoxy–spinel shock tube problem with moderate pressure ratio. The present relaxation method is used to solve the 6-equation model. Numerical
+results are shown with symbols and are compared to the exact solution of the 5-equation model (solid). A 500 cells mesh is used. The pressure ratio is
+100,000 at the initial discontinuity.
+                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                 1703
+
+
+shock, as shown in Fig. 18, there is no hope that this point belongs to the theoretical mixture Hugoniot curve. It follows that
+the corresponding volume fraction is in error. Consequently the mixture EOS (II.4) is in error too. These errors cumulate in
+the shock layer and, contrary to that of single phase ﬂows, the end state does not belong to the mixture Hugoniot.
+   To illustrate these difﬁculties, consider the following test cases.
+
+5.1. Epoxy–spinel mixture shock tube with moderate pressure ratio
+
+   A tube of 1 m length contains two chambers separated by an interface at the location x = 0.6 m. Both chambers of the tube
+are ﬁlled with the same mixture of epoxy and spinel. The initial density of the epoxy is qepoxy = 1185 kg m3 and its stiffened
+
+
+
+
+Fig. 20. Epoxy–spinel shock tube problem with extreme pressure ratio. The present relaxation method is used to solve the 6-equation model. Numerical
+results are shown with symbols and are compared to the exact solution of the 5-equation model (solid). A 500 cells mesh is used. The pressure ratio is
+2,000,000 at the initial discontinuity.
+1704                                    R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+gas EOS parameters are cepoxy = 2.43 and p1, epoxy = 5.3  109 Pa. The initial density of spinel is qspinel = 3622 kg m3 and EOS
+parameters are cspinel = 1.62 and p1,spinel = 141  109 Pa. The initial volume fraction in both chambers are
+aepoxy ¼ 0:5954ðaspinel ¼ 1  aepoxy Þ. The pressure at the left of the interface is equal to 1  1010 Pa, while the right chamber
+is at atmospheric pressure. All the materials are initially at rest. Using a 500 cell uniform mesh the solution of the multiphase
+ﬂow model with 6 equations is compared to the exact solution of the 5-equation model [37] in Fig. 19 at time t = 80 ls. As
+the shock is of moderate strength, the present method converges to the exact solution without any artiﬁcial heat exchange.
+
+5.2. Epoxy–spinel mixture shock tube under extreme conditions
+
+    We consider now the same shock tube problem as previously, but the initial pressure ratio is set to 2  106. Results are
+shown in Fig. 20.
+    Important differences appear between solutions as the shock is now very strong. The numerical solution does not con-
+verge to the exact solution of the 5-equation model, equipped with the shock relations summarized in System (II.5). This
+is due to the incorrect partition of internal energy in the shock layer [37]. In order to partition the energies correctly, artiﬁcial
+heat exchanges are now introduced.
+
+5.3. Artiﬁcial heat exchanges in the 6-equation model
+
+   The correct partition of the shock energy among the various phases can be achieved by shock tracking methods. Shock
+tracking methods have been intensively studied by Glimm et al. [18], LeVeque and Shyue [30], Massoni et al. [31]. Another
+option is to correct partition of the energies in the shock layer by introducing artiﬁcial heat transfers.
+   Artiﬁcial heat exchanges have been introduced in Petitpas et al. [37] in the context of a Lagrange-relaxation method. In
+the present Eulerian formulation they correspond to an extra pressure that appears in the internal energy equations:
+        @ a1 q1 e1 @ a1 q1 e1 u               @u
+                  þ             þ ða1 p1 þ qÞ    ¼ 0;
+           @t          @x                     @x
+        @ a2 q2 e2 @ a2 q2 e2 u               @u
+                  þ             þ ða2 p2  qÞ    ¼ 0:
+           @t          @x                     @x
+The artiﬁcial heat exchange term q @u
+                                    @x
+                                       is active only in the shock layer as it is deﬁned by
+           
+           @u
+       q¼g    mðv Þ;
+           @x
+                 
+                   1 if @u <0
+where g @u ¼              @x     and m(v) is the heat exchange function.
+        @x           0 otherwise
+   It is more convenient and also accurate (regarding mesh independence of the results) to rewrite these equations into the
+form:
+                                         
+        @ a1 q1 e1 @ a1 q1 e1 þ g @u  lð v Þ u         @u
+                  þ                @x
+                                               þ a1 p1    ¼ 0;
+           @t                 @x @u                @x
+        @ a2 q2 e2 @ a2 q2 e2  g @x lðv Þ u           @u
+                  þ                            þ a2 p2    ¼ 0:
+           @t                  @x                      @x
+The function l(v) also expresses heat exchange and must be predetermined for a given two-phase mixture. A method for its
+determination is given in [37]. An example of the effects of function l(v) is shown in the following example.
+
+
+
+
+                                                                                              lðv Þ ¼ exp½5:64107  v 2 þ 5:34103  v þ 25:6Þ in the
+Fig. 21. Values of the approximate piecewise linear function of l (symbols) and ﬁtting curve ð 
+speciﬁc volume range (2.65  104 4.61  104 m3/kg) corresponding to piston velocity range of 0 4200 m/s and pressure range of 1–880,000 atm.
+                                           R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                                      1705
+
+
+5.4. Epoxy–spinel mixture shock tube with artiﬁcial heat exchanges
+
+  The test problem of Fig. 20 is rerun with the artiﬁcial heat exchanges. The procedure developed in [37] is used to deter-
+mine the heat exchange function. This function depends on:
+
+   – The initial state of the mixture in which the shock propagates.
+   – The numerical smearing of the shock front that is inherent in a given method.
+
+
+
+
+Fig. 22. Epoxy–spinel shock tube problem. The present relaxation method is used to solve the 6-equation model. Numerical results are shown with symbols
+and are compared to the exact solution of the 5-equation model (solid). A 500 cells mesh is used. The pressure ratio is 2,000,000 at the initial discontinuity.
+Artiﬁcial heat exchanges are used in the shock layer only. Convergence of the results is obtained.
+1706                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+   For the present algorithm, the heat exchange function has been determined and is shown in Fig. 21.
+   Artiﬁcial heat exchanges are used in the shock layer only. With this correction, the algorithm converges to the exact solu-
+tion, as shown in Fig. 22.
+   It is signiﬁcant to note that the heat exchange function of Fig. 21 provides converged results for any shock strength in the
+pressure range of 1–880,000 atm. Moreover, mesh independence of the solution is guaranteed.
+
+6. Conclusion
+
+   A relaxation hyperbolic model with 6 equations was built to solve interface problems, cavitating ﬂows and shocks into
+mixtures. This model considerably simpliﬁes the numerical approximation of the 5-equation model of Kapila et al. [23]. A
+simple, efﬁcient and robust algorithm has been derived to solve the relaxation model. The various ingredients used by this
+method are general enough to consider future extensions to problems involving complex physics and large hyperbolic sys-
+tems. In particular, solid–ﬂuid coupling will be examined with the present multiphase modeling of diffuse interfaces in the
+context of the elastic model of Gavrilyuk et al. [17].
+
+Appendix A. The link between the 6-equation model and conventional barotropic cavitating ﬂow models
+
+   Barotropic ﬂow models are very popular in cavitation modeling. They are composed of one or two mass conservation
+equations and one momentum equation. They consist in hyperbolic systems of conservation laws. These models involve
+an important difﬁculty related to the non-monotonic behavior of the sound speed versus volume fraction [26,11,48]. It is
+thus interesting to examine how the various ingredients developed in the context of the 6-equation model can be used
+for these barotropic models in order to solve this difﬁculty.
+   A well posed barotropic ﬂow model for cavitating ﬂows can be obtained by simplifying the 5-equation model of Kapila
+et al. [23]. In cavitating ﬂows, shocks are assumed absent or weak, even if there is no evidence regarding this assumption.
+A ﬁrst simpliﬁcation consists in replacing the volume fraction and energy equations by entropy equations:
+        @s1     @s1
+            þu       ¼ 0;
+        @t      @x
+        @s2     @s2
+            þu       ¼ 0;
+        @t      @x
+        @ðaqÞ1 @ðaqÞ1 u
+                þ          ¼ 0;                                                                                          ðA:1Þ
+           @t         @x
+        @ðaqÞ2 @ðaqÞ2 u
+                þ          ¼ 0;
+           @t         @x
+                    2
+        @ qu @ qu þ p
+              þ           ¼ 0:
+         @t       @x
+This system is closed by the pressure equilibrium condition:
+       p1 ðq1 ; s1 Þ ¼ p2 ðq2 ; s2 Þ ¼ p:                                                                                ðA:2Þ
+Solution of this equation gives the volume fraction, and consequently the pressure p.
+   An extra assumption is used in conventional barotropic cavitating ﬂow models. The entropies are assumed constant in the
+entire domain and not only along ﬂuid’s trajectories. The two entropy equations thus reduce to
+
+       sk ¼ s0k ;   k ¼ 1; 2:
+The barotropic ﬂow model thus reduces to three conservation equations:
+        @ðaqÞ1 @ðaqÞ1 u
+                þ        ¼ 0;
+           @t        @x
+        @ðaqÞ2 @ðaqÞ2 u
+                þ        ¼ 0;                                                                                            ðA:3Þ
+           @t        @x
+                   2
+        @ qu @ qu þ p
+              þ         ¼ 0:
+         @t       @x
+To illustrate the thermodynamic closure of this model, let us assume that each phase obeys the stiffened gas EOS (II.3). The
+isentropes become
+       pk þ p1k         p0 þ p1k
+                    ¼              ;
+          qckk            qc0kk
+and correspond to the Tait EOS.
+  The isentropic stiffened gas EOS (or Tait EOS), can be derived for any pure liquid and any ideal gas. It is a function of the
+phase density only
+                                             R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712       1707
+
+                                   
+                              qk ck
+      pk ¼ pSk ðqk Þ ¼              ðp0 þ p1k Þ  p1k :                                                                    ðA:4Þ
+                              q0k
+
+System (A.3) is thus closed by the relation
+
+      pS1 ðq1 Þ ¼ pS2 ðq2 Þ:                                                                                               ðA:5Þ
+
+In other words, the mixture evolves in mechanical equilibrium with isentropic evolutions for each phase. This assumption is
+valid provided that boundary layers, heat and mass transfer, and shock waves have negligible inﬂuence.
+   With the use of the isentropic stiffened gas EOS the equilibrium condition (A.5) reduces to a function of volume fraction
+only:
+                             c1                                         c2
+                      ðaqÞ1                                    ðaqÞ2
+      f ða1 Þ ¼                     ðp0 þ p11 Þ  p11                           ðp0 þ p12 Þ þ p12 ¼ 0:                    ðA:6Þ
+                   a1 q01                                   ð1  a1 Þq02
+
+Its resolution gives a1, then q1 as well as the pressure with the help of one of the EOS (A.4).
+    This model assumes that cavitation does not result from mass transfer. Cavitation pockets appear as the volume fraction
+increases for a small amount of gas present initially. Cavitation is thus modeled as a mechanical relaxation process, occurring
+at inﬁnite rate, and not as a mass transfer process. This corresponds to a simpliﬁed limit situation compared to reality. It also
+presents a deﬁciency when pure liquid is present. Heat and mass transfers have been introduced in the 5-equation model
+[45] in order to deal with more realistic cavitating situations. Furthermore, the barotropic ﬂow model, in reduced form
+(A.3) involves the same numerical difﬁculties as the 5-equation model. The sound speed for this model still obeys Wood’s
+formulas, whose non-monotonic behavior was shown in Fig. 1.
+    To circumvent these difﬁculties, especially due to the non-monotonic behavior of the sound speed, we adapt the strategy
+developed in the context of the 6-equation model to this simpliﬁed situation.
+
+A.1. A relaxation model for the barotropic cavitating ﬂow model
+
+   The non-monotonic behavior of the sound speed that causes computational difﬁculties comes from the equilibrium con-
+dition (A.5). Following the analysis of Section 2, a relaxation model can be built:
+
+       @ a1    @ a1
+            þu      ¼ lðpS1 ðq1 Þ  pS2 ðq2 ÞÞ;
+        @t      @x
+       @ðaqÞ1 @ðaqÞ1 u
+               þ          ¼ 0;
+          @t        @x
+                                                                                                                           ðA:7Þ
+       @ðaqÞ2 @ðaqÞ2 u
+               þ          ¼ 0;
+          @t        @x
+                  2
+       @ qu @ qu þ a1 p1 þ a2 p2
+             þ                       ¼ 0:
+        @t             @x
+As the model includes pressure non-equilibrium effects, the momentum equation involves pressures from both phases. This
+model is the isentropic analogue of the 6-equation model. Unlike the preceding models, the present one has a monotonic
+sound speed given by
+
+      c2f ¼ Y 1 c21 þ Y 2 c22 :
+
+It is not difﬁcult to show that in the asymptotic limit l ? +1 this model corresponds to system (A.3) with thermodynamic
+closure (A.5).
+    The numerical method to solve System (A.7) is a simpliﬁcation of the method developed in Section 3. It can be summa-
+rized as follows:
+
+   – At each cell boundary solve the Riemann problem of System (A.7) without relaxation terms with favorite solver. The
+     HLLC solver of Section 3.1 is recommended.
+   – Evolve all ﬂow variables W = (a1,(aq)1, (aq)2,qu) with the Godunov type method of Section 3.2.
+   – Determine the relaxed pressure and especially the volume fraction by solving Eq. (A.6). The Newton method is appro-
+     priate for this task.
+   – Go to the ﬁrst item for the next time step.
+
+Appendix B. Asymptotic limit of the 6-equation model in the presence of stiff pressure relaxation
+
+    To perform the asymptotic analysis it is assumed that each ﬂow variable f obeys the following asymptotic expansion:
+f = fo + ef1 where fo represents the equilibrium state and f1 a small perturbation around this state. Inversely to the perturba-
+tions, pressure relaxation coefﬁcient l ¼ le0 is assumed stiff with e ? 0+.
+1708                                             R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+   With this transformation, the equations that do not contain any relaxation parameter will be unchanged. The three equa-
+tions to consider are thus the internal energy equations and the volume fraction equation. These are rewritten under follow-
+ing form:
+       da1
+            ¼ lðp1  p2 Þ;
+        dt
+             de          @u
+       a1 q1 1 þ a1 p1 ¼ pI lðp1  p2 Þ;
+             dt          @x
+             de2         @u
+       a2 q2     þ a2 p2    ¼ pI lðp1  p2 Þ;
+             dt          @x
+where dtd ¼ @t@ þ u @x
+                    @
+                       represents the Lagrangian derivative.
+   Some transformations with appropriate variables are necessary before doing the asymptotic analysis. Consider the inter-
+nal energy equation of phase 1. It can be written as a pressure evolution equation as e1 = e1(q1,p1):
+                                                         !
+                     @e1         dq1 @e1       dp1 p1 @u
+       a1 q1                         þ             þ         ¼ pI lðp1  p2 Þ:
+                     @ q1      p1 dt   @p1   q1 dt   q1 @x
+With the help of the phase 1 mass equation,
+       da1 q1         @u
+              þ a1 q1    ¼ 0;
+         dt           @x
+that also reads,
+       dq1    q                   @u
+           ¼  1 lðp1  p2 Þ  q1    ;
+        dt    a1                  @x
+we get
+                                                         
+                        p1                      pI
+                               @@eq1                 @e1
+                                                  2  @q
+       dp1              q21         1 p @u   q 1q       1
+           þ q1                    1      ¼ 1        p1 lðp1  p2 Þ:
+        dt                    @e1       @x   a1 @e1
+                              @p1                      @p1
+                                    q1                       q1
+
+With the help of sound speed deﬁnitions,
+                              
+                p1
+                q21
+                       @@eq1
+                            1 p
+       c21 ¼              1;
+                      @e1
+                      @p1
+                              q1
+
+                              
+                 pI
+                q21
+                       @@eq1
+                            1
+       c2I1 ¼             p1 :
+                      @e1
+                      @p1
+                              q1
+
+The phase 1 pressure evolution equation is obtained:
+       dp1          @u    q c2
+           þ q1 c21    ¼  1 I1 lðp1  p2 Þ:
+        dt          @x     a1
+Regarding phase 2, a similar result is obtained:
+       dp2          @u q2 c2I2
+           þ q2 c22    ¼       lðp1  p2 Þ:
+        dt          @x   a2
+The asymptotic analysis is now carried out on the following system:
+         da1
+             ¼ lðp1  p2 Þ;
+          dt
+         dp1          @u     q c2
+             þ q1 c21    ¼  1 I1 lðp1  p2 Þ;
+          dt          @x      a1
+                               2
+         dp2          @u   q c
+             þ q2 c22    ¼ 2 I2 lðp1  p2 Þ:
+          dt          @x    a2
+By expanding each ﬂow variable as f = fo + ef1 we get
+
+   – At order 1e :
+
+       p01 ¼ p02 ¼ p0 :
+                                                                   R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712   1709
+
+
+      It implies on the one hand,
+
+      p0I ¼ p0 ;
+      and on the other hand:
+        2       2                       2                  2
+      c0I1 ¼ c01        and c0I2 ¼ c02 :
+   – At zero-order the two-pressure equations become
+            0                                                  2
+                        0
+       dp           2 @u     q0 c 0
+           þ q01 c01      ¼  1 01 ðp11  p12 Þ;
+        dt            @x      a1
+            0                                          2
+                        0
+       dp           2 @u   q0 c0
+           þ q02 c02      ¼ 2 02 ðp11  p12 Þ:
+        dt            @x    a2
+By making the difference of these two equations, the pressure ﬂuctuation difference is readily obtained:
+                              2                    2
+                    q02 c02  q01 c01 @u0
+      p11  p12 ¼              2               0
+                                                                   :
+                        q01 c01        q02 c02             @x
+                          a01
+                                   þ     a02
+
+The volume fraction equation thus becomes
+                        2               2
+      da01 q02 c02  q01 c01 @u0
+          ¼ 0 02            0
+                                 :
+       dt   q1 c1    q02 c02  @x
+               a 0 þ   a 0
+                    1              2
+
+
+
+
+  Consequently the 5-equation model with mechanical equilibrium is recovered as the asymptotic limit of the 6-equation
+model in the presence of stiff pressure relaxation.
+
+Appendix C. Extension to second-order
+
+   The ﬁrst-order numerical method for the hyperbolic step presented in Section 3 is extended to second-order. It consists in
+solving the two-pressure 6-equation model (C.1) with a MUSCL type method:
+
+       @ a1      @ a1
+             þu       ¼ 0;
+        @t        @x
+       @ a1 q1 @ a1 q1 u
+               þ           ¼ 0;
+          @t         @x
+       @ a2 q2 @ a2 q2 u
+               þ           ¼ 0;
+          @t         @x
+                    2
+                                                                                                                                              ðC:1Þ
+       @ qu @ qu þ ða1 p1 þ a2 p2 Þ
+             þ                          ¼ 0;
+        @t                @x
+       @ a1 q1 e1 @ a1 q1 e1 u         @u
+                  þ            þ a1 p1    ¼ 0;
+           @t           @x             @x
+       @ a2 q2 e2 @ a2 q2 e2 u         @u
+                  þ            þ a2 p2    ¼ 0:
+           @t           @x             @x
+In the MUSCL method, the solution is assumed regular enough so that a primitive variable formulation can be used:
+
+       @ a1     @ a1
+            þu       ¼ 0;
+        @t       @x
+       @ q1     @q        @u
+            þ u 1 þ q1       ¼ 0;
+        @t       @x       @x
+       @ q2     @q        @u
+            þ u 2 þ q2       ¼ 0;
+        @t       @x       @x
+       @u      @u 1 @p             @u    @u p1  p2 @ a1 a1 @p1 ð1  a1 Þ @p2
+           þu      þ      ¼ 0 or      þu    þ           þ      þ              ¼ 0;
+       @t      @x q @x             @t    @x    q     @x   q @x     q      @x
+       @p1      @p         @u
+            þ u 1 þ q1 c21    ¼ 0;
+        @t      @x         @x
+       @p2      @p         @u
+            þ u 2 þ q2 c22    ¼ 0:
+        @t      @x         @x
+Under compact form, this system reads
+1710                                              R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+       @W         @W
+           þ AðWÞ     ¼ 0:                                                                                                   ðC:2Þ
+        @t         @x
+                                                          0          1
+                                            u   0 0     0    0   0
+                                        B 0     u 0 q1       0   0 C
+                                        B                            C
+                                        B 0     0 u q2       0   0 C
+With W = (a1,q1,q2,u,p1,p2)t and AðWÞ ¼ B
+                                        B p1 p              a1 1a1 C
+                                                                     C.
+                                        B q     0 0
+                                                2
+                                                        u    q   q C
+                                        @ 0     0 0 q1 c21 u     0 A
+                                                          2
+                                           0    0 0 q2 c2 0      u
+   Second-order extension consists in applying the following sequence of operations.
+
+C.1. Gradients limitation
+
+   In a cell i, at instant tn, primitive variables W ni are known. Let us denote by D      þ
+                                                                                     i and Di the gradients vector respectively on
+the left and right neighbors of cell i. They are deﬁned by
+                     W ni  W ni1                    W niþ1  W ni
+       Di ¼                            and Dþi ¼                   :
+                          Dx                               Dx
+A slope limiter function n is used to prevent local extrema. Minmod, van Leer or Superbee limiters can be used. The limited
+slope is now Di ¼ nðD     þ
+                      i ; Di Þ.
+
+
+C.2. Variables extrapolation
+
+   Within a given cell extrapolated primitive variable vectors Wi,L and Wi,R corresponding to the left and right boundary of
+cell i respectively are computed,
+                                Dx                               Dx
+       W ni;L ¼ W ni              Di    and W ni;R ¼ W ni þ        Di :
+                                2                                2
+These variables are evolved during a half time step by
+                                      1 Dt         h               i
+            nþ1=2
+       W i;L;R         ¼ W ni;L;R þ        AðW ni Þ W ni;L  W ni;R :
+                                      2 Dx
+
+C.3. Riemann problem resolutions
+
+   The Riemann problem is now computed at each cell boundary i ± 1/2 allowing ﬂux vectors F i1=2 computation for conser-
+vative variables:
+                                                                                      
+       F i1=2 ¼ F i1=2 W nþ1=2     nþ1=2
+                             i1;R ; W i;L     and F iþ1=2 ¼ F iþ1=2 W nþ1=2
+                                                                         i;R   ; W nþ1=2
+                                                                                   iþ1;L  :                                  ðC:3Þ
+
+It also provides the cell boundaries non-conservative variables:
+       ak;i1=2 ; ui1=2 and ðaqeÞk;i1=2 :                                                                               ðC:4Þ
+
+C.4. Evolution step
+
+   Once the inter-cells ﬂuxes and non-conservative variables are determined, the solution is evolved on the entire time step:
+                     Dt 
+       U nþ1
+         i   ¼ U ni    ðF       F i1=2 Þ;
+                     Dx iþ1=2
+                      Dt                                    n
+       anþ1
+        1i  ¼ a1in      ððua1 Þiþ1=2  ðua1 Þi1=2  a1 i ðuiþ1=2  ui1=2 ÞÞ;
+                     Dx
+               nþ1               Dt
+       ðaqeÞk i    ¼ ðaqeÞnki       ððaqeuÞkiþ1=2  ðaqeuÞki1=2 þ ðapÞnki ðuiþ1=2  ui1=2 ÞÞ;
+                                 Dx
+where the ‘‘*” variables are given by (C.3) and (C.4).
+
+Appendix D. Extension to multi-dimensions
+
+   The method is extended to multi-dimensions by a ﬁnite volume method able to deal with structured and unstructured
+meshes. Thus, let us consider a control volume Vi delimited by surface A of normal unit vector ~
+                                                                                               n. The conservative part of
+system (III.1) under integral form reads
+            Z             Z
+       @
+                     Uþ         H ~
+                                   ndA ¼ 0                                                                                   ðD:1Þ
+       @t       Vi          A
+
+with U = ((aq)1,(aq)2,qu,qv,qE)T the conservative variable vector,
+                                               R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712                             1711
+
+
+   H = (F,G) the tensor of ﬂuxes where:
+
+       F ¼ ððaqÞ1 u; ðaqÞ1 u; qu2 þ p; uv ; ðqE þ pÞuÞT ;
+       G ¼ ððaqÞ1 v ; ðaqÞ1 v ; quv ; qv 2 þ p; ðqE þ pÞv ÞT ;
+and E ¼ Y 1 e1 þ Y 2 e2 þ 12 u2 þ 12 v 2 and p = a1p1 + a2p2.
+
+
+
+
+   Boundary A of Vi is the union of N straight segments [AsAs+1], where AN+1 = A1.
+   The ﬁrst term of Eq. (D.1) is interpreted as the time-rate of change of the conservative variable vector volume average:
+            Z
+       @                   @U
+                  U ¼ Vi      :
+       @t    Vi            @t
+
+As the normal unit vector is expressed by ~
+                                          nS ¼ ðcos hs ; sin hs Þ, the second term of (D.1) becomes
+       Z                   N Z Asþ1
+                           X                            N Z Asþ1
+                                                        X
+            H ~
+               ndA ¼                      H ~
+                                             nS dA ¼                ðF cos hs þ G sin hs ÞdA:
+        A                   s¼1    As                    s¼1   As
+
+Assuming that the ﬂuxes are constant along each segment, it becomes
+       Z                   X
+                           N
+            H ~
+               ndA ¼              Ls ðF s cos hs þ Gs sin hs Þ;
+        A                   s¼1
+
+where Ls is the length of segment [AsAs+1].
+  After time integration, the evolution of the conservative part of system (III.1) is given for cell i by the scheme:
+
+                           Dt X N
+       U nþ1
+         i   ¼ U ni               Ls ðF s cos hs þ Gs sin hs Þ;
+                           V i s¼1
+
+where F s and Gs represent the ﬂuxes solution of the Riemann problem between states L and R separated by the segment
+[AsAs+1] with respect to normal ~n.
+   The scheme for the non-conservative volume fraction equation becomes
+
+                           Dt X N
+       anþ1    n
+        k;i ¼ ak;i                Ls ½ðuak Þs cos hs þ ðv ak Þs sin hs  ank;i ðus cos hs þ v s sin hs Þ;
+                           V i s¼1
+
+and for the non-conservative energy equations it is
+
+                                        Dt NX
+       ðaqeÞnþ1        n
+            k;i ¼ ðaqeÞk;i                     Ls ½ððaqeÞk uÞs cos hs þ ððaqeÞk v Þs sin hs þ ðapÞnk;i ðus cos hs þ v s sin hs Þ:
+                                        V i s¼1
+
+
+References
+
+[1] R. Abgrall, How to prevent pressure oscillations in multicomponent ﬂow calculations: a quasi conservative approach, Journal of Computational Physics
+    125 (1996) 150–160.
+[2] R. Abgrall, S. Karni, Computations of compressible multiﬂuids, Journal of Computational Physics 169 (2) (2001) 594–623.
+[3] R. Abgrall, V. Perrier, Asymptotic expansion of a multiscale numerical scheme for compressible multiphase ﬂows, SIAM Journal of Multiscale and
+    Modeling and Simulation 5 (2006) 84–115.
+[4] R. Abgrall, R. Saurel, Discrete equations for physical and numerical compressible multiphase mixtures, Journal of Computational Physics 186 (2) (2003)
+    361–396.
+[5] M.R. Baer, J.W. Nunziato, A two-phase mixture theory for the deﬂagration-to-detonation transition (DDT) in reactive granular materials, International
+    Journal of Multiphase Flow 12 (6) (1986) 861.
+1712                                        R. Saurel et al. / Journal of Computational Physics 228 (2009) 1678–1712
+
+
+ [6] J.B. Bdzil, R. Menikoff, S.F. Son, A.K. Kapila, D.S. Steward, Two-phase modeling of a deﬂagration-to detonation transition in granular materials: A critical
+     exmination of modeling issues, Physics of Fluids 11 (2) (1999) 378–402.
+ [7] D.J. Benson, Computational methods in Lagrangian and Eulerian hydrocodes, Computer Methods in Applied Mechanics and Engineering 99 (1992) 235–
+     394.
+ [8] A. Chinnayya, E. Daniel, R. Saurel, Computation of detonation waves in heterogeneous energetic materials, Journal of Computational Physics 196 (2004)
+     490–538.
+ [9] G. Cochran, J. Chan, Shock initiation and detonation models in one and two dimensions, CID-18024 Lawrence National Laboratory Report 2 (1979) 1–2.
+[10] R. Courant, K. Friedrichs, Supersonic Flow and Shock Waves, Springer, 1948.
+[11] O. Coutier-Delgosha, R. Fortes-Patella, J.L. Reboud, N. Hakimi, C. Hirsch, Stability of preconditioned Navier-Stockes equations associated with a
+     cavitation model, Computers and Fluids 34 (2005) 319–349.
+[12] S.F. Davis, Simpliﬁed second order Godunov type methods, SIAM Journal of Scientiﬁc and Statistical Computing 9 (1988) 445–473.
+[13] A. Dervieux, F. Thomasset, A ﬁnite element method for the simulation of Rayleigh-Taylor instability, in: Approximation methods for Navier–Stokes
+     problems, Proceedings of the Symposium, Paderborn, West Germany, September 9–15, 1979, Springer-Verlag, Berlin, 1980, pp. 145–158.
+[14] C. Farhat, F.X. Roux, A method for ﬁnite element tearing and interconnecting and its parallel solution algorithm, International Journal for Numerical
+     Methods in Engineering 32 (1991) 1205–1227.
+[15] N. Favrie, S. Gavrilyuk, R. Saurel, Diffuse solid–ﬂuid interface model in cases of extreme deformations, Journal of Computational Physics, submitted for
+     publication.
+[16] R. Fedkiw, T. Aslam, B. Merriman, S. Osher, A non-oscillatory Eulerian approach to interfaces in multimaterial ﬂows (the ghost ﬂuid method), Journal of
+     Computational Physics 152 (2) (1999) 457–492.
+[17] S. Gavrilyuk, N. Favrie, R. Saurel, Modelling wave dynamics of compressible elastic materials, Journal of Computational Physics 227 (5) (2008) 2941–
+     2969.
+[18] J. Glimm, J.W. Grove, X.L. Li, K.M. Shyue, Q. Zhang, Y. Zeng, Three dimensional front tracking, SIAM Journal of Scientiﬁc Computing 19 (1998) 703–727.
+[19] D. Gueyfﬁer, L. Li, A. Nadim, R. Scardovelli, S. Zaleski, Volume-of-ﬂuid interface tracking with smoothed surface stress methods for three-dimensional
+     ﬂows, Journal of Computational Physics 152 (1999) 423–456.
+[20] C.W. Hirt, B.D. Nichols, Volume of ﬂuid (VOF) method for the dynamics of free boundaries, Journal of Computational Physics 39 (1981) 201–255.
+[21] C.W. Hirt, A.A. Amsden, J.L. Cook, An arbitrary Lagrangian Eulerian computing method for all ﬂow speeds, Journal of Computational Physics 135 (1974)
+     203–216.
+[22] T.Y. Hou, P. Le Floch, Why non-conservative schemes converge to the wrong solution: error analysis, Mathematics of Computation 62 (1994) 497–530.
+[23] A.K. Kapila, R. Menikoff, J.B. Bdzil, S.F. Son, D.S. Stewart, Two-phase modeling of deﬂagration-to-detonation transition in granular materials: reduced
+     equations, Physics of Fluids 13 (10) (2001) 3002–3024.
+[24] S. Karni, Multicomponent ﬂow calculations by a consistent primitive algorithm, Journal of Computational Physics 112 (1994) 31–43.
+[25] B.C. Khoo, T.G. Liu, C.W. Wang, The ghost ﬂuid method for compressible gas-water simulations, Journal of Computational Physics 204 (2005) 193.
+[26] B. Koren, M.R. Lewis, E.H. van Brummelen, B. van Leer, Riemann-problem and level-set approaches for homentropic two-ﬂuid computations, Journal of
+     Computational Physics 181 (2002) 654–674.
+[27] G. Layes, O. Le Métayer, Quantitative numerical and experimental studies of the shock accelerated heterogeneous bubbles motion, Physics of Fluids 19
+     (2007) 042105.
+[28] E.L. Lee, H.C. Horning, J.W. Kury, Adiabatic Expansion of High Explosives Detonation Products, Lawrence Radiation Laboratory, University of California,
+     Livermore, TID 4500-UCRL 50422, 1968.
+[29] O. Le Metayer, J. Massoni, R. Saurel, Modeling evaporation fronts with reactive Riemann solvers, Journal of Computational Physics 205 (2005) 567–610.
+[30] R.J. LeVeque, Keh-Ming Shyue, Two-dimensional front tracking based on high resolution wave propagation methods, Journal of Computational Physics
+     123 (2) (1996) 354–368.
+[31] J. Massoni, R. Saurel, G. Baudin, G. Demol, A mechanistic model for shock initiation of solid explosives, Physics of Fluids 11 (3) (1999) 710–736.
+[32] G.H. Miller, E.G. Puckett, A high-order Godunov method for multiple condensed phases, Journal of Computational Physics 128 (1) (1996) 134–164.
+[33] G.H. Miller, P. Colella, A high-order Eulerian Godunov method for elastic–plastic ﬂows in solids, Journal of Computational Physics 167 (2001) 131–176.
+[34] W. Mulder, S. Osher, J.A. Sethian, Computing interface motion: the compressible Rayleigh-Taylor and Kelvin-Helmholtz instabilities, Journal of
+     Computational Physics 100 (1992) 209.
+[35] A. Murrone, H. Guillard, A ﬁve equation reduced model for compressible two phase ﬂow problems, Journal of Computational Physics 202 (2) (2005)
+     664–698.
+[36] S. Osher, R. Fedkiw, Level set methods: an overview and some recent results, Journal of Computational Physics 169 (2001) 463–502.
+[37] F. Petitpas, E. Franquet, R. Saurel, O. Le Metayer, A relaxation-projection method for compressible ﬂows. Part II. The artiﬁcial heat exchange for
+     multiphase shocks, Journal of Computational Physics 225 (2) (2007) 2214–2248.
+[38] F. Petitpas, R. Saurel, E. Franquet, A. Chinnayya, A., Modelling detonation waves in condensed materials: multiphase CJ conditions and
+     multidimensional computations, Shock waves, submitted for publication.
+[39] G. Perigaud, R. Saurel, A compressible ﬂow model with capillary effects, Journal of Computational Physics 209 (2005) 139–178.
+[40] R. Saurel, R. Abgrall, A multiphase Godunov method for multiﬂuid and multiphase ﬂows, Journal of Computational Physics 150 (1999) 425–467.
+[41] R. Saurel, O. Le Metayer, A multiphase model for interfaces, shocks, detonation waves and cavitation, Journal of Fluid Mechanics 431 (2001) 239–271.
+[42] R. Saurel, S. Gavrilyuk, F. Renaud, A multiphase model with internal degrees of freedom: application to shock-bubble interaction, Journal of Fluid
+     Mechanics 495 (2003) 283–321.
+[43] R. Saurel, E. Franquet, E. Daniel, O. Le Metayer, A relaxation-projection method for compressible ﬂows. Part I. The numerical equation of state for the
+     Euler equations, Journal of Computational Physics 223 (2) (2007) 822–845.
+[44] R. Saurel, O. Le Metayer, J. Massoni, S. Gavrilyuk, Shock jump relations for multiphase mixtures with stiff mechanical relaxation, Shock Waves 16 (3)
+     (2007) 209–232.
+[45] R. Saurel, F. Petitpas, R. Abgrall, Modeling phase transition in metastable liquids. Application to cavitating and ﬂashing ﬂows, Journal of Fluid
+     Mechanics 607 (2008) 313–350.
+[46] D.R. Scheffer, J.A. Zukas, Practical aspects of numerical simulation of dynamic events: material interfaces, International Journal of Impact Engineering
+     24 (5–6) (2000) 821–842.
+[47] J. Sethian, Evolution, implementation and application of level set and fast marching methods for advancing fronts, Journal of Computational Physics
+     169 (2001) 503–555.
+[48] E. Sinibaldi, Implicit preconditioned numerical schemes for the simulation of three-dimensional barotropic ﬂows, PhD Thesis, Scuola Normale
+     Superiore di Pisa, Italy, 2006.
+[49] H.B. Stewart, B. Wendroff, Two-phase ﬂow: models and methods, Journal of Computational Physics 56 (3) (1984) 363–409.
+[50] V.A. Titarev, E. Romenski, E.F. Toro, MUSTA type upwind ﬂuxes for nonlinear elasticity, International Journal of Numerical Methods in Engineering 73
+     (7) (2007) 897–926.
+[51] E.F. Toro, M. Spruce, W. Speares, Restoration of the contact surface in the HLL Riemann solver, Shock Waves 4 (1994) 25–34.
+[52] E.F. Toro, Riemann Solvers and Numerical Methods for Fluids Dynamics, Springer-Verlag, Berlin, 1997.
+[53] E.H. van Brummelen, B. Koren, A pressure-invariant conservative Godunov-type method for barotropic two-ﬂuid ﬂows, Journal of Computational
+     Physics 185 (2003) 289–308.
+[54] A.B. Wood, A Textbook of Sound, G. Bell and Sons Ltd., London, 1930.
+

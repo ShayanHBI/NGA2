@@ -1,0 +1,179 @@
+--- src/thermo/relax_igmix_sg_class.f90	2026-11-25 17:16:19
++++ /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/8e70dac9-e3bb-49ca-836c-8c6ea217035d/scratchpad/nga2ke/src/thermo/relax_igmix_sg_class.f90	2026-11-27 09:17:10
+@@ -14,7 +14,7 @@
+ 
+    public :: relax_igmix_sg
+    public :: Prelax,PTrelax,PTgrelax,PThybrid
+-   public :: CAV_CONSTANT,CAV_CNT,CAV_FUNCTION
++   public :: CAV_CONSTANT,CAV_CNT,CAV_FUNCTION,CAV_NAG
+    public :: Mv,Ma
+    public :: apply   !< Exported so extensions can call it on their own polymorphic this (this%relax_igmix_sg%apply loses dispatch)
+    ! debug: (dbg_i,dbg_j,dbg_k) identifies the cell CURRENTLY being traced; caller sets it to
+@@ -45,6 +45,9 @@
+    integer, parameter :: CAV_CONSTANT=1   !< Constant p_cav
+    integer, parameter :: CAV_CNT     =2   !< Classical nucleation theory for water (De Andrade et al. 2021, eqs. 11 and 17)
+    integer, parameter :: CAV_FUNCTION=3   !< Case-supplied user_p_cav(T_l)
++   integer, parameter :: CAV_NAG     =4   !< Peak tension of nucleation and inertial growth at the cell strain rate (Herbert 2006 type-I sites)
++   real(WP), parameter :: nag_T0=263.15_WP,nag_dT=2.5_WP,nag_dE=0.25_WP !< CAV_NAG table: T nodes [K], log10 edot step
++   integer,  parameter :: nag_nT=60,nag_nE=40                             !< CAV_NAG table: 263-413 K, edot 1 to 1e10 1/s
+ 
+    !> Case-supplied cavitation threshold as a function of the liquid temperature
+    abstract interface
+@@ -85,6 +88,14 @@
+       real(WP) :: cav_pref=1.0_WP          !< SI value of the code pressure unit [Pa] (CNT only)
+       real(WP) :: cav_Tref=1.0_WP          !< SI value of the code temperature unit [K] (CNT only)
+       real(WP) :: cav_rhoref=1.0_WP        !< SI value of the code density unit [kg/m^3] (CNT only)
++      real(WP) :: cav_timeref=1.0_WP       !< SI value of the code time unit [s] (CAV_NAG only)
++      real(WP) :: cav_edot=0.0_WP          !< Volumetric strain rate of the cell being relaxed, set by the solver (CAV_NAG)
++      real(WP) :: cav_n0=-1.0_WP           !< Type-I site density [1/m^3] (CAV_NAG; <0: Herbert 2006 n0(T))
++      real(WP) :: cav_lamh=2.5617_WP       !< Psi factor of the homogeneous branch, -121 MPa at 20 C and cav_Vtau (CAV_NAG)
++      real(WP), allocatable :: nag_tab(:,:) !< CAV_NAG peak tension [Pa] at (log10 edot, T) nodes
++      logical,  allocatable :: nag_done(:)  !< CAV_NAG rows already tabulated
++      real(WP) :: nag_Tc=-1.0_WP            !< Temperature [K] of the cached NAG rate coefficients
++      real(WP), dimension(6) :: nag_c=0.0_WP !< Cached p_sat (code), lnG, B1, lnJh, Bh, n0
+       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
+       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
+@@ -130,6 +141,7 @@
+       procedure :: get_pvsat
+       procedure :: get_xv
+       procedure :: get_p_cav
++      procedure :: nag_rate
+    end type relax_igmix_sg
+ 
+ contains
+@@ -1507,6 +1519,8 @@
+       real(WP), intent(in) :: T
+       if (this%cav_model.eq.CAV_CNT) then
+          get_p_cav=cnt_p_cav()
++      else if (this%cav_model.eq.CAV_NAG) then
++         get_p_cav=nag_p_cav()
+       else if (associated(this%user_p_cav)) then
+          get_p_cav=this%user_p_cav(T)
+       else
+@@ -1540,8 +1554,125 @@
+          ! Eq. 11: p_cav=p_sat-[16*pi*(Psi*sigma)^3/(3*zeta*kB*T*ln(J0*Vtau))]^(1/2)
+          pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*zeta*kB*TSI*log(J0*this%cav_Vtau)))/this%cav_pref
+       end function cnt_p_cav
++      !> Peak tension of the 0D nucleation-and-growth model at the cell strain rate, interpolated in (T, log10 edot) from rows
++      !> tabulated on first use at each temperature node
++      real(WP) function nag_p_cav() result(pcav)
++         real(WP) :: TSI,psat,le,wT,wE,sa,sb
++         integer :: iT,iE
++         logical :: conv
++         pcav=this%p_cav
++         TSI=T*this%cav_Tref
++         if (TSI.le.nag_T0.or.TSI.ge.nag_T0+real(nag_nT,WP)*nag_dT) return
++         call this%get_psat(T,psat,conv)
++         if (.not.conv) return
++         if (.not.allocated(this%nag_tab)) then
++            allocate(this%nag_tab(0:nag_nE,0:nag_nT)); allocate(this%nag_done(0:nag_nT)); this%nag_done=.false.
++         end if
++         iT=int((TSI-nag_T0)/nag_dT); wT=(TSI-nag_T0)/nag_dT-real(iT,WP)
++         if (.not.this%nag_done(iT)) call nag_row(this,iT)
++         if (.not.this%nag_done(iT+1)) call nag_row(this,iT+1)
++         le=min(max(log10(max(this%cav_edot/this%cav_timeref,1.0_WP)),0.0_WP),real(nag_nE,WP)*nag_dE)
++         iE=min(int(le/nag_dE),nag_nE-1); wE=le/nag_dE-real(iE,WP)
++         sa=(1.0_WP-wE)*this%nag_tab(iE,iT)+wE*this%nag_tab(iE+1,iT)
++         sb=(1.0_WP-wE)*this%nag_tab(iE,iT+1)+wE*this%nag_tab(iE+1,iT+1)
++         pcav=psat-((1.0_WP-wT)*sa+wT*sb)/this%cav_pref
++      end function nag_p_cav
+    end function get_p_cav
+ 
++   !> CAV_NAG table row at temperature node iT: peak tension of dM0i=J_I*al, dM0=(J_I+J_H)*al, dM1=v*M0, dM2=2v*M1, dM3=3v*M2,
++   !> ds/dt=K*(edot-4pi*v*M2), v=sqrt(2s/(3rho)); J_I=(1-M0i/n0)*n0*kB*T/h*exp(-B1/s^2) (Herbert 2006 eq. 15), J_H homogeneous CNT
++   subroutine nag_row(this,iT)
++      implicit none
++      class(relax_igmix_sg), intent(inout) :: this
++      integer, intent(in) :: iT
++      real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,NA=6.02214076e23_WP,hP=6.62607015e-34_WP
++      real(WP) :: TSI,psat,rhol,K,n0,lnG,B1,lnJh,Bh,sref,edot,th0,dt,smax
++      real(WP) :: y(6),k1(6),k2(6),k3(6),k4(6)
++      integer :: iE,n,nst
++      TSI=nag_T0+real(iT,WP)*nag_dT
++      call nag_coef(this,TSI,psat,rhol,K,lnG,B1,lnJh,Bh,n0,sref)
++      do iE=0,nag_nE
++         edot=10.0_WP**(real(iE,WP)*nag_dE)
++         th0=sref/(2.0_WP*B1/sref**2*K*edot)
++         dt=th0/100.0_WP
++         nst=nint((5.0_WP*sref/(K*edot)+200.0_WP*th0)/dt)
++         y=[0.8_WP*sref,0.0_WP,0.0_WP,0.0_WP,0.0_WP,0.0_WP]; smax=y(1)
++         do n=1,nst
++            k1=f(y); k2=f(y+0.5_WP*dt*k1); k3=f(y+0.5_WP*dt*k2); k4=f(y+dt*k3)
++            y=y+dt*(k1+2.0_WP*k2+2.0_WP*k3+k4)/6.0_WP
++            smax=max(smax,y(1))
++            if (y(1).lt.0.5_WP*smax) exit
++         end do
++         this%nag_tab(iE,iT)=smax
++      end do
++      this%nag_done(iT)=.true.
++   contains
++      !> y=[s,M0i,M0,M1,M2,M3]
++      function f(yy) result(dy)
++         real(WP), intent(in) :: yy(6)
++         real(WP) :: dy(6),v,al,s,JI,JH
++         s=max(yy(1),1.0_WP); v=sqrt(2.0_WP*s/(3.0_WP*rhol)); al=1.0_WP-4.0_WP*Pi/3.0_WP*yy(6)
++         JI=exp(lnG-B1/s**2)*max(1.0_WP-yy(2)/n0,0.0_WP); JH=exp(lnJh-Bh/s**2)
++         dy(2)=JI*al; dy(3)=(JI+JH)*al; dy(4)=v*yy(3); dy(5)=2.0_WP*v*yy(4); dy(6)=3.0_WP*v*yy(5)
++         dy(1)=K*(edot-4.0_WP*Pi*v*yy(5))
++      end function f
++   end subroutine nag_row
++
++   !> SI coefficients of the NAG rates at TSI: p_sat (code units), rho_l, K_l, type-I prefactor lnG and barrier B1 (Herbert 2006
++   !> eq. 15, barrier from the CNT threshold of cav_lambda at cav_Vtau), homogeneous lnJh, Bh (factor cav_lamh), n0, CNT threshold sref
++   subroutine nag_coef(this,TSI,psat,rhol,K,lnG,B1,lnJh,Bh,n0,sref)
++      implicit none
++      class(relax_igmix_sg), intent(inout) :: this
++      real(WP), intent(in) :: TSI
++      real(WP), intent(out) :: psat,rhol,K,lnG,B1,lnJh,Bh,n0,sref
++      real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,NA=6.02214076e23_WP,hP=6.62607015e-34_WP
++      real(WP) :: Tc_,rhov,el,cl,zeta,tau,sig,m,Psi,Psih,J0,yv(this%gas%ns)
++      logical :: conv
++      Tc_=TSI/this%cav_Tref
++      call this%get_psat(Tc_,psat,conv)
++      yv=0.0_WP; yv(this%indV)=1.0_WP
++      rhol=this%liq%get_rho_from_p_T(p=psat,T=Tc_,y=[1.0_WP])
++      rhov=this%gas%get_rho_from_p_T(p=psat,T=Tc_,y=yv)
++      el=this%liq%get_e_from_p_T(p=psat,T=Tc_,y=[1.0_WP])
++      cl=this%liq%get_c_from_rho_e(rho=rhol,e=el,y=[1.0_WP])
++      K=rhol*cl**2*this%cav_pref
++      rhol=rhol*this%cav_rhoref; rhov=rhov*this%cav_rhoref
++      zeta=1.0_WP-rhov/rhol+0.5_WP*(rhov/rhol)**2
++      tau=1.0_WP-TSI/647.096_WP
++      sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
++      m=Mv/NA
++      Psi=this%cav_lambda*(0.4869_WP-6.1425e-4_WP*TSI)
++      J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
++      sref=sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*zeta*kB*TSI*log(J0*this%cav_Vtau)))
++      n0=this%cav_n0
++      if (n0.le.0.0_WP) n0=exp(log(1.4e16_WP)+(log(9.1e13_WP)-log(1.4e16_WP))*(TSI-273.25_WP)/80.0_WP)
++      lnG=log(n0*kB*TSI/hP)
++      B1=sref**2*(lnG+log(this%cav_Vtau))
++      Psih=this%cav_lamh*(0.4869_WP-6.1425e-4_WP*TSI)
++      lnJh=log(rhol/m*sqrt(2.0_WP*Psih*sig/(Pi*m)))
++      Bh=16.0_WP*Pi*(Psih*sig)**3/(3.0_WP*zeta*kB*TSI)
++   end subroutine nag_coef
++
++   !> NAG rates of a liquid at (T,pL) in code units holding n activated nuclei per volume [1/m^3]: tension s [Pa], nucleation
++   !> rate J [1/(m^3 s)] (type-I sites depleted as 1-n/n0, plus homogeneous) and its steepness mexp=dlnJ/dlns; coefficients cached in T
++   subroutine nag_rate(this,T,pL,n,s,J,mexp)
++      implicit none
++      class(relax_igmix_sg), intent(inout) :: this
++      real(WP), intent(in) :: T,pL,n
++      real(WP), intent(out) :: s,J,mexp
++      real(WP) :: JI,JH,rhol,K,sref
++      if (abs(T*this%cav_Tref-this%nag_Tc).gt.1.0e-3_WP) then
++         this%nag_Tc=T*this%cav_Tref
++         call nag_coef(this,this%nag_Tc,this%nag_c(1),rhol,K,this%nag_c(2),this%nag_c(3),this%nag_c(4),this%nag_c(5),this%nag_c(6),sref)
++      end if
++      s=(this%nag_c(1)-pL)*this%cav_pref; J=0.0_WP; mexp=0.0_WP
++      if (s.le.0.0_WP) return
++      JI=exp(this%nag_c(2)-this%nag_c(3)/s**2)*max(1.0_WP-n/this%nag_c(6),0.0_WP)
++      JH=exp(this%nag_c(4)-this%nag_c(5)/s**2)
++      J=JI+JH
++      if (J.gt.0.0_WP) mexp=2.0_WP*(this%nag_c(3)*JI+this%nag_c(5)*JH)/(s**2*J)
++   end subroutine nag_rate
++
+    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
+    real(WP) function pTsat(this,pl_,pv_,T_)
+       implicit none

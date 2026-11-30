@@ -1,0 +1,2221 @@
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Contents lists available at ScienceDirect
+
+International Journal of Multiphase Flow
+journal homepage: www.elsevier.com/locate/ijmulflow
+
+Implementation and validation of a cavitation model with bubble inertia
+second-order term and non-condensable gas effects
+Jianhao Liu a , Lianzhou Wang a,* , Xinyu Liu b
+a
+b
+
+School of Mechanics and Aerospace Engineering, Southwest Jiaotong University, China
+Department of Engineering Science, University of Oxford, United Kingdom
+
+A R T I C L E I N F O
+
+A B S T R A C T
+
+Keywords:
+Computational Fluid Dynamics
+Cavitation model
+Rayleigh-Plesset equation
+OpenFOAM
+
+This study proposes a novel cavitation model that retains the second-order inertia term in the Rayleigh-Plesset
+(R-P) equation. This treatment captures the acceleration and deceleration phases of bubble growth and collapse,
+and establishes a fundamentally novel expression for the cavitation model. In place of traditional empirical
+constants, the model introduces physically interpretable parameters, including the critical nucleus radius and the
+molar density of non-condensable gas (NCG). Model performance was evaluated through simulations of cavi­
+tating flows around a NACA0015 hydrofoil and in a venturi tube using the open-source CFD (Computational
+Fluid Dynamics) platform OpenFOAM. The results were compared against those from the classical Schnerr–Sauer
+model and experimental data. For the hydrofoil case, the new model achieves improved agreement with
+experimental results in terms of lift/drag coefficients and surface pressure distribution. Notably, it reproduces
+more intense re-entrant jet structures and a more realistic bubble collapse process during unsteady cavitation
+shedding. In the venturi tube case, this model predicts the critical pressure ratio of the "cavitation-induced
+choked flow" phenomenon more accurately. Moreover, the dominant frequency of cavitation oscillation obtained
+when the pressure ratio is 0.5 is closer to the experimental value, and the reproduced bubble tail morphology is
+similar to the experimental observation. The proposed model accurately predicts cavitation behavior, demon­
+strating its significance for the advancement of numerical simulation tools for cavitation.
+
+1. Introduction
+In the field of hydraulic machinery, such as pumps and turbines,
+cavitation is a primary cause of component failure and performance
+degradation (Qin et al., 2025; Vaca-Revelo and Gnanaskandan, 2023;
+Zhang et al., 2025; Zhou et al., 2024). In marine propulsion, cavitation is
+the most significant source of hydrodynamic noise from underwater
+propulsors, posing a serious threat to the safety of underwater vehicles
+(Bai et al., 2022; Han et al., 2024; Smith et al., 2025). Cavitation is a
+complex multiphase flow phenomenon that occurs when the local
+pressure within a liquid drops below its temperature-dependent satu­
+rated vapor pressure, leading to the formation of vapor-filled cavities
+(Franc and Michel, 2004; Brennen, 2013). It can erode the impellers of
+pumps and the blades of turbines and propellers, significantly short­
+ening their service life and reducing operational efficiency
+(Adamkowski et al., 2016; Liu et al., 2022). Furthermore, the occurrence
+of cavitation is often accompanied by significant structural vibrations
+(Wu et al., 2019; Huang et al., 2025; Wang et al., 2025). For instance, a 3
+
+% drop in the head of a pump is a widely accepted industrial standard
+indicating the onset of severe cavitation (American Petroleum Institute,
+2021). To ensure equipment efficiency and safety, physical experiments,
+such as tests conducted in cavitation tunnels, are fundamental for the
+design and validation of industrial models; however, they face numerous
+challenges (Terwisga et al., 2007; Guo and Wang, 2025a, 2025b). These
+challenges include significant scale effects, such as discrepancies in
+residence time and Reynolds number between the model and the pro­
+totype, the difficulty of accurately replicating water quality (cavitation
+nuclei content) (Huang, T. T. and Frank B. Peterson, 1976), and the
+immense cost and technical complexity of conducting detailed, tran­
+sient, three-dimensional flow field measurements within the cavitation
+zone. Consequently, Computational Fluid Dynamics (CFD) has become
+an indispensable tool for cavitation research (Serebryakov et al., 2009),
+with the cavitation model being the core component for performing
+cavitation simulations using CFD.
+The theoretical study of cavitation models began with the investi­
+gation of the dynamic behavior of a single, isolated bubble. The pio­
+neering work of Rayleigh, later extended by Plesset (Plesset, 1949;
+
+* Corresponding author.
+E-mail address: lianzhou-wang@swjtu.edu.cn (L. Wang).
+https://doi.org/10.1016/j.ijmultiphaseflow.2025.105524
+Received 5 August 2025; Received in revised form 25 October 2025; Accepted 5 November 2025
+Available online 11 November 2025
+0301-9322/© 2025 Elsevier Ltd. All rights are reserved, including those for text and data mining, AI training, and similar technologies.
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Nomenclature
+a1
+Cc
+Cd
+Ce
+Cl
+Cp
+c
+D
+Dth
+d
+F
+F2
+f
+K
+k
+ṁ
+mB
+ṁ+
+ṁ−
+N
+n
+n0
+ng
+p
+pc
+pg
+pin
+pout
+pr
+pr,c
+pv
+p∞
+p∞0
+
+NCG
+Q
+q
+R
+R0
+Rc
+Re
+S
+T
+t
+u
+u0
+Vg0
+Vl
+Vv
+vth
+y+
+
+Coefficient of the turbulence model
+Condensation empirical coefficient
+Drag coefficient
+Evaporation empirical coefficient
+Lift coefficient
+Pressure coefficient
+Foil chord length
+Foil drag
+Throat diameter
+Foil span
+Foil lift
+The second mixing function of the turbulence model
+Cavitation oscillation frequency
+Gas constant
+Turbulence kinetic energy
+Mass transfer rate
+Bubble mass
+Evaporation rate
+Condensation rate
+Number of bubbles per unit volume
+Molar density of the non-condensable gas in mixture
+Number of nuclei per unit volume
+Number of moles of non-condensable gas in a cavitation
+nucleus
+Pressure
+Bubble critical pressure
+Partial pressure of non-condensable gas in a bubble
+Inlet pressure
+Outlet pressure
+Pressure ratio
+Critical pressure ratio of venturi
+Vapor pressure
+Bubble external pressure
+Bubble external pressure in the initial state
+
+α
+αl
+αnuc
+αv
+α∗
+γ
+δij
+
+μl
+μm
+μt
+μv
+ρl
+ρm
+ρv
+σ
+σc
+ω
+
+RANS
+SST
+TEM
+
+Abbreviation
+CFD
+Computational Fluid Dynamics
+MSA
+Mean Square Amplitude
+
+Rayleigh, 1917), together form the well-known Rayleigh-Plesset equa­
+tion. This equation links the temporal evolution of the bubble radius to
+the pressure difference between the interior and exterior of the bubble,
+and it includes terms describing the liquid’s surface tension and viscous
+effects, thereby providing the most fundamental physical framework for
+understanding the growth and collapse of a single bubble (Asnaghi et al.,
+2017; Ghahramani et al., 2019; Cheng et al., 2021). However, despite
+the theoretical importance of the R-P equation, its application is limited
+to a single bubble. It cannot, by itself, describe the actual cavitation flow
+field, known as cloud cavitation, which consists of a large number of
+interacting bubbles within a highly turbulent environment
+(Niedźwiedzka et al., 2016).
+To date, the primary numerical simulation methods for cavitation
+are the homogeneous flow approach (Du et al., 2016) and the
+Euler-Lagrange approach (Peters and El Moctar, 2020; Wang et al.,
+2021). To make cavitation simulation computationally viable for engi­
+neering problems, the research focus has shifted from tracking individ­
+ual bubbles to modeling the cavitating flow field as a whole, i.e., as a
+homogeneous liquid-vapor mixture (Bilus et al., 2013). This approach
+solves a single set of governing equations for the entire mixture, while
+the phase change process is simulated via a transport equation for the
+vapor volume or mass fraction (Savio et al., 2021). The core of such
+
+Non-Condensable Gas
+Venturi tube flow rate
+Exponential constant of Reboud modified function
+Bubble radius
+Cavitation nucleus radius in the initial state
+Bubble critical radius
+Reynolds number
+Strain-rate tensor
+Fluid temperature
+Time
+Fluid velocity
+Inlet velocity
+Volume of a cavitation nucleus
+Liquid volume of unit volume
+Vapor volume of unit volume
+Throat velocity of venturi
+Non-dimensional wall distance
+Angle of attack
+Liquid volume fraction
+Non-condensable gas volume fraction
+Vapor volume fraction
+The coefficient of viscosity expression in the turbulence
+model
+Surface tension
+Kronecker delta
+Liquid viscosity
+Mixture viscosity
+Turbulent viscosity
+Vapor viscosity
+Liquid density
+Mixture density
+Vapor density
+Cavitation number
+Critical cavitation number of venturi
+Turbulence specific dissipation rate
+Reynolds-Averaged Navier–Stokes equations
+Shear Stress Transport model
+Transport Equation Model
+
+Transport Equation Model (TEM) lies in constructing the source and sink
+terms that describe the rates of evaporation and condensation. Most
+widely used models derive these source terms from a simplified form of
+the R-P equation. Classic examples include the Schnerr-Sauer model
+(Schnerr and Sauer, 2001), the Singhal model (Singhal et al., 2002), and
+the ZGB model (Zwart et al., 2004). Other factors that researchers may
+need to consider when developing cavitation models include turbulent
+pressure fluctuations and the presence of non-condensable gas (NCG). In
+a flow system, turbulence can affect the cavitation process by generating
+sufficiently large local pressure drops through fluctuations. Further­
+more, vortices in the turbulent flow can deform the cavity interface,
+potentially causing the cavity to break up into smaller, more numerous
+cloud-like cavities (O’Hern, 1990; Huang et al., 2014). Typical cavita­
+tion models that account for turbulence effects include the Kunz model
+(Kunz et al., 2000) and the Shyy model (Senocak and Shyy, 2004).
+Recently, Bappy et al. (2022) proposed a new cavitation inception model
+at the sub-grid scale that considers the effect of pressure fluctuations,
+successfully predicting the inception pressure and cavitation rate in the
+flow. NCG, as a potential third phase in cavitating flows, influences the
+simulation methodology (Saha et al., 2012); for example, the afore­
+mentioned Singhal model accounts for the presence of NCG. Moreover,
+in the derivation of their new cavitation models, Cheng et al. (2021) and
+2
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Ghahramani et al. (2021) both retained the influence of NCG in the R-P
+equation or its localized form.
+Although these conventional models differentiate between liquid
+and vapor phases, they treat them as incompressible fluids, neglecting
+the compressibility of the vapor, liquid, and gas. Consequently,
+improved models have emerged that treat the gas as an independent
+compressible component. Liu et al. (2025) utilized a two-component
+compressible phase-change model to investigate the interaction dy­
+namics between a cavitation bubble and a compressible gas bubble in an
+infinite domain, identifying three distinct interaction modes: upward
+jetting, splitting, and downward jetting. Cui et al. (2026) employed a
+fully compressible, two-component, three-phase cavitation model to
+analyze the influence of the wall-bubble distance on the bubble’s dy­
+namic behavior, focusing on how this distance modifies the coupling
+strength between the cavitation bubble and a trapped gas bubble.
+Additionally, incorporating thermodynamic effects into cavitation
+phenomena represents another key direction for model improvement.
+Tian et al. (2024a) established a compressible volume of fluid model
+incorporating phase change and thermal effects to investigate the
+interaction between cavitation bubbles and biomimetic gas-entrapping
+micro-structured surfaces, along with the resultant wall damage. In
+related work, Tian et al. (2024b) introduced an improved compressible
+multiphase model that couples phase change, thermal effects, and the
+advection-diffusion of NCG, and constructed a unified formulation for
+this NCG transport. Phan et al. (2021) investigated the influence of
+inflow temperature on cavitation structures using a homogeneous
+multiphase flow model coupled with an improved cavitation model,
+finding that beyond a critical temperature threshold, the growth rates of
+both cavity length and thickness markedly accelerated. The model by
+Phan et al. (2022) incorporated full compressibility, heat transfer, and
+phase change processes; their study indicated that condensation is the
+dominant phase change process governing cavitation bubble dynamics,
+whereas temperature-driven phase change has a negligible impact dur­
+ing the initial two oscillation cycles.
+Furthermore, interphase physics is another important factor. The
+homogeneous mixture assumption is itself a significant simplification, as
+it neglects the interphase slip velocity and complex bubble-bubble in­
+teractions (such as coalescence and breakup), which are crucial in
+cavitation cloud (Pardo Vigil et al., 2025). Ye and Li (2016) proposed a
+cavitation model that considers second-order derivative term and bub­
+ble interactions, measuring the bubble-bubble interaction through a
+coupling strength. Alternatively, to track these effects, cavitation models
+can be extended to solve a population balance equation related to the
+bubble number density (Li and Carrica, 2021), or they can be designed
+with a scheme based on specified criteria to detect events that may cause
+changes in the population balance, and then resolve these events and
+their impact on the bubble distribution (Dumond et al., 2013).
+Nearly all models include additional parameters in their formula­
+tions. Although some of these parameters have a physical basis, they are
+often adjusted empirically to achieve a better fit between the model’s
+cavitation predictions and experimental data obtained from a specific
+system (Folden and Aschmoneit, 2023). Some researchers have pro­
+posed methods for calibrating these empirical constants, such as ma­
+chine learning-based workflows (Sikirica et al., 2020); however, as is the
+case with cavitation modeling in general, there is no universal meth­
+odology for routine calibration.
+This study is conducted within a computationally efficient homo­
+geneous flow framework. The primary objective is to transcend the
+linearized approximations of the Rayleigh-Plesset equation used in some
+current models, avoiding the derivation of source terms from linearized
+or truncated versions of the R-P equation. For example, the SchnerrSauer model neglects the nonlinear and second-order inertial term
+that influence bubble collapse. Our model derives its phase-change
+source terms from a more comprehensive description of bubble dy­
+namics and, crucially, retains the second-order inertial term, thereby
+capturing the rapid acceleration and deceleration associated with
+
+bubble growth and collapse. This approach establishes a novel mathe­
+matical expression for the mass transfer source term, providing a
+physically grounded, nonlinear description of the unsteady evolution of
+cavitating bubbles. As a second aim, we dispense with purely empirical
+parameters and introduce a cavitation model built on explicitly defined
+physical parameters. Specifically, the critical bubble radius is intro­
+duced into the model’s derivation. This not only simplifies the cavitation
+model but also allows the final expression to include parameters such as
+the initial molar density of NCG, thereby reflecting the influence of NCG
+from a different perspective.
+The remainder of this paper is structured as follows: Sec. 2 and Sec. 3
+will detail the numerical implementation methods, including the com­
+plete mathematical derivation of the improved cavitation model and the
+model validation strategy, which uses two case studies: cavitating flow
+over a NACA 0015 hydrofoil and cavitation-induced choked flow in a
+venturi tube. Sec. 4 will present and discuss the computational results,
+providing a comparative analysis of the new model’s performance
+against experimental data and traditional models. Finally, Sec. 5 will
+provide a conclusion and offer suggestions for future research directions.
+2. Numerical methods
+2.1. Governing equations
+Based on the homogeneous mixture flow assumption, the different
+phases of the cavitating flow share the same velocity and pressure. The
+governing equations comprise the mass and momentum conservation
+equations for the mixture phase, as well as a transport equation for the
+vapor volume fraction:
+
+∂
+∂
+(ρ ui ) = 0,
+(ρ ) +
+∂t m
+∂xi m
+
+(1)
+[
+
+(
+
+)
+∂
+∂ (
+∂p
+∂
+∂ui ∂uj 2 ∂uk
+(μm + μt )
+ρ uu =−
++
++
+−
+δ
+(ρ u ) +
+∂t m i
+∂xj m i j
+∂xi ∂xj
+∂xj ∂xi 3 ∂xk ij
+
+∂(ρv αv ) ∂(ρv αv ui )
+= ṁ,
++
+∂t
+∂xi
+
+)]
+,
+(2)
+(3)
+
+where ρm is the mixture density, u is the velocity, the subscripts i, j, k
+denote the directions, p is the pressure, μm and μt are the mixture and
+turbulent viscosities, respectively, δij is the Kronecker delta, ρv is the
+vapor density, αv is the vapor volume fraction, and ṁ is the mass transfer
+source term. To account for bubble growth and collapse, ṁ is typically
+divided into an evaporation term, ṁ+ , and a condensation term, ṁ− . The
+splitting of the source term is based on the relationship between the local
+pressure p and the vapor pressure pv, ensuring that at any given moment,
+only ṁ+ or ṁ− is active within a control volume. Generally, the evap­
+oration term ṁ+ is active when the pressure drops below the saturated
+vapor pressure; correspondingly, the condensation term ṁ− is active
+when the pressure exceeds the vapor pressure. That is:
+{ +
+ṁ , p < pv
+ṁ =
+.
+(4)
+ṁ− , p > pv
+Additionally, the volume fractions satisfy the following relation: αl +
+αv = 1, and the density and viscosity of the mixture are given by the
+following equations, respectively:
+
+ρm = ρv αv + ρl (1 − αv ),
+
+(5)
+
+μm = μv αv + μl (1 − αv ),
+
+(6)
+
+where ρl is the liquid density, μv is the vapor viscosity, and μl is the liquid
+viscosity.
+
+3
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+2.2. Cavitation model
+
+bubble, and γ is the surface tension. For the initial conditions, using p∞0,
+pg0, and R0 to represent the initial pressure outside the bubble, the initial
+partial pressure of the non-condensable gas, and the initial cavitation
+nucleus radius, respectively, the above equation becomes:
+
+The primary challenge in using the Transport Equation Model (TEM)
+approach is to devise a physically consistent closure for the evaporation
+term, ṁ+ , and by symmetry, its condensation counterpart , ṁ− , in Eq.
+(4). To achieve this, an expression for the source term must first be
+established. The first step is to prescribe a source-term expression. Most
+formulations assume that, at the cell level, the vapor volume fraction, αv,
+coincides with the volume occupied by microscopic vapor bubbles, Vv
+(Folden and Aschmoneit, 2023), i.e., αv≈Vv. The relationship between
+the number of bubbles, N, and the liquid volume, Vl, within a compu­
+tational cell is given by (Schnerr and Sauer, 2001) as N = n0Vl, where n0
+is the number of cavitation nuclei per unit liquid volume (i.e., the nuclei
+density), as schematically shown in Fig. 1. In a single cell, the volumes of
+the vapor and liquid phases satisfy the relation Vl + Vv = 1. From this, we
+can derive the relationship between the number of bubbles per unit
+volume and the vapor volume fraction:
+N = n0 (1 − αv ).
+
+p∞ 0 = pg0 + pv −
+
+4 3
+π R ρv .
+3
+
+At a given temperature for a specific liquid and gas, a cavitation
+nucleus is characterized by the mass of the gas it contains, which is
+proportional to pg0 R30 . To define a nucleus with a constant gas mass, one
+can select either the critical radius Rc or the critical pressure pc (Franc
+and Michel, 2004). When the bubble radius is smaller than the critical
+radius, surface tension is dominant, leading to a stable cavitation nu­
+cleus. Conversely, when the bubble radius exceeds the critical radius,
+the internal pressure prevails, causing the bubble to grow and induce
+cavitation. Therefore, the bubble radius in Eq. (9) is taken as the critical
+radius Rc. The relationship between pressure and bubble radius is
+illustrated in Fig. 2. By differentiating the right-hand side of Eq. (12) and
+setting it to zero, the expression for the critical radius Rc is obtained:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅
+9ng KT
+Rc =
+.
+(13)
+8πγ
+
+(7)
+
+(8)
+
+In the above equation, R is the bubble radius. The mass transfer rate
+per unit volume of the mixture can then be expressed as:
+ṁ = N
+
+dmB
+dR
+= 4πn0 (1 − αv )R2 ρv .
+dt
+dt
+
+(9)
+
+The remaining task is to specify the bubble radius R in the above
+relation. Following the initial state depicted in Fig. 1(a) and (d), we
+consider a spherical microbubble containing vapor and noncondensable gas in equilibrium within a quiescent liquid. Assuming
+the bubble radius is sufficiently small, the pressure in the surrounding
+liquid can be considered uniform, i.e., p∞. Consequently, the micro­
+bubble is spherical (Franc and Michel, 2004), as illustrated in Fig. 1(b)
+and (e). As the bubble grows further due to cavitation, as shown in Fig. 1
+(c) and (f), the equilibrium at the bubble interface must still satisfy the
+following condition:
+p∞ = pg + pv −
+
+2γ
+,
+R
+
+(11)
+
+According to the ideal gas law, 4pgπR3/3 = ng KT can be obtained.
+Here, ng is the number of moles of the non-condensable gas, K is the ideal
+gas constant with a value of 8.314 J/(mol•K), and T is the temperature.
+Assuming an isothermal process where the gas pressure is inversely
+proportional to its volume, Eq. (10) can be rewritten as:
+[ ]3
+R0
+2γ
+p∞ = pg0
+.
+(12)
++ pv −
+R
+R
+
+The mass of a single bubble, mB, is given by:
+mB =
+
+2γ
+.
+R0
+
+Thus, the expression for the mass transfer source term becomes:
+ṁ =
+
+4.5nKT ρv
+dR
+(1 − αv ) ,
+dt
+γ
+
+(14)
+
+where n = n0ng represents the molar density of the non-condensable gas.
+To further formulate the mass transfer source term, the Rayleigh-Plesset
+equation, which describes the growth and collapse of bubbles, is utilized
+(Rayleigh, 1917; Plesset, 1949):
+( )2
+d2 R 3 dR
+4μ dR 2γ
+pv − p
+R 2 +
++
++ l
+,
+(15)
+=
+dt
+2 dt
+ρl R dt ρl R
+ρl
+
+(10)
+
+where pg is the partial pressure of the non-condensable gas inside the
+
+Fig. 1. Growth of a nucleus in liquid: (a)(d) initial state with cavitation nuclei only; (b)(e) bubble growth driven by non-condensable gas permeation and liquid
+vaporization; (c)(f) rapid bubble growth due to cavitation. Vl represents the liquid volume per unit volume, with numerical subscripts indicating different states.
+4
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+volume fraction in a computational cell can be expressed as:
+4
+3
+
+4
+3
+
+αv = π R3 N = π R3 n0 (1 − αv ).
+
+(20)
+
+At the initial moment, only cavitation nuclei exist, so the volume
+fraction of cavitation nuclei is equivalent to the vapor volume fraction.
+The initial number of bubbles is given by N0 = n0 (1 − αnuc). According to
+Schnerr and Sauer (2001), the magnitude of αnuc is on the order of 10− 5.
+To simplify the model, (1 − αnuc) is approximated as 1. Thus, αnuc can be
+expressed as:
+4
+3
+
+4
+3
+
+αnuc = πR30 N0 = πR30 n0 ,
+
+(21)
+
+based on Eq. (20) and Eq. (21), the following expression can be derived:
+(
+
+R0
+R
+
+)3
+2
+
+(
+=
+
+)1
+
+α nuc (1 − αv ) 2
+.
+αv
+
+(22)
+
+Furthermore, the non-condensable gas within the cavitation nuclei
+can be assumed to satisfy the ideal gas law: pg0Vg0 = ngKT, where Vg0 is
+the volume of a single cavitation nucleus at the initial state, i.e., Vg0 =
+4πR30 /3. Combining this with Eq. (11) yields the expression for the
+initial volume fraction of cavitation nuclei:
+
+Fig. 2. Diagram of equilibrium of a spherical nucleus. Abscissa: bubble radius
+(R); Ordinate: external pressure (p∞). The initial state and critical state are
+marked (○). The domain R < Rc corresponds to stable bubble regime, while R >
+Rc indicates unstable region.
+
+αnuc = n0 Vg0 = n0
+
+where μl is the viscosity of the liquid. In most cases, inertial forces are
+dominant compared to viscous forces, and the effect of surface tension is
+often secondary in the case of collapse (Franc and Michel, 2004).
+Therefore, by neglecting the viscous and surface tension terms, a
+simplified form of the equation can be obtained:
+( )2
+d2 R 3 dR
+pv − p
+R 2 +
+=
+.
+(16)
+dt
+2 dt
+ρl
+
+ng KT
+nKT
+=
+.
+pg0
+p∞0 − pv + 2γ/R0
+
+(23)
+
+Because the evaporation rate is faster than the condensation rate
+during the cavitation process, it is necessary to introduce empirical
+constants into the model, as has been done in previous models (Kunz
+et al., 2000; Zwart et al., 2004). Thus, according to Eq. (19) and Eq. (20),
+the final form of the cavitation model is given by:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎧
+⎪
+4.5nKTρv
+2 pv − p
++
+⎪
+⎪
+ṁ
+, p < pv
+=
+C
+α
+)
+(1
+−
+⎪
+e
+v
+⎪
+3 ρl
+γ
+⎨
+,
+(24)
+(
+)1 √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎪
+⎪
+2
+⎪
+4.5nKT
+ρ
+α
+α
+2
+p
+−
+p
+(1
+−
+)
+nuc
+v
+v
+⎪
+−
+v
+⎪
+, p > pv
+αv
+⎩ ṁ = Cc
+3 ρl
+γ
+αv
+
+Integrating by separation of variables and rearranging the above
+equation yields:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+(
+)
+dR
+2 pv − p
+R3
+=
+1 − 03 .
+(17)
+dt
+3 ρl
+R
+
+where Ce and Cc are the evaporation and condensation coefficients,
+respectively, which are empirical coefficients. As with most other cavi­
+tation models, specific parameters must be set. Since the condensation
+rate is slower than the evaporation rate, the evaporation coefficient is set
+to Ce = 1, leaving the evaporation term unmodified. The condensation
+coefficient is assigned a smaller value, Cc = 0.1. Additionally, the molar
+density of the non-condensable gas, n, and the initial cavitation nucleus
+radius, R0, must be defined. Since the cavitation nuclei consist mostly of
+air, and the solubility of air in water is approximately 0.023 g/kg at
+25℃, the recommended range for n is 0.1 to 0.8 mol/m³. In this study, a
+value of 0.4 mol/m³ is used. The value for R0 is taken as 1 × 10− 6 m,
+which is consistent with the Schnerr-Sauer model. The remaining pa­
+rameters in the model can be determined from the operating conditions
+or obtained during the calculation.
+Notably, although the model proposed in this study accounts for noncondensable gases, but they are not treated as a separate fluid compo­
+nent. Instead, they are incorporated into the formulation of the mass
+transfer rate. While air and vapor are physically miscible, the present
+model employs a simplified approach to avoid the higher computational
+cost associated with a fully miscible multicomponent model. Further­
+more, the flow is assumed to be isothermal, which is a reasonable
+simplification for hydrodynamic cavitation in water under ambient
+temperature conditions. Consequently, the thermal energy equation is
+not solved, and all temperature-dependent flow properties are treated as
+constants corresponding to a specific temperature.
+The cavitation model expression of the Schnerr–Sauer model used in
+this study is given as follows:
+
+Thus, a second-order derivative term is introduced to describe the
+rate of change of the bubble radius with respect to time, which depends
+on the pressure difference and initial conditions. The expression for the
+mass transfer source term is now given by:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+(
+)
+4.5nKTρv
+2 pv − p
+R3
+ṁ =
+1 − 03 .
+(18)
+(1 − αv )
+3 ρl
+γ
+R
+As previously mentioned, the construction of the cavitation model
+requires separate representations of the evaporation term, ṁ+ , and the
+condensation term, ṁ− . During evaporation, the bubble radius is much
+larger than the initial cavitation nucleus radius. Conversely, during
+condensation, the bubble collapses, and its radius becomes much
+smaller than the initial cavitation nucleus radius. Therefore, the term R30
+/R3 is neglected in the evaporation term but retained in the condensa­
+tion term. According to Eq. (4), we can obtain:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎧
+⎪
+4.5nKT ρv
+2 pv − p
++
+⎪
+⎪
+, p < pv
+ṁ =
+(1 − αv )
+⎪
+⎪
+3 ρl
+γ
+⎨
+.
+(19)
+( )3 √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎪
+⎪
+⎪
+4.5nKT ρv
+R0 2 2 p − pv
+⎪
+−
+⎪
+αv
+, p > pv
+⎩ ṁ =
+3 ρl
+γ
+R
+The condensation expression contains the term (R0/R)3/2 which
+originates from the second-order derivative term and should be retained
+to capture the associated nonlinearity. To render this dependence
+amenable to implementation, we rewrite it using the phase volume
+fractions. Thus, at any given time, and consistent with Eq. (7), the vapor
+5
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎧
+⎪
+3ρv ρl
+2 pv − p
+⎪
++
+⎪
+ṁ
+, p < pv
+=
+α
+α
+−
+α
+(1
++
+)
+⎪
+v
+nuc
+v
+⎪
+⎨
+3 ρl
+Rρm
+,
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+⎪
+⎪
+⎪
+3ρv ρl
+2 p − pv
+−
+⎪
+⎪
+, p > pv
+αv (1 − αv )
+⎩ ṁ =
+3 ρl
+Rρm
+
+3.1. Case A: Cavitating flow over a NACA 0015 hydrofoil
+The simulation is conducted using a two-dimensional NACA0015
+airfoil. The computational domain and boundary conditions are illus­
+trated in Fig. 3. The airfoil has a chord length of c = 0.2 m. The distance
+from the leading edge of the airfoil to the inlet boundary is 2c, and to the
+outlet boundary is 5c. The width of the computational domain is 2.85c.
+The flow conditions for this case are presented in Table 1. Multiple
+operating cases, detailed in Table 2, were simulated to compare the
+results obtained from the Schnerr-Sauer cavitation model and the pre­
+sent model. These primarily involve four angles of attack α: 3◦ , 5◦ , 6◦ ,
+and 8◦ . The cavitation number σ and Reynolds number Re that define the
+operating conditions are defined as follows:
+
+(25)
+
+where bubble radius R and the cavitation nucleus volume fraction αnuc
+are calculated by the following two equations, respectively:
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+3
+3 1 + αnuc − αl
+R=
+,
+(26)
+4πn0
+αl
+
+αnuc =
+
+4πR30
+,
+3 + 4πR30
+
+(27)
+
+σ=
+
+their default values are n0 = 1.6 × 10
+
+13
+
+− 6
+
+and R0 = 1 × 10
+
+m.
+
+(28)
+
+where a1 is a model constant, S is the magnitude of the strain rate tensor,
+and F2 is the second blending function of the turbulence model. This
+limiter prevents the over-prediction of turbulent stresses in regions with
+high strain rates, such as stagnation points. Furthermore, in subsequent
+calculations, a modified turbulence model incorporating Reboud
+correction (Coutier-Delgosha et al., 2003) is used to predict the hydro­
+foil cavitation morphology. The modified formula is as follows:
+k
+
+μt = f(ρ)α∗ ,
+ω
+f(ρ) = ρv +
+
+(ρm − ρv )q
+
+(ρl − ρv )q− 1
+
+(29)
+,
+
+ρl u0 c
+,
+μl
+
+(32)
+
+where p∞ represents the far-field pressure (in this case, the outlet pres­
+sure), and u0 is the inlet velocity.
+The case at 3◦ of angle of attack, with a low cavitation number of
+0.93 and a Reynolds number of 1.57×106, is used to study the velocity
+distribution on the surface of the cavitating hydrofoil. At 5◦ of angle of
+attack, a preliminary validation of the surface pressure coefficient of the
+cavitating hydrofoil is performed, with a corresponding cavitation
+number of 1.5 and a Reynolds number of 5 × 105. For the 6 and 8◦ of
+angles of attack, multiple cavitation numbers ranging from 0.5 to 5 are
+used to compare the lift and drag coefficients under different cavitation
+conditions, with a Reynolds number of 1.2 × 106. Different cavitation
+numbers are achieved by adjusting the outlet pressure of the computa­
+tional domain.
+In this case, the interPhaseChangeFoam solver from the open-source
+code OpenFOAM is used. The PIMPLE algorithm is employed for
+pressure-velocity coupling, and the time step is fixed at 1 × 10− 5 s. The
+boundary conditions for the simulation are detailed in Table 3. Addi­
+tionally, the computation is performed on a structured mesh with a total
+cell count of approximately 9.2 × 104. A schematic of the mesh is pro­
+vided in Fig. 4, which includes detailed views of key locations such as
+the leading and trailing edges. The grid independence study is detailed
+in the Appendix. As the flow near the hydrofoil surface is the primary
+focus of this research, the mesh structure is specifically designed to
+address this, featuring a finer resolution in the vicinity of the hydrofoil
+to ensure y+ < 1. This guarantees that the mesh scale is sufficient to
+resolve the wall-bounded flow. In the case of a 5◦ angle of attack, the y+
+distribution on the hydrofoil surface is shown in Fig. 5. The y+ values on
+most of the suction and pressure surfaces are below 1. While the y+ is
+slightly higher at the leading edge of the suction surface, its value re­
+mains near 1, which is considered acceptable. The y+ requirement is also
+met for the mesh in all other simulated cases.
+
+To close the Reynolds-Averaged Navier-Stokes (RANS) equations for
+turbulence, the Shear Stress Transport (SST) k-ω turbulence model is
+employed (Menter, 1994). This model effectively combines the accuracy
+and robustness of the standard k-ω model in the near-wall region with
+the advantages of the standard k-ε model in the far-field free-stream
+region. Consequently, it demonstrates excellent predictive capabilities
+for a wide range of complex flow problems, particularly those involving
+adverse pressure gradients and flow separation, making it the preferred
+model for practical engineering flow calculations. One of its key com­
+ponents is the turbulent viscosity, which significantly influences the
+results of cavitation simulations. Its expression is as follows:
+
+ρm a 1 k
+,
+max(a1 ω, SF2 )
+
+(31)
+
+Re =
+
+2.3. Turbulence model
+
+μt =
+
+p∞ − pv
+,
+0.5ρl u20
+
+(30)
+
+where α* is the coefficient from the original viscosity expression, f (ρ) is
+the density correction function, and q is an exponential constant, typi­
+cally greater than 1. In this study, following Coutier-Delgosha et al.
+(2003), q is set to 10.
+
+3.2. Case B: Cavitation-induced choked flow in a venturi tube
+
+3. Case setup
+
+The venturi configuration is modelled in two dimensions, with the
+domain and boundary conditions given in Fig. 6. The geometry follows
+Long et al. (2017). Leveraging axisymmetric, we compute only the
+half-domain and impose a symmetry boundary condition along the
+centerline, thereby reducing the computational expense. In the sche­
+matic, the throat diameter, Dth, serves as the reference length. The inlet
+and outlet radii are both 2.5Dth and are connected to pipe sections of
+length 2Dth . The throat has a length of Dth. The angle between the wall of
+the converging section and the horizontal is 22.5◦ , while the angle for
+the diverging section is 6◦ .
+To describe the fundamental performance of the venturi tube, the
+operating conditions are defined by the cavitation number σ and the
+pressure ratio pr. In this case, they are calculated as follows:
+
+To systematically investigate the characteristics of the present model
+under different flow scenarios, two cases are investigated: (1) external
+flow past a NACA0015 hydrofoil and (2) internal flow through a venturi
+tube. The hydrofoil case focuses on cavitation evolution in typical flowaround structures, which is prevalent in engineering applications such
+as ship propulsion and hydraulic machinery. The latter addresses cavi­
+tation behavior in converging-diverging channels, commonly observed
+in fluid metering and throttling devices. The setup of both cases will be
+elaborated in Sec. 3.1 and Sec. 3.2 respectively.
+
+6
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 3. Computational domain of NACA0015 hydrofoil.
+Table 1
+Properties of flow over a NACA0015 hydrofoil.
+Item
+
+Symbol
+
+Value
+
+Temperature
+Liquid density
+Vapor density
+Liquid viscosity
+Vapor viscosity
+Saturated vapor pressure
+Surface tension
+
+T
+
+298 K
+997 kg/m3
+0.02288 kg/m3
+8.9 × 10-4 Pa•s
+9.87×10-6 Pa•s
+3142 Pa
+0.072 N/m
+
+ρl
+ρv
+μl
+μv
+pv
+γ
+
+Table 2
+The flow characteristic parameters for Case A.
+Angle of attack
+(α)
+
+Cavitation number (σ)
+
+Reynold number
+(Re)
+
+3◦
+5◦
+6◦
+
+0.93
+1.5, 5.0
+0.5, 0.6, 0.8, 1.0, 1.2, 1.4, 1.5, 1.6, 1.8, 2.0,
+2.1, 5.0
+0.5, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.1,
+2.2, 2.5, 3.0, 5.0
+
+1.57×106
+5.0 × 105
+1.2 × 106
+
+8◦
+
+Fig. 4. Mesh distribution of the computational domain for NACA0015 hydro­
+foil: (a) overview of the hydrofoil; (b) details of the lead edge; (c) details of the
+trail edge.
+
+6
+
+1.2 × 10
+
+Table 3
+The boundary conditions for Case A.
+Boundary
+
+Velocity
+
+Pressure
+
+Turbulence
+kinetic
+energy
+
+Turbulence specific
+dissipation rate
+
+Inlet
+Outlet
+Hydrofoil
+Wall
+
+fixedValue
+zeroGradient
+noSlip
+slip
+
+zeroGradient
+fixedValue
+zeroGradient
+zeroGradient
+
+fixedValue
+inletOutlet
+zeroGradient
+zeroGradient
+
+fixedValue
+inletOutlet
+omegaWallFunction
+omegaWallFunction
+
+σ=
+
+pout − pv
+,
+1
+ρ v2
+2 l th
+
+(33)
+
+pout
+,
+pin
+
+(34)
+
+pr =
+
+where pin and pout are the inlet and outlet pressures of the venturi tube,
+respectively, and vth is the mean velocity at the venturi throat.
+The flow parameters for this case are the same as those in Table 4. To
+investigate the cavitation characteristics of the venturi tube under
+different operating conditions, simulations were performed at multiple
+pressure ratios, the range of which is shown in Table 5. The inlet pres­
+sure of the venturi tube is fixed at 4.0 × 105 Pa, and the pressure ratio is
+adjusted by changing the outlet pressure, which simultaneously results
+in different cavitation numbers. The setup for the boundary conditions is
+
+Fig. 5. y+ distribution on the NACA0015 hydrofoil surface(α = 5◦ , σ = 1.5).
+
+shown in Table 6.
+Fig. 7 shows the overall mesh of the venturi tube and the mesh details
+at the throat. The number of mesh cells is approximately 2.2 × 104, and
+the grid independence analysis is presented in the Appendix. Similarly,
+to satisfy the y+ < 1 condition, the mesh is refined near the pipe wall. For
+the case with a pressure ratio of 0.5, the wall y+ distribution is shown in
+7
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 6. Computational domain of the venturi tube.
+Table 4
+Properties of flow in the venturi.
+Item
+
+Symbol
+
+Value
+
+Temperature
+Liquid density
+Vapor density
+Liquid viscosity
+Vapor viscosity
+Saturated vapor pressure
+Surface tension
+
+T
+
+293 K
+998.2 kg/m3
+0.0173 kg/m3
+1.0 × 10-3 Pa•s
+9.73×10-6 Pa•s
+2300 Pa
+0.07 N/m
+
+ρl
+ρv
+μl
+μv
+pv
+γ
+
+Table 5
+Pressure at inlet and outlet of the venturi.
+Patch
+5
+
+Pressure (×10 Pa)
+
+Inlet
+
+Outlet
+
+4.00
+
+2.00, 2.40, 2.80, 3.20, 3.60, 3.64, 3.68, 3.72, 3.76
+
+Fig. 8. y+ distribution on the venturi wall at pr=0.5.
+
+Table 6
+The boundary conditions for Case B.
+Boundary
+
+Velocity
+
+Pressure
+
+Turbulence
+kinetic
+energy
+
+Turbulence specific
+dissipation rate
+
+Inlet
+Outlet
+Wall
+
+zeroGradient
+zeroGradient
+noSlip
+
+fixedValue
+fixedValue
+zeroGradient
+
+fixedValue
+inletOutlet
+zeroGradient
+
+fixedValue
+inletOutlet
+omegaWallFunction
+
+4. Results & analysis
+4.1. Cavitating flow over a NACA 0015 hydrofoil
+Initial simulations were made at angles of attack of 3◦ and 5◦ . A
+cavitation simulation was then conducted for the specific case of a 3◦
+angle of attack and a cavitation number of 0.93. At this cavitation
+number, transitional cavitation occurs on the suction surface (i.e., the
+upper surface) of the hydrofoil, corresponding to an intermediate state
+between stable sheet cavitation and periodic cloud cavitation (Zhang
+et al., 2022). In this state, the generation, development, and collapse of
+cavitation bubbles are unsteady and transitional, often accompanied by
+complex flow field changes and associated energy losses. To assess
+model performance, we carried out simulations with the Schnerr–Sauer
+model and with the present formulation. The time-averaged velocity
+distributions were obtained at four locations on the suction surface,
+where x/c = 0.1, 0.25, 0.5, and 0.75, for comparison with experimental
+data (Kravtsova et al., 2014). The results are shown in Fig. 9.
+Due to the occurrence of cavitation, a region of reduced velocity
+appears on the hydrofoil surface. As the measurement location ap­
+proaches the trailing edge, the velocity profile shows a larger deceler­
+ated region (Kubota et al., 1989). At x/c = 0.5 and x/c = 0.75, both the
+Schnerr-Sauer model and the present model predict a broader deceler­
+ated region compared to the experimental data while delivering nearly
+identical velocity distributions. At x/c = 0.25, both models place the
+decelerated zone at y/c = 0.02, with negligible difference in extent.
+However, the present model better matches with the velocity profile
+from experiments. A plausible explanation is that, under the current
+operating conditions, the transitional cavitation zone is located at
+approximately x/c = 0.23 (Kubota et al., 1989), which is close to the x/c
+= 0.25 position. At this location, the two cavitation models show
+different predictive results for the near-wall region. The proposed model
+predicts a higher streamwise velocity during transitional cavitation,
+particularly when the periodicity is weak. In other words, at this
+
+Fig. 7. Mesh distribution of the computational domain for venturi tube: (a)
+overview of the hydrofoil; (b) details of the throat.
+
+Fig. 8. Its value is mostly below 1; although it is slightly higher at the
+throat entrance, it remains close to 1, which is within an acceptable
+range. The distribution for the other cases is similar. The solver and
+algorithms used in this case are the same as in Case A, and the time step
+is fixed at 1 × 10− 5 s. The high throat velocity renders evaporation
+markedly faster than condensation. Consequently, in the present venturi
+computations, empirical evaporation/condensation coefficients are
+omitted, allowing the model to operate without tunable phase-change
+parameters.
+
+8
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 10. Comparison of pressure coefficient distributions on the suction surface
+of NACA0015 hydrofoil(α = 5◦ , σ = 1.5).
+
+Fig. 9. Downstream evolution of the time-averaged streamwise velocity
+component at different locations on the suction surface of NACA0015 hydrofoil
+(α = 3◦ , σ = 0.93).
+
+value. According to the study by Roohi et al. (2013), the observed in­
+crease in pressure coefficient may arise from low-pressure vapor bubbles
+impinging on and condensing at the hydrofoil surface. This observation
+suggests that the Schnerr-Sauer model tends to overestimate cavitation
+intensity, while the present model offers improved fidelity to the
+experimental data.
+Fig. 11 compares the vapor volume fraction contours around the
+hydrofoil from both models under the same operating conditions. Before
+x/c = 0.3, the two models yield similar results in terms of cavitation
+onset points and cavity thicknesses. However, in Fig. 11(a), it is evident
+that after the x/c = 0.3 position, the Schnerr-Sauer model predicts a
+small detached portion at the end of the cavity where the vapor volume
+fraction αv is low. In contrast, the cavity predicted by the present model
+in Fig. 11(b) does not exhibit this phenomenon; its profile is in closer
+accord with the numerical simulation results in Fig. 11(c). For
+
+cavitation number, the vapor cavity area predicted by the present model
+is smaller.
+In the cavity closure region at x/c = 0.25, the Schnerr-Sauer model
+overestimates the condensation rate in regions of high vapor fraction
+due to its condensation term formulation. This leads to a numerically
+abrupt cavity collapse induced by the re-entrant jet, which generates a
+stronger adverse pressure gradient and consequently predicts an erro­
+neous flow separation. In contrast, the condensation term of the present
+√̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+model, which is correlated with αv (1 − αv ), suppresses condensation
+in pure vapor regions. This results in a lower collapse rate during the
+initial stage when the vapor volume fraction is high. Subsequently, as
+the vapor volume fraction decreases, this term increases rapidly and
+non-linearly, effectively ensuring that condensation occurs more stably
+and physically at the liquid-vapor interface. Therefore, the present
+model avoids premature separation and more accurately predicts the
+attached boundary layer flow.
+For the cases at other angles of attack, the primary parameters used
+to evaluate the performance of the cavitating hydrofoil are the pressure
+coefficient Cp, the lift coefficient Cl, and the drag coefficient Cd. They are
+defined as follows, respectively:
+Cp =
+
+p − p∞
+,
+0.5ρl u20
+
+(35)
+
+Cl =
+
+L
+,
+0.5ρl u20 cd
+
+(36)
+
+Cd =
+
+D
+,
+0.5ρl u20 cd
+
+(37)
+
+where L and D are the lift and drag forces on the hydrofoil, respectively,
+and d is the hydrofoil span.
+At an angle of attack of 5◦ , the time-averaged surface pressure co­
+efficient (presented as its negative value, − Cp, in this study) on the
+hydrofoil was first compared at a fixed cavitation number. The distri­
+bution along the chord length is shown in Fig. 10, with experimental
+data from Cervone et al. (2003) included for comparison. At this cavi­
+tation number, the cavity shape is relatively stable, developing to
+approximately x/c = 0.3. Both the Schnerr-Sauer model and the present
+model capture this behavior well, although some differences remain. In
+Fig. 10, the location of the pressure coefficient increase predicted by the
+present model is further downstream than that predicted by the
+Schnerr-Sauer model. Simultaneously, the position of the rapid pressure
+coefficient drop is further upstream, which is closer to the experimental
+
+Fig. 11. Contour of vapor volume fraction around NACA0015 hydrofoil
+simulated by (a) Schnerr-Sauer model; (b) present models; (c) Chen et al.
+(2016) (α = 5◦ , σ = 1.5).
+9
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+comparison, Fig. 11(c) shows the results calculated by Chen et al. (2016)
+using a modified transport equation-based cavitation model that has
+been previously validated. A tentative explanation is that the non-linear
+contribution within the condensation term, which is derived from the
+second-order inertial term of the Rayleigh-Plesset equation, exerts a
+discernible influence on the development of the cavitation bubbles. In
+the main cavitation region, the value of αv is relatively large, and the
+nonlinear dependence causes the condensation term in Eq. (24) to
+become extremely small, promoting the stability of the cavity.
+Conversely, in the closure region, the pressure is higher, the vapor un­
+dergoes a phase change, and the local αv is small. This causes the
+condensation term in the present model to increase sharply, resulting in
+a reduction in the area with a lower vapor volume fraction.
+Following the preliminary analysis, simulations were extended to
+angles of attack of 6◦ and 8◦ for various cavitation numbers. Fig. 12
+shows the time-averaged pressure coefficient distribution on the hy­
+drofoil suction surface under non-cavitating conditions (σ = 5.0), from
+both cavitation models, together with an experimental result (Kato,
+2011) and a CFD calculation result (Nohmi et al., 2018). The present
+computations agree closely with the reference data, and the results from
+the two models yield essentially identical profiles. This confirms the
+validity of the non-cavitating baseline and supports its use for further
+comparisons.
+Fig. 13 illustrates the relationship between the time-averaged lift
+coefficient and the cavitation number at a 6◦ angle of attack, again
+comparing the results from the different cavitation models with exper­
+imental data (Kato, 2011). As seen in the figure, at high cavitation
+numbers, where little to no cavitation occurs, the lift coefficient tends to
+plateau. In the experimental data, this phenomenon occurs at a cavita­
+tion number of approximately σ = 1.3. The results from the two cavi­
+tation models show slight differences: the threshold for non-cavitating
+conditions in the present model is around σ = 1.8, which is closer to the
+experimental data, while the threshold for the Schnerr-Sauer model is at
+approximately σ = 2.0. As the cavitation number decreases and incipient
+cavitation begins to develop, the lift coefficient also decreases. This is
+because cavitation on the hydrofoil surface causes the pressure in what
+would otherwise be a low-pressure region to approach the saturation
+vapor pressure. As the cavity grows, the pressure "cut-off " region ex­
+pands, further reducing the lift coefficient. This trend is also observed in
+the research by Watanabe et al. (2014). Both cavitation models correctly
+predict this trend. However, the lift coefficient obtained from the pre­
+sent model is higher than that from the Schnerr-Sauer model and closer
+to the experimental values. This suggests that the present model predicts
+a smaller vapor cavity and faster pressure recovery, agreeing better with
+the experimental observations and remaining consistent with the
+
+Fig. 13. Variation of lift coefficient for NACA0015 hydrofoil with different
+cavitation numbers at α = 6◦ .
+
+preliminary conclusions. At cavitation numbers σ < 0.8, the lift co­
+efficients obtained from both models are similar and reasonably close to
+the experimental data. At these conditions, cavitation is in an advanced
+stage, characterized by strong transitional cavitation oscillations
+(Watanabe et al., 2014) and a cavity enveloping much of the hydrofoil
+surface. Consequently, the differences in lift coefficient arising from the
+different cavity shapes predicted by the models become less significant.
+Table 7
+Comparison of lift coefficients for NACA0015 hydrofoil(α = 6◦ ).
+Reynold number
+6
+
+1.20×10
+
+1.08×106
+1.00×106
+
+sigma
+
+Case
+
+Cl
+
+1.5
+1.5
+1.5
+1.5
+1.5
+1.0
+1.0
+1.0
+1.0
+1.1
+1.6
+1.0
+1.0
+
+Kato (2011) (Exp.)
+Schnerr-Sauer
+Present model
+Nohmi et al. (2018) (CFD)
+Hoekstra and Vaz (2009) (CFD)
+Kato (2011) (Exp.)
+Schnerr-Sauer
+Present model
+Hoekstra and Vaz (2009) (CFD)
+Negrato et al. (2017) (CFD)
+Li et al. (2014) (CFD)
+Li et al. (2010) (CFD)
+Qin et al. (2003) (CFD)
+
+0.619
+0.574
+0.635
+0.573
+0.637
+0.661
+0.465
+0.532
+0.447
+0.520
+0.612
+0.499
+0.430
+
+Fig. 12. Pressure coefficient distributions on the suction surface of NACA0015 hydrofoil at non-cavitating conditions: (a) α = 6◦ , σ = 5.0; (b) α = 8◦ , σ = 5.0.
+10
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Table 7 compares the lift coefficients at specific conditions. At σ =
+1.5, the lift coefficient of the present model is approximately 10.6 %
+higher than that of the Schnerr-Sauer model, but the value from the
+present model is closer to the experimental result, whereas the SchnerrSauer model shows a relatively larger deviation. At σ = 1.0, the exper­
+imental value for this case is 0.661. The results from both models are
+lower than the experimental value, but the discrepancy is smaller for the
+present model. This indicates that under this flow condition, the present
+model provides superior accuracy for lift characteristics compared to the
+Schnerr-Sauer model.
+At an angle of attack of 8◦ , cavitation is more intense. Fig. 14 shows
+the variation of the non-dimensional cavitation oscillation frequency,
+fc/u, with the non-dimensional parameter σ/2α (the ratio of the cavi­
+tation number to twice the angle of attack). The figure includes two sets
+of experimental data from Arndt et al. (2000) and one set of computa­
+tional data from Kim (2009). For this hydrofoil, regardless of the cavi­
+tation state, a sharp transition and a steep increase in the cavitation
+oscillation frequency occur when σ /2α = 4. The significant difference in
+oscillation frequency is caused by two distinct cavitation mechanisms.
+When σ /2α < 4, the frequency is lower, corresponding to the "bubble
+flow shock wave mechanism," where the periodic shedding of sheet
+cavities is governed by a bubble flow shock wave. When σ/2α > 4, the
+frequency is higher, corresponding to the "re-entrant jet mechanism,"
+where a re-entrant jet dominates the cavity break-up (Arndt et al.,
+2000). The simulated data in Fig. 14 are generally consistent with the
+aforementioned patterns, which effectively demonstrates the validity of
+the present model.
+Fig. 15 compares the transient vapor contours from the two cavita­
+tion models and the experimental images from Yakushiji et al. (2001) for
+σ = 1.2, corresponding to a non-dimensional number of approximately
+σ /2α = 4.3. The second row displays the results from the Schnerr-Sauer
+model, and the third row shows the results from the present model. At
+this cavitation number and angle of attack, the flow is strongly periodic
+and exhibits a re-entrant jet, as also reported by Hidalgo et al. (2014).
+Four stages within a single cycle are illustrated. Both models clearly
+capture the re-entrant jet indentation adjacent to the hydrofoil surface,
+which is consistent with the use of σ/2α by Arndt et al. (2000) to
+distinguish mechanisms. Fig. 15(a)-(c) show the cavitation inception
+phase of a cycle, where the present model predicts a faster initial cavity
+growth rate.
+In Fig. 15(d)-(f), after an identical time interval, the cavity length
+predicted by the present model is comparable to that from the SchnerrSauer model, suggesting that the present model predicts a lower evap­
+oration rate once the cavity reaches a certain size. Additional differences
+
+arise in the shedding dynamics. The re-entrant jet predicted by the
+present model is stronger and forms closer to the hydrofoil’s leading
+edge, severing the cavity and leading to subsequent shedding and
+collapse. In contrast, the re-entrant jet in the Schnerr-Sauer model re­
+mains relatively stationary around x/c = 0.25, breaking up the cavity at
+that location and thus causing different shedding and collapse behav­
+iors. As shown in Fig. 15(g)-(i), the results from the two models differ in
+terms of the extent of cavity development and the shedding pattern.
+Fig. 15(j)-(l) clearly highlight the differences in the collapse process. In
+Fig. 15(k), due to a more downstream shedding location, a residual
+cavity remains attached to the forward part of the hydrofoil after the
+trailing section collapses. Conversely, Fig. 15(l) shows the cavity
+detaching from the leading edge, resulting in a global, segmented
+collapse phenomenon that is similar to the experimental observations.
+The non-linear term in the proposed model alters the rates of cavi­
+tation inception and collapse and improves the prediction of the reentrant jet, resulting in a more intense jet and a more pronounced
+shed cavity collapse. In the Schnerr-Sauer model, the evaporation and
+condensation rates are controlled by the vapor volume fraction αv,
+which is bounded between 0 and 1, thus exerting a limited influence on
+these rates. In contrast, the present model’s condensation source term,
+while also dependent on αv, includes a highly non-linear component.
+This term can vary over a very large range, significantly influencing the
+calculated condensation. Consequently, in regions where αv is relatively
+small, the present model exhibits a higher condensation rate, which
+leads to a stronger re-entrant jet.
+Fig. 16 illustrates the variation of the time-averaged lift and drag
+coefficients with the cavitation numbers at an 8◦ angle of attack,
+exhibiting the same trend as the results at a 6◦ angle of attack. In Fig. 16
+(a), cavitation inception for both models occur at approximately σ = 3.
+As the cavitation number decreases, the lift coefficients obtained from
+both models decrease and fall below the experimental values,
+approaching the experimental data only at around σ = 1. Nevertheless,
+the present model consistently yields higher lift coefficients than the
+Schnerr-Sauer model and is closer to the experimental data. Addition­
+ally, Fig. 16(b) presents the dependence of drag on cavitation number.
+Although the drag coefficient is challenging to predict, a clear pattern
+emerges (Wang et al., 2001): at high cavitation numbers (no cavitation),
+the drag coefficient remains stable; as the cavitation number decreases,
+the drag coefficient first increases and then decreases. The underlying
+reason is that at high cavitation numbers, no bubbles form on the hy­
+drofoil surface, and the drag coefficient is constant. As the cavitation
+number decreases and sheet cavitation begins to appear, the formation
+of a stable cavity increases the effective thickness of the hydrofoil,
+altering the pressure distribution and thereby increasing the pressure
+drag. As cavitation develops further and the cavitation number con­
+tinues to decrease, the cavity becomes unstable, and its trailing edge
+sheds to form cloud cavitation. This process significantly disturbs the
+flow field around the hydrofoil and causes substantial energy loss (Liu
+et al., 1999), which is directly reflected in a sharp increase in the drag
+coefficient to its peak value. At very low cavitation numbers, the cavity
+almost completely covers the hydrofoil surface, causing the total drag to
+drop abruptly. Therefore, the cavitation number corresponding to the
+peak drag coefficient reflects the cavitation development mechanism
+and serves as a valuable reference. The peak in the experimental data
+corresponds to a cavitation number of approximately σ = 1.1, whereas
+the results from the Schnerr-Sauer model and the present model peak at
+approximately σ = 0.8 and σ = 1.0, respectively. The present model’s
+result is closer to the experimental value. Furthermore, for most cavi­
+tation numbers, the drag coefficient predicted by the present model is
+closer to the experimental data.
+Fig. 17 and Fig. 18 show the time-averaged pressure coefficient
+distributions on the hydrofoil suction surface for four specific cavitation
+numbers. In all four figures, the Schnerr-Sauer model shows significant
+fluctuations in the pressure coefficient, deviating from the experimental
+values between approximately x/c = 0.05 and 0.15, which is consistent
+
+Fig. 14. Comparison of dimensionless frequency of cavitation oscillations
+versus parameter σ/2α for NACA0015 hydrofoil.
+11
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 15. Comparison between the experimental image(Yakushiji et al., 2001) and the predicted vapor volume fraction contours around NACA0015 hydrofoil at σ =
+1.2: (a, b, c) t0; (d, e, f) t0 + 0.01 s; (g, h, i) t0 + 0.02 s; (j, k, l) t0 + 0.04 s. t0 is the initial time of a typical sheet cavity cycle. First row: experimental images; second
+row: Schnerr-Sauer model; third row: present model.
+
+Fig. 16. Comparison of lift and drag coefficient for NACA0015 hydrofoil with different cavitation numbers at α = 8◦ : (a) lift coefficient (b) drag coefficient.
+
+with the findings of Roohi et al. (2013). Conversely, the present model
+yields a smoother pressure distribution in the same region with values
+closer to the experimental data, highlighting the different predictions of
+the leading-edge cavity morphology by the two models. At higher
+cavitation numbers, as shown in Fig. 17, their behavior converges: over
+the downstream half of the hydrofoil (the pressure-recovery zone), the
+two predictions are almost indistinguishable. A subtle difference is that
+the pressure recovery predicted by the present model is more gradual.
+However, at lower cavitation numbers, as shown in Fig. 18, the results
+from the two models show marked differences. For σ = 1.4, the pressure
+coefficient distribution from the present model shows better agreement
+with the experimental data, but for σ = 1.0, the results from the
+Schnerr-Sauer model are superior. This may be because the present
+model simulates a larger cavity region at low cavitation numbers.
+Examination of the cavitation model shows that under intense
+cavitation, the local vapor volume fraction αv tends to be large. Conse­
+quently, the non-linear term in the condensation part of Eq. (24) is
+strongly attenuated, diminishing the effect of condensation. The model
+
+therefore predicts more vigorous cavitation and a cavity that extends
+over a larger region. Fig. 19 illustrates this behavior via instantaneous
+vapor volume fraction contours within a typical cavitation cycle. Fig. 19
+(a)-(e) correspond to the Schnerr-Sauer model, where the cavity is
+observed to undergo an unstable collapse process due to pressure re­
+covery as it enters the high-pressure zone. In Fig. 19(f)-(j), the cavity
+predicted by the present model is more extensive. Due to the relatively
+high evaporation rate in this model, a thick sheet cavity that momen­
+tarily covers nearly the entire hydrofoil suction surface appears in
+Fig. 19(h). This phenomenon explains the model’s inaccurate prediction
+of the surface pressure coefficient at lower cavitation numbers. The
+presence of such large-scale structures highlights the limitations of the
+Euler-Euler framework. The current model, which relies on grid reso­
+lution to capture the liquid-vapor interface, cannot fully resolve the finescale bubbles, particularly within the regions of cavity cloud shedding
+and collapse. In contrast, models based on the Euler-Lagrange frame­
+work can capture the individual behavior of bubbles with higher fidel­
+ity. Nevertheless, the primary focus of this study remains on
+12
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 17. Comparison of pressure coefficient distributions on the suction surface of NACA0015 hydrofoil at (a) α = 8◦ , σ = 1.8; (b) α = 8◦ , σ = 2.2.
+
+Fig. 18. Comparison of pressure coefficient distributions on the suction surface of NACA0015 hydrofoil at (a) α = 8◦ , σ = 1.0; (b) α = 8◦ , σ = 1.4.
+
+improvements within the Eulerian approach.
+
+0.89. The Schnerr-Sauer model predicts this point at approximately pr,c
+= 0.91, while the present model predicts it near pr,c = 0.90. The result
+from the present model is closer to the experimental value, indicating a
+more accurate prediction of the onset of the choked flow phenomenon.
+To demonstrate the influence of cavitation, Fig. 21 illustrates the
+relationship between the time-averaged flow rate at the throat and the
+cavitation number, where the cavitation number is defined by Eq. (33).
+The figure clearly displays the critical cavitation number σ c , as
+determined from the experimental data and the two corresponding
+cavitation models. The critical cavitation number is defined as the point
+at which the development trend of flow rate begins to change. Moreover,
+at lower pressure ratios (pr = 0.4 − 0.6) or cavitation numbers (σ = 0.43
+− 0.65), the steady-state flow rate predicted by the present model is in
+better agreement with the experimental results. Furthermore, an anal­
+ysis of the range over which a stable flow rate occurs for both parameters
+reveals a discernible pattern. Fig. 22 illustrates the relationship between
+the cavitation number and the pressure ratio at the onset of cavitation.
+The data points approximate a straight line, indicating a significant
+linear relationship between σ and pr. This finding is consistent with the
+theoretical results of Abdulaziz (2014).
+The preceding analysis indicates that the present model more accu­
+rately captures the transition at which the flow rate saturates due to
+cavitation. Physically, the present model is based on a critical condition
+
+4.2. Cavitation-induced choked flow in a venturi tube
+In a venturi tube, once cavitation occurs, the vapor bubbles in the
+throat occupy part of the flow area, and their collapse generates shock
+waves: both effects substantially increase flow resistance and energy
+dissipation. Further increases in upstream pressure then intensify cavi­
+tation, but the attendant additional resistance and losses offset the
+driving pressure rise, so that the mass flow rate no longer increases and
+instead asymptotes to a limiting value. This behavior, commonly termed
+"cavitation-induced choked flow", has been observed by Fang et al.
+(2021).
+Fig. 20 presents a comparison of the time-averaged throat flow rate,
+obtained from the two cavitation models at various pressure ratios, with
+the experimental values. It can be observed that as the pressure ratio pr
+decreases, the fluid velocity increases under the driving pressure dif­
+ference, leading to a rapid rise in flow rate. This continues until the onset
+of cavitation, at which point the flow rate stabilizes around Q = 2.12 L/s.
+The key parameter that characterizes the "cavitation-induced choked
+flow" phenomenon is the critical pressure ratio pr,c, which is the tran­
+sition point where the flow rate transitions from increasing to stable. The
+critical pressure ratio from the experiment (Long et al., 2017) is pr,c =
+13
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 19. Comparison of contours of vapor volume fraction around NACA0015 hydrofoil similated by (a)-(e): Schnerr-Sauer; (f)-(j): present model(α = 8◦ , σ = 1.0).
+
+Fig. 20. Comparison of the flow rate of a venturi tube with different pressure
+ratios. The inset shows a detailed view of the critical pressure ratio.
+
+Fig. 21. Comparison of the flow rate of a venturi tube with different cavitation
+numbers. The black, green, and red vertical dashed lines denote the critical
+cavitation numbers(0.99, 1.13 and 1.09) obtained from the experiment(Long
+et al., 2017), Schnerr-Sauer model, and present model, respectively.
+
+criterion: a bubble will only become unstable and experience explosive
+growth when the ambient pressure drops below a critical pressure pc ,
+and the bubble radius exceeds a critical radius Rc. Incorporating this
+criterion into the cavitation model provides a "cavitation switch" with a
+clear physical basis.
+Additionally, although the flow rate stabilizes, the cavitation phe­
+nomena still differ under various pressure ratios. As the pressure ratio
+decreases, cavitation becomes more pronounced, and the total vapor
+
+volume fraction transitions from exhibiting distinct periodicity to an
+unstable state. Fig. 23 presents the frequency spectra of the total vapor
+volume fraction fluctuations, as predicted by the two cavitation models
+at a pressure ratio of pr = 0.5. The vertical axis represents the Mean
+Square Amplitude (MSA). As shown, the dominant frequency obtained
+from the Schnerr-Sauer model is 247.4 Hz, whereas the result from the
+14
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+5. Conclusions
+This study implements and validates a new cavitation model,
+formulated within a homogeneous flow framework, to enhance the
+predictive accuracy for complex cavitation phenomena. Unlike many
+conventional models that rely on linearized or simplified forms of the
+Rayleigh-Plesset equation, the model proposed in this research in­
+troduces the following core innovations: Its mass transfer source term is
+derived from a more complete form of the R-P equation, retaining the
+second-order inertial term that is crucial for describing the nonlinear
+dynamics of bubble growth and collapse. By incorporating parameters
+with a stronger physical significance, namely the critical bubble radius
+(Rc) and the molar density of non-condensable gas (n), the model moves
+beyond the reliance on traditional empirical constants, thereby simpli­
+fying the model while strengthening its physical foundation.
+To comprehensively evaluate the performance of the proposed
+model, this study selected two typical cavitating flow cases, the
+NACA0015 hydrofoil and a venturi tube, and conducted systematic
+comparisons against the widely used Schnerr-Sauer model and experi­
+mental data. The main conclusions are summarized as follows:
+
+Fig. 22. Comparison of the relationship between pressure ratio and cavitation
+number for the venturi. The inset shows a detailed view of the transition point.
+
+(1) For cavitating flow over a NACA0015 hydrofoil: The present
+model yields improved predictions of the global hydrodynamic
+performance. At both 6◦ and 8◦ angles of attack, the calculated lift
+and drag coefficients are in better agreement with experimental
+data than those from the Schnerr-Sauer model, particularly dur­
+ing the crucial stages of cavitation inception and development. In
+terms of unsteady cavitation dynamics, the present model re­
+produces the periodic shedding behavior of the cavity more
+faithfully. Notably, under the 8◦ angle of attack condition, the
+present model predicts a more intense re-entrant jet, which leads
+to the breakup and shedding of the cavity near the leading edge, a
+phenomenon that aligns more closely with experimental
+observations.
+(2) For the prediction of surface pressure distribution on the hydro­
+foil, the results from the present model are smoother in the
+attached cavity region, avoiding the non-physical pressure fluc­
+tuations near the leading edge that are present in the SchnerrSauer model’s results. Overall, the present model shows better
+agreement with the experimental data, though it can over-predict
+the cavity extent in certain intense, low-cavitation number
+scenarios.
+(3) For cavitation-induced choked flow in a venturi tube: The present
+model successfully captures the critical physical phenomenon of
+
+present model is 181.4 Hz. In the experiment conducted by Long et al.
+(2018), the dominant frequency observed at pr = 0.51 was 176.8 Hz. The
+result from the present model is in closer agreement with the experi­
+mental data, which further demonstrates the validity of the proposed
+model.
+Fig. 24 compares the experimental image with the simulation results
+from the two cavitation models at a representative time instant for pr =
+0.5. While both models slightly underpredict the overall cavity extent,
+but notable differences arise in the closure region.: The present model
+captures a distinct oblique edge, or "jagged border", at the cavity ter­
+minus near the wall, similar to the morphology reported by (Wang et al.,
+2019), whereas the Schnerr-Sauer prediction remains comparatively
+smooth. The formation of this structure is likely driven by a stronger
+re-entrant jet predicted in the present model, which bends and rotates
+near the wall, deforming the cavity closure. This is consistent with the
+re-entrant jet behavior identified in Case A. Likewise, the CFD results
+obtained by Dastane et al. (2019) using the Singhal cavitation model
+show a cavity closure structure similar to that predicted by the present
+model. In contrast, the Schnerr-Sauer model with default parameters
+predicts a weaker re-entrant jet and thus fails to clearly capture this
+phenomenon.
+
+Fig. 23. Mean Spectrum Amplitude (MSA) of the total vapor volume fraction in the venturi: (a) Schnerr-Sauer; (b) present model.
+15
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Fig. 24. Comparison between the experimental image and the predicted vapor volume fraction contours in the venturi at pr=0.5. The yellow dashed line in (a)
+represents the boundary of the cavity closure.
+
+"choked flow". Its predictions for the critical pressure ratio and
+critical cavitation number are in closer agreement with the
+experimentally observed transition point compared to the
+Schnerr-Sauer model.
+(4) In the simulation of cavity morphology within the venturi tube,
+the present model also demonstrates higher fidelity. The pre­
+dicted jagged border at the cavity closure, formed by the action of
+the re-entrant jet, is consistent with the features observed in
+experimental images.
+
+Conceptualization. Lianzhou Wang: Writing – review & editing,
+Funding acquisition, Formal analysis. Xinyu Liu: Supervision,
+Resources.
+Declaration of competing interest
+The authors declare that they have no known competing financial
+interests or personal relationships that could have appeared to influence
+the work reported in this paper.
+
+In summary, by retaining the key second-order inertial term and
+introducing parameters with clear physical interpretation (e.g., the
+critical bubble radius and non-condensable gas molar density), the
+proposed cavitation model substantially improves predictions of com­
+plex phenomena, including sheet cavitation, cloud cavity shedding, and
+cavitation-induced choked flow, while incurring only marginal addi­
+tional computational cost.
+
+Acknowledgments
+This work was supported by the National Natural Science Foundation
+of China (Grant Nos. 52471351 and 52101374), Sichuan Science and
+Technology Program (Grant No 2025YFHZ0038) and the Fundamental
+Research Funds for the Central Universities (Grant Nos. 2682025XJ009
+and 2682023KJ002).
+
+CRediT authorship contribution statement
+Jianhao Liu: Validation, Software, Methodology, Data curation,
+
+Appendix. Grid independence study
+To ensure the accuracy and reliability of the numerical simulations by eliminating the dependency of the results on mesh density, a grid inde­
+pendence study was performed for Case A and Case B. This appendix outlines the process of selecting the final computational grid. By comparing key
+parameters from simulations with varying mesh densities, a scheme was selected that provides a suitable compromise between computational ac­
+curacy and efficiency, which serves as the basis for all following simulations.
+For Case A, a grid independence study was conducted to validate the influence of the mesh on the pressure coefficient distribution along the
+hydrofoil suction surface under a non-cavitating condition at an angle of attack 5◦ and a cavitation number σ = 5.0. Three sets of meshes with different
+cell counts were generated and computed. The results were compared with experimental data from Cervone et al. (2003) and computational data from
+Capurso et al. (2017), as shown in Fig. 25.
+
+16
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+J. Liu et al.
+
+Fig. 25. Comparison of pressure coefficient distributions on the NACA0015 suction surface for various meshs with non-cavitating conditions(σ = 5.0).
+
+For Case B, Fig. 26 shows the variation of the time-averaged flow rate at the venturi throat for different mesh resolutions. The operating condition is
+a pressure ratio of pr = 0.5, and the experimental value is sourced from Long et al. (2017). It is evident that the flow rates obtained using the four
+different meshes are nearly identical. The difference between the maximum and minimum values is approximately 0.33 %, which is a very small
+deviation, indicating that the grid resolution does not have a significant impact on the flow rate through the venturi. To balance accuracy with
+computational resource requirements, Mesh 2 was selected for the subsequent calculations and analysis in this study.
+
+Fig. 26. Comparison of the flow rate through the venturi throat for different meshs at pr = 0.5. The red dashed line represents the experimental value at pr = 0.5
+(Long et al., 2017).
+
+Data availability
+
+Bilus, I., Morgut, M., Nobile, E., 2013. Simulation of sheet and cloud cavitation with
+homogenous transport models. Int. j. simul. model. 12, 94–106.
+Brennen, C.E., 2013. Cavitation and Bubble Dynamics, 1st ed. Cambridge University
+Press.
+Capurso, T., Lopez, M., Lorusso, M., Torresi, M., Pascazio, G., Camporeale, S.M.,
+Fortunato, B., 2017. Numerical investigation of cavitation on a NACA0015 hydrofoil
+by means of OpenFOAM. Energy Procedia 126, 794–801.
+Cervone, A., Rapposelli, E., Bramanti, C., d’Agostino, L., 2003. Thermal cavitation
+experiments on a naca 0015 hydrofoil. In: Proceedings of the ASME/JSME 2003 4th
+Joint Fluids Summer Engineering Conference.
+Chen, T., Huang, B., Wang, G., Zhao, X., 2016. Numerical study of cavitating flows in a
+wide range of water temperatures with special emphasis on two typical cavitation
+dynamics. Int. J. Heat. Mass Transf. 101, 886–900.
+Cheng, H., Long, X., Ji, B., Peng, X., Farhat, M., 2021. A new Euler-Lagrangian cavitation
+model for tip-vortex cavitation with the effect of non-condensable gas. Int. J.
+Multiphase Flow 134, 103441.
+Coutier-Delgosha, O., Fortes-Patella, R., Reboud, J.L., 2003. Evaluation of the turbulence
+model influence on the numerical simulations of unsteady cavitation. J. Fluids. Eng.
+125, 38–45.
+Cui, M., Liu, Y., Yang, Q., Zhang, J., Li, S., He, X., 2026. Interaction dynamics of a
+cavitation bubble and an air bubble entrapped in a cavity. Int. J. Heat. Mass Transf.
+254, 127670.
+Dastane, G.G., Thakkar, H., Shah, R., Perala, S., Raut, J., Pandit, A.B., 2019. Single and
+multiphase CFD simulations for designing cavitating venturi. Chem. Eng. Res. Design
+149, 1–12.
+
+Data will be made available on request.
+References
+Abdulaziz, A.M., 2014. Performance and image analysis of a cavitating process in a small
+type venturi. Exp. Therm. Fluid. Sci. 53, 40–48.
+Adamkowski, A., Henke, A., Lewandowski, M., 2016. Resonance of torsional vibrations
+of centrifugal pump shafts due to cavitation erosion of pump impellers. Eng. Fail.
+Anal. 70, 56–72.
+American Petroleum Institute, 2021. API 610: centrifugal pumps for petroleum,
+petrochemical, and natural gas industries.
+Arndt, R.E.A., Song, C.C.S., Kjeldsen, M., Keller, A., 2000. Instability of partial cavitation:
+a numerical/experimental approach. In: Proceedings of 23rd Symposium on Naval
+Hydrodynamics.
+Asnaghi, A., Feymark, A., Bensow, R.E., 2017. Improvement of cavitation mass transfer
+modeling based on local flow properties. Int. J. Multiphase Flow 93, 142–157.
+Bai, X., Cheng, H., Ji, B., 2022. LES investigation of the noise characteristics of sheet and
+tip leakage vortex cavitating flow. Int. J. Multiphase Flow 146, 103880.
+Bappy, M.H., Carrica, P.M., Li, J., Martin, J.E., Vela-Martín, A., Freire, L.S., Buscaglia, G.
+C., 2022. A sub-grid scale cavitation inception model. Phys. Fluids 34.
+
+17
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Du, T., Wang, Y., Liao, L., Huang, C., 2016. A numerical model for the evolution of
+internal structure of cavitation cloud. Phys. Fluids 28.
+Dumond, J., Magagnato, F., Class, A., 2013. Stochastic-field cavitation model. Phys.
+Fluids 25.
+Fang, L., Xu, X., Li, A., Wang, Z., Li, Q., 2021. Numerical investigation on the flow
+characteristics and choking mechanism of cavitation-induced choked flow in a
+Venturi reactor. Chem. Eng. J. 423, 130234.
+Folden, T.S., Aschmoneit, F.J., 2023. A classification and review of cavitation models
+with an emphasis on physical aspects of cavitation. Phys. Fluids 35, 081301.
+Franc, J.-P., Michel, J.-M., 2004. Fundamentals of cavitation, Fluid mechanics and its
+applications. Kluwer Academic Publishers, Dordrecht Boston.
+Ghahramani, E., Arabnejad, M.H., Bensow, R.E., 2019. A comparative study between
+numerical methods in simulation of cavitating bubbles. Int. J. Multiphase Flow 111,
+339–359.
+Ghahramani, E., Ström, H., Bensow, R.E., 2021. Numerical simulation and analysis of
+multi-scale cavitating flows. J. Fluid. Mech. 922, A22.
+Guo, X., Wang, L., 2025a. Implementation and assessment of a hybrid RANS/LES model
+using OpenFOAM. J. Wind Eng. Industr. Aerodyn. 263, 106113.
+Guo, X., Wang, L., 2025b. A hybrid RANS/LES model with adaptive modeling of eddy
+viscosity and grid scale in OpenFOAM. Aerosp. Sci. Technol. 165, 110460.
+Han, C., Long, Y., Deng, L., Ji, B., Long, X., 2024. Numerical analysis of propeller
+cavitation and pressure fluctuations around the INSEAN E779A propeller in a nonuniform wake. Ocean Eng. 312, 119310.
+Hidalgo, V., Luo, X., Ji, B., Aguinaga, A., 2014. Numerical study of unsteady cavitation
+on 2D NACA0015 hydrofoil using free/open source software. Chin. Sci. Bull. 59,
+3276–3282.
+Hoekstra, M., Vaz, G., 2009. The partial cavity on a 2D foil revisited. In: Proceedings of
+the 7th International Symposium on Cavitation (CAV 2009). Ann Arbor, USA.
+Huang, B., Zhao, Y., Wang, G., 2014. Large eddy simulation of turbulent vortexcavitation interactions in transient sheet/cloud cavitating flows. Comput. Fluids. 92,
+113–124.
+Huang, H., Li, M., Wang, L., 2025. Study on the propeller wake dynamics using
+multiscale proper orthogonal decomposition. Phys. Fluids 37, 015146.
+Huang, T.T., Peterson, Frank B., 1976. Influence of viscous effects on model/full-scale
+cavitation scaling. J. Ship Res. 20, 215–223.
+Kato, C., 2011. Industry-university collaborative project on numerical predictions of
+cavitating flows in hydraulic machinery: part 1—Benchmark test on cavitating
+hydrofoils. In: Proceedings of the ASME-JSME-KSME 2011 Joint Fluids Engineering
+Conference (AJK-Fluids 2011). ASMEDC, Hamamatsu, Japan, pp. 445–453.
+Kim, S.-E., 2009. A numerical study of unsteady cavitation on A hydrofoil. In:
+Proceedings of the 7th International Symposium on Cavitation (CAV 2009). Ann
+Arbor, MI.
+Kravtsova, A.Yu., Markovich, D.M., Pervunin, K.S., Timoshevskiy, M.V., Hanjalić, K.,
+2014. High-speed visualization and PIV measurements of cavitating flows around a
+semi-circular leading-edge flat plate and NACA0015 hydrofoil. Int. J. Multiphase
+Flow 60, 119–134.
+Kubota, A., Kato, H., Yamaguchi, H., Maeda, M., 1989. Unsteady structure measurement
+of cloud cavitation on a foil section using conditional sampling technique. J. Fluids.
+Eng. 111, 204–210.
+Kunz, R.F., Boger, D.A., Stinebring, D.R., Chyczewski, S., Lindau, J.W., Gibeling, H.J.,
+Venkateswaran, S., Govindan, T.R., 2000. A preconditioned Navier–Stokes method
+for two-phase flows with application to cavitation prediction. Comput. Fluids
+Volume 29 (8), 849–875.
+Li, D., Grekula, M., Lindell, P., 2010. Towards numerical prediction of unsteady sheet
+cavitation on hydrofoils. J. Hydrodyn. 22, 699–704.
+Li, J., Carrica, P.M., 2021. A population balance cavitation model. Int. J. Multiphase
+Flow 138, 103617.
+Li, Z., Pourquie, M., Van Terwisga, T., 2014. Assessment of cavitation erosion with a
+URANS method. J. Fluids. Eng. 136, 041101.
+Liu, H., Deng, Z., Chen, J., Kang, C., Li, B., 2022. Synergetic effect of corrosion and
+ultrasonic cavitation erosion on leaded brass. J. Mater. Eng. Perform 31, 3174–3184.
+Liu, S., Higuchi, J., Ikohagi, T., 1999. Experimental study of cavity flow behavior on a 2D hydrofoil. JSME Int. J., Ser. B 42, 641–648.
+Liu, Y., He, X., Huang, C., Zhang, J., 2025. Interaction dynamics between cavitation
+bubbles and compressible air bubbles in an infinite domain. Int. J. Heat. Mass Transf.
+249, 127214.
+Long, X., Wang, Jiong, Zuo, Dan, Zhang, Junqiang, Ji, Bin, 2018. Experimental
+investigation of the instability of cavitation in Veturi tube under different cavitation
+stage. JME 54, 209.
+Long, X., Zhang, J., Wang, J., Xu, M., Lyu, Q., Ji, B., 2017. Experimental investigation of
+the global cavitation dynamic behavior in a venturi tube with special emphasis on
+the cavity length variation. Int. J. Multiphase Flow 89, 290–298.
+Menter, F.R., 1994. Two-equation eddy-viscosity turbulence models for engineering
+applications. AIAA J. 32, 1598–1605.
+Negrato, C., Lloyd, T., Terwisga, T.V., Vaz, G., Bensow, R., 2017. Numerical study of
+cavitation on a naca0015 hydrofoil: solution verification. In: Proceedings of VII
+International Conference on Computational Methods in Marine Engineering
+MARINE. Nantes, France.
+Niedźwiedzka, A., Schnerr, G.H., Sobieski, W., 2016. Review of numerical models of
+cavitating flows with the use of the homogeneous approach. Arch. Thermodyn. 37,
+71–88.
+Nohmi, M., Tsuneda, T., An, B., Suzuki, T., 2018. Cavitation CFD prediction for
+NACA0015 hydrofoil flow considering boundary layer characteristics. In:
+Proceedings of the 10th International Symposium on Cavitation (CAV 2018). ASME
+Press, pp. 185–190.
+
+O’Hern, T.J., 1990. An experimental investigation of turbulent shear flow cavitation.
+J. Fluid. Mech. 215, 365–391.
+Pardo Vigil, Á., Suárez Fernández, L., González Pérez, J., Pandal, A., 2025. An improved,
+Rayleigh-Plesset based homogeneous cavitation model accounting for microbubble
+behaviour and turbulent interaction. Int. J. Multiphase Flow 191, 105334.
+Peters, A., El Moctar, O., 2020. Numerical assessment of cavitation-induced erosion using
+a multi-scale Euler–Lagrange method. J. Fluid. Mech. 894.
+Phan, T.-H., Nguyen, V.-T., Duy, T.-N., Kim, D.-H., Park, W.-G., 2022. Influence of phasechange on the collapse and rebound stages of a single spark-generated cavitation
+bubble. Int. J. Heat. Mass Transf. 184, 122270.
+Phan, T.-H., Shin, J.-G., Nguyen, V.-T., Duy, T.-N., Park, W.-G., 2021. Numerical analysis
+of an unsteady natural cavitating flow around an axisymmetric projectile under
+various free-stream temperature conditions. Int. J. Heat. Mass Transf. 164, 120484.
+Plesset, M.S., 1949. The dynamics of cavitation bubbles. J. Appl. Mech. 16, 277–282.
+Qin, Q., Song, C.C.S., Arndt, R.E.A., 2003. A numerical study of an unsteady turbulent
+wake behind a cavitating hydrofoil. In: Presented at the Fifth International
+Symposium on Cavitation (CAV 2003). Osaka, Japan.
+Qin, X., Chen, Y., Feng, X., Shao, X., Deng, J., 2025. A numerical investigation
+concerning wall-nucleation effects of the inception of sheet cavitation. Int. J.
+Multiphase Flow 185, 105142.
+Rayleigh, Lord, 1917. On the pressure developed in a liquid during the collapse of a
+spherical cavity. The London, Edinburgh, Dublin Philosoph. Magaz. J. Sci. 34,
+94–98.
+Roohi, E., Zahiri, A.P., Passandideh-Fard, M., 2013. Numerical simulation of cavitation
+around a two-dimensional hydrofoil using VOF method and LES turbulence model.
+Appl. Mathemat. Modell. 37, 6469–6488.
+Saha, K., Abu-Ramadan, E., Li, X., 2012. Modified single-fluid cavitation model for pure
+diesel and biodiesel fuels in direct injection fuel injectors. In: Proceedings of the
+ASME 2012 Internal Combustion Engine Division Fall Technical Conference.
+Vancouver, BC, Canada, pp. 141–152.
+Savio, A., Cianferra, M., Armenio, V., 2021. Analysis of performance of cavitation models
+with analytically calculated coefficients. Energies. (Basel) 14, 6425.
+Schnerr, G.H., Sauer, J., 2001. Physical and numerical modeling of unsteady cavitation
+dynamics. Presented at the 4th International Conference on Multiphase Flow (ICMF
+2001).
+Senocak, I., Shyy, W., 2004. Interfacial dynamics-based modelling of turbulent cavitating
+flows, part-2: time-dependent computations. Numer. Method. Fluids 44, 997–1016.
+Serebryakov, V.V., Kirschner, I.N., Schnerr, G.H., 2009. High speed motion in water with
+supercavitation for sub-, trans-, supersonic mach numbers. In: Proceedings of the 7th
+International Symposium on Cavitation (CAV 2009). Ann Arbor, USA.
+Sikirica, A., Čarija, Z., Lučin, I., Grbčić, L., Kranjčević, L., 2020. Cavitation model
+calibration using machine learning assisted workflow. Mathematics 8, 2107.
+Singhal, A.K., Athavale, M.M., Li, H., Jiang, Y., 2002. Mathematical basis and validation
+of the full cavitation model. J. Fluids. Eng. 124, 617–624.
+Smith, T.A., Grech La Rosa, A., Piggott, G., Gaivota, J.A.N., McMorran, S.S., 2025.
+Propeller cavitation on small craft: underwater noise measurements and
+visualisation from full-scale trials. Ocean Eng. 317, 120024.
+Terwisga, T.van, Wijngaarden, E.van, Bosschers, J., Kuiper, G., 2007. Achievements and
+challenges in cavitation research on ship propellers. Int. Shipbuild. Progress 54, 2–3.
+Tian, L., Zhang, Y., Shi, J., Yin, J., Lv, L., Zhang, J., Zhu, J., 2024a. Study of the
+interaction between a cavitation bubble and nearby biomimetic gas-entrapping
+microtextured surfaces and the potential damage effects on the wall using the
+compressible multiphases volume of fluid model. Ocean Eng. 311, 118976.
+Tian, L., Zhang, Y., Yin, J., Lv, L., Zhang, J., Zhu, J., 2024b. Investigation on heat and
+mass transfer characteristics of a near-wall multi-cycle cavitation bubble and its
+thermal effects on the wall using an improved compressible multiphase model.
+Ocean Eng. 298, 117118.
+Vaca-Revelo, D., Gnanaskandan, A., 2023. Numerical assessment of the condensation
+shock mechanism in sheet to cloud cavitation transition. Int. J. Multiphase Flow 169,
+104616.
+Wang, G., Senocak, I., Shyy, W., Ikohagi, T., Cao, S., 2001. Dynamics of attached
+turbulent cavitating flows. Progress Aerospace Sci. 37, 551–581.
+Wang, J., Wang, L., Xu, S., Ji, B., Long, X., 2019. Experimental investigation on the
+cavitation performance in a venturi reactor with special emphasis on the choking
+flow. Exp. Therm. Fluid. Sci. 106, 215–225.
+Wang, L., Huang, H., Huang, C., Liu, X., 2025. Investigation on the vortex dynamics in
+the wake of a rotating propeller. Int. J. Mech. Sci. 287, 109918.
+Wang, Z., Cheng, H., Ji, B., 2021. Euler–Lagrange study of cavitating turbulent flow
+around a hydrofoil. Phys. Fluids 33.
+Watanabe, S., Yamaoka, W., Furukawa, A., 2014. Unsteady lift and drag characteristics
+of cavitating clark Y-11.7% hydrofoil. IOP Conf. Ser.: Earth Environ. Sci. 22, 052009.
+Wu, D., Ren, Y., Mou, J., Gu, Y., Jiang, L., 2019. Unsteady flow and structural behaviors
+of centrifugal pump under cavitation conditions. Chin. J. Mech. Eng. 32.
+Yakushiji, R., Yamaguchi, H., Kawamura, T., Maeda, M., Sakota, M., 2001. Investigation
+for unsteady cavitation and re-entrant jet on a foil section. J. SNAJ, Nihon zousen
+gakkai ronbunshu 2001, 61–74.
+Ye, Y., Li, G., 2016. Modeling of hydrodynamic cavitating flows considering the bubblebubble interaction. Int. J. Multiphase Flow 84, 155–164.
+Zhang, G., Zhang, D., Ge, M., Petkovšek, M., Coutier-Delgosha, O., 2022. Experimental
+investigation of three distinct mechanisms for the transition from sheet to cloud
+cavitation. Int. J. Heat. Mass Transf. 197, 123372.
+
+18
+
+J. Liu et al.
+
+International Journal of Multiphase Flow 195 (2026) 105524
+
+Zhang, H., Zhang, D., Zhang, G., Ye, X., Puyu, Cao, 2025. Effect of cavitation structures
+and flow rates on pressure pulsation in the inducer: an experimental investigation.
+Int. J. Multiphase Flow 190.
+Zhou, M., Wang, Z., Cheng, H., Ji, B., Cao, Y., 2024. Assessment of cavitation erosion on
+an asymmetric hydrofoil based on energy conversion via a multiscale approach. Int.
+J. Multiphase Flow 176, 104820.
+
+Zwart, P.J., Gerber, A.G., Belamri, T., 2004. A two-phase flow model for predicting
+cavitation dynamics. In: Presented at the 5th International Conference on Multiphase
+Flow (ICMF 2004). Yokohama, Japan.
+
+19
+
+

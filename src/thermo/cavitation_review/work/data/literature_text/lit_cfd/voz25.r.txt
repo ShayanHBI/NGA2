@@ -1,0 +1,2132 @@
+Experiments in Fluids (2025) 66:65
+https://doi.org/10.1007/s00348-025-03996-0
+
+REVIEW
+
+High‑speed droplet impact on solid surfaces: review on the prospects
+of modeling fluid flow
+I. S. Vozhakov1 · S. Y. Misyura1 · V. S. Morozov1 · M. V. Piskunov2 · A. E. Piskunova2 · E. G. Orlova2 ·
+R. I. Mullyadzhanov1,3
+Received: 15 November 2024 / Revised: 7 February 2025 / Accepted: 7 February 2025 / Published online: 3 March 2025
+© The Author(s), under exclusive licence to Springer-Verlag GmbH Germany, part of Springer Nature 2025
+
+Abstract
+This paper provides a comprehensive review of promising areas in the development and application of methods for predicting
+the high-speed droplet impact on a solid wall. The development of such methods is critically essential for solving a wide range
+of engineering problems from the point of view of maximum approximation to real working conditions. For example, the
+erosion of wind turbine blades and solar cell surfaces from wind and water droplets causes significant economic damage each
+year and reduces the lifetime of alternative energy technologies and equipment. The review analyzes a wide range of problems
+related to droplet-wall impact at high Weber numbers and droplet propagation on textured surfaces with inhomogeneous
+wettability: experimental methods, analytical approaches and numerical models, as well as their prospects and limitations.
+
+1 Introduction
+The impact of liquid droplets on a solid surface is a physical
+phenomenon observed both in everyday life and in various
+engineering applications. Erosion of wind turbine blades
+and solar cell surfaces due to wind and water droplets annually causes great economic damage to alternative energy
+facilities and requires new effective methods of surface protection. New approaches to heat transfer enhancement are
+required for developing methods for cooling microelectronics with high energy densities. To describe the liquid droplet
+spreading on a solid surface after impact, it is necessary to
+consider many interrelated physical factors. Among them are
+surface wettability, the roughness and texture of the surface,
+* I. S. Vozhakov
+vozhakov@gmail.com
+* S. Y. Misyura
+misura@itp.nsc.ru
+* M. V. Piskunov
+piskunovmv@tpu.ru
+1
+
+Kutateladze Institute of Thermophysics Siberian Branch,
+Russian Academy of Sciences, 1 Lavrentiev Avenue,
+Novosibirsk, Russia 630090
+
+2
+
+National Research Tomsk Polytechnic University, 30 Lenin
+Avenue, Tomsk, Russia 634050
+
+3
+
+Novosibirsk State University, 1 Pirogov Street, Novosibirsk,
+Russia 630090
+
+heat transfer between the droplet, the wall, and the gaseous medium with phase changes, convection in the liquid,
+compressibility, as well as the unstable behavior of the free
+interface. To date, there is no appropriate understanding of
+the combined effects of all these factors. The calculation
+methods typically used have certain physical limitations,
+which affect their accuracy.
+At low Weber numbers (We = ρU02D0/σ), as well as in a
+certain range of contact angles, existing models satisfactorily predict the spreading of a droplet after impact on smooth
+surfaces, as well as on surfaces with minor roughness.
+However, a high We, a complex wall geometry, multimodal
+surface roughness, and inhomogeneous wettability make it
+extremely difficult to simulate the behavior of a droplet after
+its impact.
+The critical gas-based Weber number (Weg = ρgU02D0/σ)
+for droplet breakup due to gas-droplet interaction typically
+varies around 12, according to various experimental studies (Krzeczkowski 1980; Pilch and Erdman 1987; Hsiang
+and Faeth 1995; Gelfand 1996; Chou and Faeth 1998; Dai
+and Faeth 2001; Lefebvre and McDonell 2017). Therefore,
+it is possible to determine the permissible range for the
+liquid-based Weber number (We), which differs only by
+the value of the density. Consequently, for water in air,
+the condition for the absence of breakup is We < 10,000.
+On the other hand, it is not always necessary to consider
+the likelihood of breakup in problems involving droplet
+impact. This is because a collision of a slowly falling
+Vol.:(0123456789)
+
+65 Page 2 of 23
+
+droplet can occur with a fast-moving solid surface, or the
+droplet can interact with the surface during the combined
+motion of the droplet and the gas flow. Such conditions
+are typical for steam turbines, wind turbine blades, and
+aircraft wings.
+The droplet impact on a solid surface leads to various
+physical phenomena, including corona splashing with the
+release of small sub-droplets, spreading, air capture, coalescence, shedding, solidification, bouncing and others (Tretola and Vogiatzaki 2021; Nastic et al. 2023). A high-speed
+droplet flow is often employed in metal and ceramic coating
+technologies, as well as in ink printing (Tretola and Vogiatzaki 2021). Repeated impacts of a high-speed droplet flow
+affect the occurrence of material surface erosion. Erosion
+on the surface of steam and gas turbine rotor blades caused
+by working fluid droplets increases maintenance costs (Nastic et al. 2023; Tretola and Vogiatzaki 2021; Ahmad et al.
+2013; Elhadi Ibrahim and Medraj 2019; Marzbali and Dolatabadi 2020). The impact speed in a typical steam turbine is
+400–900 m/s with a droplet diameter of 50–400 µm.
+The first experiments linking the erosion of steam turbine blades to droplet impact were conducted in the 1920s
+(Honegger 1927). Cook (1928) introduced the water hammer
+equation, estimating the pressure generated when a water
+column impacts a solid surface. It was theoretically demonstrated that the pressure from liquid impact on a solid
+surface is sufficient to cause erosion (Field 1991). In the
+twentieth century, numerous studies were conducted on
+droplet impact erosion (Bowden and Brunton 1961; Moore
+et al. 1967; Thomas and Brunton 1970; Huang et al. 1973).
+A key conclusion was that upon droplet impact on a solid
+surface, a shock wave forms at the contact point inside the
+droplet and propagates through the droplet at the speed of
+sound. This shock wave remains in contact with the solid
+surface as long as the velocity of the contact line exceeds the
+shock wave velocity, keeping the liquid compressed within
+the shock envelope. Currently, four primary mechanisms
+of water droplet erosion (WDE) resulting from high-speed
+droplet impacts on solid surfaces are recognized (BursonThomas et al. 2019):
+• Direct deformation. It occurs as a result of high "water
+
+hammer" pressures exerted on the material surface during the compression phase.
+• Propagation of stress waves. High pressures during the
+compression phase also generate stress waves (compressive, shear, and Rayleigh waves) that propagate through
+the solid body.
+• Lateral jets. High-speed lateral jets interact with surface
+irregularities, causing plastic deformation and crack
+propagation.
+• Hydraulic penetration. This mechanism describes the
+effect of changes in the geometry of the solid surface
+
+Experiments in Fluids (2025) 66:65
+
+caused by the formation of erosion pits or cracks, which
+leads to stress concentration.
+Cavitation is not typically cited as a cause of erosion
+in water droplet erosion problems. However, studies (see
+Sect. 5.3) show that pressures generated during cavitation
+can be comparable to water hammer pressures. Furthermore,
+cavitation is a primary cause of erosion in applications such
+as ship propellers (Kuiper 1997). Therefore, cavitation
+should also be considered a contributing factor to erosion
+under droplet impact conditions.
+In the study by Burson-Thomas et al. (2019), it was concluded that surface curvature significantly influences highspeed droplet impact, which aligns with theoretical predictions. Zhang et al. (2021) demonstrated that large or sharp
+surface roughness features are destroyed by droplet impacts.
+Additionally, Chen and Zhang (2022) showed that the erosion resistance of micro/nanostructured titanium is similar
+to that of smooth one, confirming the erosion resistance of
+hydrophobic surfaces made from monolithic materials. Song
+and Benmeddour (2022) synthesized the new polymers that
+provide hydrophobicity and high resistance to erosion from
+water droplets. The review by Marzbali et al. (2023) also
+emphasizes that superhydrophobic coatings are an effective
+method for reducing water erosion. Many studies correlate
+the intensity of erosion with the duration of impact pressure,
+which depends on the velocity of the contact line during
+impact. Soto et al. (2014) argue that reducing the contact
+time between the droplet and the surface increases its resistance to erosion. Hydrophobic coatings reduce the velocity
+of the contact line (Vozhakov et al. 2025), which should
+decrease the impact of the compression wave.
+The phenomenon of hydrodynamic focusing can have
+a significant impact on the interaction of liquid droplets
+with textured hydrophobic surfaces. This effect was first
+observed in studies of droplet impact on nanofiber membranes (Yarin et al. 2017). As a result of hydrodynamic
+focusing, a droplet falling at a low velocity (meters per
+second) can penetrate even hydrophobic porous materials,
+and it does not require excess pressure (Lembach et al.
+2010). Penetration is even possible under the condition
+ρU 02 <  < 4σ/d, where ρ is the liquid density, U 0 is the
+impact velocity, σ is the surface tension, and d is the pore
+size. Thus, it appears that the dynamic effect of focusing can completely dominate over wettability effects. The
+kinetic energy of a droplet impacting a wall with a small
+hole (D0/d >  > 1) is focused in this hole, leading to a very
+high flow velocity, V ~ (D0/d)U0. A similar phenomenon
+was predicted numerically in the work of Weiss and Yarin
+(1999) and later confirmed experimentally (Thoroddsen
+2002). Subsequent confirmation of hydrodynamic focusing has been obtained in numerous experimental studies
+(Weickgenannt et al. 2011; Sahu et al. 2012; Ryu et al.
+
+Experiments in Fluids (2025) 66:65
+
+2017; Zhang et al. 2018; Xu et al. 2021). Based on these
+studies, a theoretical model of hydrodynamic focusing
+was proposed (Zou et al. 2021). Sahu et al. (2015) demonstrated that it is possible to use droplets of suspensions to
+deposit nanoparticles in non-wettable porous membranes,
+which is useful for microelectronic printing, separators,
+and other applications (Yarin 2020). Yarin et al. (2024)
+investigated the integration of fluid flow and electrical
+phenomena to create novel nanofluidic and microfluidic
+devices, emphasizing the interaction of electrohydrodynamic forces with traditional fluid mechanics to enhance
+focusing effects.
+In the last decade, much attention has been paid to the
+development of surfaces with multimodal programmable
+roughness, as well as the creation of biphilic surfaces.
+The heterogeneous wettability of such textured surfaces
+allows enhancing transfer processes and controlling liquid
+boiling and crystallization. However, there are currently
+no reliable methods for calculating the impact of droplets
+on these surfaces. Great attention is paid to laser texturing and the combination of texturing with the application
+of durable hydrophobic films. Laser texturing of surfaces
+shows promising results in terms of low production cost
+and relative durability, and allows the creation of biphilic surfaces with different wettability and a wide range of
+contact angles.
+This review article provides a comprehensive overview
+of the latest achievements and trends in describing the
+behavior of droplets impacting a solid surface in view
+of the mentioned factors, relevant for many engineering
+applications. Analyzing a wide range of research articles, we discuss various methods, evaluate their advantages, limitations and recent improvements. In addition,
+this article reports on significant and rapidly emerging
+areas related to the hydrodynamic behavior of droplets on
+textured rough surfaces of different wettability, and proposes new approaches for the further development of nonisothermal models. Understanding how various factors,
+including surface properties and environmental conditions,
+affect the outcome of droplet-wall interactions can facilitate the development of customized strategies for different
+engineering applications. These include surface de-icing,
+anti-fouling, hydrodynamic friction reducing, heat transfer
+enhancing in jet cooling, inkjet printing, and a wide range
+of biology and medical applications.
+In Sect. 2, methods for achieving high-speed droplet
+impact on solid surfaces are discussed. Section 3 describes
+the interaction of a droplet with textured surfaces. Section 4
+provides a brief overview of the theoretical analysis of
+droplet impact. Section 5 presents the results of numerical
+analysis of high-speed droplet impact. Section 6 highlights
+underexplored areas for research on such a droplet impact. In
+the conclusion, we summarize the presented results.
+
+Page 3 of 23 65
+
+2 Experimental methods of droplet‑wall
+impact at high We numbers
+Droplet-surface impact is still actively investigated, since
+this process is observed in many practical applications,
+including newly emerging and modifiable existing ones.
+The modes of interaction (deposition, bouncing, splashing, and rebound) and the parameters of droplet spreading
+at low and moderate We have been fairly well studied for
+homogeneous (Breitenbach et al. 2017; Cen et al. 2018)
+and heterogeneous liquids (Blanken et al. 2020, 2021),
+including research into heating the impact surface (Piskunov et al. 2022; Semyonova et al. 2022). The interaction
+mechanisms and process patterns identified in these studies are applicable in inkjet and 3D printing, spray cooling,
+coating processes and other spray technologies. However,
+some applications, such as de-icing technologies, are characterized by the high We droplet-wall impact (Antonini
+et al. 2011; Sun et al. 2021a). Research of collision modes
+at We > 5000 are rarely found in the literature mainly due
+to the technical (methodological) difficulties, although it is
+the results of such studies that are critically essential from
+a practical point of view. This section reviews the existing
+configurations for generating droplets with a constant high
+velocity before collision with a wall.
+
+2.1 Splitting a high‑speed jet into individual
+droplets
+The generation of single droplets falling freely on a surface allows for only low impact velocities to be achieved.
+Therefore, the method under examination involves generating a high-velocity jet, which is divided into individual
+droplets in various ways. Such a jet is created by applying high pressure at the nozzle outlet. Depending on the
+pressure, the jet velocity may reach 50 m/s or higher. The
+following ways to split a high-speed jet into individual
+droplets exist:
+• Splitting a high-speed jet using an acoustic element
+
+(piezoelectric and electric charge effects) (Lindblad
+and Schneider 1965; Kim et al. 2003; Frommhold et al.
+2014; Visser et al. 2015a; Khomutov et al. 2022; Piskunov et al. 2023).
+• Splitting a high-speed jet using a laser pulse (Tagawa
+et al. 2012; Visser et al. 2012, 2015b; Pohl et al. 2015).
+As a result of the intense absorption of laser radiation,
+the liquid boils with the formation of vapor bubbles.
+Cavitation, that is, the collapse of bubbles occurs. The
+shock wave moves from the heating point to the point
+of separation of the liquid–air media, resulting in the
+
+65 Page 4 of 23
+
+release of a high-speed jet. Subsequently, the jet either
+splits into individual liquid droplets with jet velocity,
+or takes the shape of a droplet, depending on the initial
+conditions.
+• Splitting a high-speed jet mechanically (Pan et al. 2008).
+To form individual droplets, the jet is cut using a knife
+mounted on a rotating disk. With this configuration, a
+droplet of water moving at a velocity of up to 23 m/s is
+generated. Depending on the properties of a liquid, i.e.,
+viscosity and surface tension, an individual selection of
+the disc rotation speed and the pressure at the nozzle
+outlet is required in order to produce a spherical droplet.
+
+2.2 Accelerating a droplet by a gas stream
+One of the potential solutions for generating high-velocity
+droplets is the acceleration of a droplet by an air flow, i.e.,
+the Air Flow Accelerated Drop (AFAD) method (Pan et al.
+2009; Villa et al. 2014; Ebrahim and Ortega 2017b, a; Alary
+et al. 2022; Song et al. 2023). The AFAD method involves
+the formation of individual droplets, which are introduced
+into a gas stream and entrained by it with an acceleration. At
+the same time, the following conditions must be met. First,
+the flow must have low turbulence. To reduce turbulence,
+the flow passes through mesh strainers and flow rectifiers.
+Only after that, the flow is accelerated using a nozzle. Secondly, it is important to introduce a droplet into the flow
+without disturbing the stability of either the droplet or the
+flow. Therefore, a droplet is introduced into the gas stream at
+the inlet to the gas flow nozzle when its velocity is still quite
+low. At the same time, the individual droplets are formed by
+
+Experiments in Fluids (2025) 66:65
+
+various dosing systems consisting mainly of a pump and a
+liquid nozzle. In Refs. (Pan et al. 2009; Ebrahim and Ortega
+2017b, a), after the nozzle for the gas flow, a droplet enters a
+small diameter wind tunnel. It allows additionally accelerating a droplet to high velocities due to its own free fall and
+a gas flow accelerated by a nozzle. The wind tunnel length
+is selected depending on the required impact velocity. This
+method serves to achieve a droplet impact velocity of up to
+23 m/s (Pan et al. 2009).
+
+2.3 Accelerating the impact surface mounted
+on the rotating balance disc
+Another well-known method of achieving high We numbers is the acceleration of an impact surface rather than a
+droplet (Mehdizadeh et al. 2004b; Faßmann et al. 2013;
+Burzynski et al. 2020; Mehdizadeh et al. 2004a; Burzynski and Bansmer 2018a, b; Aboud and Kietzig 2015). The
+acceleration of the impact surface is easier to implement
+and allows achieving We ≈ ­103–105. The generated droplet falls freely under the influence of gravity and collides
+with a substrate, which is moving at a high speed. At the
+same time, the droplet generation system and the substrate
+acceleration system are synchronized with each other in
+such a way that the droplet hits the surface after several
+milliseconds of free fall. Thus, this method avoids significant changes in the shape of a spherical liquid droplet
+before interacting with the wall. The acceleration of the
+impact surface is implemented in various ways. In Refs.
+(Mehdizadeh et al. 2004b, a; Faßmann et al. 2013; Burzynski and Bansmer 2018a, b; Burzynski et al. 2020),
+
+Fig. 1  Schematic diagram of the experimental setup for acceleration of an impact surface mounted on a rotating flywheel. “Used with permission of Springer Nature BV, from (Burzynski and Bansmer 2018b); permission conveyed through Copyright Clearance Center, Inc.”
+
+Experiments in Fluids (2025) 66:65
+
+the impact surface is fixed to the side wall of a balance
+disc rotating at a constant angular velocity; see Fig. 1
+from the study by (Burzynski and Bansmer 2018b). When
+implementing this method, it is necessary to pay attention
+to the presence of additional forces, e.g., centrifugal and
+Coriolis ones, arising from the rotational motion of the
+substrate. The analysis of the Navier–Stokes equations
+has shown that these forces can be neglected if the diameter of the liquid droplet is much smaller than the distance
+between the center of collision and the center of rotation
+(Mehdizadeh et al. 2004a).
+Aboud and Kietzig (2015) also implemented the acceleration of the impact surface. However, in their case, the
+velocity of the inclined impact surface is controlled using
+a pneumatic accelerator. The impact surface is fixed at
+the end of a piston, driven by a pneumatic pressure of
+100–1000 psi that is provided using the double diaphragm
+ballistics method. This method of surface acceleration
+serves to reach droplet velocities of up to 27 m/s.
+Depending on the practical application, the need to
+modify the impact surface by heating/cooling appears to
+be a clear technical limitation of the use of impact surface
+acceleration methods.
+
+2.4 Single impact jet apparatus
+To simulate the impact of liquid droplets on the surface
+of ultra-fast aircraft with super speeds from 350 m/s to
+1000 m/s, the Single Impact Jet Apparatus (SIJA) is used
+(Field et al. 1979; Hand et al. 1991; Hou et al. 2023;
+Momber 2004, 2016; Obara et al. 1995; Burson-Thomas
+et al. 2019). The test chamber is a tapering stainless-steel
+nozzle with a piston on the back wall. The chamber is
+completely filled with water and sealed. A lead bullet
+under high pressure accelerates and hits the piston, moving it. The translational motion of the piston pushes the
+liquid out of the nozzle. Thus, a pulsed high-speed water
+jet is formed. The jet has a curved front profile in the shape
+of a sphere. Since the shape of the jet is similar to that of
+a droplet, the impact of such a jet is believed to simulate
+the impact of a liquid droplet on a surface at an ultra-high
+speed. The jet velocity is converted to the velocity of a
+liquid droplet using an equivalent diameter. To justify the
+expediency of such an imitation, Field et al. (1979) compared the damages (craters) formed after a jet impact and
+a collision of a droplet of an equivalent diameter with the
+surface. Jets and droplets of an equivalent diameter have
+been found to cause similar damage. This is because the
+magnitude of the damage is determined by the initial pressure of the hydraulic shock, i.e., it does not depend on the
+mean diameter of a droplet, but on the maximum radius
+of curvature.
+
+Page 5 of 23 65
+
+3 Droplet behavior on a textured surface
+with uniform and non‑uniform wetting
+3.1 Application of textured surfaces. Wettability
+control through textures
+Textured surfaces are widely used in various engineering
+processes where a solid surface interacts with liquids in
+the shape of droplets, films, and rivulets. For instance, texturing can be used to control the surface wettability (from
+superhydrophilicity to superhydrophobicity) (Quéré 2008;
+Gauthier et al. 2015; Li et al. 2021) and liquid movement
+(Du et al. 2021), to enhance the evaporation of droplets
+(Misyura et al. 2019) and the pool boiling (Može et al.
+2022). Textured surfaces are used in tribology to solve
+the problem of the wear of contacting parts (Chen et al.
+2013), in the energy, aviation and space industries to solve
+the problem of the icing (Quéré 2005; Emelyanenko et al.
+2020) of elements in wind turbines and aircraft, in microfluidics to control the surface effects (Yildirim et al. 2014)
+when spreading microliter liquids, in systems providing
+the required thermal conditions for the implementation of
+the dropwise condensation (Shirsath et al. 2019), and the
+spray cooling (Xu et al. 2022).
+The surface wettability is one of the most important
+properties of solid materials characterizing their interaction with liquids. Wettability is determined by the value of
+the static contact angle (θs) formed by a droplet of liquid
+(water) and the surface under study. In addition, important
+parameters are the contact angle hysteresis (∆θ) and the
+roll-off angle (θroll). The contact angle hysteresis indicates
+the possible deviation of the static contact angle from the
+equilibrium one, that is, the surface at different locations
+may exhibit different θs due to the chemical heterogeneity
+and/or the surface roughness. The roll-off angle is quite
+often used to characterize the superhydrophobic surfaces.
+This parameter shows the mobility of the droplet on the
+surface, that is characterizes the water-repellent properties
+of the superhydrophobic surfaces. It is determined by placing a droplet of water on the surface under study and then
+tilting the surface to the horizon. The inclination angle
+of the surface, at which the droplet began to move, is the
+roll-off angle.
+
+3.2 Superhydrophobicity and superhydrophilicity.
+Inversion of wettability with time
+It is known that to manufacture superhydrophobic surfaces, it is not enough just to change the chemical composition; applying a water repellent to a smooth surface
+allows for obtaining a contact angle of no more than 120°
+
+65 Page 6 of 23
+
+(Boinovich and Emelyanenko 2008). It is also necessary to create a developed hierarchical roughness. Thus,
+the creation of hierarchically double-scale (micro- and
+nanoscale) roughness is an important aspect of producing
+superhydrophobic surfaces. Superhydrophobic surfaces are
+known to exhibit a contact angle higher than 150° and a
+contact angle hysteresis or a roll-off angle less than 10°
+(Boinovich and Emelyanenko 2008). The latter is called
+the lotus effect (Johnson and Dettre 1964). The lotus effect
+is named after the most prominent example from nature
+for a highly hydrophobic surface, which is the lotus leaf.
+The lotus effect characterizes a surface with a high static
+contact angle and a very small roll-off angle, i.e. droplets
+are very mobile on such surfaces indicating low adhesion. However, not all superhydrophobic surfaces have a
+low contact angle hysteresis or a roll-off angle. Another
+case is the rose petal, where a water droplet sticks to such
+surfaces, which indicates high adhesion. In this case, the
+contact angle can be more than 150° with a high contact
+angle hysteresis and a roll-off angle. Feng et al. (2008)
+found that the size of the grooves between microstructures
+(micropapillaes) on the surface of rose petals determines
+the pinning of droplets. Micro- and nano-sized texture elements are responsible for different effects on the surface
+of a rose petal: nanostructures trap air, making the surface
+superhydrophobic, while water fills micro-sized grooves,
+causing the droplet to attach to the surface. Thus, all superhydrophobic surfaces can be divided into two types: slippery (the lotus effect) and sticky (the rose petal effect).
+Kuznetsov et al. (2019a) produced sticky hydrophobic
+aluminum surfaces using laser radiation and subsequent storage of samples in laboratory conditions. This phenomenon
+is known as spontaneous hydrophobization (Boinovich et al.
+2016). Its essence lies in the wettability inversion from superhydrophilic properties immediately after laser processing
+to hydrophobic/superhydrophobic surfaces after some time.
+The mechanism of wetting inversion of metal and alloy surfaces after laser texturing has been well studied (Boinovich
+et al. 2016; Yang et al. 2019; Kuznetsov et al. 2019b). Immediately after laser processing, surfaces are characterized by
+superhydrophilic properties due to active oxidation and the
+formation of oxides with a high surface energy. Over time,
+hydrocarbon groups with a low surface energy are adsorbed
+on the surface, and the surface becomes superhydrophobic
+or hydrophobic.
+
+3.3 Laws of interaction of a droplet with a textured
+surface
+The adhesion of a liquid droplet to a solid surface is determined by the state of the droplet on a rough surface: the
+Wenzel state (Wenzel 1936) or the Cassie-Baxter state
+(Cassie and Baxter 1944). The Cassie-Baxter state, or
+
+Experiments in Fluids (2025) 66:65
+
+heterogeneous wetting (Bico et al. 2002; Boinovich and
+Emelyanenko 2008), occurs when the texture elements under
+the droplet are not filled with liquid, and the droplet borders
+on the air-vapor phase. The Wenzel state, or homogeneous
+wetting, occurs when all the texture elements under the
+droplet are filled with liquid. There is also a transition state
+from the Cassie-Baxter state to the Wenzel. Kuznetsov et al.
+(2019a) showed such a transition, which is accompanied by
+the collapse of an air cushion under a droplet. The collapse
+of these air cushions and the filling of cavities with water
+(the heterogeneous-to-homogeneous wetting transition)
+occur due to the inner Laplace pressure increasing when
+a droplet is deposited on a surface. Such a transition is followed by a slight decrease in the contact angle, height and
+diameter of the droplet.
+An analysis of scientific publications has shown that
+all studies devoted to the processes of interaction of liquid
+droplets with textured surfaces can be divided into the following main directions (Fig. 2): 1) sessile liquid droplets
+(their spreading, evaporation, boiling, and Leidenfrost state)
+(Misyura 2017, 2020); 2) droplet-surface impact (at room
+temperature or with the heating of the surface). Since the
+review is entirely devoted to the second direction, the following will focus on it.
+Surface texture and wettability are the most essential
+factors affecting the spreading of liquids. By varying the
+texture parameters and wettability of surfaces, it is possible to control the liquid movement, e.g., speed, direction,
+flow rate (Richard et al. 2002). Spreading of a droplet is
+a complex process and is determined by a combination of
+inertial, gravitational, and capillary driving forces, which
+are counteracted by viscous effects and solid/liquid friction
+effects (Chantelot et al. 2018). The spreading of the bulk
+liquid front is preceded by a precursor film of molecular
+size (Popescu et al. 2012). When spreading over textured
+surfaces, the spreading mechanism becomes more complicated due to the fact that a flow is created inside micro- and
+nanochannels formed by texture elements (Chen et al. 2009).
+Droplet impact direction implies the utilization of various liquids, including single-component and multicomponent. When a single-component liquid (most often, water)
+droplets collide with a wall, the following regimes are usually realized: spreading, receding, splashing (prompt and
+corona), and rebound (partial, complete) (Yarin 2006). The
+occurrence of one or another regime is influenced by many
+factors: properties of liquids (surface tension, pressure, viscosity, etc.), impact velocity, properties of solid surfaces
+(roughness, wettability). The most significant criteria when
+studying droplet-wall impact are Weber (We), Reynolds
+(Re = ρU 0D 0/µ), Ohnesorge (Oh = µ/√(σρD0)) numbers,
+maximum spreading coefficient (βmax), rebound height, and
+contact time (or rebound time). These characteristics determined experimentally are often used to construct regime
+
+Experiments in Fluids (2025) 66:65
+
+Page 7 of 23 65
+
+Fig. 2  Schematic illustrating research directions of the interaction of liquid droplets with textured surfaces of different wettability
+
+maps. In addition, an important parameter in the study of the
+droplet impact process is the impact velocity, which mainly
+determines We. The collision of droplets with different surfaces (variation of texture and wettability) has been actively
+studied at low and moderate We. The collision process at
+high We remains poorly studied.
+Depending on the wettability of the solid surface, the
+mechanism of droplet collision with the surface will differ.
+The study of droplet collision with hydrophobic and superhydrophobic surfaces attracts much attention due to the possibility of reducing the contact time. The latter is relevant for
+various applications, including the anti-icing coatings. On
+superhydrophilic and hydrophilic surfaces, on the contrary,
+the contact time increases. It was found that when a droplet
+collides with a hydrophilic smooth surface, two regimes are
+implemented: deposition-spreading and splashing (Yarin
+et al. 2017). There is a model that describes the mechanism
+of a collision of a liquid droplet with a dry smooth surface,
+in particular, by the splashing threshold determination, in
+view of the balance of viscous, inertial, and capillary forces
+(Riboux and Gordillo 2014). When the droplet collides with
+a superhydrophobic textured surface, there is air entrapment
+inside the superhydrophobic structures. A complete rebound
+is only possible for contact angles larger than 150°–160°
+with large enough impact velocities (Yarin 2006). In this
+case, the state of the droplet does not change; it is the CassieBaxter state. It was found that in the case of a droplet colliding with a superhydrophobic surface, a Cassie–Wenzel
+transition is possible (Lee et al. 2015). The occurrence of the
+
+Cassie-Baxter state or the Cassie–Wenzel transition depends
+on the impact velocity and texture characteristics (e.g., the
+density of micropillars) (Lee et al. 2015). The latter must be
+higher than the critical (threshold) value √(σ/ρR). The influence of wettability on the droplet spreading whet it impacts
+a superhydrophobic surface is established by Antonini et al.
+(2012): at 30 < We < 200, wettability significantly affects the
+spreading diameter. At We > 200, there is no influence, inertial effects overlap capillary forces.
+Wettability depends on the surface roughness, i.e. by
+changing the roughness, the wettability also changes. In
+addition to wettability, an important factor is the surface
+state (its texture and roughness). The use of composite materials allows to control not only functional properties, but also
+roughness and wettability (Misyura et al. 2021, 2022). It is
+almost impossible to estimate the contribution of each component separately when studying the mechanism of droplet
+collision with a solid surface. Rioboo et al. (2002) established the effect of roughness on the prompt splash limit. In
+addition, with increasing roughness, splashing occurs more
+intensely (Vander Wal et al. 2006). The study of droplet collisions with regularly structured surfaces made by various
+physical and chemical methods are of particular interest:
+cutting, template methods, lithography, etching, laser texturing, etc. Bartolo et al. (2006) found that depending on the
+height of the micropillars of the textured superhydrophobic surface and the kinetic energy thresholds, the bouncing, non-bouncing, and sticking regimes take place. Starinskiy et al. (2023) compared the collision of droplets with
+
+65 Page 8 of 23
+
+superhydrophobic (θs = 161°) and superhydrophilic (θs = 5°)
+surfaces. They showed that the contact line movement on
+the surface weakly depends on the type of structure used if
+its characteristic size is less than 10 μm. In addition, regular
+structures allow controlling the processes during collisions,
+the direction of spreading and rebound of a droplet (Sivakumar et al. 2005; Tsai et al. 2010). By changing the distance
+between the elements of a regular texture, it is possible to
+suppress splashing and, consequently, increase the critical
+We (Tsai et al. 2010). The hydrodynamic focusing effect can
+significantly influence the droplet impact process due to the
+Cassie-Wenzel transition. However, the effects of surface
+roughness on impermeable materials during droplet impact
+are significantly different from those observed during droplet
+impact on permeable nanostructured surfaces (Sivakumar
+et al. 2005; Yarin 2006). In addition, Bahadur and Garimella
+(2009) demonstrated that surfaces with non-communicating
+cavities are much more resistant to such transitions.
+
+3.4 Biphilic surfaces
+Recently, biphilic surfaces have become increasingly
+interesting from the point of view of practical use for
+intensifying the processes of evaporation, boiling, and
+condensation. Biphilic surfaces are surfaces with some
+regions exhibiting superhydrophilic or hydrophilic properties, and other regions exhibiting hydrophobic or superhydrophobic properties (Cheng et al. 2021). Such surfaces
+are also called surfaces with contrast wettability or with a
+wettability gradient. Such a wettability gradient will significantly affect the mechanisms of evaporation, boiling,
+and condensation of liquid droplets, and these processes
+will differ from those on surfaces with a uniform wettability (Starinskaya et al. 2023). In addition to evaporation, boiling, and condensation, wettability gradients
+can be used to manipulate droplet motion on solid surfaces and to create self-propelled motion of droplets (Xu
+et al. 2022). This property of a solid surface to control
+the droplet movement is vital for creating smart materials, microfluidic devices, labs-on-chip, chemical sensors,
+micro-electromechanical systems, etc. For the first time,
+Daniel et al. (2001) showed that liquid droplets tend to
+spontaneously move from a region with less wettability
+to a region with greater wettability (to a more wettable
+region). By analogy with the wettability gradient, it is
+possible to create a roughness gradient to influence droplet impact dynamics, in particular for controlled droplet rebound (Malouin et al. 2010). The texture gradient
+(Malouin et al. 2010) causes a wettability gradient, which
+in turn leads to the lateral velocity, and the droplet rolls,
+e.g., to the right.
+
+Experiments in Fluids (2025) 66:65
+
+3.5 Outlook for the development of technologies
+based on surface texturing
+Today, surface phenomena, in particular the processes of
+interaction of liquid droplets with various surfaces, are
+considered among one of the most relevant research areas
+in various fields (energy, tribology, medicine, aerospace).
+This is confirmed by the increasing number of published
+studies every year, e.g., in the Scopus database, 117 works
+were published on the keyword “droplet interaction with
+a surface” in 2003, and in 2023, there are already 706
+works. The processes of liquid droplet collisions with various surfaces are key for a number of engineering applications. Superhydrophilic, superhydrophobic, textured
+surfaces are widely used in heat exchangers, desalination
+systems, oil and gas production systems, in the design of
+aircraft and sea crafts, in alternative energy to intensify
+spreading, evaporation, boiling, condensation, dispersion,
+filtration, etc. An urgent and unresolved issue until now
+is the creation of surfaces with the necessary functional
+properties, including their wettability (superhydrophilicity, superhydrophobicity) and adequate reliability at minimal cost in their production. Laser texturing of surfaces
+shows promising results in terms of low cost of production
+and relative durability (Kumar et al. 2021). It is versatile,
+simple, fast and environment-friendly surface processing
+technology. In addition, it opens up great prospects for the
+creation of biphilic surfaces, since it allows different wettability across a wide range of contact angles (from complete wetting to non-wetting) as laser texturing changes
+both the chemical composition and surface topography.
+Therefore, the creation of structural materials with the
+necessary functional properties based on laser processing
+technologies is a promising direction for future research.
+The use of composite materials (graphene/fluorographene/
+silicon carbide/copper matrix) allows changing wettability, surface roughness, and also significantly increasing
+the contact angle hysteresis (Misyura et al. 2024a, b, d).
+Composite textured materials can simultaneously provide
+several functional properties, which significantly expands
+the possibilities of using these materials.
+The analysis of scientific publications in terms of textured
+surfaces with different wettability showed that droplet-wall
+impact at low and moderate We has been studied quite well
+(Sivakumar et al. 2005; Tsai et al. 2010; Lee et al. 2015;
+Starinskiy et al. 2023). However, the region of high We,
+especially We > 5000, remains poorly studied. Only few
+studies are known, e.g. Ref. (Mehdizadeh et al. 2004a), but
+they are limited in surface roughness values (0.03–0.23 μm).
+At the same time, the effects of the texture type (disordered,
+ordered), roughness (in a wider range), and wettability on
+droplet impact on a solid surface at high speeds has not been
+studied.
+
+Experiments in Fluids (2025) 66:65
+
+4 Mathematical modeling of droplet‑wall
+impact
+4.1 Low Weber numbers (We < 1000)
+Theoretical derivations successfully contribute to the
+description of several issues of the dynamics of the droplet
+impacting a solid substrate, such as the surface force distributions (Cheng et al. 2022) and evolution of the geometric
+and hydrodynamic characteristics of the spreading droplet (Wörner 2023) with the possibility to account for the
+surface properties (Hu et al. 2024). In general, the impact
+dynamics are governed by Reynolds (Re), Weber (We),
+Froude ( Fr = U02 ∕gD0 ), capillary (Ca = 𝜇U0 ∕𝜎 ) and Mach
+( M = U0 ∕cs ) numbers as well as the roughness and wettability characteristics of the solid surface. Here, U0 is the
+initial droplet velocity, D0 is the initial droplet diameter, 𝜇
+is the droplet dynamic viscosity, 𝜎 is the surface tension,
+g is the acceleration due to gravity, cs is the droplet sound
+velocity. Below, we mainly concentrate on the impact of a
+spherical droplet when the axisymmetric condition holds
+within the incompressible regime (M <  < 1) and the gravity force (Fr >  > 1) is neglected. The theory is usually
+developed around the conservation laws of mass, momentum and energy as well as the potential flow assumption,
+perturbation methods, asymptotic analysis including the
+boundary layer theory and self-similarity considerations.
+Within the early-impact regime when the droplet has
+contacted the surface, for high Re and We corresponding to
+relatively inviscid flow with no capillary effects, the height
+decreases linearly due to the constant velocity of the droplet leading to the increase of the radial coordinate of the
+turning line as the square root of time (Wagner 1932).
+Although due to a self-similar structure of the solution,
+the pressure field has a singularity around the turning line
+at the initial time instance (Josserand and Zaleski 2003)
+and the normal and drag force acting on the substrate
+increases as the square root of time (Philippi et al. 2016).
+The normal force soon reaches its maximum and starts
+decaying. When appropriately normalized, the force–time
+curve represents a nearly invariant function. The impacting droplet produces a radial flow along the surface where
+self-similar inviscid solutions are constructed. These outer
+solutions may be supplemented with the inner viscous
+solutions within the boundary layer theory assuming the
+boundary layer thickness scales as Re−1/2 (Philippi et al.
+2016). Due to the radial flow, the film emerges with the
+thickness rapidly decreasing as the power law of radius r−6
+(Fedorchenko et al. 2005).
+One of the issues is the behavior of the above-described
+quantities for lower Re leading to certain corrections to
+asymptotic high-Re expressions. The force expression
+
+Page 9 of 23 65
+
+for instance has a Re −1/2 correction term for the inviscid
+solution within the boundary layer theory (Gordillo et al.
+2018). To be precise, the non-dimensional amplitude of
+the force and the corresponding time to reach its maximum
+agrees well with the inviscid solution for around Re > 200,
+while the power-law time behavior with the exponent 1/2
+is observed even for low Re such as Re = 7.
+More efforts have been put into the analysis of lateimpact regime. One of the main characteristics is βmax.
+Typical methods to address this issue is to construct scaling
+laws, empirical correlations or to develop models based on
+the mass, momentum and energy balance. The mass and
+momentum equations provide a so-called remote asymptotic
+inertia dominated inviscid solution with the radial and vertical velocity components Vr = r / (t + t0) and Vz = 2z / (t + t0),
+where t0 is the parameter, and ODEs for the spreading film
+height function and self-similar solutions to account for viscosity (Yarin and Weiss 1995; Roisman 2009; Eggers et al.
+2010). The energy equation typically represents the balance
+between the surface and kinetic energy at the initial stage
+and surface, kinetic energy and dissipation at the following
+time assuming the gravity contribution is insignificant. The
+modeling boils down to the assumption of the spreading
+droplet form such as the disc, cylinder or a spherical cap as
+well as the dissipation (Chandra and Avedisian 1991; Park
+et al. 2003; Yonemoto and Kunugi 2017; Wörner 2023). The
+contact angle comes into play explicitly. Some of the modeling efforts are summarized by Hu et al. (2024). The current
+challenges are to describe the switch between regimes where
+viscous and capillary forces dominate, where βmax scales
+as Re1/5 and Wen, respectively, with the scaling n depending on the surface characteristics. Recent progress allowed
+describing both asymptotic regimes together with We scaling, depending on the contact angle characteristics (Wörner
+2023).
+There are numerous mathematical models to predict the
+hydrodynamics of a liquid droplet colliding with a solid wall.
+Among them, the most well-known are the models for predicting βmax by Scheller and Bousfield (1995), Clanet et al.
+(2004), Bayer and Megaridis (2006), and Roisman (2009).
+Most of the existing models were designed for smooth
+surfaces made of silicon or glass materials. The effects of
+viscosity, surface tension and inertia are considered in the
+systems of equations, and the properties of the interaction
+surface are often neglected. However, from the point of view
+of engineering applications, the properties of the impact surface play a significant role in the spreading of a liquid droplet along the wall (Budakli 2021). Thus, a detailed study of
+the effect of the characteristics of inhomogeneous surfaces
+(e.g., wettability, roughness, topology) on the hydrodynamics of a liquid droplet under high We is necessary to create
+anti-icing coatings for aircraft. In particular, it is important
+to provide close-to-real conditions of interaction of liquid
+
+65 Page 10 of 23
+
+droplets with working surfaces. Of course, the interaction
+under discussion is mainly inertia-driven, nevertheless, the
+contribution of surface characteristics and its manifestation
+may differ, and the need to take it into account when developing predictive mathematical models may become significant, especially under the influence of a number of other
+factors (angle of attack, conditions for medium and surface
+temperature, pressure conditions).
+There is an approach (Chandra and Avedisian 1991;
+Pasandideh‐Fard et al. 1996; Mao et al. 1997; Roisman et al.
+2002; Ukiwe and Kwok 2005; Laan et al. 2014; Wildeman
+et al. 2016; Lin et al. 2018; Kumar and Mandal 2019; Piskunov et al. 2021) that allows taking into account the wettability of the surface, namely the advancing contact angle (θa),
+when predicting βmax. This approach is based on the energy
+balance Eq. (1) between the initial state of a liquid droplet,
+i.e., directly before impact, and its maximum spreading. The
+spreading droplet is assumed to reach its maximum diameter
+at the moment when the energy of surface tension and viscous friction balance the inertia force (Fig. 3).
+
+EK1 + ES1 = EK2 + ES2 + ED
+(1)
+)(
+)
+(
+where EK1 = 12 𝜌U02 𝜋6 D30 is the kinematic energy before
+
+interaction; EK2 = 0 is the kinematic energy after interaction
+at the moment of maximum spreading of the liquid droplet;
+ES1 = 𝜋D20 𝜎 is the surface energy before impact;
+ES2 = 𝜋4 D2max 𝜎(1 − cos𝜃a ) is the surface energy after impact
+at maximum droplet spreading; ED ≈ ΦVts is the work at
+droplet deformation depending on viscosity (Φ – viscous
+dissipation function; V – volume of the liquid at maximum
+spreading diameter, ­m3; ts – time taken for the droplet to
+spread, s).
+The most well‐known models based on the energy conservation condition include the model by Chandra and Avedisian (1991), which was then improved by Pasandideh-Fard
+et al. (1996) (2). These models, in addition to inertia forces,
+viscosity, and surface tension, account for θa, as a surface
+characteristic that affects the maximum spreading diameter.
+
+Fig. 3  States of liquid droplet impact on solid surface and governing energies: spherical droplet before impact a; droplet spreading b;
+droplet at maximum spreading condition c. “Used with permission of
+
+Experiments in Fluids (2025) 66:65
+
+�
+𝛽max =
+
+�
+√ �
+(We + 12)∕3(1 − cos 𝜃a ) + 4 We∕ Re
+
+(2)
+
+When using Eq. (2), a rather rough assumption is
+made that the droplet has a cylindrical shape at maximum
+spreading. In this regard, this model often correlates rather
+poorly with experimental data at high impact velocities and
+with high surface wettability. Therefore, many researchers have made attempts to modify this model in order to
+better predict the flow of liquid (Mao et al. 1997; Roisman et al. 2002; Ukiwe and Kwok 2005; Laan et al. 2014;
+Wildeman et al. 2016; Lin et al. 2018; Kumar and Mandal
+2019; Piskunov et al. 2021). However, most of them took
+into account only wettability, although the roughness and
+topology of the surface can also have a significant impact
+on the hydrodynamics of liquid droplets during spreading. Budakli (2021) presented a semi-analytical model for
+determining βmax (3), which considers not only the contact
+angle, but also the surface roughness via the arithmetic
+average of profile height deviations from the mean line
+(Ra). The model is 95% consistent with experimental data
+in the range of We from 70 to 400, static contact angles
+(θs) from 10° to 150° and Ra from 0.05 µm to 6.17 µm.
+[
+( )b ]
+(
+)
+We
+1 3∕2 a Ra
+3
+𝛽max
+=
+Re Ca
++ 1 𝛽max
+6
+D0
+12
+(3)
+( ) [ (
+]
+)
+3
+1
+3
+−
+−
+1 − cos 𝜃s 𝛽max
+2
+4
+where a, b are the exponents determined as a result of
+regression analysis.
+Piskunov et al. (2023) developed a predictive method
+for determining βmax (4) and minimum particle height coefficient ζmin (5) at a collision of a microgel particle with a
+wall and another particle on smooth and nanofiber coatings, also in view of surface roughness via Ra and viscoelastic properties of a liquid.
+
+Elsevier Science & Technology Journals, from (Budakli 2021); permission conveyed through Copyright Clearance Center, Inc.”
+
+Page 11 of 23 65
+
+Experiments in Fluids (2025) 66:65
+
+𝛽max = A ⋅
+
+0.7 − 0.3𝜒
+0.05
+
+(𝜒 + 2.5)
+�
+
+𝜁min = A ⋅
+
+⋅ R0.025
+a
+
+(4)
+
+,
+
+√
+R ⋅ (𝜒 + 2.5)
+14.2 ⋅ (1.2 + 3.5𝜒)B
+
+�0.1
+(5)
+
+,
+
+where χ is the degree of gelation of microgel; and A, B are
+the empirical constants.
+The heterogeneity of the surface acts not only on the
+spreading of a liquid droplet, but also on the outcome of
+its interaction with the surface. The critical Weber Wec and
+Reynolds Rec numbers at which spraying begins may be predicted by Stow and Hadfield model (1981), which indirectly
+takes into account surface roughness (6).
+(6)
+
+Re0.31
+We0.69
+= 𝜉,
+c
+c
+
+where ξ(Ra) is the function of the surface roughness.
+Range and Feuillebois (1998) experimentally studied the
+spraying of liquid droplets colliding with aluminum, paper,
+glass and Plexiglas substrates with different surface roughness. Based on experimental data, the authors proposed an
+empirical model (7) for predicting Wec. This model may be
+used at low Oh, when the effect of viscosity is negligible.
+( )
+b R0
+Wec = a ⋅ log
+,
+(7)
+Ra
+where R 0 is the initial droplet radius and a, b are the
+constants.
+The research by Lembach et al. (2010) proves that electrospun polymer nanofiber mats allow suppressing water
+droplet receding and rebound by attaching the contact line
+at impact velocities from 0.4 to 3.6 m/s. This is due to the
+absorption of water into nanoscale pores, which occurs
+more intensively than in the case of microscopic and macroscopic pores. Studies (Tsai et al. 2010, 2011), performed
+using structured surfaces have shown that by varying the
+periodicity of the lattice of micro-textures on the surface,
+directional spraying becomes achievable. Attempts are also
+being made to predict the spreading of a droplet in view
+of the absorption of liquid into a porous material (Starov
+et al. 2002). The developed model predicts a time change
+in the radius of the base of the droplet L (8) and the wetted
+area inside the porous layer l (9). The model is based on the
+Darcy flow equations inside a porous layer.
+
+Kp Pc ∕𝜇
+dl
+=
+,
+dt l ln (l∕L)
+
+where V0 is the initial volume of the droplet, ­m3; m is the
+porosity; ω is the effective lubrication parameter; Kp is the
+permeability of the porous layer; Pc is the capillary pressure;
+t is the time, s; and t0 is the initial time, s.
+Piskunova et al. (2024) proposed an approach to modeling
+the flow of a Maxwell gel-like liquid along an inhomogeneous interface after a collision of a microgel particle with a
+nanofiber porous coating. The authors introduced impalement factor Ci (10), implying the degree of penetration of
+liquid into the pores of inhomogeneous material after impact
+of a drop on the surface, and estimated this penetration at
+We = 10–50 due to the difference in wetting and anti-wetting
+pressures. In view of Ci, a complex dimensionless parameter
+is proposed to determine particle inertia, microgel rheology,
+surface tension, wettability, as well as micro- and nanoscale
+characteristics of a porous coating. Thus, the authors successfully predict the contact diameter and height of the
+microgel particle at its maximum spreading and receding
+along the porous material.
+) (
+)
+(
+PD + PH − PCM + PCN
+ΔP
+Ci =
+=
+𝜌U02
+𝜌U02
+√
+(
+) (10)
+−1
+0.5𝜌U02 + 0.2𝜌cs U0 − 2 2𝜎 cos 𝜃 D−1
+av + DN
+=
+,
+𝜌U02
+where PD is the dynamic pressure generated by particle inertia, Pa; PH is the liquid hammer pressure resulted from the
+sudden compression of the particle upon impact, Pa; PCM is
+the capillary pressure caused by microstructures, preventing
+liquid implement, Pa; PCN is the capillary pressure caused
+by nanostructures, Pa; Dav is the average fiber diameter, m;
+and DN is the average size of nanostructures on fiber surface.
+
+4.2 High Weber numbers(We > 5000)
+During the review study, no mathematical models were
+found to predict with high accuracy the spreading of a liquid
+droplet during high-speed impact (We > 5000). In general,
+there are few works experimentally or numerically investigating the hydrodynamics of droplets at high We.
+
+( (
+) )0.3 (
+)0.1
+2𝜋mΔKp pc L∕𝜇
+4 V0 − 𝜋mΔl2
+dL
+1
+10𝜎𝜔
+−
+= 0.1
+,
+(
+)
+(
+)
+0.9
+dt
+𝜋
+𝜇
+3 V0 − 𝜋mΔl2 ln (l∕L)
+t+t
+0
+
+(9)
+
+(8)
+
+65 Page 12 of 23
+
+At the high-speed droplet-wall impact, compression
+waves propagate in the liquid, creating a high-density region
+in the liquid near a solid surface and separate from the edge
+of the droplet, leading to the formation of side jets (Marzbali
+et al. 2023). Haller et al. studied the hydrodynamics of the
+impact of high-speed (500 m/s) liquid droplet on the surface
+of a solid target using a high-resolution axisymmetric solver
+for the Euler equations (Haller et al. 2002, 2003). The effect
+of surface tension and viscosity is neglected at high We and
+Re (We = 350,000 and Re = 50,000) at the compressible stage
+with a high-speed impact of a droplet on a wall, and in this
+case, it is the inertial effects that are predominant. The pressure drop on the free surface in the area of the contact edge
+was found to cause the appearance of intense side jets with
+high velocity.
+A mathematical and physical model related to solving
+the problem of a liquid droplet impacting a solid body with
+the influence of a coating layer was considered by Huang
+et al. (2017). The use of coatings reduces the dimensionless
+equivalent stress in the solid and prevent the destruction of
+the material. An analytical model of the impact pressure and
+the rotation line of the droplet at We = 285,714 aimed at predicting enhanced cavitation was derived by Liu et al (2024).
+When a droplet collides with a shock wave, a rarefaction
+wave occurs in the center of the droplet with the formation of
+low-pressure zones with the appearance of cavitation, which
+creates another shock wave during collapse, contributing to
+erosion.
+Mehdizadeh et al. (2004a) investigated the collision of a
+water droplet with a stainless steel surface at impact velocities of 10–50 m/s. An increase in roughness from 0.03 to
+0.23 microns was found to contribute to a decrease in the
+number of finger-like fragments and a decrease in βmax. A
+mathematical model was used to predict the number of fingers and maximum spreading. The predictions of the model
+are in good agreement with the experimental data. However,
+this may be a coincidence, since eventually no model takes
+into account the surface roughness. Alary et al. (2022) compared the impact of a supercooled large droplet of liquid on
+a smooth, dry surface with a collision with a surface covered
+with ice. The icy surface is rougher compared to the smooth,
+dry surface. The study was performed in an air temperature
+range from − 20 to 5 °C, and We reaches 160,000. In the case
+of a smooth surface, the prompt splashing is observed, while
+the formation of ice on the surface contributes to corona
+formation.
+The size, velocity and ejection angle of secondary droplets depend on surface roughness. Aboud and Kietzig (2015)
+analyzed inclined impacts of water droplets with a velocity
+of up to 27 m/s (We > 9000) on six surfaces with different
+roughness, wettability, and chemical composition. PTFE
+and aluminum, characterized by different wettability, were
+used as surface materials. Three surfaces were made of each
+
+Experiments in Fluids (2025) 66:65
+
+material: smooth, rough and textured. For smooth inclined
+surfaces, the impact characteristics are determined mainly
+by the tangential component of the velocity of the liquid
+droplet, which leads to unilateral splashing. Texturing of
+the surfaces allowed obtaining symmetrical splashing and
+spreading in most experiments. This is due to the ability of
+textured surfaces to trap air in the pores. The manifestation
+of this feature reduces the resistance between the spreading
+droplet and the surface, declining the influence of the tangential component of the impact velocity. Thus, the hydrodynamics of a water droplet upon impact is determined almost
+exclusively by the normal velocity component.
+Since the implementation and analysis of the highspeed droplet-wall impact of a droplet on an inhomogeneous surface is the complex task requiring improvement of
+experimental set-ups (see Sect. 2. Experimental methods of
+droplet-wall impact at high We numbers) and high-speed
+video recording of data, some researchers use numerical
+simulation.
+
+5 Numerical simulation of high‑speed
+droplet‑wall impact
+High-speed droplet impacts involve complex physical phenomena, such as droplet deformation, instability development, jet formation, fragmentation, and interaction with
+boundary layers. In this context, a modeling approach, compared to low-speed impacts, necessitates the use of models
+that accommodate and accurately describe the topological changes on the surface of the droplet (Scardovelli and
+Zaleski 1999). Currently, one of the most popular methods
+represents one-fluid models employing interface capturing
+techniques (Mirjalili et al. 2017). To describe the formation of fine elements (jets, fragments), significantly higher
+resolution is required compared to low-speed impacts,
+which increases the demands on computational resources.
+The use of adaptive mesh refinement, where the cell sizes
+are adjusted according to the characteristics of the modeled
+process, enables a threefold increase in the size of the computational domain or resolution in critical areas compared
+to a fixed uniform grid, while utilizing the same computational resources (Fuster et al. 2009). This allows for a more
+detailed and efficient simulation of the physical processes
+of interest.
+During the collision of droplets, the interaction of propagating shock waves, interface waves, and rarefaction waves
+can also be observed, as well as the formation and collapse
+of cavitation bubbles. Detailed information on how the equations change to describe the flow of compressible media with
+a free boundary can be found in the review by Saurel and
+Pantano (2018).
+
+Experiments in Fluids (2025) 66:65
+
+For a droplet with a diameter of D0 = 1 mm and a collision velocity of U0 = 100 m/s, the characteristic time of
+the process is τ = D0/U0 = 10 µs. Due to the rapid response,
+very high spatial and temporal resolutions are required for a
+detailed analysis of the phenomena. Additionally, it is challenging to precisely control parameters in experiments, such
+as impact velocity and droplet size. In contrast, numerical
+simulation allows a detailed investigation of these processes,
+even for micron-sized droplets, while strictly controlling the
+initial parameters. Overall, numerical simulation is an indispensable tool for the comprehensive study of high-speed
+droplet impacts, providing the opportunity to explore physical processes, optimize designs, and predict system behaviors in various applications such as aerospace engineering,
+energy production, mechanical engineering, and more. However, numerical simulation of high-speed droplet impacts on
+surfaces remains a complex task due to the need to account
+for a multitude of factors. The approximations of numerical
+models and their related effects will be discussed below.
+
+5.1 Incompressible fluid or droplet splashing
+There are several differences between high-speed and
+low-speed droplet impacts on solid surfaces. With a slight
+increase in the droplet's falling velocity, more pronounced
+deformation and destruction of the droplet are observed.
+This leads to the formation of jets and fragmentation of the
+droplet. Research focused on the topological changes of
+droplets during high-speed impacts began quite some time
+ago, with the work of Harlow and Shennon (1967) being the
+first in this field. They provided data on pressures, velocities,
+oscillations, and droplet breakup. However, by neglecting
+surface tension and viscous effects, their results are only
+applicable to the initial stages of the impact, where inertial
+effects dominate. Furthermore, early work was conducted
+using a two-dimensional approximation due to limitations
+in computational power, which resulted in their findings
+
+Fig. 4  Influence of gas density on impact topology (t = 6.9 μs).
+D0 = 420 μm, U0 = 20 m/s. Left: ρg = 1.2 kg/m3—Only prompt splashing occurs. Right: ρg = 12 kg/m3—An unstable crown is formed.
+
+Page 13 of 23 65
+
+providing only a qualitative understanding of droplet deformation and breakup.
+In the research by Shimizu et al. (2007), three-dimensional molecular dynamics simulations were conducted to
+investigate the atomistic-level process of flattening a hightemperature droplet impacting a substrate at high speed. It
+was demonstrated that the degree of deformation, even for
+nanometer-sized droplets, can be organized using the same
+dimensionless parameters (Re, We) that are applied to macroscopic droplets.
+Visser et al. (2015a), Guo et al. (2016), and Xavier et al.
+(2020) described the effect of ambient air density on droplet splashing on dry and wetted surfaces at impact velocities ranging from 20 to 50 m/s. It was numerically shown
+that a reduction in air density can suppress splashing on dry
+surfaces (corona splash), but does not significantly affect
+wetted surfaces. For very smooth surfaces, it can be challenging to induce splashing even at high velocities (Fig. 4)
+(Xavier et al. 2020). Additionally, at higher speeds, existing
+models for calculating mass loss during splashing provide
+significantly differing estimates and require refinement (Guo
+et al. 2016).
+Cimpeanu and Papageorgiou (2018) performed the simulation of droplet impact on rigid surfaces at different angles.
+Droplet sizes ranged from 50 µm to 1 mm, and impact velocities were around 100 m/s. The variation of the impact angle
+revealed new and interesting morphological features.
+Pegg et al. (2018) reported on a new droplet splashing
+mechanism associated with target vibrations. This mechanism complements two well-known splashing processes:
+prompt splash due to substrate roughness and corona splash
+resulting from interaction with the surrounding atmosphere.
+The vibrational mechanism was discovered through simulations based on an axisymmetric model of a droplet impacting
+an elastic circular disk. The authors demonstrated that substrate vibrations due to the elasticity of the solid can induce
+
+“Used with permission of Springer Nature BV, from (Xavier et al.
+2020); permission conveyed through Copyright Clearance Center,
+Inc.”
+
+65 Page 14 of 23
+
+splashing, while excessive elasticity of the substrate can suppress the splashing phenomenon.
+Visser et al. (2015a) and Kondo & Ando (2019) employed
+numerical modeling to study the viscous boundary layer during droplet impact at velocities of up to 50 m/s, a phenomenon that is difficult to quantify experimentally. An approximate formula for the boundary layer thickness was proposed:
+δ ~ D0Re−1/2(t/τ)α. The authors indicate that the parameter α
+takes values close to 0.45; however, the validity of this scaling for times t/τ > 1 remains unclear.
+Nykteri et al. (2020) investigated the case of a high-speed
+(150 m/s) millimeter-sized water droplet impact using a new
+methodology that includes an additional transport equation
+for surface mass fraction. The splashing of the primary droplet is accompanied by the formation of a highly dispersed
+cloud of secondary droplets with sizes of up to 1 µm.
+Tan (2017) and Wang et al. (2017) implemented a numerical investigation on the splashing behavior of high-speed
+droplet impacts on microstructured surfaces. Droplets with
+high Weber numbers exhibit a transition from Cassie-Baxter
+state to Wenzel state on hydrophobic textured surfaces. During the spreading phase, most of the droplet slides over the
+pillars, with only the central impact area being saturated
+with liquid. In this scenario, models for the maximum diameter on smooth surfaces poorly predict droplet spreading and
+need to be adjusted for textured surfaces. The study showed
+that increasing the spacing between the pillars or decreasing
+the height of the pillars makes the droplet impact more prone
+
+Experiments in Fluids (2025) 66:65
+
+to splashing, and existing models for estimating the splash
+threshold struggle to predict impact parameters on textured
+surfaces. Several numerical studies have investigated the
+hydrodynamic focusing effect, examining how factors such
+as droplet size and properties, impact velocity, and surface
+properties affect liquid penetration into porous materials
+(Golpaygan et al. 2008; Tan 2016; Choi et al. 2017; Zhang
+et al. 2025). The numerical simulation of water penetration
+into nanotextures is also discussed in Refs. (Misyura et al.
+2024c, 2025). The results indicate a significant influence of
+the material's wettability and the size of nanopores on the
+rate of fluid movement within the pores.
+Raessi et al. (2006) and Parizi et al. (2007) dealt with
+3D modeling of molten metal droplet impact on various
+microstructured surfaces. The droplet sizes ranged from 15
+to 60 µm with initial velocities of 65–250 m/s. The simulation results demonstrated the impact of surface roughness
+and solidification on the shape of the final imprint, as well
+as revealed the formation of pores beneath the deposited
+material.
+
+5.2 Compressibility
+Another important factor is the influence of liquid compressibility. At impact velocities of 50 m/s and above, the
+liquid compressibility becomes significant and affects the
+processes of deformation and breakup (Haller et al. 2002; Li
+et al. 2011; Visser et al. 2015a). As demonstrated by Tretola
+
+Fig. 5  Dimensionless pressure distribution within the droplet for different impact velocities at different dimensionless time t* = t/τ. Used from
+(Tretola and Vogiatzaki 2022)
+
+Experiments in Fluids (2025) 66:65
+
+and Vogiatzaki (2022), at such impact speeds, the compressibility effect alters the flow field both inside and outside the
+droplet (Fig. 5).
+The compression of the liquid leads to a sharp local
+increase in its density and pressure at the impact site. In earlier works, estimates of the impact pressure were based on
+a one-dimensional "water-hammer" model, which results in
+high pressures on the order of ρcsU0. Further improvements
+to the analytical model included the effects of shock wave
+generation and propagation, as well as the non-uniformity
+of the phenomenon being studied (Heymann 1969). The use
+of a two-dimensional numerical model by Li et al. (2011)
+showed that the pressure in the compressed region is not
+uniform and reaches a maximum value near the contact line.
+These results are consistent with earlier findings by Lesser
+(Lesser 1981; Lesser and Field 1983) and Field et al. (1989).
+Sanada et al. (2011) demonstrated that in the 2D model, the
+pressure distribution depends on the Mach number. At low
+Mach numbers (M = 0.1), the pressure difference between
+the center and the edge is minimized, and the pressure is
+almost half that of the one-dimensional case. At high Mach
+numbers (M = 1), the edge pressure is nearly three times
+greater than the central pressure. The pressure generated at
+the moment of impact between a droplet and a solid surface
+was studied by Tatekura et al. (2018). The pressure increase
+at the liquid droplet collision was examined using numerical
+solution of 2D axisymmetric compressible Euler equations.
+Furthermore, the effect of target compliance on the generated pressure was examined. Nastic et al. (2023) studied
+the effect of surface roughness on the dynamic impact during high-speed collisions of water droplets with surfaces
+(We = 35,000 and Re = 80,000) both experimentally and
+through 3D coupled Euler–Lagrange modeling. The synclastic curvature of the modeled rough surfaces enhances the
+strength of the shock wave. The same study identified key
+factors affecting the erosion of the steel surface. Marzbali
+and Dolatabadi (2020) simulated numerically droplet-wall
+impact using a compressible volume of fluid (VOF) solver
+for impact velocities ranging from 100 to 500 m/s and for
+droplet sizes from 200 to 1000 µm. The impact pressure
+was quantitatively assessed, and new correlations for the
+maximum impact pressure were derived.
+
+Page 15 of 23 65
+
+leading to a local pressure reduction below the saturation
+vapor pressure.
+Kondo and Ando (2016) studied the dynamics of cavitation bubbles that originate from micron/submicron gas
+bubbles. These bubbles demonstrate growth to submillimeter sizes due to the tensile stress generated within
+the droplet as a result of the interaction between pressure
+waves and the droplet boundary. In the case of cavitation
+arising from very small nuclei, such as nanobubbles, the
+pressure generated during the collapse of the cavitation
+bubble may exceed the pressure created by the impact
+(Fig. 6). Niu and Wang (2016) demonstrated that a secondary cavitation zone appears near the wall, caused by the
+collapse of the primary cavitation bubble near the upper
+part of the liquid droplet.
+Kyriazis et al. (2018) showed numerically that the
+absence of an air layer between the droplet and the wall
+shifts the pressure wave focusing zone closer to the wall
+surface. This significantly increases the pressure induced
+on the solid surface. Such a phenomenon can occur even
+at low impact velocities (27.5 m/s).
+In a recent study, Liu et al. (2024) conducted a numerical investigation of droplet impact on cylindrical columns
+with varying diameters and proposed correlations for the
+evolution of maximum impact pressure and the receding
+contact line. Wu et al. (2021) numerically investigated
+wave structures and cavitation in the high-speed collision of droplets with curved surfaces using a three-component compressible multi-phase flow model, in view of
+liquid phase transitions. The limited shock wave inside
+the impacting droplet and the near-surface lateral jet are
+the weakest, and the level of near-surface cavitation is the
+lowest in the convex case, which is important to reduce
+damage to the surface.
+The high-speed collision of hollow droplets with a surface was considered by Wu et al. (2019) using the compressible two-phase Eulerian model to describe a phase
+
+5.3 Cavitation
+At high speeds, the combination of pressure waves can lead
+to the formation of low-pressure zones, which can result
+in the generation of cavitation bubbles. The possibility of
+cavitation during a droplet impact on a target is reported by
+Sanada et al. (2008). In this study, the impact of a 10-µm
+droplet at a velocity of 100 m/s was numerically simulated.
+As a result of shock wave reflection from the surface of the
+droplet, rarefaction waves get focused in its central region,
+
+Fig. 6  The experimental result at t = 10 μs superimposed by the simulated pressure contours ­D0 = 10 mm, ­U0 = 110 m/s. Reproduced from
+(Kondo and Ando 2016) with the permission of AIP Publishing”
+
+65 Page 16 of 23
+
+transition. Wu et al. (2018) analyzed the morphology and
+dynamic characteristics of the high-speed droplet collision using a simplified multi-component compressible
+two-phase fluid model, coupled with the phase transition
+procedure.
+
+6 Prospects and directions for future
+research
+The presented literature review, focusing on the physical, mathematical, and numerical modeling of high-speed
+droplet impacts, has identified gaps in the study of splashing, the boundary layers during spreading, the effects of
+microtextures, and cavitation. The directions for further
+research are schematically depicted in Fig. 7.
+In high-speed splashing, there are still no accurate models for predicting mass loss from a droplet. While researchers have reached a certain consensus regarding the onset of
+splashing, the models for estimating the fraction of mass
+dispersing from the droplet at high velocities exhibit significant variability. Moreover, during droplet spreading
+near a wall, a boundary layer forms, the thickness of which
+is not well defined for times t/τ > 1. The stability of the
+boundary layer remains an open question. Future studies
+may consider additional phenomena, including the breakdown of the laminar layer, the influence of slip length,
+and the compressibility of the droplet, as these factors are
+crucial during the impact of high-speed droplets.
+The influence of microtextures on droplet spreading
+has been studied only minimally from both mathematical and numerical perspectives. In numerical modeling,
+this is largely due to the significantly increasing resolution requirements associated with these microtextures.
+Currently, such resolution is only achievable for droplets
+Fig. 7  Prospective research
+directions in high-speed droplet
+impact studies
+
+Experiments in Fluids (2025) 66:65
+
+whose sizes are comparable to the dimensions of the
+microstructures. For these droplets, it has been shown that
+an increase in impact velocity leads to a Cassie-Wenzel
+transition, which has a stepwise effect on spreading parameters. The complex structure of textured surfaces cannot
+be adequately described by a single integral roughness
+parameter. At a minimum, the void fraction in the substrates must be taken into account. Existing models for
+maximum spreading and splash threshold do not perform
+well in predicting outcomes for textured surfaces. In addition, the scientific direction in which hydrodynamic focusing occurs at high initial droplet velocities appears to be
+of critical interest. The consequences of such impacts on
+permeable materials are of great interest for the development of technical applications such as spray generation
+(Sun et al. 2021b; Abouei Mehrizi et al. 2022), as well as
+industrial filtration and separation of two-phase flows in
+flow systems (Yarin et al. 2017). At the same time, some of
+the phenomena discussed in this review, such as cavitation
+and its consequences, as well as erosion, will be important
+and need to be examined as influential factors when using
+permeable materials.
+The recently discovered third mechanism of droplet
+splashing upon high-speed impact (substrate vibration)
+remains poorly understood. During high-speed droplet
+impact, liquid compressibility begins to influence spreading,
+and it has already been shown in two-dimensional approximations that the maximum pressure occurs not at the center
+of the impact but near the contact line at the moment when
+the shock wave reaches the contact line. Future research is
+expected to focus on a detailed investigation of the conditions for cavitation formation, cavitation pressure, and
+the effects of surface geometry and properties. It is also
+important to develop experimental methods to capture the
+
+Experiments in Fluids (2025) 66:65
+
+aforementioned effects and processes in order to facilitate
+validation of numerical results.
+It may be argued that a serious challenge is to eliminate
+a noticeable flaw in the results of experimental, numerical
+and theoretical studies of the hydrodynamics of a droplet
+interacting with an inhomogeneous surface at high Weber
+numbers (We > 5000). As a result, it is impossible to reliably state on the absence of a noticeable effect of surface
+properties on the spreading and splashing of liquid droplets
+under such conditions. Some studies revealed the effect of
+wettability only at low We numbers (We < 200) (Antonini
+et al. 2012) or under the condition of We <  < √Re (Pasandideh‐Fard et al. 1996). However, no similar results were
+found for surface roughness and complex topology, which
+makes this topic promising for further careful study.
+
+7 Conclusion
+At high We, droplets have a negative effect on the surface of
+the material, leading to erosion. One of the main reasons for
+this, along with the water-hammer effect, is the cavitation.
+To reduce the negative droplet impact, when designing, it is
+advisable to avoid flat surfaces by increasing surface curvature. However, the surface curvature, by altering the impact
+angles and the distribution of stresses from shock waves,
+can either intensify or mitigate erosion depending on the
+specific geometry. In addition, to reduce the erosion effect,
+superhydrophobic composite materials are required. The use
+of numerical methods to simulate the intensity of erosion in
+view of the impact pressure of the liquid may bring essential
+benefits to the analysis and solution of this problem. However, there are currently no reliable methods for calculating
+the impact and spreading of droplets on such surfaces.
+Good prospects are opened by new technologies for the
+application of biphilic surfaces. Laser texturing of surfaces
+shows promising results in terms of the low cost of production and relative durability. It is a versatile, simple, fast
+and environment-friendly surface processing technology.
+In addition, it creates great potential for the development
+of biphilic surfaces with different wettability across a wide
+range of contact angles, since laser texturing changes both
+the chemical composition and surface topography. Therefore, the creation of structural materials with the necessary
+functional properties based on laser processing technologies is a promising trend for future research. However, some
+questions remain unresolved, namely: at what times, Weber
+numbers, and droplet sizes will nano-micro-textures and
+biphilic properties of surfaces manifest themselves? How
+do these textures affect wettability, hysteresis, contact line
+pinning, as well as viscous friction and dissipative losses?
+Numerical simulation methods are important tools for
+understanding the behavior of impacting liquid droplets.
+
+Page 17 of 23 65
+
+The existing numerical studies not only enable research
+into the influence of liquid parameters individually, but also
+shed light on the dynamics of spreading droplet at microscale times. Additional numerical studies would be useful
+for combining experimental data with physical knowledge
+about how the behavior of macroscopic droplets upon
+impact (adhesion, bouncing, etc.) is related to the interaction between the droplet and the substrate. The proposed
+mechanisms underlying the experimentally observed scenarios should be carefully tested in future numerical research.
+Although numerical simulation methods have demonstrated significant progress in modeling impacting liquid
+droplets, there are still several challenges and opportunities.
+These include improving computational efficiency, accurate
+modeling of multiphase flows, consideration of realistic
+boundary conditions, and scrutiny of surface tension effects.
+Moreover, the application of machine learning algorithms to
+enhance the prediction capabilities of numerical simulation
+has great potential in the future.
+Most numerical simulations do not allow associating the
+instability of the behavior of the free boundary and the contact line of a droplet with specific physical disturbances:
+inhomogeneity of wettability, the influence of roughness,
+and the behavior of the contact line. The perturbations
+under control in numerical simulations are closely related
+to the size of the grid and to the numerical instability of an
+algorithm. There are no clear recommendations for relevant
+numerical methods in terms of droplet size, We, temperature gradient, boiling and heat transfer modes, as well as
+wall wettability and texture type. In addition, as a rule, the
+calculations do not consider the processes of interaction of
+droplets with the wall at the level of intermolecular bonds,
+which prevents determining the hysteresis and the behavior
+of the precursor film. This is especially important for calculating droplet impact on superhydrophobic textured surfaces.
+Promising areas also include more in-depth studies of the
+velocity field instability inside a droplet and the mechanical
+energy dissipation, in view of extremely short times and
+small boundary layer thickness.
+One of the promising modeling methods is the synthesis
+of different approaches for the simultaneous calculation of
+wettability, hydrodynamics, heat transfer, and phase transitions on nano-micro, as well as on macro scales. There are
+successful applications of such synthesis in the literature to
+describe the spontaneous motion of nano-sized droplets on
+textured surfaces. Molecular dynamics successfully simulates the interaction of nanodroplets with various 3D nanotextures of a wall.
+In any case, experimental results will always be required
+for the validation and proper analysis of numerical simulations, and obtaining such results poses a distinct technical
+challenge in the study of high-speed droplet-wall impact. It
+is important to engage in the development of experimental
+
+65 Page 18 of 23
+
+methods for studying the effects of liquid compressibility,
+cavitation pressure, and surface geometry and properties
+on fluid flow during high-speed droplet impacts on solid
+surfaces.
+Author contributions ISV, SYM, MVP, AEP, and EGO wrote the main
+manuscript text; VSM collected the data; RIM conducted the analysis;
+All authors reviewed the manuscript.
+Funding The work was funded by the Russian Science Foundation
+grant No. 23–71-10081. The library of the Kutateladze Institute of
+Thermophysics was used under the state contract with the IT SB RAS.
+Data availability No datasets were generated or analysed during the
+current study.
+
+Declarations
+Conflict of interest The authors declare no competing interests.
+Ethical approval Not applicable.
+
+References
+Aboud DGK, Kietzig A-M (2015) Splashing threshold of oblique
+droplet impacts on surfaces of various wettability. Langmuir
+31:10100–10111. https://​doi.​org/​10.​1021/​acs.​langm​uir.​5b024​47
+Abouei Mehrizi A, Lin S, Sun L, Chen L (2022) Spectacular behavior
+of a viscoelastic droplet impinging on a superhydrophobic mesh.
+Langmuir 38:6106–6115. https://​doi.​org/​10.​1021/​acs.​langm​uir.​
+2c003​85
+Ahmad M, Schatz M, Casey MV (2013) Experimental investigation
+of droplet size influence on low pressure steam turbine blade
+erosion. Wear 303:83–86. https://​doi.​org/​10.​1016/j.​wear.​2013.​
+03.​013
+Alary T, Dejean B, Berthoumieu P, Trontin P (2022) Supercooled large
+droplet (SLD) impact on ice at high velocity : splashing characterization. In: AIAA Aviation 2022 Forum. Chicago, United
+States
+Antonini C, Innocenti M, Horn T et al (2011) Understanding the effect
+of superhydrophobic coatings on energy reduction in anti-icing
+systems. Cold Reg Sci Technol 67:58–67. https://​doi.​org/​10.​
+1016/j.​coldr​egions.​2011.​02.​006
+Antonini C, Amirfazli A, Marengo M (2012) Drop impact and wettability: From hydrophilic to superhydrophobic surfaces. Phys Fluids
+24:102104. https://​doi.​org/​10.​1063/1.​47571​22
+Bahadur V, Garimella SV (2009) Preventing the Cassie−Wenzel transition using surfaces with noncommunicating roughness elements.
+Langmuir 25:4815–4820. https://​doi.​org/​10.​1021/​la803​691m
+Bartolo D, Bouamrirene F, Verneuil É et al (2006) Bouncing or sticky
+droplets: impalement transitions on superhydrophobic micropatterned surfaces. Europhys Lett 74:299. https://​doi.​org/​10.​1209/​
+EPL/​I2005-​10522-3
+Bayer IS, Megaridis CM (2006) Contact angle dynamics in droplets
+impacting on flat surfaces with different wetting characteristics. J
+Fluid Mech 558:415. https://​doi.​org/​10.​1017/​S0022​11200​60002​
+31
+Bico J, Thiele U, Quéré D (2002) Wetting of textured surfaces. Colloids
+Surf, A 206:41–46. https://​doi.​org/​10.​1016/​S0927-​7757(02)​
+00061-4
+
+Experiments in Fluids (2025) 66:65
+Blanken N, Saleem MS, Antonini C, Thoraval M-J (2020) Rebound
+of self-lubricating compound drops. Sci Adv. https://​doi.​org/​10.​
+1126/​sciadv.​aay34​99
+Blanken N, Saleem MS, Thoraval MJ, Antonini C (2021) Impact of
+compound drops: a perspective. Curr Opin Colloid Interface Sci
+51:101389–101389. https://​doi.​org/​10.​1016/j.​cocis.​2020.​09.​002
+Boinovich LB, Emelyanenko AM (2008) Hydrophobic materials
+and coatings: principles of design, properties and applications.
+Russ Chem Rev 77:583–600. https://​doi.​org/​10.​1070/​RC200​
+8V077​N07AB​EH003​775
+Boinovich LB, Emelyanenko AM, Emelyanenko KA et al (2016)
+Comment on “Nanosecond laser textured superhydrophobic
+metallic surfaces and their chemical sensing applications” by
+Duong V. Ta, Andrew Dunn, Thomas J. Wasley, Robert W.
+Kay, Jonathan Stringer, Patrick J. Smith, Colm Connaughton,
+Jonathan D. Shephard (Ap. Appl Surf Sci 379:111–113. https://​
+doi.​org/​10.​1016/j.​apsusc.​2016.​04.​056
+Bowden FP, Brunton JH (1961) The deformation of solids by liquid
+impact at supersonic speeds. Proc R Soc Lond A 263:433–450.
+https://​doi.​org/​10.​1098/​rspa.​1961.​0172
+Breitenbach J, Roisman IV, Tropea C (2017) Heat transfer in the
+film boiling regime: Single drop impact and spray cooling. Int
+J Heat Mass Transf 110:34–42. https://​doi.​org/​10.​1016/j.​ijhea​
+tmass​trans​fer.​2017.​03.​004
+Budakli M (2021) Prediction of maximum spreading factor after
+drop impact: Development of a novel semi-analytical model
+incorporating effect of surface roughness. Colloid and Interface Sci Commun 41:100384. https://​doi.​org/​10.​1016/j.​colcom.​
+2021.​100384
+Burson-Thomas CB, Wellman R, Harvey TJ, Wood RJK (2019)
+Water droplet erosion of aeroengine fan blades: The importance of form. Wear 426–427:507–517. https://​d oi.​o rg/​1 0.​
+1016/j.​wear.​2018.​12.​030
+Burzynski DA, Bansmer SE (2018a) Droplet splashing on thin moving films at high Weber numbers. Int J Multiph Flow 101:202–
+211. https://​doi.​org/​10.​1016/j.​ijmul​tipha​seflow.​2018.​01.​015
+Burzynski DA, Bansmer SE (2018b) High Speed Visualization of
+Droplets Impacting with a Dry Surface at High Weber Numbers. In: Dillmann A, Heller G, Krämer E et al (eds) New
+Results in Numerical and Experimental Fluid Mechanics XI.
+Springer International Publishing, Cham, pp 511–521
+Burzynski DA, Roisman IV, Bansmer SE (2020) On the splashing
+of high-speed drops impacting a dry surface. J Fluid Mech.
+https://​doi.​org/​10.​1017/​jfm.​2020.​168
+Cassie ABD, Baxter S (1944) Wettability of porous surfaces. Trans
+Faraday Soc 40:546–551. https://​doi.​org/​10.​1039/​TF944​40005​
+46
+Cen C, Wu H, Lee C et al (2018) Experimental investigation on the
+characteristic of jet break-up for butanol droplet impacting onto a
+heated surface in the film boiling regime. Int J Heat Mass Transf
+123:129–136. https://​doi.​org/​10.​1016/j.​ijhea​tmass​trans​fer.​2018.​
+02.​059
+Chandra S, Avedisian T (1991) On the collision of a droplet with a
+solid surface. Proc R Soc Lond A 432:13–41. https://​doi.​org/​10.​
+1098/​rspa.​1991.​0002
+Chantelot P, Coux M, Clanet C, Quéré D (2018) Drop trampoline.
+EPL 124:24003. https://​doi.​org/​10.​1209/​0295-​5075/​124/​24003
+Chen Y, Zhang J (2022) High-speed erosion behavior of hydrophobic
+micro/nanostructured titanium surfaces. Nanomaterials 12:880.
+https://​doi.​org/​10.​3390/​nano1​20508​80
+Chen Y, Melvin LS, Rodriguez S et al (2009) Capillary driven flow in
+micro scale surface structures. Microelectron Eng 86:1317–1320.
+https://​doi.​org/​10.​1016/J.​MEE.​2009.​02.​016
+Chen CY, Wu BH, Chung CJ et al (2013) Low-friction characteristics
+of nanostructured surfaces on silicon carbide for water-lubricated
+
+Experiments in Fluids (2025) 66:65
+seals. Tribol Lett 51:127–133. https:// ​ d oi. ​ o rg/ ​ 1 0. ​ 1 007/​
+s11249-​013-​0153-7
+Cheng HC, Jiang ZX, Chang TL, Chen PH (2021) Effects of difference
+in wettability level of biphilic patterns on copper tubes in pool
+boiling heat transfer. Exp Thermal Fluid Sci 120:110241. https://​
+doi.​org/​10.​1016/j.​expth​ermfl​usci.​2020.​110241
+Cheng X, Sun T-P, Gordillo L (2022) Drop impact dynamics: impact
+force and stress distributions. Annu Rev Fluid Mech 54:57–81.
+https://​doi.​org/​10.​1146/​annur​ev-​fluid-​030321-​103941
+Choi M, Son G, Shim W (2017) A level-set method for droplet impact
+and penetration into a porous medium. Comput Fluids 145:153–
+166. https://​doi.​org/​10.​1016/j.​compf​l uid.​2016.​12.​014
+Chou W-H, Faeth GM (1998) Temporal properties of secondary drop
+breakup in the bag breakup regime. Int J Multiph Flow 24:889–
+912. https://​doi.​org/​10.​1016/​S0301-​9322(98)​00015-9
+Cimpeanu R, Papageorgiou DT (2018) Three-dimensional high speed
+drop impact onto solid surfaces at arbitrary angles. Int J Multiph
+Flow 107:192–207. https://​doi.​org/​10.​1016/j.​ijmul​tipha​seflow.​
+2018.​06.​011
+Clanet C, Béguin C, Richard D, Quéré D (2004) Maximal deformation
+of an impacting drop. J Fluid Mech 517:199–208. https://​doi.​org/​
+10.​1017/​S0022​11200​40009​04
+Cook SS (1928) Erosion by water-hammer. Proc R Soc Lond A
+119:481–488. https://​doi.​org/​10.​1098/​rspa.​1928.​0107
+Dai Z, Faeth GM (2001) Temporal properties of secondary drop
+breakup in the multimode breakup regime. Int J Multiph Flow
+27:217–236. https://​doi.​org/​10.​1016/​S0301-​9322(00)​00015-X
+Daniel S, Chaudhury MK, Chen JC (2001) Fast drop movements
+resulting from the phase change on a gradient surface. Science
+291:633–636. https://​d oi.​o rg/​1 0.​1 126/​S CIEN​C E.​2 91.​5 504.​
+633/​ASSET/​B4C03​6F6-​6C57-​424D-​9790-​B1B0A​7395C​D2/​
+ASSETS/​GRAPH​IC/​SE021​91360​04.​JPEG
+Du J, Wang X, Li Y, Min Q (2021) Maximum spreading of liquid
+droplets impact on concentric ring-textured surfaces: theoretical
+analysis and numerical simulation. Colloids Surf, A 630:127647.
+https://​doi.​org/​10.​1016/J.​COLSU​RFA.​2021.​127647
+Ebrahim M, Ortega A (2017a) An experimental technique for accelerating a single liquid droplet to high impact velocities against
+a solid target surface using a propellant gas. Exp Thermal Fluid
+Sci 81:202–208. https://​doi.​org/​10.​1016/j.​expth​ermfl​usci.​2016.​
+10.​019
+Ebrahim M, Ortega A (2017b) Identification of the impact regimes of
+a liquid droplet propelled by a gas stream impinging onto a dry
+surface at moderate to high Weber number. Exp Thermal Fluid
+Sci 80:168–180. https://​doi.​org/​10.​1016/j.​expth​ermfl​usci.​2016.​
+08.​019
+Eggers J, Fontelos MA, Josserand C, Zaleski S (2010) Drop dynamics
+after impact on a solid wall: theory and simulations. Phys Fluids
+22:062101. https://​doi.​org/​10.​1063/1.​34324​98
+Elhadi Ibrahim M, Medraj M (2019) Water droplet erosion of wind
+turbine blades: mechanics, testing. Model Fut Perspect Mater
+13:157. https://​doi.​org/​10.​3390/​ma130​10157
+Emelyanenko KA, Emelyanenko AM, Boinovich LB (2020) Water and
+ice adhesion to solid surfaces: common and specific, the impact
+of temperature and surface wettability. Coatings 10:648. https://​
+doi.​org/​10.​3390/​coati​ngs10​070648
+Faßmann BW, Bansmer SE, Möller TJ et al (2013) High velocity
+impingement of single droplets on a dry smooth surface. Exp
+Fluids 54:1516. https://​doi.​org/​10.​1007/​s00348-​013-​1516-4
+Fedorchenko AI, Wang A-B, Wang Y-H (2005) Effect of capillary
+and viscous forces on spreading of a liquid drop impinging on a
+solid surface. Phys Fluids 17:093104. https://​doi.​org/​10.​1063/1.​
+20383​67
+Feng L, Zhang Y, Xi J et al (2008) Petal effect: a superhydrophobic
+state with high adhesive force. Langmuir 24:4114–4119. https://​
+
+Page 19 of 23 65
+doi.​org/​10.​1021/​LA703​821H/​SUPPL_​FILE/​LA703​821H-​FILE0​
+01.​PDF
+Field JE (1991) The physics of liquid impact, shock wave interactions
+with cavities, and the implications to shock wave lithotripsy. Phys
+Med Biol 36:1475–1484. https://​doi.​org/​10.​1088/​0031-​9155/​36/​
+11/​007
+Field JE, Dear JP, Ogren JE (1989) The effects of target compliance
+on liquid drop impact. J Appl Phys 65:533–540. https://​doi.​org/​
+10.​1063/1.​343136
+Field J, Gorham D, Rickerby D (1979) High-Speed Liquid Jet and Drop
+Impact on Brittle Targets. In: Erosion: Prevention and Useful
+Applications. ASTM International100 Barr Harbor Drive, PO
+Box C700, West Conshohocken, PA 19428–2959, pp 298–319
+Frommhold PE, Lippert A, Holsteyns FL, Mettin R (2014) High-speed
+monodisperse droplet generation by ultrasonically controlled
+micro-jet breakup. Exp Fluids 55:1716. https://​doi.​org/​10.​1007/​
+s00348-​014-​1716-6
+Fuster D, Agbaglah G, Josserand C et al (2009) Numerical simulation
+of droplets, bubbles and waves: state of the art. Fluid Dyn Res
+41:065001. https://​doi.​org/​10.​1088/​0169-​5983/​41/6/​065001
+Gauthier A, Symon S, Clanet C, Quéré D (2015) Water impacting on
+superhydrophobic macrotextures. Nat Commun 6:8001. https://​
+doi.​org/​10.​1038/​ncomm​s9001
+Gelfand BE (1996) Droplet breakup phenomena in flows with velocity
+lag. Prog Energy Combust Sci 22:201–265. https://​doi.​org/​10.​
+1016/​S0360-​1285(96)​00005-6
+Golpaygan A, Hsu N, Ashgriz N (2008) Numerical investigation of
+impact and penetration of a droplet onto a porous substrate. J Por
+Media 11:323–341. https://​doi.​org/​10.​1615/​JPorM​edia.​v11.​i4.​10
+Gordillo L, Sun T-P, Cheng X (2018) Dynamics of drop impact on solid
+surfaces: evolution of impact force and self-similar spreading. J
+Fluid Mech 840:190–214. https://​doi.​org/​10.​1017/​jfm.​2017.​901
+Guo Y, Lian Y, Sussman M (2016) Investigation of drop impact on
+dry and wet surfaces with consideration of surrounding air. Phys
+Fluids 28:073303. https://​doi.​org/​10.​1063/1.​49586​94
+Haller KK, Ventikos Y, Poulikakos D, Monkewitz P (2002) Computational study of high-speed liquid droplet impact. J Appl Phys
+92:2821–2828. https://​doi.​org/​10.​1063/1.​14955​33
+Haller KK, Ventikos Y, Poulikakos D (2003) Wave structure in the
+contact line region during high speed droplet impact on a surface:
+solution of the Riemann problem for the stiffened gas equation
+of state. J Appl Phys 93:3090–3097. https://​doi.​org/​10.​1063/1.​
+15436​49
+Hand RJ, Field JE, Townsend D (1991) The use of liquid jets to simulate angled drop impact. J Appl Phys 70:7111–7118. https://​doi.​
+org/​10.​1063/1.​349793
+Harlow FH, Shannon JP (1967) The splash of a liquid drop. J Appl
+Phys 38:3855–3866. https://​doi.​org/​10.​1063/1.​17090​31
+Heymann FJ (1969) High-speed impact between a liquid drop and a
+solid surface. J Appl Phys 40:5113–5122. https://​doi.​org/​10.​
+1063/1.​16573​61
+Honegger E (1927) Ueber den Verschleiß von Dampfturbinenschaufeln.
+BBC Mitteilungen
+Hou N, Zhao R, Wang X et al (2023) Effects of surface topography
+and specimen thickness on high-speed raindrop impact damage
+of CFRP laminates. Chin J Aeronaut 36:186–200. https://​doi.​org/​
+10.​1016/j.​cja.​2023.​03.​032
+Hsiang L-P, Faeth GM (1995) Drop deformation and breakup due to
+shock wave and steady disturbances. Int J Multiph Flow 21:545–
+560. https://​doi.​org/​10.​1016/​0301-​9322(94)​00095-2
+Hu Z, Chu F, Shan H et al (2024) Understanding and utilizing droplet
+impact on superhydrophobic surfaces: phenomena, mechanisms,
+regulations, applications, and beyond. Adv Mater 36:2310177.
+https://​doi.​org/​10.​1002/​adma.​20231​0177
+
+65 Page 20 of 23
+Huang YC, Hammitt FG, Mitchell TM (1973) Note on shock-wave
+velocity in high-speed liquid-solid impact. J Appl Phys 44:1868–
+1869. https://​doi.​org/​10.​1063/1.​16624​64
+Huang S, Zhou Q, Li N et al (2017) The effect of coating layer in
+liquid–solid impact problem. Int J Mech Sci 128–129:583–592.
+https://​doi.​org/​10.​1016/j.​ijmec​sci.​2017.​05.​023
+Johnson RE, Dettre RH (1964) Contact angle hysteresis. III. Study of
+an idealized heterogeneous surface. J Phys Chem 68:1744–1750.
+https://​doi.​org/​10.​1021/​J1007​89A012/​ASSET/​J1007​89A012.​FP.​
+PNG_​V03
+Josserand C, Zaleski S (2003) Droplet splashing on a thin liquid film.
+Phys Fluids 15:1650–1657. https://​doi.​org/​10.​1063/1.​15728​15
+Khomutov NA, Semyonova AE, Belonogov MV et al (2022) Features
+of the destruction of a microjet of a diluted polymer solution into
+main and satellite microdrops under the action of an external
+vibrational impact. Tech Phys 67:779–790. https://​doi.​org/​10.​
+1134/​S1063​78422​21100​56
+Kim H-Y, Park S-Y, Min K (2003) Imaging the high-speed impact
+of microdrop on solid surface. Rev Sci Instrum 74:4930–4937.
+https://​doi.​org/​10.​1063/1.​16148​60
+Kondo T, Ando K (2016) One-way-coupling simulation of cavitation accompanied by high-speed droplet impact. Phys Fluids
+28:033303. https://​doi.​org/​10.​1063/1.​49428​94
+Kondo T, Ando K (2019) Simulation of high-speed droplet impact
+against a dry/wet rigid wall for understanding the mechanism
+of liquid jet cleaning. Phys Fluids 31:013303. https://​doi.​org/​
+10.​1063/1.​50792​82
+Krzeczkowski SA (1980) Measurement of liquid droplet disintegration
+mechanisms. Int J Multiph Flow 6:227–239. https://​doi.​org/​10.​
+1016/​0301-​9322(80)​90013-0
+Kuiper G (1997) Cavitation research and ship propeller design. Appl
+Sci Res 58:33–50. https://​doi.​org/​10.​1023/A:​10007​54928​962
+Kumar A, Mandal DK (2019) Impact of emulsion drops on a solid
+surface: the effect of viscosity. Phys Fluids. https://​doi.​org/​10.​
+1063/1.​51190​17
+Kumar V, Verma R, Kango S, Sharma VS (2021) Recent progresses
+and applications in laser-based surface texturing systems.
+Mater Today Commun 26:101736. https://​doi.​org/​10.​1016/J.​
+MTCOMM.​2020.​101736
+Kuznetsov GV, Feoktistov DV, Orlova EG et al (2019a) Droplet state
+and mechanism of contact line movement on laser-textured
+aluminum alloy surfaces. J Colloid Interface Sci 553:557–566.
+https://​doi.​org/​10.​1016/j.​jcis.​2019.​06.​059
+Kuznetsov GV, Feoktistov DV, Orlova EG et al (2019b) Unification of
+the textures formed on aluminum after laser treatment. Appl Surf
+Sci 469:974–982. https://​doi.​org/​10.​1016/j.​apsusc.​2018.​11.​046
+Kyriazis N, Koukouvinis P, Gavaises M (2018) Modelling cavitation
+during drop impact on solid surfaces. Adv Coll Interface Sci
+260:46–64. https://​doi.​org/​10.​1016/j.​cis.​2018.​08.​004
+Laan N, de Bruin KG, Bartolo D et al (2014) Maximum diameter
+of impacting liquid droplets. Phys Rev Appl 2:44018–44018.
+https://​doi.​org/​10.​1103/​PhysR​evApp​lied.2.​044018
+Lee C, Nam Y, Lastakowski H et al (2015) Two types of Cassie-toWenzel wetting transitions on superhydrophobic surfaces during
+drop impact. Soft Matter 11:4592–4599. https://​doi.​org/​10.​1039/​
+C5SM0​0825E
+Lefebvre AH, McDonell VG (2017) Atomization and Sprays, 2nd edn.
+CRC Press
+Lembach AN, Tan H-B, Roisman IV et al (2010) Drop impact, spreading, splashing, and penetration into electrospun nanofiber mats.
+Langmuir 26:9516–9523. https://​doi.​org/​10.​1021/​la100​031d
+Lesser MB (1981) Analytic solution of liquid-drop impact problems.
+Proc R Soc Lond A 377:289–308. https://​doi.​org/​10.​1098/​rspa.​
+1981.​0125
+
+Experiments in Fluids (2025) 66:65
+Lesser MB, Field JE (1983) The impact of compressible liquids. Annu
+Rev Fluid Mech 15:97–122. https://​doi.​org/​10.​1146/​annur​ev.​fl.​
+15.​010183.​000525
+Li R, Ninokata H, Mori M (2011) A numerical study of impact force
+caused by liquid droplet impingement onto a rigid wall. Prog
+Nucl Energy 53:881–885. https://​doi.​org/​10.​1016/j.​pnuce​ne.​
+2011.​03.​002
+Li H, Li L, Huang R et al (2021) The effect of surface texturing on the
+laser-induced wetting behavior of AlSi5 alloy on Ti6Al4V alloy.
+Appl Surf Sci 566:150630. https://​doi.​org/​10.​1016/J.​APSUSC.​
+2021.​150630
+Lin S, Zhao B, Zou S et al (2018) Impact of viscous droplets on different wettable surfaces: impact phenomena, the maximum spreading factor, spreading time and post-impact oscillation. J Colloid
+Interface Sci 516:86–97. https://​doi.​org/​10.​1016/j.​jcis.​2017.​12.​
+086
+Lindblad NR, Schneider JM (1965) Production of uniform-sized liquid droplets. J Sci Instrum 42:635. https://​doi.​org/​10.​1088/​0950-​
+7671/​42/8/​338
+Liu Y, Chu X, Yang G, Weigand B (2024) Simulation and analytical
+modeling of high-speed droplet impact onto a surface. Phys Fluids 36:012137. https://​doi.​org/​10.​1063/5.​01868​83
+Malouin BA, Koratkar NA, Hirsa AH, Wang Z (2010) Directed
+rebounding of droplets by microscale surface roughness gradients. Appl Phys Lett 96:234103. https://​doi.​org/​10.​1063/1.​34425​
+00/​892164
+Mao T, Kuhn DCS, Tran H (1997) Spread and rebound of liquid droplets upon impact on flat surfaces. AIChE J 43:2169–2179. https://​
+doi.​org/​10.​1002/​aic.​69043​0903
+Marzbali M, Dolatabadi A (2020) High-speed droplet impingement on
+dry and wetted substrates. Phys Fluids 32:112101. https://​doi.​
+org/​10.​1063/5.​00209​77
+Marzbali M, Yeganehdoust F, Ibrahim M et al (2023) Liquid-solid
+impact mechanism, liquid impingement erosion, and erosionresistant surface engineering: a review. Coatings 13:577. https://​
+doi.​org/​10.​3390/​coati​ngs13​030577
+Mehdizadeh NZ, Chandra S, Mostaghimi J (2004a) Formation of fingers around the edges of a drop hitting a metal plate with high
+velocity. J Fluid Mech 510:353–373. https://​doi.​org/​10.​1017/​
+S0022​11200​40093​10
+Mehdizadeh NZ, Raessi M, Chandra S, Mostaghimi J (2004b) Effect
+of substrate temperature on splashing of molten tin droplets. J
+Heat Transfer 126:445–452. https://​doi.​org/​10.​1115/1.​17377​78
+Mirjalili S, Jain SS, Dodd MS (2017) Interface-capturing methods for
+two-phase flows: An overview and recent developments. Center
+for Turbulence Research Annual Research Briefs 117–135
+Misyura SY (2017) The effect of Weber number, droplet sizes and
+wall roughness on crisis of droplet boiling. Exp Thermal Fluid
+Sci 84:190–198. https://​doi.​org/​10.​1016/j.​expth​ermfl​usci.​2017.​
+02.​014
+Misyura SY (2020) Dependence of wettability of microtextured wall
+on the heat and mass transfer: simple estimates for convection
+and heat transfer. Int J Mech Sci 170:105353. https://​doi.​org/​10.​
+1016/j.​ijmec​sci.​2019.​105353
+Misyura SY, Strizhak PA, Volkov RS, Morozov VS (2019) The influence of the wall microtexture on functional properties and heat
+transfer. J Mol Liq 294:111670. https://​doi.​org/​10.​1016/J.​MOLLIQ.​2019.​111670
+Misyura SY, Feoktistov DV, Morozov VS et al (2021) Effect of heat
+treatment on corrosion of laser-textured aluminum alloy surfaces. J Mater Sci 56:12845–12863. https://​doi.​org/​10.​1007/​
+s10853-​021-​06092-w
+Misyura SY, Andryushchenko VA, Smovzh DV, Morozov VS
+(2022) Experimental data and modeling of wettability on
+
+Experiments in Fluids (2025) 66:65
+graphene-coated copper. Mater Sci Eng, B 277:115588. https://​
+doi.​org/​10.​1016/j.​mseb.​2021.​115588
+Misyura SY, Morozov VS, Andryushchenko VA (2024a) The influence
+of various factors on the transition of the fluorinated graphene
+wettability from superhydrophilicity to high hydrophobicity. Surfaces and Interfaces 44:103686. https://​doi.​org/​10.​1016/j.​surfin.​
+2023.​103686
+Misyura SY, Morozov VS, Andryushchenko VA (2024b) Experimental study and modeling of the wettability of fluorine graphene.
+Corrosion behavior of the fluorine graphene layer on a copper
+substrate. Colloid Surf a: Physicochem Eng Aspects 685:133269.
+https://​doi.​org/​10.​1016/j.​colsu​rfa.​2024.​133269
+Misyura SY, Morozov VS, Andryushchenko VA, Orlova EG (2024c)
+Evaporation of a water droplet on composite materials Cu-SiC,
+Cu/G and alloy AlMg3: modeling the wettability of a metalmatrix composite with MDS. J Alloy Compd 1005:176077.
+https://​doi.​org/​10.​1016/j.​jallc​om.​2024.​176077
+Misyura SY, Morozov VS, Orlova EG, Andryushchenko VA (2024d)
+Wetting, droplet evaporation and corrosion behavior of various
+composite and textured materials. Ceram Int 50:19269–19282.
+https://​doi.​org/​10.​1016/j.​ceram​int.​2024.​03.​026
+Misyura SY, Morozov VS, Andryushchenko VA, Orlova EG (2025)
+Effect of temperature and capillary number on wettability and
+contact angle hysteresis of various materials. Modeling taking
+into account porosity. Mater Sci Eng B 311:117827. https://​doi.​
+org/​10.​1016/j.​mseb.​2024.​117827
+Momber AW (2004) Deformation and fracture of rocks due to highspeed liquid impingement. Int J Fract 130:683–704. https://​doi.​
+org/​10.​1007/​s10704-​004-​2507-5
+Momber AW (2016) The response of geo-materials to high-speed liquid drop impact. Int J Impact Eng 89:83–101. https://​doi.​org/​10.​
+1016/j.​ijimp​eng.​2015.​11.​006
+Moore MJ, Langford RW, Tipping JC (1967) Paper 5: Research at
+C.E.R.L. on Turbine Blade Erosion. In: Proceedings of the
+Institution of Mechanical Engineers, Conference Proceedings
+182:61–68. https://​doi.​org/​10.​1243/​PIME_​CONF_​1967_​182_​
+215_​02
+Može M, Zupančič M, Steinbücher M et al (2022) Nanosecond lasertextured copper surfaces hydrophobized with self-assembled
+monolayers for enhanced pool boiling heat transfer. Nanomaterials 12:4032. https://​doi.​org/​10.​3390/​NANO1​22240​32
+Nastic A, Vijay M, Tieu A, Jodoin B (2023) High speed water droplet
+impact erosive behavior on dry and wet pulsed waterjet treated
+surfaces. Phys Fluids 35:053609. https://​doi.​org/​10.​1063/5.​01476​
+98
+Niu Y-Y, Wang H-W (2016) Simulations of the shock waves and cavitation bubbles during a three-dimensional high-speed droplet
+impingement based on a two-fluid model. Comput Fluids 134–
+135:196–214. https://​doi.​org/​10.​1016/j.​compf​l uid.​2016.​05.​018
+Nykteri G, Koukouvinis P, Gonzalez Avila SR et al (2020) A Σ-ϒ twofluid model with dynamic local topology detection: application to
+high-speed droplet impact. J Comput Phys 408:109225. https://​
+doi.​org/​10.​1016/j.​jcp.​2019.​109225
+Obara T, Bourne NK, Field JE (1995) Liquid-jet impact on liquid and
+solid surfaces. Wear 186–187:388–394. https://​doi.​org/​10.​1016/​
+0043-​1648(95)​07187-3
+Pan K-L, Cheng K-R, Chou P-C, Wang C-H (2008) Collision dynamics of high-speed droplets upon layers of variable thickness. Exp
+Fluids 45:435–446. https://​doi.​org/​10.​1007/​s00348-​008-​0486-4
+Pan K-L, Chou P-C, Tseng Y-J (2009) Binary droplet collision at high
+Weber number. Phys Rev E 80:036301. https://​doi.​org/​10.​1103/​
+PhysR​evE.​80.​036301
+Parizi HB, Rosenzweig L, Mostaghimi J et al (2007) Numerical simulation of droplet impact on patterned surfaces. J Therm Spray Tech
+16:713–721. https://​doi.​org/​10.​1007/​s11666-​007-​9122-8
+
+Page 21 of 23 65
+Park H, Carr WW, Zhu J, Morris JF (2003) Single drop impaction on
+a solid surface. AIChE J 49:2461–2471. https://​doi.​org/​10.​1002/​
+aic.​69049​1003
+Pasandideh-Fard M, Qiao YM, Chandra S, Mostaghimi J (1996) Capillary effects during droplet impact on a solid surface. Phys Fluids
+8:650–659. https://​doi.​org/​10.​1063/1.​868850
+Pegg M, Purvis R, Korobkin A (2018) Droplet impact onto an elastic
+plate: a new mechanism for splashing. J Fluid Mech 839:561–
+593. https://​doi.​org/​10.​1017/​jfm.​2018.​60
+Philippi J, Lagrée P-Y, Antkowiak A (2016) Drop impact on a solid
+surface: short-time self-similarity. J Fluid Mech 795:96–135.
+https://​doi.​org/​10.​1017/​jfm.​2016.​142
+Pilch M, Erdman CA (1987) Use of breakup time data and velocity
+history data to predict the maximum size of stable fragments for
+acceleration-induced breakup of a liquid drop. Int J Multiph Flow
+13:741–757. https://​doi.​org/​10.​1016/​0301-​9322(87)​90063-2
+Piskunov M, Semyonova A, Khomutov N et al (2021) Effect of rheology and interfacial tension on spreading of emulsion drops
+impacting a solid surface. Phys Fluids 33:83309–83309. https://​
+doi.​org/​10.​1063/5.​00590​79
+Piskunov M, Ashikhmin A, Khomutov N, Semyonova A (2022) Effects
+of wall temperature and temperature-dependent viscosity on
+maximum spreading of water-in-oil emulsion droplet. Int J Heat
+Mass Transf 185:122442–122442. https://​doi.​org/​10.​1016/j.​ijhea​
+tmass​trans​fer.​2021.​122442
+Piskunov M, Khomutov N, Semyonova A et al (2023) Microgel particle
+collision with smooth and nanofiber hydrophobic surfaces during three-dimensional printing of a biopolymer layer. Langmuir
+39:8841–8854. https://​doi.​org/​10.​1021/​acs.​langm​uir.​3c008​82
+Piskunova A, Khomutov N, Piskunov M (2024) Microgel particle
+deposition patterns after impinging on nanofiber-based coatings. Phys Fluids 36:013119. https://​doi.​org/​10.​1063/5.​01857​11
+Pohl R, Visser CW, Römer G-W et al (2015) Ejection regimes in picosecond laser-induced forward transfer of metals. Phys Rev Appl
+3:024001. https://​doi.​org/​10.​1103/​PhysR​evApp​lied.3.​024001
+Popescu MN, Oshanin G, Dietrich S, Cazabat AM (2012) Precursor
+films in wetting phenomena. J Phys: Condens Matter 24:243102.
+https://​doi.​org/​10.​1088/​0953-​8984/​24/​24/​243102
+Quéré D (2005) Non-sticking drops. Rep Prog Phys 68:2495–2532.
+https://​doi.​org/​10.​1088/​0034-​4885/​68/​11/​R01
+Quéré D (2008) Wetting and roughness. Annu Rev Mater Res 38:71–
+99. https://​doi.​org/​10.​1146/​annur​ev.​matsci.​38.​060407.​132434
+Raessi M, Mostaghimi J, Bussmann M (2006) Effect of surface roughness on splat shapes in the plasma spray coating process. Thin
+Solid Films 506–507:133–135. https://​doi.​org/​10.​1016/j.​tsf.​2005.​
+08.​140
+Range K, Feuillebois F (1998) Influence of surface roughness on liquid
+drop impact. J Colloid Interface Sci 203:16–30. https://​doi.​org/​
+10.​1006/​jcis.​1998.​5518
+Riboux G, Gordillo JM (2014) Experiments of drops impacting a
+smooth solid surface: a model of the critical impact speed for
+drop splashing. Phys Rev Lett 113:024507. https://​doi.​org/​10.​
+1103/​PHYSR​EVLETT.​113.​024507/​FIGUR​ES/4/​MEDIUM
+Richard D, Clanet C, Quéré D (2002) Contact time of a bouncing drop.
+Nature 417:811–811. https://​doi.​org/​10.​1038/​41781​1a
+Rioboo R, Marengo M, Tropea C (2002) Time evolution of liquid drop
+impact onto solid, dry surfaces. Exp Fluids 33:112–124. https://​
+doi.​org/​10.​1007/​s00348-​002-​0431-x
+Roisman IV (2009) Inertia dominated drop collisions. II. An analytical
+solution of the Navier-Stokes equations for a spreading viscous
+film. Phys of Fluids 21:052104. https://​doi.​org/​10.​1063/1.​31292​
+83
+Roisman IV, Rioboo R, Tropea C (2002) Normal impact of a liquid
+drop on a dry surface: model for spreading and receding. Proceed
+
+65 Page 22 of 23
+Royal Soc London Series a: Math, Phys Eng Sci 458:1411–1430.
+https://​doi.​org/​10.​1098/​rspa.​2001.​0923
+Ryu S, Sen P, Nam Y, Lee C (2017) Water penetration through a
+superhydrophobic mesh during a drop impact. Phys Rev Lett
+118:014501. https://​doi.​org/​10.​1103/​PhysR​evLett.​118.​014501
+Sahu RP, Sinha-Ray S, Yarin AL, Pourdeyhimi B (2012) Drop impacts
+on electrospun nanofiber membranes. Soft Matter 8:3957. https://​
+doi.​org/​10.​1039/​c2sm0​6744g
+Sahu RP, Sett S, Yarin AL, Pourdeyhimi B (2015) Impact of aqueous
+suspension drops onto non-wettable porous membranes: Hydrodynamic focusing and penetration of nanoparticles. Colloids
+Surf, A 467:31–45. https://​doi.​org/​10.​1016/j.​colsu​rfa.​2014.​11.​
+023
+Sanada T, Watanabe M, Shirota M et al (2008) Impact of high-speed
+steam-droplet spray on solid surface. Fluid Dyn Res 40:627–636.
+https://​doi.​org/​10.​1016/j.​fluid​dyn.​2007.​12.​014
+Sanada T, Ando K, Colonius T (2011) A computational study of highspeed droplet impact. FDMP 7:329–340. https://​doi.​org/​10.​3970/​
+fdmp.​2011.​007.​329
+Saurel R, Pantano C (2018) Diffuse-interface capturing methods for
+compressible two-phase flows. Annu Rev Fluid Mech 50:105–
+130. https://​doi.​org/​10.​1146/​annur​ev-​fluid-​122316-​050109
+Scardovelli R, Zaleski S (1999) Direct numerical simulation of freesurface and interfacial flow. Annu Rev Fluid Mech 31:567–603.
+https://​doi.​org/​10.​1146/​annur​ev.​fluid.​31.1.​567
+Scheller BL, Bousfield DW (1995) Newtonian drop impact with a
+solid surface. AIChE J 41:1357–1367. https://​doi.​org/​10.​1002/​
+aic.​69041​0602
+Semyonova A, Khomutov N, Misyura S, Piskunov M (2022) Dynamic
+and kinematic characteristics of unsteady motion of a water-inoil emulsion droplet in collision with a solid heated wall under
+conditions of convective heat transfer. Int Commun Heat Mass
+Transfer 137:106277–106277. https://​doi.​org/​10.​1016/j.​ichea​
+tmass​trans​fer.​2022.​106277
+Shimizu J, Ohmura E, Kobayashi Y et al (2007) Molecular dynamics simulation of flattening process of a high-temperature, highspeed droplet—influence of impact parameters. J Therm Spray
+Tech 16:722–728. https://​doi.​org/​10.​1007/​s11666-​007-​9103-y
+Shirsath GB, Muralidhar K, Pala RGS, Ramkumar J (2019) Condensation of water vapor underneath an inclined hydrophobic textured
+surface machined by laser and electric discharge. Appl Surf Sci
+484:999–1009. https://​doi.​org/​10.​1016/j.​apsusc.​2019.​04.​076
+Sivakumar D, Katagiri K, Sato T, Nishiyama H (2005) Spreading
+behavior of an impacting drop on a structured rough surface.
+Phys Fluids 17:100608. https://​doi.​org/​10.​1063/1.​20336​27/​
+985404
+Song N, Benmeddour A (2022) Erosion resistant hydrophobic coatings
+for passive ice protection of aircraft. Appl Sci 12:9589. https://​
+doi.​org/​10.​3390/​app12​199589
+Song H, Chang S, Wu K (2023) Experimental investigation of airflowassisted water droplet impact on horizontal solid surface. Appl
+Therm Eng 230:120789. https://​doi.​org/​10.​1016/j.​applt​herma​
+leng.​2023.​120789
+Soto D, De Larivière AB, Boutillon X et al (2014) The force of impacting rain. Soft Matter 10:4929–4934. https://​doi.​org/​10.​1039/​
+C4SM0​0513A
+Starinskaya E, Miskiv N, Terekhov V et al (2023) Evaporation dynamics of sessile and suspended almost-spherical droplets from a
+biphilic surface. Water (Switzerland). https://​doi.​org/​10.​3390/​
+w1502​0273
+Starinskiy S, Starinskaya E, Miskiv N et al (2023) Spreading of impacting water droplet on surface with fixed microstructure and different wetting from superhydrophilicity to superhydrophobicity.
+Water (Switzerland). https://​doi.​org/​10.​3390/​w1504​0719
+
+Experiments in Fluids (2025) 66:65
+Starov VM, Kostvintsev SR, Sobolev VD et al (2002) Spreading of
+liquid drops over dry porous layers: complete wetting case. J
+Colloid Interface Sci 252:397–408. https://​doi.​org/​10.​1006/​jcis.​
+2002.​8450
+Stow CD, Hadfield MG (1981) An experimental investigation of fluid
+flow resulting from the impact of a water drop with an unyielding
+dry surface. Proc R Soc Lond A 373:419–441
+Sun H, Lin G, Jin H et al (2021a) Experimental investigation of surface wettability induced anti-icing characteristics in an ice wind
+tunnel. Renew Energy 179:1179–1190. https://​doi.​org/​10.​1016/j.​
+renene.​2021.​07.​114
+Sun L, Lin S, Pang B et al (2021b) Water sprays formed by impinging millimeter-sized droplets on superhydrophobic meshes. Phys
+Fluids 33:092111. https://​doi.​org/​10.​1063/5.​00585​12
+Tagawa Y, Oudalov N, Visser CW et al (2012) Highly focused supersonic microjets. Phys Rev X 2:031002. https://​doi.​org/​10.​1103/​
+PhysR​evX.2.​031002
+Tan H (2016) Three-dimensional simulation of micrometer-sized droplet impact and penetration into the powder bed. Chem Eng Sci
+153:93–107. https://​doi.​org/​10.​1016/j.​ces.​2016.​07.​015
+Tan H (2017) Numerical study on splashing of high-speed microdroplet
+impact on dry microstructured surfaces. Comput Fluids 154:142–
+166. https://​doi.​org/​10.​1016/j.​compf​l uid.​2017.​05.​014
+Tatekura Y, Watanabe M, Kobayashi K, Sanada T (2018) Pressure
+generated at the instant of impact between a liquid droplet and
+solid surface. R Soc Open Sci 5:181101. https://​doi.​org/​10.​1098/​
+rsos.​181101
+Thomas GP, Brunton JH (1970) Drop impingement erosion of metals.
+Proc R Soc Lond A 314:549–565. https://​doi.​org/​10.​1098/​rspa.​
+1970.​0022
+Thoroddsen ST (2002) The ejecta sheet generated by the impact of a
+drop. J Fluid Mech 451:373–381. https://​doi.​org/​10.​1017/​S0022​
+11200​10070​30
+Tretola G, Vogiatzaki K (2021) Numerical treatment of the interface
+in two phase flows using a compressible framework in OpenFOAM: demonstration on a high velocity droplet impact case.
+Fluids 6:78. https://​doi.​org/​10.​3390/​fluid​s6020​078
+Tretola G, Vogiatzaki K (2022) Unveiling the dynamics of ultra high
+velocity droplet impact on solid surfaces. Sci Rep 12:7416.
+https://​doi.​org/​10.​1038/​s41598-​022-​11188-7
+Tsai P, Van der Veen CAR, Van de Raa M, Lohse D (2010) How
+micropatterns and air pressure affect splashing on surfaces.
+Langmuir 26:16090–16095. https://​doi.​org/​10.​1021/​la102​330e
+Tsai P, Hendrix MHW, Dijkstra RRM et al (2011) Microscopic structure influencing macroscopic splash at high Weber number. Soft
+Matter 7:11325–11333. https://​doi.​org/​10.​1039/​C1SM0​5801K
+Ukiwe C, Kwok DY (2005) On the maximum spreading diameter of
+impacting droplets on well-prepared solid surfaces. Langmuir
+21:666–673. https://​doi.​org/​10.​1021/​la048​1288
+Vander Wal RL, Berger GM, Mozes SD (2006) The combined influence of a rough surface and thin fluid film upon the splashing
+threshold and splash dynamics of a droplet impacting onto them.
+Exp Fluids 40:23–32. https://​doi.​org/​10.​1007/​S00348-​005-​00433/​FIGUR​ES/5
+Villa F, Antonini C, Roisman IV, Marengo M (2014) Experimental
+analysis of high weber number drop impact onto super-hydrophobic and hydrophobic surfaces. In: Proceedings of the 15th
+International Heat Transfer Conference, IHTC 2014
+Visser CW, Tagawa Y, Sun C, Lohse D (2012) Microdroplet impact at
+very high velocity. Soft Matter 8:10732–10737. https://​doi.​org/​
+10.​1039/​C2SM2​6323H
+Visser CW, Frommhold PE, Wildeman S et al (2015a) Dynamics
+of high-speed micro-drop impact: numerical simulations and
+experiments at frame-to-frame times below 100 ns. Soft Matter
+11:1708–1722. https://​doi.​org/​10.​1039/​C4SM0​2474E
+
+Experiments in Fluids (2025) 66:65
+Visser CW, Pohl R, Sun C et al (2015b) Toward 3D printing of pure
+metals by laser-induced forward transfer. Adv Mater 27:4087–
+4092. https://​doi.​org/​10.​1002/​adma.​20150​1058
+Vozhakov IS, Misyura SY, Shain AM et al (2025) Numerical contact
+line behavior prediction for droplet-wall impact by the modified
+Hoffman-function-based dynamic contact angle model. Int Commun Heat Mass Transfer 160:108372. https://​doi.​org/​10.​1016/j.​
+ichea​tmass​trans​fer.​2024.​108372
+Wagner H (1932) Über Stoß- und Gleitvorgänge an der Oberfläche von
+Flüssigkeiten. Z Angew Math Mech 12:193–215. https://​doi.​org/​
+10.​1002/​zamm.​19320​120402
+Wang L, Zhang R, Zhang X, Hao P (2017) Numerical simulation of
+droplet impact on textured surfaces in a hybrid state. Microfluid
+Nanofluid 21:61. https://​doi.​org/​10.​1007/​s10404-​017-​1900-0
+Weickgenannt CM, Zhang Y, Lembach AN et al (2011) Nonisothermal
+drop impact and evaporation on polymer nanofiber mats. Phys
+Rev E 83:036305. https://​doi.​org/​10.​1103/​PhysR​evE.​83.​036305
+Weiss DA, Yarin AL (1999) Single drop impact onto liquid films: neck
+distortion, jetting, tiny bubble entrainment, and crown formation. J Fluid Mech 385:229–254. https://​doi.​org/​10.​1017/​S0022​
+11209​80041​1X
+Wenzel RN (1936) Resistance of solid surfaces to wetting by water.
+Ind Eng Chem 28:988–994. https://​doi.​org/​10.​1021/​ie503​20a024
+Wildeman S, Visser CW, Sun C, Lohse D (2016) On the spreading of
+impacting drops. J Fluid Mech 805:636–655. https://​doi.​org/​10.​
+1017/​jfm.​2016.​584
+Wörner M (2023) Maximum spreading of an impacting drop. Int J
+Multiph Flow 167:104528. https://​doi.​org/​10.​1016/j.​ijmul​tipha​
+seflow.​2023.​104528
+Wu W, Xiang G, Wang B (2018) On high-speed impingement of cylindrical droplets upon solid wall considering cavitation effects. J
+Fluid Mech 857:851–877. https://​doi.​org/​10.​1017/​jfm.​2018.​753
+Wu W, Wang B, Xiang G (2019) Impingement of high-speed cylindrical droplets embedded with an air/vapour cavity on a rigid wall:
+numerical analysis. J Fluid Mech 864:1058–1087. https://​doi.​
+org/​10.​1017/​jfm.​2019.​55
+Wu W, Liu Q, Wang B (2021) Curved surface effect on high-speed
+droplet impingement. J Fluid Mech 909:A7. https://​doi.​org/​10.​
+1017/​jfm.​2020.​926
+Xavier T, Zuzio D, Averseng M, Estivalezes J-L (2020) Toward direct
+numerical simulation of high speed droplet impact. Meccanica
+55:387–401. https://​doi.​org/​10.​1007/​s11012-​019-​00980-x
+Xu L, Ji W, Lu J et al (2021) Droplet impact on a prewetted mesh.
+Phys Rev Fluids 6:L101602. https://​doi.​org/​10.​1103/​PhysR​evFlu​
+ids.6.​L1016​02
+Xu J, Xiu S, Lian Z et al (2022) Bioinspired materials for droplet
+manipulation: principles, methods and applications. Droplet
+1:11–37. https://​doi.​org/​10.​1002/​DRO2.​12
+Yang Z, Liu X, Tian Y (2019) Insights into the wettability transition
+of nanosecond laser ablated surface under ambient air exposure.
+
+Page 23 of 23 65
+J Colloid Interface Sci 533:268–277. https://​doi.​org/​10.​1016/j.​
+jcis.​2018.​08.​082
+Yarin AL (2006) Drop impact dynamics: splashing, spreading, receding, bouncing. Annu Rev Fluid Mech 38:159–192. https://​doi.​
+org/​10.​1146/​ANNUR​EV.​FLUID.​38.​050304.​092144
+Yarin AL (2020) Novel nanofluidic and microfluidic devices and their
+applications. Curr Opin Chem Eng 29:17–25. https://​doi.​org/​10.​
+1016/j.​coche.​2020.​02.​004
+Yarin AL, Weiss DA (1995) Impact of drops on solid surfaces: selfsimilar capillary waves, and splashing as a new type of kinematic
+discontinuity. J Fluid Mech 283:141–173. https://​doi.​org/​10.​
+1017/​S0022​11209​50022​66
+Yarin AL, Roisman IV, Tropea C (2017) Collision Phenomena in Liquids and Solids, 1st edn. Cambridge University Press
+Yarin AL, Pierini F, Zussman E, Lauricella M (2024) Modelling of
+Nanofiber Formation Processes. In: Materials and Electromechanical and Biomedical Devices Based on Nanofibers.
+Springer Nature Switzerland, Cham, pp 237–326
+Yildirim A, Yunusa M, Ozturk FE et al (2014) Surface textured polymer fibers for microfluidics. Adv Func Mater 24:4569–4576.
+https://​doi.​org/​10.​1002/​ADFM.​20140​0494
+Yonemoto Y, Kunugi T (2017) Analytical consideration of liquid droplet impingement on solid surfaces. Sci Rep 7:2362. https://​doi.​
+org/​10.​1038/​s41598-​017-​02450-4
+Zhang G, Quetzeri-Santiago MA, Stone CA et al (2018) Droplet impact
+dynamics on textiles. Soft Matter 14:8182–8190. https://​doi.​org/​
+10.​1039/​C8SM0​1082J
+Zhang Z, Ma L, Liu Y et al (2021) An experimental study of rain
+erosion effects on a hydro-/ice-phobic coating pertinent to
+unmanned-arial-system (UAS) inflight icing mitigation. Cold
+Reg Sci Technol 181:103196. https://​doi.​org/​10.​1016/j.​coldr​
+egions.​2020.​103196
+Zhang F, Che S, Tang J, Yin H (2025) Numerical investigation of droplet impacting, spreading and penetration on porous substrates.
+Colloids Surf, A 705:135658. https://​doi.​org/​10.​1016/j.​colsu​rfa.​
+2024.​135658
+Zou F, Li G, Wang X, Yarin AL (2021) Dynamic hydrophobicity of
+superhydrophobic PTFE-SiO2 electrospun fibrous membranes. J
+Membr Sci 619:118810. https://​doi.​org/​10.​1016/j.​memsci.​2020.​
+118810
+Publisher’s Note Springer Nature remains neutral with regard to
+jurisdictional claims in published maps and institutional affiliations.
+Springer Nature or its licensor (e.g. a society or other partner) holds
+exclusive rights to this article under a publishing agreement with the
+author(s) or other rightsholder(s); author self-archiving of the accepted
+manuscript version of this article is solely governed by the terms of
+such publishing agreement and applicable law.
+
+

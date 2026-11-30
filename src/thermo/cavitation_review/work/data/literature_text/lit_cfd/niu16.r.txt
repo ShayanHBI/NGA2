@@ -1,0 +1,1373 @@
+Computers and Fluids 134–135 (2016) 196–214
+
+Contents lists available at ScienceDirect
+
+Computers and Fluids
+journal homepage: www.elsevier.com/locate/compfluid
+
+Simulations of the shock waves and cavitation bubbles during a
+three-dimensional high-speed droplet impingement based on a
+two-ﬂuid model
+Yang-Yao Niu∗, Hong-Wei Wang
+Department of Aerospace Engineering, Tamkang University, New Taipei City, Taiwan, R.O.C.
+
+a r t i c l e
+
+i n f o
+
+Article history:
+Received 27 October 2015
+Revised 16 April 2016
+Accepted 20 May 2016
+Available online 24 May 2016
+Keywords:
+Compressible liquid
+Shock wave
+cavitation
+Two-ﬂuid model
+AUSMD
+
+a b s t r a c t
+In this paper, we investigate the aerodynamic characteristics inside a droplet impingement using a compressible two-ﬂuid model. A hybrid type Riemann solver is proposed to compute numerical ﬂuxes across
+the interfaces of gas–gas, liquid–liquid and gas-liquid ﬂows in the considered ﬂow-ﬁelds. Here, the compressible liquid ﬂows with high Reynolds number value allow us to use an inviscid approach and neglect
+the surface tension effect under the assumption of high Weber number. Numerical results demonstrate
+the evolution of shock-front, rarefaction, cavitation inside the droplet and the contact periphery expands
+very quickly and liquid compressibility plays an important role in the initial formation of ﬂow physics
+inside the liquid droplet. Grid independence study is performed. A secondary cavitation zone is simulated to appear near the wall due to the expansion wave propagating downward caused by the eruption
+of the main cavitation bubble near the top of the liquid droplet. We also found that the growth rate of
+the cavitation zone is independent of the impact ﬂow velocity. The estimated maximum wall pressure
+against the incoming Mach number is shown to be closer to the theoretical data than any other previous
+analysis.
+© 2016 Elsevier Ltd. All rights reserved.
+
+1. Introduction
+The thermo-ﬂuids of high-speed liquids impact onto a rigid surface is important to the industry applications such as spray coating
+and cooling, steam turbine blade operation, metal cutting of materials. [1–3]. During the process of the liquid droplet impingement,
+we can observe some physical phenomena, such as the interaction
+of propagating shock, interface, rarefaction waves, the formation
+and collapse of cavitation bubbles and the eruption of jets. The
+ﬂow conditions of the liquid droplets were with hundreds of micro
+characteristic sizes and the velocities of order 20 0–50 0 m/s were
+usually chosen as [1]. The impact velocity of a micro scale droplet
+over 500 m/s was also studied for solidifying metal droplets [4].
+Due to the quick responding time, very high spatial and temporal resolutions are required to analyze the detailed phenomena. It
+is diﬃcult to control the parameters as the impact velocities and
+droplet size accurately in the experiments. An initial understanding of the phenomena induced by a high-speed micro-sized droplet
+impact and the maximum spreading radius has been quantitated
+in [5,6]. Recently, comprehensive reviews of the impacts of drops
+
+∗
+
+Corresponding author.
+E-mail address: yyniu@mail.tku.edu.tw (Y.-Y. Niu).
+
+http://dx.doi.org/10.1016/j.compﬂuid.2016.05.018
+0045-7930/© 2016 Elsevier Ltd. All rights reserved.
+
+on obstacles can be found in [7,8] A high-speed droplet impact
+on a cold surface was investigated by both experimental and numerical analysis in the works [9,11]. One of the most important
+parameters of the impact is the heat transferred interaction between the wall and the ﬂuid which may cause a thermal shock
+on the hot solid material possibly resulting in greater erosion [12].
+In other words, the impact energy could cause high transfer rate
+to vaporize droplet from liquid form. Once no direct contact between the liquid and the substrate occurs, the impact is said to
+be a ﬁlm boiling impact [10–14]. As we know, there is no reliable information on the maximum pressure developed at the impact of droplet to a rigid solid surface during very early works.
+Most frequent estimations of the impact pressure were replied on
+one-dimensional model [15] which is not perfectly applicable. Heymann [16] ﬁrst presented a closer approximation solution for twodimensional case in which the conditions existing at the instantaneous edge of the contact area are treated in a quasi-steady twodimensional manner. The pressure equals to the one-dimensional
+predicted pressure until the edge of contact angle reaching about
+half of the critical value at which the droplet breaks down and
+lateral outﬂow initiates. The contact edge pressure increases progressively with the conditions after the droplet breaks down and
+lateral outﬂow initiates, and the critical pressure value is taken
+as the maximum impact pressure before the droplet breaks down.
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 1. The Structure of the One-dimensional Riemann problem.
+
+Fig. 2. Discretization based on stratiﬁed ﬂow model.
+
+Fig. 3. Illustration of Ransom’s water faucet problem.
+
+Lesser [17] used numerical calculations to compare the pressure
+proﬁle where a liquid cylinder impacts onto a rigid surface with
+Brunton and Rochester’s exact solutions [18] and gave the solution
+for three-dimensional spherical drop impact. He compared some of
+the pressure–time histories form with the works done by Rosenblatt et al. [19] using ﬁnite-difference procedures with an artiﬁcial viscosity. Field et al. [20–23] used the high-speed photographic
+sequences to show that there are cases where the cavities form
+well away from a solid boundary. Though it is interesting to observe these cavities induced from higher velocities relevant to turbine erosion and rain erosion of aircraft components. Also, it is
+found that the conﬁned shocks producing cavitation in isolated liquid volumes. Kong [23] focused the drop/wall interaction studies
+on diesel spray modeling applications in which it shows the wall
+temperature and Weber number play major inﬂuences on the outcome. Sanada et al. [24] proposed a new technique for the generation of impact by a high-speed steam–droplet spray. Through experimental data, they found that the degree of erosion is strongly
+dependent on temperature and the existence of cavitation inside
+the liquid droplet; also they measured both the droplet velocity
+and diameter distributions. By solving the Euler equation, they discussed the inﬂuences of cavitation bubbles on the formation of
+harsh erosion on a solid surface. Sanada et al. [25] used multicomponent Euler equations with the stiffened equation of state which
+are computed by a FV-WENO scheme [26] with an Approximated
+
+197
+
+Riemann solver that accurately captures shocks and interfaces. It
+is found that the generated pressure depends on the droplet impact Mach number. For the low Mach number, the pressure differences at the center and the edge are minimized and the pressure
+is almost half of one-dimensional case. For the high Mach number,
+the edge pressure is almost three times greater than the center
+pressure.
+In the development of two-phase approaches [27–30], one
+widely accepted approach to model ﬂuids containing individual
+particles, droplets or bubbles is through the so-called two-ﬂuid
+model, in which the time or space ensemble average process is applied to both continuous and disperse phases. Two sets of Navier–
+Stokes equations are used to describe both phases of ﬂuids with
+additional inter-phasic terms for the exchange of momentum and
+energy between phases. Since each phase has its own velocity
+and temperature, the two-ﬂuid model allows both mechanical and
+thermal non-equilibriums to be taken into account, and in that
+respect, it represents a more general model for two-phase ﬂows.
+However, the two-ﬂuid model also has some diﬃculties for numerical simulation. One of the issues is the non-hyperbolicity, making
+the system an ill-posed problem, which can be presented as numerical instability. Additional terms or assumptions, such as the
+interfacial pressure force [31], virtual mass force [32] and the twopressure model [33] have to be used to make the system of equations hyperbolic. Even though the system is hyperbolic, it is difﬁcult to derive the analytical form of its eigensystem. Hence, this
+disadvantage prevents it from being solved by some modern upwind schemes. However, the two-ﬂuid model treats the interface
+as a weak solution in the ﬂuid. The interface is captured by ensuring the conservation law. The problem is the common two-ﬂuid
+model expressed in non-conservative form. The present of nonconservative terms in momentum equations can cause the solution to oscillate in the vicinity of interface. It requires some nonstandard discretization method to ensure the exactly capturing of
+the interface. Niu [34] implemented the AUSMD [35] scheme to
+solve a seven-equation two-ﬂuid model which involving two sets
+of Navier–Stokes equations and one non-conservative transport
+equation for volume fraction. It is found that the non-conservative
+transport equation can easily cause unwanted numerical instability
+and errors. Subsequently, the ﬁrst successful work was performed
+by Paillere et al. [36] on the six-equation two-ﬂuid model using
+modiﬁed AUSM + [37] scheme. In other respect of AUSM + in solving multi-phase ﬂows, Edwardsand Liou [38] extended the AUSM+
+scheme to solve a homogeneous mixture model, which assumes
+all phases are in kinematics and thermodynamic equilibrium and
+uses one set of Navier–Stokes equations. Subsequently, Chang and
+Liou [39] proposed the AUSM + up scheme incorporating with the
+stratiﬁed ﬂow model to discretize the system equations and used
+the extact Riemann solver. Their approach demonstrates robustness
+and high-order accuracy in their benchmark cases. However, they
+require the exact Riemann solver to calculate the numerical ﬂuxes
+across the interfaces between different ﬂuids. Since the exact Riemann solver needs extensive iterations to achieve the pressure, it
+is much more CPU time consuming than other methods, especially
+when stiff EOS of ﬂuid (such as the stiffened gas model for water)
+is used.
+In order to achieve the eﬃcient and robust two-ﬂuid ﬂow calculations, we propose an approximated linearized Riemann solver
+instead of the exact Riemann solver to deal with the numerical
+ﬂux across the liquid–gas interface. The proposed hybrid numerical ﬂux is used to modify the previous code [40]. In numerical test
+cases, a one-dimensional water faucet problem and an air-water
+shock tube are chosen for validation. The case of a high-speed
+micro-droplet impact a rigid surface studied in [3,41] is chosen
+for two and three-dimensional numerical studies. In the present
+work, the impact of a spherical water droplet in a size 200 (μm)
+
+198
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 4. A grid independence study against the analytic solutions for Ransom’s water faucet problem.
+
+Fig. 5. A sigma of the interfacial term effect against analytic solutions for Ransom’s water faucet problem.
+
+of the diameter is assumed as moving at the velocities of 200–
+500 (m/s). The Reynolds number can be estimated about the order of 20 0,0 0 0–50 0,0 0 0 which represents the kinematic viscosity of water. The high value implies inertia dominated phenomena
+and supports an inviscid approach to the problem. The surface tension is also an important factor to the impact process in the similar discussion. The Weber number is estimated about the orders
+of 170,0 0 0–350,0 0 0, pointing out that the surface tension effect n
+the droplet impingement can be neglected. Furthermore, the initial
+volume of fraction in the cases of high-speed water droplet impact
+is assumed as small value slightly larger than the machine zero
+to avoid the strong stiffness and numerical instability induced by
+large disparity in mixture sound speed. Due to the strong momen-
+
+tum transfer caused by the high-speed ﬂow impact, it is shown
+that the strong pressure variation inside the droplet always brings
+out the large dilation and contraction of gas volume fraction. Thus,
+an interesting numerical cavitation like behavior can be predicted
+in following simulated results.
+2. Governing equations
+The governing equations are the single pressure six-equation
+model used by [36,39,47] as
+
+
+
+∂U 
++
+E m n m S m − S I = 0 .
+∂t
+m
+
+(1)
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 6. Proﬁles of the 1D air-water shock tube problem.
+
+199
+
+200
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+where
+
+⎡
+⎤
+⎡
+⎤
+αg ρg
+αg ρg ug
+⎢αl ρl ⎥
+⎢αl ρl ul
+⎥
+⎢αg ρg ug ⎥
+⎢αg ρg ug ug + αg p⎥
+⎢
+⎥
+⎢
+⎥ and,
+U =⎢
+, E=⎢
+α ρ u ⎥
+α ρ u u + αl p ⎥
+⎣ l l l⎦
+⎣ l l l l
+⎦
+αg ρg Eg
+αg ρg ug Hg
+αl ρl El
+αl ρl ul Hl
+⎡
+⎤
+0
+
+Fig. 7. The setting of 2D water-droplet impact the rigid surface.
+
+⎢0
+⎥
+⎢g · n α ρ + F d + pint∇ α ⎥
+g g
+g⎥
+⎢
+g
+SI = ⎢g · n α ρ + F d + pint∇ α ⎥
+l l
+l ⎥
+⎢
+l
+⎣−pint ∂ αg + αg g · nρg ug ⎦
+∂t
+−pint ∂∂αt l + αl g · nρl 
+ul
+
+Fig. 8. the setting of 2D water-droplet impact the rigid surface.
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+201
+
+Fig. 9. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s at t = 9.48 μs.
+
+Where U is the vector of conserved variables, E is the corresponding convective ﬂux vector and SI is the vector of the interfacial
+source terms including the interface pressure terms.  is the cell
+volume, t is the physical time step, nm is an outward-pointing normal vector to face m, andSm is the area of face m. The subscripts g
+and l represent the gas and liquid phases, respectively. α stands for
+−
+→
+the phase volume fraction, and ρ , u and E are density, the total
+−
+→
+velocity vector and total energy for each phase, respectively. g is
+1 2
+the gravity term. The total energy Ek = ek + 2 uk , k = g, l. where e is
+denoted by the internal energy. The enthalpy H = E + ρP . Here,
+we neglect viscous terms, also assuming that no phase change occurs between the air and the liquid phases. The interfacial pressure
+pint was originally used to resemble the averaged pressure over the
+particle surface in particulate or bubbly ﬂows. It can be written in
+a general form as in [31,36,39] like
+int
+
+p
+
+αg ρg αl ρl
+=σ
+( u − ul )2 ,
+αg ρl + αl ρg g
+
+(2)
+
+Where, it is designed to make the system equations to be hyperbolic and well-posed when the constant σ ≥ 1 as suggested
+by Stuhmiller [31] for low-speed ﬂows. It is well known that the
+ill-posedness of the two-ﬂuid model in its commonly used form,
+some notable examples being Stewart and Wendroff [28]. Nonethe-
+
+less, there exists some controversy about the topic. Some still say it
+is not that of an issue to have the two-ﬂuid model not hyperbolic
+in most cases. However, what is done in current generation nuclear
+codes is assuming that the multiple solutions are close enough
+to each other to introduce only a small uncertainty. Recently, the
+work of Chang et al. [39] pointed out the necessary conditions for
+hyperbolic system, for high speed ﬂow under some extreme conditions, is pint larger than the surrounding pressures. Hence, an
+additional limit on the pressure correction terms is imposed as
+pint = min( pint , ε p). In our practice, we usually set ɛ = 0.01, which
+has been found suﬃcient to keep the simulation well behaved.
+Also, the interface drag terms [46] are chosen as
+
+−
+→
+→
+−
+→ −
+−
+→
+Fgd = C f αg (αg − 1 )ρg ( u g − ul ) ( u g − ul ) and Fld = −Fgd
+
+(3)
+
+Where the friction coeﬃcient Cf is usually assumed as small value
+and depends not only on the ﬂow regimes but also the nature of
+droplets and bubbles. Here, we would choose σ = 2 − 4 for the
+interface pressure correct term. Therefore, the interfacial pressure
+is much larger than the drag force in the interfacial momentum
+transfer terms. It is reasonable to neglect the drag force in most of
+cases here. In addition the mass transfer is also not considered due
+to insuﬃcient saturation model for the two-ﬂuid model. Next, the
+system equations are required to be closed by equations of states
+
+202
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 10. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s at = 10.6 μs.
+
+and the gas and liquid ﬂuids are governed by the perfect gas and
+stiffened gas model, respectively.
+Equation of state
+For the gas phase,
+
+Pg = ρg Rg Tg , eg =
+
+Rg
+
+T.
+
+γg − 1 g
+
+(4)
+
+Here, the parameters used for specifying the thermodynamic
+properties of vapor are
+
+ρg = 1 kg/m3 , γg = 1.4, Rg = 288.2 J/kg · K.
+And the speed of sound is
+
+ag =
+
+γg P
+ρg
+
+1/2
+
+.
+
+(5)
+
+For the water, the stiffened gas model is adopted as:
+
+pl =
+
+C
+γl − 1
+p
+ρ C T − p∞ , el = pl Tl + ∞
+γl l pl l
+γl
+ρl
+
+(6)
+
+γl ( pl + p∞ )
+ρl
+
+γl = 1.932, Cpl = 8095.08 J/kg.K, P∞ = 1.1645 × 109 Pa.
+Please note that the existence of the huge constant p∞ represents a very weak link between pressure and density function. The
+density will keep almost unchanged even when a very big pressure
+is applied. Therefore, how to enhance the coupling between pressure and density ﬁeld is a key point to achieve accurate modeling
+of low-speed compressible liquid ﬂow. Before performing numerical ﬂux calculations, we need to know the primitive variable as
+
+⎡ ⎤
+αg
+⎢ ug ⎥
+⎢ ul ⎥
+⎥
+V =⎢
+⎢ p ⎥.
+⎣ ⎦
+Tg
+Tl
+
+and the speed of sound is
+
+al =
+
+Here, the parameters used for specifying the thermodynamic
+properties of water are determined to meet the following criteria
+[39,40,47]. When Tl = 293.15K and P = 1.0132 × 105 Pa, we set the
+following properties based on data:
+
+1/2
+
+.
+
+(7)
+
+The transformation matrix between the vectors of the primitive
+variable and conservative variable can be expressed by V = φ (U )
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+203
+
+Fig. 11. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s t = 12.0 μs.
+
+based on
+
+⎤
+αg ρg
+⎢ αl ρl ⎥
+⎢αg ρg ug ⎥
+⎥
+U =⎢
+⎢ αl ρl ul ⎥.
+⎣
+⎦
+αg ρg Eg
+αl ρl El
+
+
+
+1−
+
+2
+
+1 U4
+U6
+and el =
+−
+U2
+2 U1
+
+2
+
+with U1 = αg ρg ( p, T )
+
+(8)
+
+and U2 = (1 − αg )ρl ( p, T ).
+
+(9)
+
+Based on Eq. (3) and Eq. (5), the densities of both phases can
+be
+
+ρg =
+and
+
+P
+
+(γg − 1 )eg
+
+(11)
+
+To achieve the common pressure between different phases, we
+can substitute (8) into (9) to eliminate α g then we can have
+
+After solving the non-linear system equation φ (U ) = 0, we can
+have
+
+1 U3
+U3
+U4
+U5
+ug =
+,u =
+, eg =
+−
+U1 l
+U2
+U1
+2 U1
+
+P + γl P∞
+(γl − 1 )el
+
+ρl =
+
+⎡
+
+(10)
+
+
+
+U1
+
+
+
+ρg
+
+ρl − U2 = 0
+
+Then,
+
+U1 (γg − 1 )eg
+1−
+P
+
+
+
+P + γl P∞
+− U2 = 0
+(γg − 1 )el
+
+(12)
+
+Therefore, a non-linear equation F(p) = 0 after reformulation of
+Eq. (12) is achieved as
+
+p2 + [γl p∞ − U1 (γg − 1 )eg − U2 p(γl − 1 )el ] p
+−U1 (γg − 1 )eg γl p∞ = 0.
+
+(13)
+
+The pressure can be easily obtained by solving Eq. (13) based on
+the Newton–Raphson iteration method. Then the volume fractions
+of both phases can be achieved after the pressure is known as
+
+αg =
+
+U1 (rg − 1 )eg
+p
+
+(14)
+
+204
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 12. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s t = 12.6 μs.
+
+Also, the density of each phase can be achieved differently as
+
+ρg =
+
+U1
+
+αg
+
+(15)
+
+And
+
+ρl =
+
+U2
+1 − αg
+
+(16)
+
+Finally, the temperature of each phase can be computed as the
+followings:
+
+Tg =
+
+rg − 1
+eg
+Rg
+
+(17)
+
+And
+
+Tl =
+
+rl el ( p + p∞ )
+; Respectively.
+C p ( p + rl p∞ )
+
+(18)
+
+For the spatial discretization, the primitive variables on cell interface are determined through the second- or third-order spatial
+accurate type MUSCL approach as [42] working for compressing
+volume fractions on non-uniform & uniform grids. The interpolation with the third-order spatial accuracy is presented here. Once
+the primitive variables on the left and right of the cell interface
+are determined, here, we use a primitive variable Riemann solver
+
+in the AUSMD form to calculate the numerical ﬂuxes across the
+interface.
+To our knowledge, no exact Riemann solver is known in the literature for numerical ﬂux of a general two-ﬂuid model of a real
+ﬂuid. Chang and Liou employed the stiffened gas EOS with a constant ratio of speciﬁc heats, which is only slightly different from
+the perfect gas EOS. They showed that the exact solution of a Riemann problem for the stiffened gas can be derived quite simply.
+Since the exact Riemann solver is still more expensive to compute than other approximate solvers, they only used the exact Riemann solver in the vicinity of the ﬂuid interface. Here, we ﬁnd
+that an analytic solution of one dimensional Riemann problem can
+be applied on the mass ﬂux in AUSMD without extra dissipative
+terms to simulate the numerical ﬂux around the interfaces between same and different phases. We consider a one dimensional
+Riemann problem as noted in Toro [43].
+The computation domain is divided into four regions as shown
+in Fig. 1 by the waves propagating across the domain. The wave
+associated with the eigenvalues (u+ a) and (u − a) can be either a
+shock wave or a rarefaction wave, and the wave associated with
+the eigenvalue u is a contact discontinuity. Then we can assign the
+ﬂow properties in the four regions respectively. We know the Riemann solution between the given endpoints uL and uR , the associ-
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+205
+
+Fig. 13. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s t = 13.1 μs.
+
+ated path classically involves two states u∗L and u∗R respectively corresponding to the left and right states to the contact discontinuity.
+We recall that the sup-baths both correspond to genuinely nonlinear ﬁelds connecting VL ∗ to VR ∗ is associated with two linearly
+degenerate ﬁelds. The states p∗ and u∗ are obtained by solving the
+following classical system made of Riemann invariants. Note that if
+the data states VL and VR are connected by a single isolated contact discontinuity or shear wave, then the approximate solutions is
+to solve the characteristic equations as
+
+Similarly, we connect VL to the data state VR by integrating (19)
+along the characteristic of speed u − a, with C is evaluated at the
+foot of the characteristic.
+We can obtain
+
+d p − ρ adu = 0 along dx/dt = u − a,
+
+(19)
+
+d p − a2 dρ = 0 along dx/dt = u,
+
+(20)
+
+1
+[CR pL + CL pR + CLCR (uL − uR )],
+CL + CR
+1
+ū =
+[CL uL + CR uR + ( pL − pR )],
+CL + CR
+
+and
+
+d p + ρ adu = 0 along dx/dt = u + a.
+
+(21)
+
+These differential relations hold true along the characteristic directions. First we set
+
+C = ρ a,
+
+(22)
+
+then, in order to ﬁnd the star values, we connect the state VL to the
+data state VL by integrating (21) along the characteristic of speed
+u + a , where C is evaluated at the foot of the characteristic.
+
+p̄ + CL ūL = pL + CL uL .
+
+(23)
+
+p̄ − CR ūR = pR − CR uR .
+
+(24)
+
+The values of star region can be obtained; the complete solution for numerical ﬂux of the liquid–liquid interace and gas–gas
+interface is
+
+p̄ =
+
+ρ̄L = ρL + ( p̄ − pL )/a2L ,
+ρ̄R = ρR + ( p̄ − pR )/a2R .
+
+(25)
+
+Notice that in this linearized solution we only need to specify
+constant values for ρ̄ and ā. Selecting some average of the data
+values ρ L ,ρ R ,aL ,aR appears sensible.
+
+1
+2
+
+1
+2
+
+ρ̄ = (ρ̄L + ρ̄R ), ā = (aL + aR ).
+
+(26)
+
+In this approximation, we do not need to make a choice for the
+averages ρ̄ and ā; their values are replaced by data values at the
+
+206
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 14. The contour plots of (a) pressure (b) velocity for 2D water-droplets with 200 m/s t = 14.4 μs.
+
+foot of the corresponding characteristics. If CL = CR = ρ̄ ā, the approximations of (25) for the primitive variables on the liquid–liquid
+interface becomes.
+
+
+ 
+1
+pL + pR + ugL − ugR /ρ̄ ā ,
+2
+
+1 g
+∗
+u =
+u + ugR + ( pL − pR )/ρ̄ ā ,
+2 L
+ρL∗ = ρLg + ( p∗ − pL )/a2L ,
+p∗ =
+
+ρR∗ = ρRg + ( p∗ − pR )/a2R .
+
+
+
+1 
+CR pL + CL pR + CLCR ugL − ulR ,
+CL + CR
+
+1  g
+∗
+u =
+CL uL + CR ulR + ( pL − pR ) ,
+CL + CR
+p∗ =
+
+ρL∗ = ρLg + ( p∗ − pL )/a2L ,
+ρR∗ = ρRl + ( p∗ − pR )/a2R
+(27)
+
+And the approximations of (25) for the primitive variables on
+the gas–gas interface becomes.
+
+
+ 
+1
+pL + pR + ulL − ulR /ρ̄ ā ,
+2
+
+1 l
+∗
+u =
+u + ulR + ( pL − pR )/ρ̄ ā ,
+2 L
+ρL∗ = ρLl + ( p∗ − pL )/a2L ,
+p∗ =
+
+ρR∗ = ρRl + ( p∗ − pR )/a2R ,
+
+of (25) can be
+
+(29)
+
+by choosing CL = ρL aL and CR = ρRl alR .
+For the numerical ﬂux across the liquid phase on the left region
+of the material interface and the gas phase on the right region, the
+complete solution of (25) can be
+g g
+
+
+
+1 
+CR pL + CL pR + CLCR uLL − ugR ,
+CL + CR
+
+1  l
+u∗ =
+CL uL + CR ugR + ( pL − pR ) ,
+CL + CR
+p∗ =
+
+(28)
+
+For developing numerical ﬂux across the gas–liquid interface,
+we consider the the gas phase on the left region of the material
+interface and the liquid on the right region, the complete solution
+
+ρL∗ = ρLl + ( p∗ − pL )/a2L ,
+ρR∗ = ρRg + ( p∗ − pR )/a2R
+
+(30)
+
+by choosing CL = ρLl alL and CR = ρR aR .
+g g
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+207
+
+Finally the proposed a linear approximated Riemann scheme for
+the interface convective numerical ﬂux of AUSMD as
+
+E1/2 =
+
+1 ∗ ∗
+(ρ u )1/2 (
+2
+
+L +
+
+R
+
+) − |( ρ ∗ u∗ )|(
+
+R −
+
+l
+
+
+) + P1/2 ,
+(31)
+
+Where
+
+⎛ ⎞
+
+⎛ ⎞
+
+1
+⎜u ⎟
+= ⎝ ⎠ and
+H
+Y
+
+0
+
+⎜ p∗ ⎟
+P = ⎝ ⎠.
+0
+0
+
+Where the mass ﬂux ρ ∗u∗ can be determined by Eq. (27–30),
+meanwhile ρ ∗ = 12 (ρL∗ + ρR∗ ).
+Next, the TVD type Rung–Kutta time marching method is chosen to perform the time integration. Referring to the governing
+equations, it can be proceeded as:
+
+Vk(1) = Vkn −
+
+t L(V n ),
+
+3 n 1  (1 )
+V −
+V −
+4 k
+4 k
+1
+2  (2 )
+Vkn+1 = Vkn +
+V −
+3
+3 k
+Vk(2) =
+
+Where
+
+
+
+Vk =
+
+
+
+t L(Vk(1) ) ,
+
+
+
+t L(Vk(2) ) ,
+
+(32)
+
+
+
+αk ρk
+αk ρk uk
+
+αk ρk Ek + pint αk
+
+.
+
+Also following Fig. 2, we can deﬁne the sub-interface for each
+cell as the interace abcd. Three different sub-interfaces can be
+recognized on cell boundary as the gas–gas (ab), gas-liquid (bc)
+and liquid–liquid interfaces (cd). The numerical ﬂuxes transporting
+across the cell boundary now comprise the ﬂuxes on these interfaces. The general discretization form of Eq.(2) in the i direction is
+expressed as:
+
+L(Vk ) =
+
+
+
+ int  0
+ 
+θi+1/2 − θi−1/2 − p i δ αk − Es Vin
+
+
+
+
+
+0
+
+(33)
+
+i
+
+Where
+
+
+
+
+
+θi+1/2 = ab fk−k ViL+1/2 , ViR−1/2 + bc fk−k ViL+1/2 , ViR−1/2
+ L
+
+R
++ cd fk −k Vi+1/2 , Vi−1/2
+
+with
+
+E=
+
+
+
+(34)
+
+T
+ρ u, ρ u2 + p, ρ u H and Es = (0, gα ρ , gαρ u)T .
+
+Here k are deﬁned as phase different from k, such as when
+k = g, then k = l. The space operators δ are simply deﬁned as
+δ (· ) = (· )i+1/2 − (· )i−1/2 . The numerical ﬂuxes between the same
+and different phases are denoted by fk−k , fk −k and fk −k . The functions ab, bc and cd are the effective length of interfaces. We deﬁne
+
+
+
+
+
+ab = min αgL , αgR ,
+Fig. 15. Pressure contours in later stage of 2D water droplet 200 m/s.
+
+αgL − αlR ,
+
+
+cd = min αlL , αlR .
+bc =
+
+(35)
+
+In addition, the states variables ViL+1/2 and ViR−1/2 are interpolated from the cell centered states by means of the MUSCL (Monotonic Upstream Schemes for Conservation Laws) type schemes
+
+208
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 16. Grid independence of 3D water droplet 500 m/s (a) volume of faction (b) pressure (c) temperature (d) velocity of w component along the z-direction.
+
+[42,45]. They can be expressed as
+
+
+
+ViR−1/2 = Vi + ai (ci + 2kbi )(Vi+1 − Vi ) +
+And
+
+
+
+1
+(1 − 2kbi )(Vi − Vi−1 )
+Ci
+
+
+
+
+1
+ViL+1/2 = Vi − ai (ci − 2kbi )(Vi+1 − Vi ) + (1 + 2kbi )(Vi − Vi−1 ) ) .
+ci
+
+(36)
+Where k = 1/3 and the non-uniformity of cell sizes is taken into
+account in ai , bi , ci . Let li represent the width of cell in the i direction; then
+
+ai =
+
+li
+,
+li+1 + 2li + li−1
+
+bi =
+
+li
+,
+li + li+1
+
+And
+ci =
+
+li + li−1
+.
+li + li+1
+
+(37)
+
+The choice of the physic time step t is decided by the local time step determined by the largest eigenvalue of the governing equations for each grid cell by the CFL condition (Courant–
+Friedrichs–Lewy condition) like
+
+t=
+
+CF L i
+.
+ l + ag , u
+ l + al )
+max (u
+
+(38)
+
+3. Results and discussions
+We consider a simpliﬁed faucet ﬂow problem proposed by Ransom [44]. As shown in Fig. 3, the water "faucet" problem consists
+of a liquid stream with a ﬁxed inﬂow rate of water at a velocity
+of 10.0 (m/s), temperature of 300 K and a liquid volume fraction of
+0.8 entering a vertical tube 12.0 m in length and 1.0 m in diameter from the top. The objective of this problem is to test numerical
+stability on the resolution of void propagation. Due to the action
+of gravity, the water falls to form a stream of uniformly decreasing cross-section. The bottom of the tube is opened to the ambient
+pressure. Also simple extrapolations of inﬂow and outﬂow boundary conditions are applied. Wall fraction and inter-phasic friction
+are not considered in this case. For Ransom’s problem, the ﬂow is
+driven by gravity and the pressure is almost unchanged over the
+domain. By satisfying the pressure non-disturbing condition, the
+ﬂow model we use for discretization is able to minimize the distur-
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+209
+
+Fig. 17. Pressure contours of 3D water droplet with the impact velocity = 500 m/s.
+
+bance caused by pressure terms. However, we still need additional
+mechanism to regularize the ﬂows, such as the interfacial pressure
+term (3). The grid independence study is performed on the grid
+points of 500 and 1000. It is shown that the computed results on
+the mesh cells of 10 0 0 are closer to the analytic solutions excepting a slight numerical oscillation around the peak of void fraction
+proﬁles. Therefore, using the 10 0 0 grid points is good enough for
+this case. Fig. 4 demonstrates how σ takes effect in the simulation. Void function proﬁles calculated by different σ are applied.
+According to [36,39–40], the large interfacial pressure homogenizes
+
+the particle concentration ﬁeld; local increases in particle concentration produces a momentum ﬂux which opposes the concentration gradient. Whenσ = 0, the two-ﬂuid model is ill-posed mathematically. Although the wave front is sharply captured, a slight
+oscillation around the sharp front is seen in the computed proﬁle
+of the volume fraction of gas. By increasingσ , we observed that
+the void fraction proﬁle is smeared; indicating diffusive mechanism is able to control the oscillation and regularize the ﬂow effectively. In Fig. 5, it is shown that the time evolution of the simulation under σ = 2, 4 . The numerical results of volume of fraction
+
+210
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 18. VOF contours of the 3D water droplet with the impact velocity 500 m/s.
+
+Fig. 19. VOF (left) and pressure (right) contours of the 3D water droplet with the impact velocity 500 m/s.
+
+deﬁned as:
+
+
+
+( p, αg , ui , Ti )L = 2.0 × 107 Pa, 0.25, 0m/s, 308.150 K
+
+
+( p, αg , ui , Ti )R = 1.0 × 107 Pa, 0.10, 0m/s, 308.150 K
+
+Fig. 20. Comparison of approximated critical maximum pressure between simulation results and theoretical analysis.
+
+of gas is shown to compare well with the analytical solution for
+σ = 2, 4.
+Subsequently, we consider an air-water shock tube of Toumi
+used in [36]. The ﬂuid states in each side of the diaphragm are
+
+The simulated results are shown in Fig. 6 with CFL = 0.5. Several
+different grids of 10 0, 50 0, 10 0 0, 20 0 0 and 40 0 0 cells are used for
+grid independence study. The computed results demonstrate the
+distributions of the common pressure and densities, void fractions,
+velocities of each phase and the mixture temperature at t = 0.005 s.
+Based on the analysis of Toumi, the eigenvalues include two expansion waves, two contact discontinuity and two shock waves. We
+observe oscillatory and diffusive behaviours on the grid points of
+100 around the results. However, a consistent tendency in the results computed by 50 0–40 0 0 grid points. A slight difference between the interfaces in the resolution of void fraction wave is visible. Also, oscillations can be found on the contact surfaces of velocity for both phases. Also, all of the shock waves, rarefaction waves
+and the contact surfaces of density and pressure are sharply captured. Only slight oscillation can be found after the shock wave and
+around the contact surface of mixture temperature distributions.
+Therefore the current hybrid Riemann solver is shown to contain
+grid independence on the resolution of the wave structures in the
+air-water shock tube problems.
+Next, several two and three-dimensional single droplet impingements on walls are analysed, the whole calculation domain
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+211
+
+Fig. 21. The maximum cavitation zone .vs. initial impact velocity.
+
+Fig. 22. Normalized growth time versus of the normalized depth of cavitation for
+different impact velocities.
+
+is shown in Fig. 6. First, we set the droplet center as (0,0) with radius of 200 (μm) colliding with an impact velocity of 200 m/s for
+a 2D cases with the droplet center as (0.0 mm, 0.0 mm) ; the gap
+between droplet surface and wall as 1.8 mm and the sketch map is
+shown below, then, the mesh number of 360,0 0 0 is used. In our
+calculation, the high Reynolds number (around 20 0,0 0 0) value implies inertia dominated the phenomena and supports an inviscid
+approach to the problem. The Weber number (around 170,0 0 0) is
+justifying that an assumption to neglect the surface tension effect
+is adopted. The initial gas ﬂow conditions [24,25] are
+
+p = 1.013250 × 105 Pa, u = v = 0 m/s, T = 300 K, αl = 10−6
+and the states of the liquid droplet are:
+
+p=1.013250 × 105 Pa, u=200 m/s, v = 0 m/s, T = 300 K, αg = 10−6
+First, a two-dimensional computational investigation shows that
+the impact of a high velocity of 200 m/s droplet on a rigid wall.
+From Fig. 8(a), it is seen that the uniform mesh is used and
+x = y = 0.0 0 01. Before the whole simulation is demonstrated,
+we can clearly observe that the resolution of the interface is resolved around two cell meshes. Under the condition of no extra
+sharp interface technique, the current hybrid approximated Riemann solver with the MUSCL interpolation is shown to be robust
+at achieving sharp interfaces. Furthermore, from Fig. 8 (b), the predicted maximum pressure is about 1.8E8 Pa, comparing to the surface tension of water of 74,750 Pa as noted by [41]. It is very clearly
+known that the surface tension is only about the order of 1/30 0 0
+
+in the current case. Therefore, the assumption of neglecting the
+surface tension in the study is reasonable and could avoids the unnecessary numerical errors induced the surface tension model. In
+Figs. 9−14, the time evolution of the simulation is presented. As
+we know, the sequence of events during the liquid droplet impact
+on a rigid wall has been documented in [25,41]. In our calculations,
+at the initial stage, the shock wave remains attached to the contact periphery up to the time 4.1 μs. After this time, the velocity
+decreases below the shock velocity, and the shock wave overtakes
+the contact line, starting to travel along the droplet free surface.
+At the free surface, the shock wave is reﬂected normal to the surface as an expansion wave, which focuses in the inner upper region of water droplet. The shock wave propagating upward ﬁnally
+reaches the droplet topmost point where it is reﬂected downward.
+The free surface is not deformed before contacting with the wall.
+The compression region of the drop is bounded by a shock wave
+near the contact point. At the hitting instant, the velocity of the
+contact spot boundary motion along the wall is inﬁnitely large and
+the disturbances propagating from the wall cannot interact with
+the free surface. In Fig. 9, we can observe that the compression of
+the liquid became a region at the contact periphery and continues to increase the energy which has been stored until releasing
+it into a jet in this stage. At the critical instant, the shock wave
+detaches from the contact area and interacts with the free surface
+of deformed starting like Fig. 10 and a near-wall high-velocity jet
+with very tiny thickness occur. The shock front can be seen clearly
+by the pressure contour plots. The strong jetting is shown at the
+velocity approaching over 1200 m/s of the overall average velocity. It means that the impact leads to greater impact strength and
+erosion to the object surface. The time of jet formation depends
+mostly on the viscosity of the liquid and less inﬂuenced by the
+surface tension which can be neglected in the high speed microdroplet problem. At t = 12.0 μs , the shock front is continually
+propagating upward. While the shock waves pass by the middle
+part of the circle, two lower pressure areas appear around the interface at the central sides of the droplet, then produces rarefaction waves as seen in Fig. 11. When the shock wave approaches
+the top of the drop, the rarefaction wave is produced due to the
+reﬂection backward to the focus area from the top of the droplet
+as shown in Fig. 12. Then the formation of a focus is clearly seen
+in Fig. 13. Subsequently, owing to the interaction of the rarefaction
+waves around the focus and from the central sides, a vast cavitation area is formed near the top as shown in Fig. 14. Concluding
+the revolution of compressible liquid dynamics inside the droplet
+impingement, it is noted that the creation of a strong shock wave
+is shown and moves upward. It has been demonstrated that compressible ﬂow patterns dominate the early droplet impact process.
+From Fig. 14, we also found that the cavitation ﬁrst appears around
+
+212
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+Fig. 23. Pressure contours of the 3D water droplet with the impact velocity 500 m/s at time = 8.4μs.
+
+the focus area near the top. Due to the surrounding larger pressure,
+the cavitation shrinks very quickly and collapses to produce further
+rarefaction waves approaching the wall. It makes a second impact
+damage on the wall. The pressure strength is about 0.1 times of
+the pressure maximum of the whole process. After the rebound of
+the rarefaction wave from the wall, a secondary cavitation zone is
+simulated in Fig. 15. Two-dimensional simulations were performed
+under the grid-independent study since we observed no difference
+in the evolution of the shock wave and its interaction with the free
+surface.
+Finally, we perform three-dimensional numerical simulations
+against the problem of a water droplet impact the wall based on
+the same initial and boundary conditions as the 2D cases. Here, we
+consider the velocities of 20 0, 30 0, 50 0 m/s. The grid independence
+studies are performed on (100 × 100 × 100), (125 × 125 × 125) and
+( 140 × 140 × 140) points. The droplet moves perpendicular to the
+rigid surface without deformation. After the instant contact, the
+compressed region is generated, the propagating wave can be seen
+obviously and the cavitation zone exists near the top inside droplet
+like the two-dimensional simulations we have observed. The grid
+independence study is shown in Fig. 16. It shown that the com-
+
+putations on the different grids capture essentially the same shock
+position and yield identical results of volume of fraction, pressure,
+temperature and velocity in z-direction. The comparison demonstrates the robustness of the current numerical algorithm on coarse
+grids. From the grid independence study, it is shown that one million grid points will be enough for the current three-dimensional
+case. From evolution of pressure contours in Fig. 17, it is shown
+that the simulation of the rebounding shock front, propagating rarefaction waves and cavitation zone are similar as the computed
+ﬂow physics on the 2D case. It is observed that the high pressure
+region starts to generate along the contact surface and covered by
+the shock front as seen at 3.7 μs. It achieves the maximum of pressure value at about 4.1 μs, then the propagating waves move up
+inside the droplet and disappear at left and right interface of the
+droplet gradually with lower pressure area actually at 7.0 μs. After
+hitting the top surface of droplet, the rarefaction waves reﬂect into
+the so-called focused area. After 7.5 μs. The cavitation zone begins
+to emerge obviously as seen in the contours of volume of fraction in Fig. 18. The formation of the cavitation zone distributes between7.5 − 8.4 μs. In Fig. 19, it is shown that the pressure insider
+the cavitation is low enough as blue color region to allow the gas
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+213
+
+volume of fraction around the focus point become higher, therefore numerical cavitation like bubble appears near the top area in
+the droplet.
+In addition, the normalized highest pressure by ρ l C0 V0 versus the impact Mach number is shown in Fig. 20 for twodimensional and three-dimensional cases. After comparing with
+other groups’ data or theoretical data, it is seen that the predicted
+two-dimensional maximum pressure is bigger than the 3D case.
+Both of our computed data are closer to the data derived from
+the elastic impact theory than any other previous works. Furthermore, the comparison of the size of cavitation zone with the initial
+coming velocity is plotted in Fig. 21. We can clearly see that the
+larger impact velocity causes larger cavitation zone and achieves
+early occurrence of the cavitation. Also, from Fig. 22, it is found
+that the slope of the growth time of the cavitation (normalized by
+the characteristic time) to the depth of cavitation (normalized by
+the diameter of the droplet) is almost identical at different impact
+velocities. That means the growth rate of the cavitation bubble is
+independent to the magnitude of the initial impact velocity. Finally,
+the inﬂuence of initial volume fraction of gas in the water droplet
+on the pressure variation of wave propagation and the evolution
+of cavitation is studied. We compare the initial values of air volume fraction inside the droplet as near the machine zero like 1e6 and 0.018 due to standard atmospheric condition. The pressure
+plots are shown from Figs. 23 to 24. We have already observed
+that the big and clear cavitation zone appeared near the top of the
+droplet at 8.4 μs. The low pressure area marked as the blue region
+is also seen in the plot. However, from the case with the initial
+value as the volume fraction of 0.018, we see much less pressure
+variation during the water droplet impingement. The pressure near
+the top of the droplet is shown to be much higher than 50,0 0 0
+pa at time of 8.4–9.5 μs as shown in Fig. 24. The cavitation phenomena is not seen clearly in the case of larger volume fraction as
+0.018. As we known, the strong momentum transfer is caused by
+the high-speed droplet impact. It is shown that the strong pressure
+variation inside the droplet brings out the large dilation and contraction of gas volume fraction when the medium of water droplet
+is homogeneous. Thus, an interesting numerical cavitation like behavior can be predicted. However, as the void fraction of gas inside the droplet is larger, the pressure variation in the evolution of
+impingement becomes weaker. The propagation of the shock wave
+and rarefaction is found to be slowed down due to the nonhomogeneous medium of water droplet. Of course, the pressure declined
+to be lower the saturation pressure was not seen in the simulation.
+A clear numerical cavitation like behavior is not shown in the Fig.
+24.
+4. Conclusions
+
+Fig. 24. Pressure contours of the 3D water droplet with the impact velocity 500 m/s
+at time = 8.4–9.5μs.
+
+In this work, a hybrid numerical ﬂux combing AUSMD and linearized approximated solver is proposed to solve the compressible
+two-ﬂuid six-equation model. The interaction of shock and rarefaction waves, the free surface and the formation and collapse of cavitation bubbles are captured clearly no matter in the 2D and 3D
+cases. It is noted that the formation of the impact pressure maximum and the size of cavitation zone is found to directly relate
+to the initial impact velocities. It is also seen that the higher impact speed of the droplet could cause more damages to the rigid
+surface due to higher impact pressure and the eruption of cavitation bubble inside the droplet. At the ﬁnal stage of the droplet
+impact, it is found that the second cavitation bubble appears near
+the wall due to the rarefaction wave induced by the eruption of
+the main cavitation bubble near the top of the droplet. The pressure caused by the secondary cavitation is estimated as 10 % of
+the impact pressure maximum. Also, the maximum pressure computed in the 2D case is bigger than the 3D case. The growth rate
+
+214
+
+Y.-Y. Niu, H.-W. Wang / Computers and Fluids 134–135 (2016) 196–214
+
+of cavitation zone is found to be independent to the magnitude
+of the impact velocity. Finally, the numerical cavitation is not seen
+in the simulation of the case with larger initial gas VOF value in
+the droplet. The inhomogeneous medium of the water droplet is
+shown to slow down the propagation of the shock wave and rarefaction, thus the pressure drop to saturation pressure inside the
+water droplet is not seen in our current approach.
+Acknowledgement
+The authors acknowledge the support of Ministry of Science
+and Technology, Taiwan, R.O.C. under the grant No. 103-2221-E-032
+-024 -MY3. The authors also thanks for the fruitful computation
+experiences from Dr. Chih-Hao Chang.
+References
+[1] Mitra, S., Breakup process of plane liquid sheets and prediction of initial
+droplet size and velocity distributions in sprays, PhD thesis, University of Waterloo, 2001.
+[2] Blaisot J, Yon J. Droplet size and morphology characterization for dense
+sprays by image processing: application to the Diesel spray. Exp Fluids
+2005;39:977–94.
+[3] Haller K, Ventikos Y, Poulikakos D, Monkewitz P. Computational study of high-speed liquid droplet impact. J Appl Phys 2002;92:2821.
+[4] McDonald A, Lamontagne M, Moreau C, Chandra S. Impact of plasma-sprayed
+metal particles on hot and cold glass surfaces. Thin Solid Films 2006;514:212.
+[5] Rein M. Phenomena of liquid drop impact on solid and liquid surfaces. Fluid
+Dyn Res 1993;12:61.
+[6] Visser C, Tagawa W, Sun Y, Lohse D. Microdroplet impact at very high velocity.
+Soft Matter 2012;8:10732–7.
+[7] Preece C. Erosion. New York: Academic Press; 1979. p. 1–450.
+[8] Rein M. Phenomena of liquid drop impact on solid and liquid surfaces. Fluid
+Dyn Res 1993;12:61–93.
+[9] Lesser M, Field J. The impact of compressible liquids. Annu Rev Fluid Mech 15,
+1983:97–122.
+[10] Harvie DJE, Fletcher DF. A hydrodynamic simulation of droplet impacts on hot
+surfaces. part I: theoretical model. Int J Heat Mass Transfer 2001;44:2633–42.
+[11] Chizhov AV, Schmidt AA. Impact of a high-velocity drop on an obstacle. Tech
+Phys 20 0 0;45(12):1529–37.
+[12] Deom AA, Luc A, Amara S, Balageas DL. Towards more realistic erosion simulation tests for high velocity DEM and IR windows. Wear 1999;233:13–24.
+[13] Bernardin JD, Stebbins CJ, Mudawar I. Mapping of impact and heat transfer
+regimes of water drops impinging on a polished surface. Int J Heat Mass Transf
+1997;40(2):247–67.
+[14] Chizhov AV, Takayama K. The impact of compressible liquid droplet on hot
+rigid surface. Int J Heat Mass Transf 2004;47:1391–401.
+[15] Chizhov AV, Takayama K. Simulation of impact and bouncing of nitrogen drop
+out of heated wall. In: Proceedings of the ﬁrst international symposium on
+advanced ﬂuid information; 2001. p. 563–6. Sendai.
+[16] Heymann FJ. High-Speed Impact between a Liquid Drop and a Solid Surface. J
+Appl Phys 1969;40:5113 pp. 10.1063/1.1657361.
+[17] Lesser MB. Analytic solutions of liquid-drop impact problems. Proc R Soc Lond
+1981;A377:289–308.
+[18] Brunton JH, Rochester MC. Erosion of solid surfaces by the impact of liquid drops, Vol 16. Erosion Treatise on Materials Science and Technology.
+Preece CM, editor. New York: Academic Press; 1979.
+[19] Rosenblatt M, Ito YM, Eggum GE. Analysis of brittle target fracture from
+a subsonic water drop impact. Erosion: Prevention and Useful Applications.
+Adler WF, editor. Philadelphia: Pennsylvania: American Society for Testing and
+Materials; 1979.
+
+[20] Lesser MB, Field JE. The impact of compressible liquids. Ann Rev Fluid Mech
+1983;15:97–122.
+[21] Field JE, Camus J-J, Tinguely M, Obreschkow D, Farhat M. Cavitation in impacted drops and jets and the effect on erosion damage thresholds. Wear
+2012;290-291:154–60.
+[22] Field JE, Dear P, Ogren JE. The effects of target compliance on liquid drop impact. J Appl Phys 1989;65:533–40.
+[23] Kong SC. Drop/wall interaction criteria and their applications in diesel spray
+modeling. Atomization Sprays 2007;17:1–27.
+[24] Sanada T, Watanabe M, Shirota M, Yamase M, Saito T. Impact of high-speed
+steam-droplet spray on solid surface. Fluid Dyn Res 2008;40:627–36.
+[25] Sanada T, Ando K, Colonius T. A Computational Study of High-Speed droplet
+impact. FDMP 2011;7(4):329–40.
+[26] Shu CW, Osher S. Eﬃcient implementation of essentially non-oscillatory shock-capturing schemes. J Comput Phys 1988;77:439–71.
+[27] Ishii M. Thermo-ﬂuid Dynamic Theory of Two-phase Flow. Paris: Eyrolles;
+1975.
+[28] Stewart HB, Wendroff B. Two-phase ﬂow: models and methods. J Comput Phys
+1984;56:363–409.
+[29] Chang C-H, Deng X, Theofanous TG. Direct numerical prediction of interfacial instabilities: a consistent, conservative, all-speed, sharp-interface method.
+J Comput Phys 2013;242:946–90.
+[30] Yokoi K. Eﬃcient implementation of THINC scheme: a simple and practical
+smoothed VOF algorithm. J Comput Phys 2007;226:1985–2002.
+[31] Stuhmiller JH. The inﬂuence of interfacial pressure forces on the character of
+two-phase ﬂow model equations. Int J Multiphase Flow 1997;3:551–60.
+[32] Drew D, Cheng L, Lahey RT Jr. The analysis of virtual mass effects in two-phase
+ﬂow. Int J Multiphase Flow 1979;5:233–42.
+[33] Saurel R, Abgrall R. A multiphase Godunov method for compressible multiﬂuid
+and multiphase ﬂows. J Comput Phys 1999;150:425–67.
+[34] Niu Y-Y. Numerical approximations of a compressible two ﬂuid model
+by the advection upwind splitting method. Int J Num Methods Fluids
+2001;36:351–71.
+[35] Liou MS, Wada Y. An accurate and robust ﬂux splitting scheme for shock and
+contact discontinuities. SIAM J Sci Comput 1995;18(3):633–57.
+[36] Paillère H, Corre C, García Cascales JR. On the extension of the AUSM+ scheme
+to compressible two-ﬂuid models. Comput Fluids 2003;32:891–916.
+[37] Liou MS. A sequel to AUSM: AUSM+. J Comput Phys 1996;129:364–82.
+[38] Edwards JackR, Liou Meng-Sing. Low-diffusion ﬂux splitting methods for ﬂows
+at all speeds. AIAA J 1998;38:1610–17.
+[39] Chang CH, Liou MS. A robust and accurate approach to computing compressible multiphase ﬂow: stratiﬁed ﬂow model and AUSM+-up scheme. J Comput
+Phys 2007;225:240–873.
+[40] Niu YY, Lin YC, Chang CH. A further work on multi-phase two-ﬂuid approach
+for compressible multi-phase ﬂows. J Numer Meth Fluids 2008;58:879–96.
+[41] Knezevic, K.H., Haller, K.K., High-velocity impact of a liquid droplet on a rigid
+surface: the effect of liquid compressibility, Swiss Federal Institute of Technology Zurich DISS. ETH NO. 14826, Zurich, October 2002.
+[42] Van Leer B. Towards the ultimate conservative difference, V: A second order
+sequel to Godunov’s method. J Comput Phys 1979;32:179–86.
+[43] Toro EF. Riemann solvers and numerical methods for ﬂuid dynamics: a practical introduction. 2nd ed. Springer-Verlag; 1999.
+[44] Ransom VH. Numerical benchmark tests. In: Hewitt GF, Delhaye JM, Zuber N,
+editors. Multiphase science and technology, 3. Hemishpere Publishing Corporation; 1987.
+[45] Lu PJ, Pan D, Yeh DY. Transonic ﬂutter suppression using active acoustic excitations. AIAA J 1995;33(4):694–702.
+[46] Toumi I, Kumbaro A, Paillère H. Approximate riemann solvers and ﬂux vector
+splitting schemes for Two-Phase Flow. VKI LS CFD March 1999:8–12.
+[47] Niu YY. Computations of two-ﬂuid models based on a simple and robust hybrid primitive variable Riemann solver with AUSMD. J Comput Phys
+2016;308:389–410.
+
+

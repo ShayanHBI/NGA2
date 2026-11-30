@@ -1,0 +1,80 @@
+# Sembian, Liverts, Tillmark & Apazidis (2016), Phys. Fluids 28, 056102: 22 mm water column between glass windows hit by an exploding-wire blast
+# Observed: no cavitation at Ma 1.75, a cavitation cloud at the focus of the reflected expansion (4.2 mm from the downstream interface) at Ma 2.4
+# Column at rest, centre at the origin, symmetry plane y=0, channel side wall y=37 mm (74 mm channel); staggered solver, SI units
+
+# AMR grid: 86.3 mm x 37 mm, base dx=0.771 mm; Max level 2/3/4 -> 114/228/456 cells per diameter
+Base nx                : 32
+Base ny                : 16
+Base nz                : 1
+Max level              : 3
+Domain length          : 0.026
+Domain upstream length : 0.013
+Domain half-width      : 0.013
+Regrid nsteps          : 5
+Tag density error      : 0.1
+
+# Column; blast table from blast1d.py (eq. 1 blast calibrated to the Mach number at 200 mm, front 15 mm upstream of the column at t=0)
+Column diameter             : 0.022
+Blast table                 : ambient.dat
+Initial vapor mass fraction : 0
+
+# EOS (field_impact_stag): NASG liquid water with rho0, c0, cp exact at 300 K, 1 atm and Hugoniot slope s=2.2; ideal-gas vapor; air carrier
+Liquid gamma    : 1.12055
+Liquid pinf     : 5.1911e8
+Liquid covolume : 7.43586e-4
+Liquid cv       : 3730.32
+Liquid q        : -1.14106e6
+Liquid qp       : 0
+Vapor gamma     : 1.37242
+Vapor cv        : 1237.81
+Vapor q         : 2.04109e6
+Vapor qp        : 17025.5
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : p
+# Cavitation threshold model: constant (pressure threshold [Pa], 1e30: at saturation) or CNT (De Andrade 2021)
+Cavitation model                   : CNT
+Cavitation pressure threshold      : -25e6
+# CNT water-quality factor (1: clean water) and stretched volume times tension duration [m^3 s]
+Cavitation lambda                  : 1
+Cavitation Vtau                    : 2.4e-18
+# Superheat and condensation tolerances [K]
+Cavitation superheat tolerance     : 0
+Condensation temperature tolerance : 5
+Finite-rate closure   : restore_faster_eq
+Whole-cell relaxation : .false.
+VF relaxation band    : 0.49
+Sliver fraction       : 1e-2
+
+# Transport properties, surface tension and artificial viscosity
+Liquid viscosity                      : 1e-3
+Gas viscosity                         : 1.8e-5
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Surface tension                       : 0
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 1e-2
+Max viscous CFL                       : 0.5
+
+# Time integration: the front reaches the column at 18 us (Ma 2.4) or 25 us (Ma 1.75); the reflected expansion focuses about 18 us later
+Max dt        : 1e-7
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 1.8e-5
+
+# Output
+Output period     : 2.5e-7
+Checkpoint period : 1
+Restart from      :
+
+# Run label appended to the case name (plotfiles, restarts)
+Run label : w5.0e-4_L3
+
+# Linear acoustic pulse in the liquid (verification against the Fourier-Bessel solution)
+Liquid pulse amplitude    : 5e5
+Liquid pulse width        : 5.0e-4
+Liquid pulse location     : -5.5e-3
+Liquid pulse window radii : 0.75 0.95

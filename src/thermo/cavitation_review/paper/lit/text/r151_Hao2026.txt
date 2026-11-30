@@ -1,0 +1,961 @@
+                                Influence of Droplet Morphology on Fluid Dynamics and Impact Erosion of Wind Turbine
+                                                                        Blades
+
+                                                                  Hao Haoa,∗, Antonis Sergisa , Maria N. Charalambidesa , Alex M. K. P. Taylora , Yannis Hardalupasa
+                                                                            a Department of Mechanical Engineering, Imperial College London, London, SW7 2AZ, United Kingdom
+
+
+
+
+arXiv:2610.23178v1 [physics.flu-dyn] 16 Oct 2026
+                                Abstract
+                                The impact of droplets, such as rain and sea sprays, on wind turbine blade surfaces can cause severe damage through leading-
+                                edge erosion (LEE). Current industrial practice has largely relied on empirical fatigue models to predict damage progression and
+                                guide maintenance. However, an important limitation of existing models is the assumption on ideal impact conditions, including
+                                perfectly spherical droplet and normal incidence, which rarely occur in reality. This study develops a fluid-structure interaction
+                                (FSI) model that couples incompressible multiphase flow simulations with finite element (FE) analysis of blade materials. Using
+                                this framework, we investigate the impact dynamics of droplets with arbitrary shapes and orientations. The results reveal a positive
+                                correlation between the peak impact pressure, the influential area at the pressure peak, and the peak impact force. In contrast,
+                                the time of peak force scales inversely due to momentum conservation. From these findings, we propose a universal scaling law
+                                that relates all key impact loadings to the simple parameter of the droplet projection area, which can be determined solely from
+                                the initial droplet geometry and orientation. This law provides a predictive framework for impact loading dynamics of non-ideal
+                                shapes, offering new insights into the mechanisms of LEE and improving the accuracy of erosion predictions for wind turbine
+                                blades.
+                                Keywords: Key words, Key words
+
+
+                                1. Introduction                                                                               where ρ, u, l, µ, and σ denote the liquid density, impact ve-
+                                                                                                                              locity, characteristic length, dynamic viscosity, and surface ten-
+                                   Impacts between liquid droplets and solid surfaces frequently                              sion, respectively. Moreover, since the impact velocity of water
+                                cause erosion problems in engineering applications, including                                 droplets is much lower than the speed of sound in water, the liq-
+                                aircraft surface erosion [1], steam turbine blade erosion [2],                                uid can be regarded as incompressible. Consequently, droplet
+                                and wind turbine blade leading-edge erosion [3]. Among these,                                 impact and spreading are mainly inertia-driven, with viscous
+                                leading-edge rain erosion has emerged as a particularly severe                                and capillary forces playing only a negligible role [14]. This
+                                issue for modern wind turbines. Raindrops and sea sprays                                      is particularly true during the initial phase of impact [15, 16],
+                                repeatedly strike the blade surfaces, producing material dam-                                 when the loading on the surface is most severe [17], and thus
+                                age through a fatigue-driven mechanism [4, 5]. On large-scale                                 the stage of greatest relevance for impact erosion.
+                                turbines, with blade lengths exceeding 100 m [6, 7], droplets                                    Analytical studies on droplet impact date back to the pioneer-
+                                can impact at velocities approaching 100 m s−1 near the blade                                 ing work of Worthington, who investigated the morphologies of
+                                tips. Such high-speed impingements can rapidly induce surface                                 droplets impacting a solid surface [18] or a solid surface cov-
+                                roughening [8, 9] or even structural failure [10]. Consequently,                              ered by a liquid film [19]. With regard to impact loadings, von
+                                wind turbine blades now require more frequent and effective                                   Kármán [20] and Wagner [21] provided the first analytical solu-
+                                maintenance than ever before [11, 12], particularly in offshore                               tions for impact force and pressure, respectively, in the context
+                                environments where operating conditions are more severe [13].                                 of seaplanes float landings. Wagner’s pressure solution, derived
+                                   From a fluid-dynamic perspective, the dimensionless pa-                                    within the framework of inviscid potential flow theory, has since
+                                rameters governing high-speed impact erosion, namely the                                      been refined by Cointe and Armand [22], Oliver [23], and more
+                                Reynolds number Re and Weber number We, are both much                                         recently by Hao et al. [24]. While these analytical models
+                                greater than unity:                                                                           focused on the early impact stage under invscid scheme, Eg-
+                                                                                   ρul                                        gers and co-workers [15, 25] noted the importance of viscous
+                                                                               Re =                                   (1)     and cappillary effects, and proposed a time-dependent hyper-
+                                                                                    µ
+                                                                                                                              bolic flow solution for the late-time spreading and deposition
+                                                                                   ρu2 l
+                                                                              We =                                    (2)     regimes, where impact loading decays.
+                                                                                    σ                                            The dependence of the maximum impact force on the di-
+                                                                                                                              mensionless parameters Re and We has been examined exper-
+                                                   ∗ Corresponding author                                                     imentally by Cheng et al. [17], Zhang et al. [26] and Sanjay
+                                                   Email address: hh3117@ic.ac.uk (Hao Hao)                                   and co-workers [16, 27]. In parallel, Roisman et al. [28, 29],
+Gordillo et al. [30, 31], and Sanjay and Lohse [16] investi-
+gated the dependence of late-stage behaviours, such as the max-
+imum spreading radius, on Re and We. Mitchell et al. [32]
+interpolated the inertia-driven impact regime to the spreading
+regime using an extensive experimental dataset, thereby obtain-
+ing an empirical model that captures the proper decay of the im-
+pact force. Other studies have addressed specific mechanisms:
+Thoroddsen et al. [33] and García-Geijo et al. [34] investigated
+air bubble entrapment and cushioning at initial droplet impact;
+Zhang et al. [26] and Sanjay et al. [27] reported the intriguing
+occurrence of a second peak in the impact force as the droplet
+jumps off hydrophobic surfaces. For a comprehensive review of
+recent progresses in droplet impact studies, readers are referred
+to [35].
+   Numerical studies on droplet impact erosion typically em-
+ploy finite element (FE)-based methods [36], including the cou-
+pled Eulerian-Lagrangian (CEL) method within a fully finite
+element (FE) framework, and a hybrid smoothed particle hy-
+drodynamics (SPH)-FE method. However, FE-based methods
+often suffer from limited resolution of the liquid phase, or re-
+quire prohibitively high computational resources, due to the
+large deformations involved in the liquid phase [37]. Alterna-
+tive hybrid approaches thus have been implemented—for ex-
+                                                                          Figure 1: Whirling-arm rain erosion test (RET) [52]. From top to bottom:
+ample, coupling an independent computational fluid dynam-
+                                                                          droplet free fall, droplet in front of the blade, droplet during impact, and droplet
+ics (CFD) simulation of the liquid phase [38, 39, 40] or an               splashing after impact.
+analytical solution of droplet impact [41] with an FE analy-
+sis of the solid phase. These methods have demonstrated no-
+table success in capturing both fluid dynamics and material re-           initial droplet conditions. The focus is on the high-speed im-
+sponse. Other advanced fluid-structure interaction (FSI) sim-             pact regime, where viscous and capillary effects—though po-
+ulations in related fields—though not specifically on droplet             tentially shape- and angle-dependent—are negligible. All flow
+impact erosion—include multiphase bubble-liquid-solid mod-                parameters are carefully chosen to match with previous experi-
+els [42, 43, 44]. In most such numerical studies, the droplet             mental studies on wind turbine blade erosion.
+flow during high-speed impact is assumed to be inviscid.                     The paper is organised as follows. Section 2 introduces the
+   In the context of rain erosion on wind turbine blades, where           mathematical models, with detailed descriptions of the compu-
+erosion results from repeated droplet impacts, the progression            tational framework for the fluid in section 2.1 and for the solid
+typically spans years. Consequently, fatigue models are of-               in section 2.2. Section 3 presents validation of the developed
+ten employed to estimate long-term damage accumulation and                FSI model and the main findings, which are further discussed
+to guide blade maintenance. These include the widely used                 in section 4, leading to the proposed universal scaling law. The
+Springer model [4, 45] and its subsequent modifications [5, 46],          final section provides concluding remarks.
+the kinetic energy approach [3], and the material strain-limit ap-
+proach [7]. Alternatively, industrial standards recommend esti-
+mating accumulated erosion damage using in-laboratory rain                2. Methods
+erosion tests (RET) [47, 48]. However, a significant mismatch
+                                                                             A one-way adaptively coupled numerical fluid-structure in-
+has been reported between predictions from empirical fatigue
+                                                                          teraction (FSI) model for high-speed multi-phase droplet im-
+models and RET results [49]. A commonly cited reason is
+                                                                          pact evaluation is developed in the present work. An adap-
+the idealised assumptions underlying empirical models, such as
+                                                                          tive three-dimensional volume-of-fluid (VOF) simulation for
+perfectly spherical droplets striking the surface perpendicularly
+                                                                          incompressible multi-phase flow including liquid water and air
+[50, 51]. In reality, due to aerodynamic effects around rotat-
+                                                                          components is used and described in Section 2.1. Following
+ing blades, droplets are frequently distorted before impact and
+                                                                          that, numerical pressure from the VOF fluid model is adaptively
+strike surfaces at arbitrary orientations and angles (see figure1),
+                                                                          loaded as subroutines in finite element (FE) analysis on a wind
+both in laboratory experiments and in the field.
+                                                                          turbine blade coating in Section 2.2.
+   The present work contributes to rain erosion studies on wind
+turbine blades from a fluid-dynamic perspective, addressing the
+                                                                          2.1. Multi-phase droplet impact model
+gap in the literature on distorted droplet impacts. We investi-
+gate liquid droplet impacts of arbitrary shapes and impact ori-           2.1.1. Governing equations and dimensional scales
+entations prior to impact, and propose a universal scaling law              In the context of raindrop impact on coated wind turbine
+that enables predictions of impact loadings based solely on the           blade surfaces, the considered geometry is shown in figure 2
+                                                                      2
+                                                                                         Table 1: Properties and impact parameters for the fluid phases. G is gravita-
+                                                                                         tional acceleration and Σ is surface tension between water and air.
+                                        top                     Control
+                                                                Volume
+                                                                                          Variable letter        Dimensional value           Dimensionless value
+                                              back
+                                 front                                                                                           −1
+                                                                                                  U0                  100 (m s )                          1
+                      left                              right
+       y
+           x
+                6𝑫𝟎                                                                               D0                    2.7 (mm)                          1
+   z
+                                                                                                  Πl                 996 (kg m−3 )                        1
+                        6𝑫𝟎      bottom
+                                                                                                  Πg                 1.29 (kg m ) −3
+                                                                                                                                                      1.30e-3
+                                  6𝑫𝟎                                                                                           −1 −1
+                                                                                                  Ml               1e-3 (kg m      s )                3.72e-6
+                                                                                                  Mg             18.1e-6 (kg m−1 s−1 )                6.73e-8
+Figure 2: The domain of the three-dimensional VOF simulation including water                       G                  9.81 (m s−2 )                   2.65e-6
+droplet and air. The figure is for illustration purpose with lengths not to scale.
+                                                                                                   Σ                 73e-3 (N m ) −1
+                                                                                                                                                      2.71e-6
+
+which consists of a liquid droplet impacting downwards onto
+an infinite, fixed and rigid solid surface in static ambient air. In                     denote dimensionless forms of corresponding upper-case vari-
+the three-dimensional framework, we take the instant of impact                           ables (except density) unless stated otherwise. Parameters of
+as zero impact time t = 0 and define the origin of the coordinate                        the model fluids, and corresponding dimensionless values, in
+system at the center of the plate for all time t ≥ 0. For the in-                        the context of raindrop impacting on wind turbine blade sur-
+terest of the current study, it is reasonable to assume the model                        faces are summarised in Table 1 for water droplet and air at
+fluids, namely liquid droplets (taken to be water) and air, to be                        room temperature. The impact speed has been selected to be
+incompressible, viscous and immiscible for the entire impact                             typical raindrop impact speeds in the research community on
+process. Thereby, the model fluids satisfy the three-dimension                           wind turbine blade leading-edge erosion (LEE) [39, 53], and
+incompressible momentum and continuity equations:                                        the droplet diameter is selected for validation purpose to coin-
+                                                                                         cide with the experimental investigations [54] on water droplet
+               ∂u                1                                                       impact. Based on the characteristic values of water in Table 1,
+                  + ∇ · (u × u) = [−∇p + ∇ · (2µi D)] + a                     (3)
+               ∂t                ρi                                                      we have the dimensionless parameters of the considered con-
+                   and ∇ · u = 0                                              (4)        ditions: Reynolds number Re = 2.7 × 105 , Weber number
+                                                                                         We = 3.7 × 105 and Froude number Fr = 614.
+with the deformation tensor D = [∇u + (∇u)T ]/2 , where u is
+flow speed, p is pressure, µ is flow viscosity, ρ is flow density,                       2.1.2. Volume-of-fluid fluids simulation
+a is acceleration, and ∇ is the nabla gradient operator in carte-                           Numerical computations for the three-dimensional multi-
+sian coordinate. Three-dimensional vectors are denoted by bold                           phase impact problem in Section 2.1.1 are carried out in
+letters and subscripts i denote water (i = l) or air (i = g).                            the open-source software Basilisk.fr [55, 56]. Basilisk has
+   The fluid fields governing equations (3) and (4) are subject                          accurate solvers for incompressible Navier-Stokes equations
+to the no-slip boundary condition at the rigid solid surface (de-                        (and other multi-physics solvers) using the finite volume (FV)
+noted ‘bottom’ in figure 2):                                                             method and a VOF approach to represent the multi-phase inter-
+                                                                                         faces. The software is ideal for the current multi-phase high-
+                                   u · n̂ = 0                                 (5)        speed impact problem framework since it adopts an adaptive
+                                    dp                                                   octree spatial discretisation (in three dimension) which effi-
+                               and        =0                                  (6)
+                                    dn                                                   ciently saves computational efforts while maintain high res-
+                                                                                         olution at the fluid-fluid interfaces. Besides, the software is
+where n̂ is the unit normal vector at the boundary and d/dn is
+                                                                                         especially robust for surface-tension-driven interfacial flows
+the gradient operator in that normal direction. In a finite con-
+                                                                                         due to its integrated VOF interface representation, balanced-
+trol volume (figure 2), the governing equations (3) and (4) also
+                                                                                         force continuum-surface-force surface-tension formulation and
+satisfy the free outflow boundary conditions:
+                                                                                         height-function curvature estimation. This is helpful in apply-
+                                d                                                        ing the numerical model from low-Weber-number framework,
+                                   (u · n̂) = 0                               (7)        such as our validation case [54], to high-Weber-number frame-
+                                dn
+                                 and p = 0                                    (8)        work in Section 2.1.1. Throughout the simulations, the schemes
+                                                                                         have a second-order convergence in space and time on regular
+at the other five boundaries, namely the front, back, left, right                        and dynamically refined grids.
+and top surfaces of the control volume in figure 2.                                         For the two-phase flow in the current study, VOF adopts liq-
+   Throughout this paper, variables are made dimensionless us-                           uid fraction f representing the liquid (water in this case) vol-
+ing D0 , U0 and Πl , with D0 the droplet initial diameter, U0 the                        ume percentage in each cell. In other words, f = 0 indicates
+impact speed and Πl the liquid density; and lower-case letters                           the cell is occupied fully by gas while f = 1 indicates the cell
+                                                                                     3
+is occupied fully by water, and for any cell with 0 ≤ f ≤ 1,               time of tend = 1.54 at a timestep of ∆t = 4.4×10−3 . The timestep
+there indicates an interface between gas and water. Readers                is selected to satisfy the Courant-Friedrichs-Lewy (CFL) con-
+are referred to Popinet [56] and others [57, 58] for details on            dition of computational fluid dynamics (CFD) simulations, and
+re-constructuring the gas-water interface using liquid fraction            is also aligned with the timestep constraint of the numerical
+and height functions. With liquid fraction f , Equation 3 is re-           material analysis outlined in Section 2.2. The total simulation
+written as:                                                                time, tend , defines the√length of the simulation domain based on
+ ∂u                                                                        the spreading law 2 6tend ≈ 6 [21, 14]. The spatial discreti-
+    + ∇ · (u × u)                                                          sation of the current model uses an adaptive mesh refinement
+ ∂t
+            1                                                              (AMR) starting from Level 9 (to ensure smooth initial inter-
+ =                     [−∇p + ∇ · (2(µl (1 − f ) + µg f )D)] + a (9)       face), and varies between Levels 6 − 9 throughout the simu-
+    ρl (1 − f ) + ρg f
+                                                                           lation, where level L is defined in Basilisk as cubic cells (in
+at each cell to cater both phases. Additionally, the evolution of          three dimensions) of dimensionless side length 6/2L . Figure 3
+the liquid fraction f is governed by the transport equation in             presents the adaptive mesh at three representative dimension-
+time and space:                                                            less times: early time t = 0.0088 (figure 3a, which is merely
+                         ∂f                                                the second time step after the impact, showing the initial mesh
+                             + u · ∇f = 0                     (10)
+                         ∂t                                                degradation from the starting condition of Level 9 in the en-
+In this way, Basilisk.fr solves Equations 4, 9 and 10 subject to           tire simulation domain), intermediate time t = 0.2156 (figure
+boundary conditions 5, 6, 7 and 8 in a simulation domain rep-              3b, which is zoomed-in twofold around the droplet, showing
+resented as the control volume in figure 2, which is a cube with           the finest mesh at fluid-fluid interfaces and a ‘thick’ range of
+dimension 6D0 . The simulation uses a dimensionless unit sys-              their neighbours), and late time t = 0.3432 (figure 3c, which is
+tem with fluids parameters listed in the third-column of Table             zoomed-in fourfold on the right half of the droplet), for the x-y
+1.                                                                         plane of the three-dimensional simulation at z = 0. The finest
+   In particular, we also elaborate the significance of the accel-         mesh level is selected to align with the guidance in the commu-
+eration term a. In the case of the current study, it is consisted          nity of CFD simulation on droplet impact that droplet diameter
+of the body force of gravity acceleration g and interfacial ac-            shall span O(100) cells [62]. Thanks to the smartly selective
+celeration af at the interface. The later is defined in Basilisk           AMR scheme, the solver automatically (based on specified tol-
+as:                                                                        erance conditions) downgrades, or upgrades, mesh levels at re-
+                          af = σ n δ s /ρ                     (11)         gions that contain delicate, or crude, features of the fluid flows,
+                                                                           so users do not have to maintain the required finest levels for all
+where δ s is the interface Dirac function that guarantees the in-          simulation time. The adaption of AMR effectively keeps the nu-
+terfacial acceleration term is only applied at cells containing            merical model at a manageable size while not sacrificing results
+interfaces, and ρ is the density of the interface cell. Using a            reliability. In the current study, the criteria for AMR is based
+Continuum Surface Force (CSF) approximation, this can be ex-               on a tolerance of 10−4 on calculated f and u at each timestep,
+pressed through the liquid fraction f :                                    which is one order less than the recommended tolerance value
+                  af = σ ∇ f /(ρl (1 − f ) + ρg f )            (12)        by Popinet [56] on the divergence of the velocity field. This
+                                                                           mesh setting leads to the total number of cells for the entire
+It is wroth-noting that, though the calculated dimensionless               simulation domain around O(106−8 ). A typical simulation of
+numbers Re, Fr and We are sufficiently large enough to ne-                 the developed VOF model with the above numerical conditions
+glect the presence of viscosity, gravity and surface tension for           takes about 102 CPU hours to solve on a AMD EPYC 7742TM
+such high-speed impact, we still consider all of these factors             processor with 1000 GB of RAM.
+in the current model. This is because the dimensionless num-
+bers are indicators of the problem framework representing bulk             2.2. Finite element model of blade coating material
+water flow, while local regions or cells may have very distinc-               Wind turbine blade coating is modelled in commercial soft-
+tive dimensional scales. For instance, in the spreading sheet              ware ABAQUS® using three-dimensional FE analysis. Blade
+upon impact, Reynolds and Weber numbers may become lo-                     materials are modelled by the eight-node brick element with
+cally small so that viscosity and surface tension can have a sig-          reduced integration (C3D8R) with a layer of one-way infinite
+nificant effect [14], for example, for secondary droplets from             elements (CIN3D8) on four sides and bottom to eliminate wave
+sheet atomisation upon splashing [59, 60], Froude and Weber                reflections due to the finite geometry. The development of one-
+numbers may become locally small enough to consider gravity                way FSI coupling framework adaptively combines numerical
+and surface tension. Besides, for the validation case in [54], wa-         pressure from the bottom surface of the VOF simulations (fig-
+ter droplet impacts at speed of Uexp = 2.67 m s−1 (while other             ure 2) as a time- and spatial-dependent loading on the surface of
+physical parameters are kept the same as Table 1). This pro-               the blade coating material to model the impact loading of a liq-
+duces lower dimensional scales: Re = 7.2 × 103 , We = 263                  uid droplet. It is noted that the VOF fluids model assumes rigid
+and Fr = 16, all of which are close to the margins to be safely            bottom surface for the entire simulation durations, while coat-
+excluded [61].                                                             ing material in the FE analysis dynamically deforms and recov-
+   The three-dimensional numerical model is solved on a sim-               ers subject to impact loadings. Nevertheless, it has been found
+ulation domain of dimensionless size 63 with total simulation              that surface motions upon droplet impact has negligible effect in
+                                                                       4
+   3                                                              0                                                       -1.5
+
+
+   2                                                          -0.5
+
+
+   1                                                              -1                                                       -2
+
+
+   0                                                          -1.5
+
+
+  -1                                                              -2                                                      -2.5
+
+
+  -2                                                          -2.5
+
+
+  -3                                                              -3                                                       -3
+       -3        -2       -1         0       1       2        3     -1.5     -1   -0.5     0        0.5      1      1.5          0            0.5            1              1.5
+
+                               (a)                                                       (b)                                                        (c)
+
+Figure 3: The adaptive mesh refinement (AMR) scheme for spatial discretisation of the VOF simulation, at mesh resolutions between Levels 6 − 9. The snapshots
+are taken at dimensionless times (a) t = 0.0088, (b) t = 0.2156, and (c) t = 0.3432, respectively, as representatives of early, intermediate, and late impact times.
+
+
+                                                                                               Table 2: Properties for the commercial wind turbine blade coating material, 3M
+                                                                                               W4600 [67].
+             Eight-node brick element with
+              reduced integration (C3D8R)                                                          Sonic Speed Cc                Density ρc         Poisson’s Ratio νc
+                                                                                                                  −1                     −3
+                                                                                                     1900 (m s )             1100 (kg m )                  0.3
+
+
+            Eight-node linear one-way
+            infinite element (CIN3D8)
+                                                                                               the same as those in the VOF simulation. This timestep agrees
+                           y                                                                   with the guidance in the field of droplet impact erosion that peak
+                                x
+                                                                                               pressure force shall be captured in no less than ten steps [64],
+                           z                                                                   and our sensitivity check indeed shows no results difference at
+                                             Surface pressure profile from
+                                                 VOF fluids simulation                         finer timesteps. The substrate is bias-meshed with finer mesh
+                                                                                               towards the impact surface (mesh size 125 µm) and coarser at
+                                                                                               bottom (mesh size 200 µm). This mesh setting leads to the total
+Figure 4: The geometry and material elements in the FE model. The labelled                     number of elements (including the one-way infinite layers) in
+element codes are used in commercial software ABAQUS.                                          excess of 4×105 , which has been proven efficient and successful
+                                                                                               in the validation of a previous study [41] against experimental
+                                                                                               data. A typical simulation of the three-dimensional numerical
+one-way coupled FSI system for materials with Young’s mod-                                     FE model for material cases of the current study takes about
+ulus greater than the stiffness threshold around 50, 000 Pa [63].                              50 CPU hours to solve on a AMD Ryzen Threadripper PRO
+While general wind turbine blade protection coatings (includ-                                  5975WXTM processor with 270 GB of RAM.
+ing the coating material used in the current study) use materi-
+als similar to the matrix material, such as epoxy, polyester or                                   In the current study, we use 3M TM Wind Blade Protection
+polyurethane [12], which typically have Young’s modulus of                                     Coating W4600 [65] as a typical blade coating material in the
+O(109−12 ) Pa well above the stiffness threshold, and are there-                               FE analysis. Coating material properties are listed in Table 2,
+fore safe to be modelled as rigid surfaces in the fluids simula-                               and by theory of elasticity [66], Young’s modulus of the coating
+tion. The user-defined loading is achieved by the VDLOAD-                                      is calculated as:
+subroutine in ABAQUS for explicit dynamic analysis. Figure 4
+displays the geometry and FE elements in the study. Four sides                                                         ρcCc2 (1 + νc )(1 − 2νc )
+and bottom of the geometry are fixed by encaster boundary con-                                               Ec =                                = 10.3 GPa            (13)
+                                                                                                                                1 − νc
+ditions to model the geometric constraints of material elements
+in real wind turbine blades.
+   The three-dimensional FE model is solved on a substrate of                                  Thereby, in the FE material analysis, it is reasonable to assume
+size 16.2 mm (length) × 16.2 mm (width) × 4 mm (height) so                                     a linear elastic model for the simulated coating material since
+that the surface size is in line with the VOF simulation (fig-                                 impact by single water droplet of conditions in Table 1 can
+ure 2). The total simulation time and the timestep are also kept                               merely deform such high-stiffness material elastically.
+                                                                                         5
+                                                                                   Table 3: Properties and impact parameters of the fluid phases used in the exper-
+                                                                                   iments [54]. Note that variables in this evaluation case are made dimensionless
+                                                                                   using Uexp for characteristic velocity.
+
+
+                                                                                    Variable letter         Dimensional value            Dimensionless value
+                                                                                           Uexp                  2.67 (m s−1 )                        1
+                                                                                            D0                     2.7 (mm)                           1
+                                                                                             Πl                 996 (kg m )  −3
+                                                                                                                                                      1
+                                                                                            Πg                  1.29 (kg m )  −3
+                                                                                                                                                  1.30e-3
+                                                                                             Ml               1e-3 (kg m−1 s−1 )                  1.39e-4
+                                                                                                                             −1 −1
+                                                                                            Mg              18.1e-6 (kg m          s )            2.52e-6
+                                                                                                                             −2
+                                                                                             G                   9.81 (m s )                      3.71e-3
+                                                                                             Σ                  73e-3 (N m )  −1
+                                                                                                                                                  3.80e-3
+
+                                                                                    Table 4: Properties for the aluminium material used in the experiments [54].
+Figure 5: Impact force temporal evolution at different mesh resolutions. The
+experimental data from [54] is also superimposed.
+                                                                                    Young’s Modulus E Al               Density ρAl         Poisson’s Ratio νAl
+                                                                                             70 (GPa)                2820 (kg m−3 )                  0.3
+3. Results
+
+   This section first examines the grid independence of the nu-
+merical simulations and validates the developed fluid–structure                    material is stiffer than the 3M coating, thereby all previous as-
+interaction (FSI) model against experimental measurements. A                       sumptions from Section 2.2 are still valid, namely a rigid sur-
+parametric investigation is then conducted to elucidate the ef-                    face in the fluids model and a linear elastic material model in
+fects of droplet geometry on the impact loading of the solid                       FE analysis.
+surface. Specifically, the effects of droplet shape, rotation an-                     For the incompressible VOF simulation, the grid indepen-
+gle, and volume are investigated through analyses of the tran-                     dence is analysed by choosing three different upper grid reso-
+sient pressure distributions and impact forces. The results are                    lutions in the adaptive mesh refinement scheme: Level 8, Level
+further interpreted using theoretical considerations, particularly                 9, and Level 10 with the same lower grid resolution of Level
+momentum conservation and scaling relationships, to explain                        6. These correspond to the finest mesh sizes of 2.34%D0 ,
+the observed differences in impact responses.                                      1.17%D0 , and 0.59%D0 , respectively. All adhere to the mesh
+                                                                                   size guidance in the literature for Computational Fluid Dynam-
+3.1. Grid-independence test and model validation                                   ics (CFD) simulation on droplet impact, that droplet diameter
+   To validate the developed one-way adaptively coupled FSI                        spans O(100) cells [62]. Under the three mesh resolutions, sim-
+model, we have tailored the numerical parameters to simulate                       ulation results of the impact forces on the solid surface are
+an experiment in the literature [54]. Therein, a schematic of                      shown in figure 5. In all three cases, the temporal evolution
+experimental setup was consisted of a transducer attached be-                      trends of the impact force are well-reproduced: a rapid growth
+low a machined and polished aluminium plate, together with                         at the early stage of the impact to the force maximum, after
+amplifier and high speed camera to filter and acquire data re-                     which the force gradually decreases to zero. Particularly, we
+spectively. Droplets, with diameters of around 2.7 mm and im-                      observe that all three cases consistently reach the force maxi-
+pact speeds 2.67 m s−1 , were generated under gravity by high-                     mum at time around 0.15 ms. Nevertheless, at the mesh resolu-
+precision syringe pump connected to a flat-tipped needle. We                       tion of Levels 6 − 8 (blue line), the impact force growth at the
+refer to Zhang et al. [54] for further experimental details. The                   early stage of the impact, which plays a key role in impact ero-
+impact parameters for the validation case are listed in Table 3,                   sion, is notably slower than the other cases and deviates from
+and we note that, only in this validation Section 3.1, we made                     the experimental data (described below) in figure 5. This is due
+variables dimensionless using the characteristic speed Uexp in-                    to the relatively coarser initial spherical geometry approximated
+stead of U0 from Table 1. Though Uexp is two-order of mag-                         by the lower-resolution meshes before impact [24], while the
+nitudes smaller than U0 , this validation case is one of a few                     rapid force growths at mesh resolutions of Levels 6 − 9 (green
+experimental datasets available in the literature, which are all                   line) and Levels 6 − 10 (black line) collapse onto a consistent
+conducted at impact speeds of order O(1m s−1 ); besides, thanks                    curve. Hereby, to balance the computational efficiency and the
+to the inclusion of the capillary, viscous, and gravitational ef-                  delicate accuracy of material elastic waves, the mesh resolution
+fects in Section 2.1.2, the VOF model is applicable to this rela-                  of Levels 6 − 9 (mesh size of 1.17%D0 ) is chosen in the present
+tively lower impact speed. Material properties of the aluminium                    study.
+plate used in experiments are listed in Table 4. The aluminium                        To validate the numerical FSI model, we superimpose the ex-
+                                                                               6
+                                                                                                          Hence, the shape of the ellipsoid, in x − y − z coordinate, is
+                                                                                                          described as:
+                                                                                                                              !2                      !2      !2
+                                                 𝑦′                                                         xcos(θ) + ysin(θ)      −xsin(θ) + ycos(θ)      z
+                                                                                                                                 +                       +       = 1 (16)
+                                                                                                                    rx                     ry              rz
+                                                      (0, 𝑟𝑦 , 0)
+                                                                                                          Finally, we offset the ellipsoid along the positive y-axis by dis-
+                                                                                                          tance rmax so that the droplet is above the surface at initial sim-
+                                                                                          θ               ulation condition (see figure 2), where rmax is the bigger value
+                                             0                              (𝑟𝑥 , 0,0)                    among r x and ry . In this way, y should be replaced by y − rmax
+                                                                                                          in equation 16, as:
+                                       (0,0, 𝑟𝑧 )
+                                                                                      β              𝑥′     xcos(θ) + (y − rmax )sin(θ)
+                                                                                                                                          !2
+                                                                                                                                                   −xsin(θ) + (y − rmax )cos(θ)
+                                                                                                                                                                                !2
+                  𝑧′                                                                                                                           +
+                                                                                                                        rx                                     ry
+                                                                                                                                                                  !2
+                                                                                                                                                                z
+                                                                                                                                                            +        =1      (17)
+                                                                                                                                                               rz
+Figure 6: The general ellipsoid in the three-dimensional cartesian coordinate                             We note that, by doing so, the droplet after rotation does not
+with its center coincided with the coordinate origin. The ellipsoid has radii, r x ,
+                                                                                                          guarantee a ‘touch’ initial condition between the droplet and
+ry , and rz in x−, y−, and z−directions, respectively.
+                                                                                                          the surface, and there may exist a gap in the middle.
+                                                                                                             To isolate the effects of droplet shape and rotation angle, we
+perimental data from Zhang et al. [54] in figure 5. As shown,                                             pose a constraint on the radii r x , ry , and rz so that the total liquid
+the simulated impact force (at Levels 6 − 9) generally agrees                                             volume, and hence the initial impact momentum, remains un-
+well with the experimental measurements, except for a slight                                              changed. This produces the different cases of table 5. Besides,
+discrepancy near the force maximum. The experimental data                                                 we add the case 7: Sphere-s to explore the effect of liquid vol-
+reaches its maximum value, Fmax = 0.045 N, at T = 0.185                                                   ume while keeping its shape the same as case 1: Sphere. From
+ms, whereas the numerical simulation peaks at 0.038 N. No-                                                now on, we employ the impact conditions, and liquid and ma-
+tably, Zhang et al. [54] also reported a similar underestimation                                          terial properties as in tables 1 and 2.
+in their finite-element simulations, albeit with a smaller devia-
+tion. Considering the overall temporal evolution of the impact                                            3.2.1. Effect of droplet shape
+force, particularly the rapid load increase in the early impact                                               In this section, we compare the cases 1, 2, 3 and 6 of table
+stage, the present model yields predictions that are consistent                                           5. We note that: 1) Spheroid-90 is equivalent to an ellipsoid of
+with the experimental observations within an acceptable mar-                                              r x = 1/2, r x = 1, and rz = 1 with θ = 0; while 2) Ellipsoid
+gin of accuracy.                                                                                          and Spheroid-0 are not β- rotation-equivalent as their radii are
+                                                                                                          not the same. Hereby, the cases of Sphere and Spheroid-0 are
+                                                                                                          axisymmetric on the x-z plane with respect to the y-axis, while
+3.2. Parametric investigation                                                                             the cases of Ellipsoid and Spheroid-90 are not.
+                                                                                                              We present the maximum pressure distributions on the im-
+    To investigate the effects of droplet shape and rotation an-                                          pact surface along the lines x = 0 and z = 0 (for non-
+gle on material damages, we investigate the ellipsoid of general                                          axisymmetric cases) in figure 7. As shown, the pressure peaks
+three-dimensional shape in figure 6. The ellipsoid has radii r x ,                                        earliest in the case of Spheroid-0 (figure 7c), which also exhibits
+ry , and rz in x′ -, y′ -, and z′ -direction, respectively, with its centre                               the largest dimensionless pressure maximum, pmax,x = 7.68.
+aligned with the coordinate centre. Here, the prime superscript                                           This is followed by Ellipsoid (figure 7b) (with its pressure max-
+indicates coordinates pre-rotation. This gives the shape of the                                           imum happening along x = 0) and then Sphere, both of which
+ellipsoid as:                                                                                             have comparable peak values. In contrast, Spheroid-90 (figure
+                           x′
+                              !2
+                                     y′
+                                        !2
+                                              z′
+                                                 !2                                                       7d) shows a noticeably smaller pressure maximum, occurring
+                                 +         +        =1                 (14)                               at a later time.
+                           rx        ry       rz
+                                                                                                              We observe a similar trend for the impact force on the surface
+Based on this reference case, rotation angles in the x-y plane                                            in figure 8. Since force is the surface integral of pressure, this
+is denoted as θ (anti-clockwise from the positive x-axis), and                                            consistency indicates that the observed variation is a general
+in the z-x plane is denoted as β (clockwise from the positive                                             characteristic of the impact pressure distribution over the sur-
+x-axis), as illustrated in figure 6. This gives the axes rotation                                         face, rather than being limited to the pressure maximum alone.
+(w.l.o.g. β = 0):                                                                                         Nevertheless, as shown in figure 8, for cases that reach higher
+                                                                                                          peak forces earlier, the subsequent decay stage after the peak
+                  ′  
+                                                                                                          force is also faster.
+                                                                         
+                  x   cos(θ)                    sin(θ)     0  x
+                     y − ry  = −sin(θ)
+                    ′                                                                                      We integrate the force distributions over time, which equals
+                                                         cos(θ)     0 y           (15)
+                                                                       
+                           ′                                                                              the total momentum change during impact. The initial dimen-
+                          z                    0           0        1 z
+                                                                         
+
+                                                                                                     7
+           Table 5: Summary of the investigated cases in the parametric study, with their radii r x , ry , and rz , rotation angles θ and β, and liquid volume.
+
+
+                                 Case 1             Case 2       Case 3              Case 4               Case 5               Case 6              Case 7
+                                 Sphere            Ellipsoid   Spheroid-0          Spheroid-45          Spheroid-75          Spheroid-90          Sphere-s
+                                    √3                  √
+                   rx             1/ 2              1/ 2              1                    1                    1                    1                1/2
+                                    √3                  √
+                   ry             1/ 2              1/ 2             1/2                 1/2                  1/2                   1/2               1/2
+                                    √3
+                   rz             1/ 2                1               1                    1                    1                    1                1/2
+                   θ                 0   ◦
+                                                      0   ◦
+                                                                      0◦
+                                                                                         45    ◦
+                                                                                                              75    ◦
+                                                                                                                                    90   ◦
+                                                                                                                                                       0◦
+                   β                 0◦               0◦              0◦                  0◦                   0◦                    0◦                0◦
+           Total Volume            3π/8              3π/8           3π/8                3π/8                 3π/8                   3π/8            3π/32
+
+
+
+
+                                             (a)                                                                              (b)
+
+
+
+
+                                             (c)                                                                              (d)
+
+Figure 7: Impact pressure distributions along the line z = 0 (and the line x = 0 for non-axisymmetric cases) on the solid surface in the four parametric cases (a)
+Sphere, (b) Ellipsoid, (c) Spheroid-0, and (d) Spheroid-90. Each distribution happens at the time of the pressure peak along the corresponding line.
+
+
+
+                                                                                    8
+Figure 8: Impact force temporal evolution for the four parametric cases:
+Sphere, Ellipsoid, Spheroid-0, and Spheroid-90.
+
+
+sionless (vertical) momentum, mini , of the four cases is:
+
+                    mini = v0 u0 = 2π/3 ≈ 2.09                     (18)
+
+where v0 denotes the dimensionless liquid volume (of cases
+1 − 6). During impact events, all initial momentum eventu-                                                           (a)
+ally converts into radial momentum [15], and hence we expect
+the total momentum changes in all four cases to equal 2.09 in
+theory. Indeed, the integrals provide 2.09 for Sphere, 2.09 for
+Ellipsoid, 1.98 for Spheroid-0, and 2.10 for Spheroid-90. This
+explains the trend observed in figure 8 that, for the cases which
+reach higher peak forces earlier, the subsequent decay stage af-
+ter the peak force is faster so that the total momentum change,
+i.e., area under the force-time curve, is conserved.
+
+3.2.2. Effect of rotation angle
+   In this section, we compare the cases 3, 4, 5 and 6 of table 5,
+all of which have the same shape but different rotation angles, θ.
+Rotation angle is different to impact angle, and the latter is al-
+ways vertically downwards towards the surface with unit speed
+in the dimensionless system. Among the investigated cases of
+this section, only Spheroid-0 is axisymmetric on the x-z plane
+with respect to the y-axis.
+   Figure 9 presents the same information as figure 7 but for
+                                                                                                                     (b)
+the complementary cases of Spheroid-45 and Spheroid-75. As
+can be seen, for these two cases (only), the instants of pressure              Figure 9: Impact pressure distributions along the lines z = 0 and x = 0 on the
+peaks along the lines z = 0 and x = 0 are notably distinctive.                 solid surface in the non-axisymmetric cases (a) Spheroid-45 and (b) Spheroid-
+                                                                               75. Each distribution happens at the time of the pressure peak along the corre-
+This unique feature is caused by the rotations, θ, which move
+                                                                               sponding line. Insets show the front view of the initial geometry at x-y plane.
+the lowest point of the initial geometry off the central y-axis
+(see the insets of figure 9). In other words, there experiences a
+delay of impact in the y-z plane (red dashed lines). To facilitate
+a consistent comparison in the following analysis, this impact
+delay is accounted for and removed from the time histories.
+   Regarding the peak impact pressure distributions among the
+four cases, there is a monotonic trend of decreasing peak forces
+as the rotation angle, θ, increases, i.e., in the order of decreas-
+ing magnitudes: Spheroid-0 (figure 7c), Spheroid-45 (figure
+                                                                           9
+Figure 10: Impact force temporal evolution for the four parametric cases:        Figure 11: The scaled impact force evolutions, f /(r x rz ), in the scaled time, t/rz ,
+Spheroid-0, Spheroid-45, Spheroid-75, and Spheroid-90.                           in the two parametric cases: Sphere and Sphere-s
+
+
+
+9a), Spheroid-75 (figure 9b), and Spheroid-90 (figure 7d). Be-                   tween droplets impacts of different sizes may not trivially obey
+sides, the two middle cases of Spheroid-45 and Spheroid-75 ex-                   the scaling law due to the interplay of additional factors, e.g.,
+hibit asymmetric pressure distributions along the x-axis since                   cushion effects of the entrapped air or liquid film [53].
+the droplet geometries are asymmetric (in the x-z plane) pre-
+impact.
+   Impact forces on the surface are shown in figure 10. Because                  4. Discussion
+of the aforementioned gap between the droplet and surface (as
+the way θ-rotation is defined in equation 17), we observe a de-                  4.1. Universal scaling law
+lay in the initiation of the impact forces for Spheroid-45 and                      In section 3, we found that the spatio-temporal evolutions of
+Spheroid-75, though negligible on the latter case. Overlooking                   impact pressure and force on the solid surface vary with the
+this delay in time, the trend observed in the previous figure 8                  droplet shape and impact orientation (i.e., rotation angle) in
+still applies here, namely, for the cases which reach higher peak                general. In particular, we noticed the trend that, for droplets
+forces earlier, the subsequent decay stage after the peak force                  reaching higher impact pressure (or force) peaks, the instants
+is faster. This is again due to the conserved momentum change                    of the pressure (or force) peaks happen earlier in time. Apart
+during the impact event. Calculations on the integral of the                     from that, we can also see from figures 7 and 9 that the influ-
+impact force over time provide 2.09 for Spheroid-45 and 2.10                     ential areas, defined as the area of the solid surface with im-
+for Spheroid-75, both of which match well with the theoretical                   pact loadings, at the instants of pressure peaks positively corre-
+value in equation 18.                                                            late with their pressure peak magnitudes. This reminds us the
+                                                                                 scaling law observed in section 3.2.3, which interprets a pos-
+3.2.3. Effect of droplet volume                                                  itive relation between droplet size (and hence influential area)
+   When comparing cases  √3 1 and 7, the droplet sizes are scaled                and impact loadings, including pressure, force and momentum.
+with a ratio of λ = 2/ 2 while other parameters remain un-                       Nevertheless, this scaling law was obtained on the assumption
+changed. This indicates their dimensionless flow parameters,                     of identical droplet shapes. In this section, we seek to explain
+including Re, We, and Fr, are within the same order of magni-                    the observed two trends from a physical perspective and, on
+tude. Therefore, we expect the flow behaviours to be qualita-                    this basis, further explore the existence of a universal scaling
+tively identical. Particularly, for physical quantities that relate              law between droplets of distinctive shapes.
+to impact loadings on the solid surface, after particular scalings                  We start from the cases of Spheroid-0, Spheroid-45,
+of their radii, should quantitatively collapse onto each other.                  Spheroid-75, and Spheroid-90, where the droplet shapes are the
+   Figure 11 compares the impact force on the solid surface be-                  same but rotation angles are different. Their effective radii, e x
+tween the Sphere and Sphere-s cases. After scaling the dimen-                    and ez , defined as the radii of the droplets’ projections (before
+sionless impact force, f , by radius squared, r x rz , and dimen-                impact) on the solid surface, are listed in table 6, together with
+sionless time, t, by the vertical radius, rz , two temporal force                their projection areas, πe x ez . Another reason to start with these
+evolutions collapse onto the same curve, as expected.                            four cases is that their effective radii in z−direction are identi-
+   Having verified the existence of the scaling law between                      cal, so the trend of effective radii in x−direction is simply that of
+Sphere and Sphere-s, we do not compare further between the                       the projection areas. Table 6 also lists their influential radii, i x
+two cases. However, we note that, in reality, the difference be-                 and iz , defined as a half of the distance between the two roots of
+                                                                            10
+Table 6: Summary of the effective radii e x and ey , projection area, influential radii i x and iz , (approximate) influential area, pressure peaks Pmax,x and Pmax,z in x-
+and y-directions respectively, and the overall maximum pressure in the parametric cases. The (approximate) influential area is calculated by πi x iz , and the overall
+maximum pressure is the bigger value of Pmax,x and Pmax,z .
+
+
+                                                    Case 1         Case 2           Case 3              Case 4               Case 5              Case 6
+                                                    Sphere        Ellipsoid       Spheroid-0          Spheroid-45          Spheroid-75         Spheroid-90
+                                                       √3              √
+                           ex                        1/ 2          1/ 2                  1                ≈ 0.79               ≈ 0.55                 1/2
+                                                       √3
+                            ez                       1/ 2              1                 1                   1                    1                    1
+             Projection Area, πe x e z                1.98           2.22               3.14               2.48                 1.73                 1.57
+                            ix                        0.32           0.27               0.43               0.25                 0.21                 0.20
+                            iz                        0.32           0.39               0.43               0.48                 0.27                 0.41
+              Influential Area, πi x i z              0.31           0.33               0.59               0.38                 0.18                 0.27
+                         Pmax,x                       4.49           4.90               7.68               5.31                 3.39                 3.13
+                         Pmax,z                       4.49           4.91               7.68               2.98                 2.72                 3.18
+         Overall Maximum Pressure                     4.49           4.91               7.68               5.31                 3.39                 3.18
+
+
+
+the peak pressure distributions in x− and y−directions, respec-
+tively, in figures 7 and 9. The product of influential radii, πi x iz ,
+provides an approximation for the influential area. As we can
+see, from case 3 to case 6, the influential radii in x−direction, i x ,
+monotonically decrease with the effective radii in x−direction,
+e x . While in the z−direction, for identical ez in all four cases,
+only iz from Spheroid-0 and Spheroid-90 are similar. This is
+because the asymmetric cases of Spheroid-45 and Spheroid-75
+have the lowest points of geometries, which hit the solid sur-
+face first, off the line x = 0 (see red dashed lines in the insets of
+figure 9), and are hence not comparable.
+     For more complex cases of Sphere, Ellipsoid, Spheroid-
+0 and Spheroid-90 where mixed trends happen in x− and
+z−directions, the same rule applies. In the x−direction,
+Spheroid-0 has the largest e x and i x , followed by Sphere, Ellip-
+soid, and Spheroid-90 in the order of decreasing magnitudes.
+While in the y−direction, Ellipsoid, Spheroid-0, and Spheroid-
+90 (with equally larger ez than that of Sphere) have similar and
+predominantly larger iz than that of Sphere. As a result, the in-
+fluential areas of the four cases are in line with the order of their
+projection areas.
+     To quantify this universal observation, we divide the influen-
+tial radius by the effective radius in both x− and z−-directions
+for all cases, and present the obtained ratios in figure 12. As
+can be seen, apart from the two outliers—the z−direction of
+Spheroid-45 and Spheroid-75, whose deviations are explained                             Figure 12: The ratios between influential radius and effective radius in both x-
+                                                                                        and y-directions among all the parametric cases. The mean value of the ratios
+above (figure 9)—all cases have the ratios in both directions                           is 0.39 with a CV of 8%.
+collapse onto a nearly constant value, yielding a mean of α =
+0.39 and a coefficient of variation (CV) of only 8% (excluding
+two outliers), defined as the standard deviation divided by the
+mean.
+     Regarding the impact pressure peaks in the two directions,
+we noticed that they are more of an overall facial behaviour
+on the solid surface. That said, we only compare the over-
+all maximum pressure (see the last row of table 6) on the two
+                                                                                   11
+Figure 13: The ratios between projection area and overall maximum pressure            Figure 14: (a) The ratios between peak force instant, t p , and the inverse of
+among all the parametric cases. The mean value of the ratios is 0.46 with a CV        projection area, 1/(πe x ez ) among all the parametric cases. The mean value of
+of 8%.                                                                                the ratios is 0.72 with a CV of 48%. (b) The ratios between peak force, f p ,
+                                                                                      and the square of projection area, (πe x ez )2 among all the parametric cases. The
+                                                                                      mean value of the ratios is 0.46 with a CV of 19%.
+lines, x = 0 and z = 0, i.e., the bigger value of Pmax,x and
+Pmax,z , which reasonably characterises the maximum impact
+                                                                                      the initial condition. Nevertheless, since the total liquid vol-
+pressure on the entire solid surface, with the effective projec-
+                                                                                      ume is conserved for each droplet, this higher intensity of im-
+tion area for all cases. Another reason to focus on the over-
+                                                                                      pact loadings must be compromised in other ways. As a result,
+all maximum pressure is because of its particular relevance to
+                                                                                      we noticed in figures 8 and 10 that the peak force instants, t p ,
+impact erosion studies, where the most severe loading is often
+                                                                                      which effectively characterise the lengths of impact durations
+of primary concern. Indeed, by doing so, we found that the
+                                                                                      on the surface happen earlier in time for the more intensified
+sequence of the overall maximum pressure is consistent with
+                                                                                      cases with higher impact force peaks. In this section, we there-
+the sequence of projection area: (in decreasing magnitudes)
+                                                                                      fore aim to quantify this accompanying effect on impact force
+Spheroid-0, Spheroid-45, Ellipsoid, Sphere, Spheroid-75, and
+                                                                                      associated with the universal scaling law, including the peak
+Spheroid-90. Moreover, quantitatively, as shown in figure 13,
+                                                                                      force instant t p and magnitude f p .
+their ratios between the projection area and overall maximum
+                                                                                         Impact force is the surface integral of the impact pressure on
+pressure nicely collapse onto a nearly constant value, with a
+                                                                                      the solid surface. Hence, by the universal scaling law, namely
+mean of β = 0.46 and a CV of only 8%, again.
+                                                                                      the impact pressure on the surface is proportional to the projec-
+   We note that the findings on the ratios in figures 12 and 13
+                                                                                      tion area, we expect the impact force to be proportional to the
+are regardless of the droplet shape and the orientation angle, at
+                                                                                      square of the projection area:
+least for the cases investigated in the present study. Thereby,
+combining two ratios, we derive a universal formula between                                                            f ∝ (πe x ez )2                            (20)
+the overall maximum pressure and the influential radii at cor-
+responding peak force instants of each direction, i x and iz , for                    While impact time, as shown in figure 11, scales with the verti-
+arbitrary droplets, as:                                                               cal radius, and is hence inversely proportional to the projection
+                                                                                      area:
+                                        π(i x /α)(iz /α)   π                                                          1       1
+  Overal Maximum Pressure =                              = 2 i x iz (19)                                   t ∝ ey ∝       ∝                        (21)
+                                                β         α β                                                       e x ez πe x ez
+
+with α = 0.39 and β = 0.46 from fittings. Equation 19 can                             The second proportionality in equation 21 holds exactly for ax-
+be used to approximate the maximum impact pressure on the                             isymmetric ellipsoids of the general form shown in figure 6,
+solid surface for non-axisymmetric cases. The approximation is                        where the effective radii are identical to the actual radii, since
+expected to be more accurate if the lowest point of the droplet                       the total volume, v0 = (4π/3)r x ry rz = (4π/3)e x ey ez , is con-
+geometry is on the y−axis, and almost exact if the droplet is                         served. For other geometries, equation 21 remains a good ap-
+axi-symmetric.                                                                        proximation, as we verify a posteriori.
+                                                                                         Figure 14(a) presents the ratio between the peak force in-
+                                                                                      stant, t p , and the reciprocal of the projection area, 1/(πe x ez ),
+4.2. Impact force
+                                                                                      for all six cases of different droplet shapes. The resulting ra-
+  We reported a positive correlation between the maximum                              tios collapse satisfactorily onto a nearly constant value, with
+droplet impact pressure on the surface and its effective radii of                     a mean of 0.72 and an acceptable CV of 48%. Although this
+                                                                                 12
+relatively large CV suggests that the underlying relationship
+may deviate from the simplified inverse-proportional scaling,
+the proposed scaling remains a useful and straightforward ap-
+proximation. Figure 14(b) presents the ratio between the impact
+force peak, f p , and the square of the projection area, (πe x ez )2 ,
+for all the cases. Again, the resulting ratios nicely collapse onto
+a nearly constant value, with a mean of γ = 0.46 and a CV of
+19%. The good collapses in these two plots verified the scaling
+laws in equations 20 and 21, including the non-axisymmetric
+cases of Spheroid-45 and Spheroid-75.
+   Combining the two scaling laws in equations 20 and 21, fig-
+ure 15 shows the scaled impact force evolutions, f /(πe x ez )2 ,
+plotted against the scaled impact time, t(πe x ez ). Except for the
+two non-axisymmetric cases (Spheroid-45 and Spheroid-75),
+all cases collapse well onto a common curve during the early
+stage of impact, up to the scaled peak force at γ = 0.46, al-
+though their subsequent decay tails diverge at different rates.
+This divergence is primarily attribute to the relatively large CV             Figure 15: The scaled impact force temporal evolution, f /(πe x ez ), with the
+associated with the fitting of equation 20, which suggests that               scaled time, t(πe x ez ), for all parametric cases. The force temporal evolutions
+the peak force instant deviates to some extent from the sim-                  collapse onto a nearly constant scaled peak of value 0.46.
+plified inverse-proportional scaling. Nevertheless, the overall
+agreement in figure 15 indicates that the proposed scaling laws
+capture the temporal evolution of the impact force reasonably                 of impact loadings on the solid surface to the initial droplet ge-
+well up to the peak instant, a period that is particularly relevant           ometry.
+for impact erosion studies.                                                       We found that, under volume conservation, changes in
+   To summarise, the findings demonstrate that key impact load-               droplet shape lead to a positive correlation between the peak
+ing characteristics can be related to the droplet projection area,            impact pressure on the surface, the influential area at the instant
+which can be estimated from the effective radii determined by                 of pressure peak, and the peak impact force. In contrast, the
+the initial droplet geometry and impact orientation. The pro-                 time of peak force scales inversely due to momentum conserva-
+posed scaling laws therefore provide a predictive framework                   tion.
+for estimating the peak impact pressure, peak impact force, and                   To rationalise these trends, we proposed a universal scaling
+characteristic impact duration directly from the initial droplet              law that relates the spatio-temporal evolution of impact load-
+conditions, without requiring a separate high-resolution sim-                 ings—including pressure and force distributions—to the pro-
+ulation for each configuration. This capability is particularly               jection area of the droplet. Specifically, the influential area at
+valuable in practical impact scenarios, where droplets may de-                the instant of pressure peak is proportional to the projection area
+viate substantially from spherical shapes and strike surfaces in              and to the surface pressure peak; the impact force peak scales
+different orientations.                                                       with the square of the projection area; and the time of peak
+   From an erosion assessment perspective, these loading char-                force is inversely proportional to the projection area. We care-
+acteristics can be incorporated into material-specific erosion                fully determined the corresponding proportionality constants by
+criteria or damage models to evaluate the susceptibility of a                 fitting.
+surface to impact-induced damage. For example, the predicted
+                                                                                  The findings show that all key impact loadings can be ex-
+pressure and force histories can serve as inputs to fatigue life-
+                                                                              pressed in terms of the projection area, which in turn can be es-
+time models to estimate material lifetimes under impact con-
+                                                                              timated from the effective radii determined by the initial droplet
+ditions more representative of real-world engineering applica-
+                                                                              geometry and impact orientation. Thus, the proposed universal
+tions. The proposed framework thus establishes a link between
+                                                                              scaling law provides a predictive framework for impact loading
+droplet impact dynamics and erosion assessment, providing a
+                                                                              dynamics based solely on initial droplet conditions of arbitrary
+basis for more efficient evaluation of impact-induced surface
+                                                                              shapes. This approach is expected to be particularly valuable
+damage.
+                                                                              for improving the accuracy of impact erosion studies, where
+                                                                              liquid droplets often strike with non-ideal shapes.
+5. Conclusion
+
+   In this paper, we developed a fluid-structure interaction (FSI)            Funding
+model to study liquid droplet impacts on solid materials. Using
+this model, we conducted a parametric study of droplets with
+varying shapes and orientation angles. The aim was to identify                   H.H. was funded by the PhD Scholarship at the Department
+a universal scaling law that links the spatio-temporal evolution              of Mechanical Engineering of Imperial College London.
+                                                                         13
+References                                                               [14] Riboux, G., Gordillo, J. M.. Experiments of drops im-
+                                                                              pacting a smooth solid surface: A model of the critical
+ [1] Gohardani, O.. Impact of erosion testing aspects on cur-                 imapct speed for drop splashing. Phys. Rev. Lett., 2014,
+     rent and future flight conditions. Prog. Aerosp. Sci., 2011,             113, 024507.
+     47, 280-303.
+                                                                         [15] Eggers, J., Fontelos, M. A., Josserand, C., Zaleski, S..
+ [2] Preece, C., Brunton, J.. A comparison of liquid impact                   Drop dynamics after impact on a solid wall: Theory and
+     erosion and cavitation erosion. Wear, 1980, 60 (2), 269-                 simulations. Phys. Fluids, 2010, 22, 062101.
+     284.
+                                                                         [16] Sanjay, V., Lohse, D.. Unifying theory of scaling in drop
+ [3] Bech, J. I., Hasager, C. B. Bak, C.. Extending the life                  impact: Forces and maximum spreading diameter. Phys.
+     of wind turbine blade leading edges by reducing the tip                  Rev. Lett., 2025, 134 (10), 104003.
+     speed during extreme precipitation events. Wind Energy
+     Sci., 2018, 3, 729-748.                                             [17] Cheng, X., Sun, T.-P., Gordillo, L.. Drop impact dynam-
+                                                                              ics: Impact force and stress distributions. Annu. Rev.
+ [4] Springer, G.. Erosion by Liquid Impact. Scripta Publish-                 Fluid Mech., 2022, 54, 57-81.
+     ing Company, 1976.
+                                                                         [18] Worthington, A.. On the forms assumed by drops of liq-
+ [5] Eisenberg, D., Laustsen, S., Stege, J.. Wind turbine blade               uids falling vertically on a horizontal plate. Proc. R. S.
+     coating leading edge rain erosion model: Development                     Lond., 1876, 25 (171-178), 261-272.
+     and validation. Wind Energy, 2018, 21 (10), 942-951.
+                                                                         [19] Worthington, A.. A Study of Splashes. Longmans, Green,
+ [6] Goch, G., Knapp, W., Härtig, F.. Precision engineering                   and CO., 1908.
+     for wind energy systems. CIRP Ann. - Manuf. Technol.,
+     2012, 61, 611-634.                                                  [20] von Kármán, T.. The impact of seaplanes floats during
+                                                                              landing. NACA TN 321, 1929.
+ [7] Verma, A. S., Castro, S. G. P., Jiang, Z., Teuwen, J. J. E..
+     Numerical investigation of rain droplet impact on offshore          [21] Wagner, H.. Uber stoß- und gleitvorgange an der ober-
+     wind turbine blades under different rainfall conditions: A               flache von flussigkeiten. J. Appl. Math. Mech., 1932, 12,
+     parametric study. Compos. Struct., 2020, 241, 112096.                    193–215.
+
+ [8] Maniaci, D. C., Westergaard, C., Hsieh, A., Paquette, J.            [22] Cointe, R., Armand, J.-L.. Hydrodynamic impact analysis
+     A.. Uncertainty quantification of leading edge erosion im-               of a cylinder. J. Offshore Mech. Arct. Eng., 1987, 109 (3),
+     pacts on wind turbine performance. J. Phys.: Conf. Ser.,                 237-243.
+     2020, 1618, 052082.
+                                                                         [23] Oliver, J. M.. Water Entry and Related Problems. PhD
+ [9] Muthu, R. N. I., Mishnaevsky Jr., L., Savadaiyan, S., Kr-                Thesis, University of Oxford, 2002.
+     ishnaraj, T., Premkumar S, A., Farook S, M., Boopathi,
+     K.. Repair of wind turbine blades: Experience and obser-            [24] Hao. H., Charalambides, M. N., Hardalupas, Y., Sergis,
+     vations from India – A review. Wind Energy Sci. Discuss,                 A., Taylor, A. M. K. P.. Analytical solution of droplet im-
+     [preprint], https://doi.org/10.5194/wes-2024-55, 2024.                   pact on solid surfaces at short and intermediate times. J.
+                                                                              Fluid Mech., 2026, 1031, A37.
+[10] Mishnaevsky Jr., L. Thomsen, K.. Costs of repair of wind
+     turbine blades: Influence of technology aspects. Wind En-           [25] Lagubeau, G., Fontelos, M. A., Josserand, C., Maurel, A.,
+     ergy, 2020, 23, 2247-2255.                                               Pagneux, V., Petitjeans, P.. Spreading dynamics of drop
+                                                                              impacts. J. Fluid Mech., 2012, 713, 50-60.
+[11] Lopez, J. C., Kolios, A., Wang, L., Chiachio, M., Dim-
+     itrov, N.. Reliability-based leading-edge erosion mainte-           [26] Zhang, B., Sanjay, V., Shi, S., Zhao, Y., Lv, C., Feng, X.-
+     nance strategy selection framework. Appl. Energy, 2024,                  Q., Lohse, D.. Impact forces of water drops falling on su-
+     357, 122612.                                                             perhydrophobic surfaces. Phys. Rev. Lett., 2022, 129 (10),
+                                                                              104501.
+[12] Herring, R., Dyer, K., Martin, F., Ward, C.. The increasing
+     importance of leading edge erosion adn a review of ex-              [27] Sanjay, V., Zhang, B., Lv, C., Lohse, D.. The Role of Vis-
+     isting protection solutions. Renew. Sustain. Energy Rev.,                cosity on Drop Impact Forces on Non-Wetting Surfaces.
+     2019, 115, 109382.                                                       J. Fluid Mech., 2025, 1004, A6.
+
+[13] Dao, C., Kazemtabrizi, B., Crabtree, C.. Wind turbine reli-         [28] Roisman, I. V., Berberović, E., Tropea, C.. Inertia dom-
+     ability data review and impacts on levelised cost of energy.             inated drop collisions. I. On the universal flow in the
+     Wind Energy, 2019, 22, 1848-1871.                                        lamella. Phys. Fluids, 2009, 21 (5), 052103.
+                                                                    14
+[29] Roisman, I. V.. Inertia dominated drop collisions. II. An          [42] Zeng, Q., An, H., Ohl, C.. Wall shear stress from jetting
+     analytical solution of the Navier–Stokes equations for                  cavitation bubbles: Influence of the stand-off distance and
+     a spreading viscous film. Phys. Fluids, 2009, 21 (5),                   liquid viscosity. J. Fluid Mech., 2022, 932, A14.
+     052104.
+                                                                        [43] Reese, H., Ohl, C., Rosselló, J. M.. Cavitation and jetting
+[30] Gordillo, J. M., Riboux, G., Quintero, E. S.. A theory on               from shock wave refocusing near convex liquid surfaces.
+     the spreading of impacting droplets. J. Fluid Mech., 2019,              Int. J. Multiph. Flow, 2024, 175 (0301-9322), 104822.
+     866, 298-315.
+                                                                        [44] Heidary, Z., Ohl, C., Mojra, A.. Numerical analysis of
+[31] García-Geijo, P., Riboux, G., Gordillo, J. M.. Inclined im-             ultrasound-mediated microbubble interactions in vascular
+     pact of drops. J. Fluid Mech., 2020, 897, A12.                          systems: Effects on shear stress and vessel mechanics.
+                                                                             Phys. Fluids, 2024, 36, 081903.
+[32] Mitchell, B. R., Klewicki, J. C., Korkolis, Y. P., Kinsey,
+     B. L.. The transient force profile of low-speed droplet im-        [45] Sanchez, F., Hao, H., Domenech, L., Hardalupas, Y.,
+     pact: Measurements and model. J. Fluid Mech., 2019,                     Dyer, K., Garcia, V., Charalambides, M., Ibanez-Arnal,
+     867, 300-322.                                                           M., Sergis, A., Taylor, A.. Rain erosion damage initiation
+                                                                             assessment of wind turbine blades leading edge protec-
+[33] Thoroddsen, S. T., Etoh, T. G., Takehara, K., Ootsuka,                  tion systems based on laboratory testing data: a review
+     N., Hatsuki, Y.. The air bubble entrapped under a drop                  and case study. Results Eng., 2026, 30, 110327.
+     impacting on a solid surface. J. Fluid Mech., 2005, 545,
+     203-212.                                                           [46] Hao, H., Domenech, L., Sánchez, F.. Modelling rain ero-
+                                                                             sion surface damage initiation in turbine blades based on
+[34] García-Geijo, P., Riboux, G., Gordillo, J.M.. The skat-                 inspection data at wind farms. Results Eng., 2026, 29,
+     ing of drops impacting over gas or vapour layers. J. Fluid              109517.
+     Mech., 2024, 980, A35.
+                                                                        [47] DNVGL-RP-0171. Testing of Rotor Blade Erosion Pro-
+[35] Josserand, C., Thoroddsen, S.T.. Drop impact on a solid                 tection Systems. Recommended practice, DNV GL, Oslo,
+     surface. Annu. Rev. Fluid Mech., 2016, 48 (1), 365-391.                 Norway, 2018.
+
+[36] Keegan, M., Nash, D., Stack, M.. Modelling rain drop               [48] DNVGL-RP-0573. Evaluation of Erosion and Delami-
+     impact of offshore wind turbine blades. Am. Soc. Mech.                  nation for Leading Edge Protection Systems of Rotor
+     Eng., 2012, 6, 887-898.                                                 Blades. DNV GL, Oslo, Norway, 2020.
+
+[37] Zhou, Q., Li, N., Chen, X., Xu, T., Hui, S.,Zhang, D..             [49] Herring, R., Domenech, L., Renau, J., Šakalytė, A., Ward,
+     Analysis of water drop erosion on turbine blades based on               C., Dyer, K., Sánchez, F.. Assessment of a wind turbine
+     a nonlinear liquid-solid impact model. Int. J. Impact Eng.,             blade erosion lifetime prediction model with industrial
+     2009, 36, 1156-1172.                                                    protection materials and testing methods. Coatings, 2021,
+                                                                             11, 767.
+[38] Amirzadeh, B., Louhghalam, A., Raessi, M., Tootkaboni,
+                                                                        [50] Hoksbergen, N., Akkerman, R., Baran, I.. The Springer
+     M.. A computational framework for the analysis of rain-
+                                                                             model for lifetime prediction of wind turbine blade lead-
+     induced erosion in wind turbine blades, part I: Stochastic
+                                                                             ing edge ptrotection systems: A review and sensitivity
+     rain texture model and drop impact simulations. J. Wind
+                                                                             study. Materials, 2022, 15, 1170.
+     Eng. Ind. Aerodyn., 2017, 163, 33-34.
+                                                                        [51] Groucott, S., Pugh, K., Zekos, I., Stack, M. M.. A study of
+[39] Hoksbergen, T., Akkerman, R., Baran, I.. Rain droplet im-               raindrop impacts on a wind turbine material: Velocity and
+     pact stress analysis for leading edge protection coating
+                                                                             impact angle effects on erosion MAPs at various exposure
+     systems for wnid turbine blades. Renew. Energy, 2023,
+                                                                             times. Lubricants, 2021, 9, 60.
+     218, 119328.
+                                                                        [52] Energy Technology Centre. Blade Leading Edge Erosion.
+[40] Hao, H., Chen, H., Xu, S., Charalambides, M. N., Sergis,                Available at https://www.e-t-c.co.uk/erosion, 2025.
+     A., Taylor, A. M. K. P., Chen, H., Wang, B., Hardalu-
+     pas, Y.. Hydrodynamic and Material Response to Droplet             [53] Barfknecht, N., von Terzi, D.. Aerodynamic interaction
+     Impact on Coated Turbine Blades: Implications for Cavi-                 of rain and wind turbine blades: The significance of
+     tation Erosion. J. Fluid Mech., 2026, 1038, A46.                        droplet slowdown and deformation for leading-edge ero-
+                                                                             sion. Wind Energ. Sci., 2024, 9 (12), 2333-2357.
+[41] Hao. H., Charalambides, M. N., Hardalupas, Y., Sergis,
+     A., Taylor, A. M. K. P.. An analytical-numerical coupled           [54] Zhang, R., Zhang, B., Lv, Q., Li, J., Guo, P.. Effects of
+     model of liquid droplet impact on solid material surfaces.              droplet shape on impact force of low-speed droplets col-
+     arXiv: physics.flu-dyn, 2026, 2603.04119.                               liding with solid surface. Exp. Fluids, 2019, 60-64.
+                                                                   15
+[55] Popinet, S.. Gerris: A tree-based adaptive solver for the
+     incompressible Euler equations in complex geometries. J.
+     Comput. Phys., 2003, 190, 572-600.
+[56] Popinet, S.. An accurate adaptive solver for surface-
+     tension-driven interfacial flows. J. Comput. Phys., 2009,
+     228, 5838-5866.
+[57] Rudman, M.. Volume-tracking methods for interfacial
+     flows calcualtions. Int. J. Numer. Methods Fluids, 1997,
+     24, 671-691.
+
+[58] Cummins, S., Francois, M, Kothe, D.. Estimating curva-
+     ture from volume fractions. Comput. Struct., 2005, 83,
+     425-434.
+[59] Yarin, A. L.. Drop impact dynamics: Splashing, spread-
+     ing, receding, bouncing... Ann. Rev. Fluid Mech., 2006,
+     38, 159-192.
+[60] Cimpeanu, R., Papageorgiou, D. T.. Three-dimensional
+     high speed drop impact onto solid surfaces at arbitrary an-
+     gles. Int. J. Multi. Flow, 2018, 107, 192-207.
+
+[61] Staat, H. J. J., Tran, T. Geerdink, B., Riboux, G., Sun, C.,
+     Gordillo, J. M., Lohse, D.. Phase diagram for droplet im-
+     pact on superheated surfaces. J. Fluid Mech., 2015, 779,
+     R3.
+[62] Wu, W. X., Xiang, G. M., Wang, B.. On high-speed im-
+     pingement of cylindrical droplets upon solid wall consid-
+     ering cavitation effects. J. Fluid Mech., 2018, 857, 851-
+     877.
+[63] Hao. H., Sergis, A., Taylor, A. M. K. P., Hardalupas, Y.,
+     Charalambides, M. N.. Evaluation of the performance of
+     an analytical-numerical coupled method for droplet im-
+     pacts on soft material surfaces. arXiv: physics.flu-dyn,
+     2026, 2603.04131.
+[64] Doagou-Rad, S., Mishnaevsky, L. Jr.. Rain erosion of
+     wind turbine blades: Computational analysis of parame-
+     ters controlling the surface degradation. Meccanica, 2020,
+     55, 725-743.
+[65] 3M. 3M Wind Blade Protection Coating W4600 Technical
+     Data Sheet and Application Guide. Available at 3m.com,
+     2014.
+
+[66] Timoshenko, S., Goodier, J. N.. Theory of Elasticity. New
+     York: McGraw-Hill, 1951.
+[67] Verma, A. S., Jiang, Z., Ren, Z., Gaboni, M., Verhoef,
+     H., van der Mijle-Meijer, H., Gastro, S. G. P., Teuwen,
+     J.. A probabilistic long-term framework for site-specific
+     erosion analysis of wind turbine blades: A case study of
+     31 Dutch sites. Wind Energy, 2021, 24, 1315-1336.
+
+
+
+
+                                                                    16
+

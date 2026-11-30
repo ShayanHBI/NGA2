@@ -1,0 +1,1352 @@
+                                                      Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+                                                         Contents lists available at ScienceDirect
+
+
+                                             Journal of Computational Physics
+                                                                 www.elsevier.com/locate/jcp
+
+
+
+
+Eulerian–Lagrangian method for simulation of cloud cavitation
+Kazuki Maeda ∗ , Tim Colonius
+Division of Engineering and Applied Science, California Institute of Technology, 1200 East California Boulevard, Pasadena, CA 91125, USA
+
+
+
+a r t i c l e           i n f o                          a b s t r a c t
+
+Article history:                                         We present a coupled Eulerian–Lagrangian method to simulate cloud cavitation in a
+Received 3 December 2017                                 compressible liquid. The method is designed to capture the strong, volumetric oscillations
+Received in revised form 10 April 2018                   of each bubble and the bubble-scattered acoustics. The dynamics of the bubbly mixture
+Accepted 16 May 2018
+                                                         is formulated using volume-averaged equations of motion. The continuous phase is
+Available online 18 May 2018
+                                                         discretized on an Eulerian grid and integrated using a high-order, ﬁnite-volume weighted
+Keywords:                                                essentially non-oscillatory (WENO) scheme, while the gas phase is modeled as spherical,
+Bubble dynamics                                          Lagrangian point-bubbles at the sub-grid scale, each of whose radial evolution is tracked
+Cavitation                                               by solving the Keller–Miksis equation. The volume of bubbles is mapped onto the Eulerian
+Eulerian–Lagrangian method                               grid as the void fraction by using a regularization (smearing) kernel. In the most general
+Compressible multiphase ﬂows                             case, where the bubble distribution is arbitrary, three-dimensional Cartesian grids are used
+Multiscale modeling                                      for spatial discretization. In order to reduce the computational cost for problems possessing
+Reduced-order modeling
+                                                         translational or rotational homogeneities, we spatially average the governing equations
+                                                         along the direction of symmetry and discretize the continuous phase on two-dimensional
+                                                         or axi-symmetric grids, respectively. We specify a regularization kernel that maps the
+                                                         three-dimensional distribution of bubbles onto the ﬁeld of an averaged two-dimensional
+                                                         or axi-symmetric void fraction. A closure is developed to model the pressure ﬂuctuations
+                                                         at the sub-grid scale as synthetic noise. For the examples considered here, modeling the
+                                                         sub-grid pressure ﬂuctuations as white noise agrees a priori with computed distributions
+                                                         from three-dimensional simulations, and suﬃces, a posteriori, to accurately reproduce the
+                                                         statistics of the bubble dynamics. The numerical method and its veriﬁcation are described
+                                                         by considering test cases of the dynamics of a single bubble and cloud cavitation induced
+                                                         by ultrasound ﬁelds.
+                                                                                                               © 2018 Elsevier Inc. All rights reserved.
+
+
+
+
+1. Introduction
+
+   Cavitation and bubble cloud dynamics are of importance in various ﬁelds of engineering, including therapeutic ultrasound
+[1–3], hydraulic machineries [4,5], and underwater acoustics [6]: cavitation bubbles formed in a human body during a pas-
+sage of the tensile part of ultrasound pulses can scatter and absorb subsequent pulses to lower the eﬃciency of ultrasound
+therapies; violent collapse of bubbles can cause cavitation damage on the surface of various materials, from ship propellers
+to kidney stones. Bubbles that naturally exist in the ocean can attenuate and modulate acoustic signals to decrement the
+performance of underwater acoustic systems. Accurate simulations of cloud cavitation are in high-demand for such appli-
+cations, yet they are challenging due to the complex, multi-scale nature of the interactions among the dynamics of small,
+dispersed bubbles and pressure waves propagating in the liquid. Numerical methods that fully resolve the bubble-liquid in-
+
+
+ * Corresponding author. Present address: Department of Mechanical Engineering, University of Washington, Seattle, WA 98195, USA.
+    E-mail address: kazuki.e.maeda@gmail.com (K. Maeda).
+
+https://doi.org/10.1016/j.jcp.2018.05.029
+0021-9991/© 2018 Elsevier Inc. All rights reserved.
+                                  K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017             995
+
+
+terface (which we denote as “direct methods”), includes interface-capturing methods with high-order/interface-sharpening
+schemes [7–11], level set/ghost ﬂuid [12,13], front tracking [14] and Mixed-Eulerian–Lagrangian/boundary integral methods
+[15,16]. These methods can in principle accurately represent the full dynamics, but due to their high computational cost of
+resolving the interfaces, such methods are the most suitable for simulations at the scales of bubbles for a short period of
+time, typically single events of the collapse of bubbles [17–20].
+    For more complex bubbly mixtures with relatively low void fractions of O (10−2 ), methods that solve volume- or
+ensemble-averaged equations of motion have been used to compute the propagation of acoustic and shock waves [21–31]
+and the dynamics of bubble clouds [32–38]. In the classical averaging approaches, the bubbly-mixture is treated as a con-
+tinuous media. The volume of dispersed bubbles is converted to a continuous void fraction ﬁeld in a control volume that
+contains a suﬃciently large number of bubbles. The length-scale of the control volume (averaging length-scale) is larger
+than the characteristic inter-bubble distance. The dynamics of the gas-phase are closed by considering the averaged change
+in the volumetric oscillations of bubbles in response to pressure ﬂuctuations in the mixture. Bubbles are typically modeled
+as spherical cavities, of which dynamics are described by ordinary differential equations (ODEs) in a form of the Rayleigh–
+Plesset (RP) equation [39]. The radius and coordinate of the bubbles are treated as statistically averaged quantities in the
+ﬁeld of mixture, rather than deterministic variables deﬁned at each single bubble. Inter-bubble interactions can be modeled
+by an effective pressure in the mixture that forces the oscillations of bubbles, enabling the methods to avoid explicitly solv-
+ing for the interactions. Meanwhile, due to the construction of the model, the ﬁeld of the mixture smaller than the averaging
+length-scale is unresolved. This limitation hinders accurate simulations of cloud cavitation induced by a pressure wave with
+a wavelength as small as characteristic inter-bubble distance. Such cavitation bubble cloud is observed in experiments using
+high-intensity focused ultrasound and particularly important for applications to ultrasound therapies [40]. Even though the
+incident wave can be resolved, bubble-scattered pressure waves generated by violent collapses can have ﬁner scales. Such
+waves can be likewise unresolved, despite their importance for assessment of cavitation damage on nearby surfaces.
+    Aside from the averaging methods, Lagrangian point-bubble approaches can directly solve for the dynamics of interacting
+bubbles, by extending the Rayleigh–Plesset equation for a system of multiple bubbles in an incompressible or weakly com-
+pressible potential ﬂow under far-ﬁeld pressure excitation [41–45]. The methods treat bubbles as Lagrangian points whose
+coordinate and radius are explicitly tracked, and thus can capture the entire scales of the ﬂow ﬁeld of the surrounding liquid
+at the scale of bubbles. Meanwhile, the methods are, in general, valid with far-ﬁeld pressure uniform at the coordinates of
+the entire bubbles. This requirement for the scale separation limits applications of the methods to bubble clouds excited by
+pressure waves with a wavelength much greater than the size of the cloud.
+    A two-way coupled Eulerian–Lagrangian method has been recently developed to solve for the dynamics of the bubbly-
+mixture in a wide range of scales [37]. The scheme combines the averaging approach and the Lagrangian approach; it solves
+the dynamics of the mixture on an Eulerian grid, while tracks the dynamics of Lagrangian point bubbles at the sub-grid
+scale. Notably, the method is free from the spatial limitation in the averaging approaches as well as from the constraint on
+the wavelength of the far-ﬁeld pressure in the Lagrangian point-bubble approaches. By using a grid with a high resolution,
+the method can resolve the incident wave and the bubble-scattered pressure waves on the grid at a scale smaller than
+the inter-bubble distance, while accurately track the radial evolutions of the bubbles. Yet, the method employed numeri-
+cal schemes suitable for resolving weak pressure disturbances in a linear (acoustic) regime. As a result, the applications
+of the methods were limited in relatively mild oscillations of bubbles that result in a small amplitude of bubble-scattered
+pressure waves that the schemes can support. Moreover, the method was applied to simulations of bubble clouds with
+two-dimensional geometries including cylinder and ellipse, and three-dimensional clouds with realistic geometries were not
+explored.
+    The goal of the present study is to generalize and extend the Eulerian–Lagrangian method for simulation of cloud cavita-
+tion induced by pressure waves with a strong amplitude and a high-frequency for practical applications. In the method, the
+dynamics of bubbly-mixture is described using the volume-averaged equations of motion that fully account for the com-
+pressibility of liquid. The continuous phase is discretized on an Eulerian grid, while the gas phase is modeled as spherical,
+radially oscillating cavities that are tracked as Lagrangian points at the sub-grid scale. The dynamics of the continuous phase
+is evolved using a high-order, ﬁnite-volume weighted essentially non-oscillatory (WENO) scheme, that was originally devel-
+oped for simulation of viscous, compressible, multi-component ﬂows [10] and is capable of capturing strong pressure waves
+with ﬁne structures. The volume of bubbles is mapped onto the Eulerian grids as the void fraction using a regularization
+kernel. The radial oscillation of each bubble is evolved by solving the Keller–Miksis equation. When the grid size is smaller
+than the characteristic inter-bubble distance, the method is capable of capturing the violent cavitation growth and collapse
+of each bubble as well as resolving the strong, complex structures of bubble-scattered pressure waves in the liquid.
+    For the most general cases, the continuous phase is discretized on a three-dimensional Cartesian grid, and a standard
+regularization kernel is used to map the volume of bubbles onto the ﬁeld of void fraction. To reduce the cost for simulations
+of a bubbly-mixture that possesses translational or axi-symmetric homogeneity, we newly introduce reduced-order models.
+In the models, the continuous phase is discretized on two-dimensional or axi-symmetric grids. We map the volume of
+bubbles distributed in three-dimensional space onto the two-dimensional or axi-symmetric ﬁeld of void fraction by using a
+modiﬁed regularization kernel. By doing so, the cost of computations required to solve for the continuous phase is reduced
+from O ( N 3 ) to O ( N 2 ), where N is the number of grid cell per dimension, in comparisons to the three-dimensional model.
+    In order to properly close the Keller–Miksis equation, the pressure ﬁeld at the sub-grid scale needs to be appropriately
+modeled. In the case of the three-dimensional model, in each grid cell that encloses a bubble, the contribution of the
+996                                  K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+pressure wave scattered by the bubble to the averaged pressure in the cell can become signiﬁcant, thus the pressure of
+the cell cannot be directly used to force the oscillations of bubble. In that case, following the scheme proposed by Fuster
+and Colonius [37], we obtain the component of the cell-averaged pressure that forces the oscillations of bubble by using
+the state of the bubble and potential ﬂow theory at the sub-grid scale. In the two-dimensional and axi-symmetric models,
+the discretized pressure ﬁeld is treated as uniform in the direction of symmetry, despite the three-dimensionality of the
+true pressure ﬁeld associated with any distribution of bubbles. In order to reduce the error associated with the neglected
+three-dimensional pressure ﬂuctuations, we model the spatial distribution of the pressure at the sub-grid scale as white
+noise. In each grid cell that contains a bubble, we estimate the variance of the noise by sampling the pressure in the
+neighboring cells, with an assumption that the pressure ﬂuctuations are locally, spatially isotropic on the scale of the
+sampling window. We express the noise by superposing Fourier modes with pre-computed, randomized phases, following a
+method of expressing stochastic ﬂuctuations in turbulence modeling [46,47]. The sub-grid closures for the three-dimensional
+and the reduced models are veriﬁed using the test cases of acoustic cavitation of a single bubble and a bubble screen, and
+a bubble cloud, respectively.
+    Finally, the methods are used to simulate a challenging case of cloud cavitation excited by a strong ultrasound wave. The
+structure of the bubble cloud obtained in the simulation is conﬁrmed to qualitatively agree with a bubble cloud observed
+in high-speed images, that was excited by a focused ultrasound generated by a medical transducer. The paper proceeds as
+follows. In Sec. 2, we introduce volume-averaged equations of motion. Then we describe the discretization and spatial inte-
+gration of the governing equations on a three-dimensional Cartesian grid and regularization of the volume of bubbles using
+a kernel. Subsequently we describe the dynamical equations of the radial oscillations of bubbles as a closure. In Sec. 3, we
+describe the reduction of the governing equations on two-dimensional and axi-symmetric coordinates and introduce regu-
+larization kernels for the grids. In Sec. 4, we present numerical tests of single bubble and cloud cavitation for veriﬁcations
+of the methods. Finally, in Sec. 5, we state a summary and conclusions along with suggestions for future work.
+
+2. Governing equations
+
+2.1. Volume averaged equations of motion
+
+    We introduce volume-averaged equations of motion to describe the dynamics of a mixture of dispersed bubbles and a
+compressible liquid in three-dimensional space. Volume-averaged equations consider the conservation of mass, momentum
+and energy of the mixture as a continuum media that are deﬁned by applying the volume averaging operator (·) to a control
+volume of the mixture: (·) = (1 − β)(·)l + β(·) g , where β ∈ [0, 1) is the volume fraction of gas (void fraction), and subscripts
+l and g denote the liquid and gas phase, respectively. We start by writing the equations in a conservative form:
+                              ∂ρ
+                                 + ∇ · ( ρ u ) = 0,                                                                             (1)
+                              ∂t
+         ∂(ρ u )
+                 + ∇ · (ρ u ⊗ u + p I − T ) = 0,                                                                                (2)
+           ∂t
+              ∂E                         
+                 + ∇ · ( E + p ) u − T · u = 0,                                                                                 (3)
+              ∂t
+where ρ is the density, u = (u , v , w )T is the velocity, p is the pressure and E is the total energy, respectively. T is the
+effective viscous stress tensor of the mixture. We invoke two approximations widely used in averaged models at the limit
+of low void fraction, up to O (10−2 ) [22,23,37]. First, the density of liquid is typically much larger than that of gas, ρl  ρ g ,
+thus the density of the mixture is approximated by that of the liquid:
+
+         ρ = (1 − β)ρl + β ρ g ≈ (1 − β)ρl .                                                                                    (4)
+    This approximation is clearly valid for the mixture of water and air/vapor bubbles under practical conditions. Second, the
+slip velocity between the two phases is zero:
+
+         u ≈ ul = u g .                                                                                                         (5)
+   With the assumption of zero slip-velocity, the momentum ﬂux across the gas–liquid interface is effectively zero, and
+therefore, we approximate the total viscous stress as that in the continuous phase:
+
+         T ≈ Tl .                                                                                                               (6)
+      Tl is the viscous stress tensor of pure Newtonian liquid:
+                                    
+                          1
+          Tl = 2μ Dl − (∇ · ul )I ,                                                                                             (7)
+                          3
+where μl is the shear viscosity of liquid and Dl is the deformation rate tensor:
+                                                   K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                                     997
+
+
+                 1
+        Dl =         (ul + ulT ).                                                                                                                                                   (8)
+                 2
+   We note that, in reality, spherical bubbles experience hydrodynamic forces from the surrounding liquid [48], and the
+resulting slip velocity can be non-zero. The momentum ﬂux across the gas–liquid interface can contribute to the effective
+viscosity of the mixture [25]. Such modeling is not a focus of the present study, though one could extend the present
+formulation to include the effect of the non-zero slip velocity on T . Nevertheless, for many practical problems of cavitation,
+the time scale of the radial oscillations of bubbles are estimated to be much shorter than that of the translational motions,
+and therefore, assumption of the zero-slip velocity is a reasonable ﬁrst approximation [22].
+   Using relations (4)–(6), equations (1)–(3) can be rewritten as conservation equations in terms of the mass, momentum
+and energy of the liquid with source terms, as an inhomogeneous hyperbolic system:
+                                                                                
+                                          ∂ ρl               ∂β  ρl
+                                               + ∇ · (ρl ul ) = + ul · ∇β ,                                                                                                         (9)
+                                           ∂t                ∂t 1−β
+                                                                        
+        ∂(ρl ul )                                     ρl u ∂β               β∇ · ( p I − Tl )
+                  + ∇ · (ρl ul ⊗ ul + p I − Tl ) =              + ul · ∇β −                   ,                                                                                   (10)
+          ∂t                                         1 − β ∂t                   1−β
+                                                                        
+             ∂ El                                      El    ∂β             β∇ · ( pul − Tl · ul )
+                  + ∇ · (( E l + p )ul − Tl · ul ) =            + ul · ∇β −                        .                                                                              (11)
+              ∂t                                     1 − β ∂t                      1−β
+   This form of equations is particularly convenient since we can directly apply the ﬁnite volume WENO scheme for spatial
+integration of the equations, which will be discussed in the following section. For later convenience, we also denote the
+equations in a vector form:
+
+      ∂ ql
+           + ∇ · f (ql ) = g (ql , β, β̇),                                                                                                                                        (12)
+      ∂t
+where ql = [ρl , ρl ul , E l ] and
+
+                     1       dβ           β
+        g=                        ql −       ∇ · ( f − ul ql ).                                                                                                                   (13)
+               1 − β dt                  1−β
+   For a thermodynamic closure for the liquid, we employ stiffened gas equation of state:
+
+        p = (γ − 1)ρε − γ π∞ ,                                                                                                                                                    (14)
+
+where ε is the internal energy of liquid, γ is the speciﬁc heat ratio, and π∞ is the stiffness, respectively. In the present
+study we use (γ , π∞ ) = (7.1, 3.06 × 108 ) for water, where the unit of π∞ is Pa. At the limit of small change in the density
+of liquid, the equation of state can be linearized as
+
+        p = p 0 + c 02 (ρ − ρ0 ),                                                                                                                                                 (15)
+
+where
+              
+        c=       γ ( p + π∞ )/ρ                                                                                                                                                   (16)
+is the speed of sound in liquid and the subscript 0 denotes reference states.
+
+2.2. Spatial discretization
+
+   In the following we describe a method of numerical representation of the governing equation in x– y–z 3D Cartesian
+coordinate. We spatially discretize equation (12):
+
+        ∂ ql ∂ f x (ql ) ∂ f y (ql ) ∂ f z (ql )
+            +           +           +            = g,                                                                                                                             (17)
+        ∂t      ∂x          ∂y          ∂z
+where f x , f y and f z are vectors of ﬂuxes in x, y and z directions. We integrate the above equation in arbitrary ﬁnite
+volume grid cell
+
+        I i , j ,k = [xi −1/2 , xi +1/2 ] × [ y j −1/2 , y j +1/2 ] × [ zk−1/2 , zk+1/2 ],                                                                                        (18)
+
+where i, j and k are the indices in x-, y- and z-directions, and xi ±1/2 , y j ±1/2 and zk±1/2 are the positions of cell faces. At
+each ﬁnite volume cell, we express the equation in the following semi-discrete form:
+
+        dql,i , j ,k          1                                              1        y                 y                   1
+                         =          [ f ix−1/2, j ,k − f ix+1/2, j ,k ] +          [ f i , j −1/2,k − f i , j +1/2,k ] +          [ f iz, j ,k−1/2 − f iz, j ,k+1/2 ] + g i , j ,k . (19)
+            dt                xi                                           y j                                           z j
+998                                                   K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+    The conservative variables at cell faces are reconstructed by a high-order WENO scheme from cell-centered values, then
+are used in HLLC Riemann solver to calculate the ﬂuxes. In the present study we employ ﬁfth-order WENO scheme (WENO5)
+introduced by Coralic and Colonius [10], unless otherwise noted. High-order WENO schemes are, in general, robust in
+capturing discontinuities including shock wave and material’s interface, while capable of resolving continuous waves with
+a high-amplitude with relatively small numerical dissipation/dispersion [49–51]. Such properties of WENO schemes are
+suitable for simulations of cloud cavitation in the regime of the interest of the present study; a passage of strong pressure
+waves causes violent, nonlinear oscillations of bubbles, each of which emits strong pressure waves with broadband frequency
+and generate complex structures of pressure ﬁelds by mutual interactions.
+
+2.3. Void fraction
+
+   We express g, β and β̇ as functions of the state of the bubbles. To do so, we employ a Lagrangian point-bubble approach,
+in that the gas phase is modeled as spherical, radially oscillating cavities consisted of a non-condensible gas and liquid
+vapor. The center of nth bubble (n ∈ Z : n ∈ [1, N ]), with a radius of R n and a radial velocity of Ṙ n , is initially deﬁned at the
+coordinate xn and tracked as Lagrangian points during simulations. To deﬁne the continuous ﬁeld of the void fraction in the
+mixture at coordinate x, we smear the volume of bubble using a regularization kernel δ :
+
+                   N
+        β(x) =           V n ( R n )δ(dn , h),                                                                                       (20)
+                  n =1
+
+where V n is the volume of bubble n, V n = 4/3π R n3 , and dn is the distance of the coordinate x from the center of the
+bubble, dn = |x − xn |. Various types of kernels are used to regularize Lagrangian variables in particle methods and immersed
+boundary methods [52–54], and have also been applied to dispersed bubbly-mixture [55,37,38]. In the present study, we
+use the continuous, second order, truncated Gaussian function for the kernel:
+                       ⎧
+                       ⎨                   −
+                                                  2
+                                                 dn
+
+        δ(dn , h) =
+                                   1
+                              h3 (2π )3/2
+                                          e 2h2 ,                0 ≤ dhn < 3                                                         (21)
+                       ⎩
+                              0                                  3 ≤ dhn ,
+
+where h is the width of the support of the kernel. Likewise,
+
+                                N                N                           N
+        ∂β(x)   ∂                                        ∂ Vn                         ∂δ
+              =                     V nδ =                    δ+                 Vn      ,                                           (22)
+         ∂t     ∂t                                        ∂t                          ∂t
+                           n =1                 n =1                    n =1
+
+where
+        ∂ Vn                              ∂δ
+             = 4π R n2 Ṙ n ,                = −ul · ∇δ.                                                                             (23)
+         ∂t                               ∂t
+   In the discretized ﬁeld, we are regularizing the discontinuous distribution of the volume of a bubble deﬁned at a singular
+point in a ﬁnite volume cell, by distributing the void fraction within neighboring cells around the bubble (Fig. 1(a)).
+
+2.4. Bubble dynamics
+
+    We model the dynamics of volumetric oscillations of the bubbles forced by pressure ﬂuctuations in the surrounding
+liquid. When the time scale of the evolution of the pressure in the mixture is suﬃciently mild and slow, compared to
+the characteristic frequency of bubbles, the change of the states of the gas inside the bubble can be assumed as being
+quasi-static. Meanwhile, in the problems we aim to simulate, bubbles oscillate in response to rapid and high-amplitude
+changes in the pressure with a high amplitude. In turn, the bubble oscillations generate and scatter pressure waves into the
+surrounding liquid. Moreover, mass-transfer due to phase change as well as heat transfer at the bubble wall can damp the
+volumetric oscillations. To model bubble oscillations, we employ the Keller–Miksis equation, combined with a reduced-order
+model introduced by Preston et al. [56] for the heat and mass-transfer. In the model, the states of the vapor-gas mixture
+are treated uniform in the bubble. The Keller–Miksis equation is a second order, nonlinear ODE in terms of the radius of a
+single, isolated bubble in an unbounded, weakly compressible liquid:
+                                                                                                     
+                         Ṙ n                   3        2            Ṙ n           pn − p ∞        Ṙ n           R n ṗn
+            Rn 1 −                     R̈ n +       Ṙ       1−                  =              1+              +             ,      (24)
+                          c                     2                     3c                 ρ            c              ρc
+                           4μl Ṙ n          2σ
+        pn = p Bn −                      −           ,                                                                               (25)
+                                  Rn            Rn
+                                                    K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                               999
+
+
+
+
+Fig. 1. Schematic of the smearing of the volume of Lagrangian bubbles on neighboring ﬁnite volume cells deﬁned on various grids in the same domain:
+(a) three dimensional Cartesian grid; (b) two dimensional Cartesian grid; (c) axi-symmetric grid. On each grid, for the same bubble (red-colored), we are
+shading the cell that contains the bubble and those neighboring to it, on which the volume of bubble is smeared over as the void fraction. Depth of the
+shade indicates the value of the void fraction, which decays with the distance from the bubble. It is apparent that, depending on the choice of grids, the
+volume is mapped onto different regions in the domain. (For interpretation of the colors in the ﬁgure(s), the reader is referred to the web version of this
+article.)
+
+
+where pn is the pressure at the bubble wall, p Bn is the pressure inside the bubble, σ is the surface tension, and p ∞ is the
+component of the pressure that forces the radial oscillations of the bubble. The reduced-order model formulates ṗn and the
+vapor mass in the bubble ṁ V n as
+
+          ṗ Bn = func[ R n , Ṙ n , m V n ]                                                                                                                 (26)
+         ṁ V n = func[ R n , m V n ].                                                                                                                       (27)
+   For the explicit forms of equations (26) and (27) as well as further details and validation/veriﬁcation of the model,
+see Preston et al. [56]. Overall, equations (24)–(27) consist a system of ODEs in terms of [ R n , Ṙ n , p Bn , m V n ], that can be
+integrated given initial conditions and p ∞ . We will discuss the treatment of p ∞ in the next section. We note that, in
+principle, other variations of the Rayleigh–Plesset equation as well as models of heat and mass-transfer could be used to
+express the sub-grid bubble dynamics.
+
+2.5. Modeling p ∞ : bubble dynamic closure
+
+    We now introduce a closure to model p ∞ . The Keller–Miksis equation models the pressure ﬁeld surrounding a single,
+isolated, spherically symmetric bubble [57]. p ∞ represents an incoming acoustic wave that drives the oscillations. The
+pressure wave scattered by the bubble is also represented by a spherical outgoing wave, p out . The pressure ﬁeld, as a
+solution of the Keller–Miksis equation, is thus the superposition of p ∞ and p out . In a bubble cloud, p ∞ for each bubble
+is the superposition of p out emitted by the surrounding bubbles and the pressure wave that propagate from outside the
+cloud, and in general not know a-priori. Following Fuster and Colonius (hereafter denoted as FC) [37], we obtain p ∞ for
+each sub-grid bubble by modeling the pressure ﬁeld in a ﬁnite volume cell that encloses the bubble. The pressure of the
+cell (or group of cells) is given by the spatial average of the superposition of p ∞ and p out emitted by the sub-grid bubble:
+                             1                                              1
+         p cell =                         ( p ∞ + p out )dv l ≈ p ∞ +                        p out dv l ,                                                    (28)
+                      V l,cell                                           V l,cell
+                                 V cell                                             V cell
+
+where V l,cell is the volume of the liquid in the control volume V cell and dv l is the volume element of the liquid, respectively.
+A natural choice of V cell is the region of the liquid over which the volume of bubble is smeared over.1 We can assume that
+            1
+                             p ∞ dv l ≈ p ∞ ,                                                                                                                (29)
+         V l,cell
+                    V cell
+
+since p ∞ is approximately uniform at a scale of the cell:       λ, where λ is the characteristic wave length of the pressure
+wave. Meanwhile, in the discretized ﬁeld, p cell can be directly approximated as:
+
+
+ 1
+     For a bubble located in a cell I m,n, p , we deﬁne that the cells over which the volume of the bubble is smeared as I i , j ,k : i ∈ [m − N r , m + N r ], j ∈
+[n − N r , n + N r ], k ∈ [ p − N r , p + N r ], where N r = 3h/ .
+1000                                             K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+                             i + Nr  j + Nr k+ Nr
+                                i−Nr     j−Nr    k− N r
+                                                        (1 − βm,n, p ) pm,n, p V m,n, p
+        p cell,i , j ,k ≈        i + Nr  j + Nr k+ Nr                                ,                                                             (30)
+                                   i−Nr     j−Nr     k− N r
+                                                            (1 − βm,n, p ) V m,n, p
+                                                                       
+where V i , j ,k is the volume of cell I i , j ,k . V 1                    p out dv l can be modeled using the dynamical states of the bubble and p cell :
+                                                              l,cell
+
+                                                                                              
+            1                                1                                      1
+                            p out dv l ≈                p cell − pn − C 2 −                 ρ Ṙ n2 ,                                                 (31)
+        V l,cell                           1 − C1                                   2
+                   V cell
+
+where C 1 and C 2 are functions of R n and V l,cell . We can spatially discretize this expression to represent p out at each
+computational cell that contains a bubble, and substitute into relation (28), along with (30), to obtain p ∞ . As discussed by
+FC, p out spatially decay with r, where r is the distance from the center of the bubble. When V cell is much larger than the
+volume of the bubble, the contribution of p out to p cell is negligible and p cell ≈ p ∞ holds. We note the detailed derivation of
+relation (31) in Appendix C.
+
+2.6. Length scales of parameters
+
+   The present method is designed to correctly capture the small-scale dynamics of cloud cavitation when the following
+inequalities is satisﬁed:
+                
+            Rb
+                     ≤ h < Lb ,                                                                                                                       (32)
+            
+
+where R b is the characteristic bubble radius,  is the characteristic Eulerian grid size and L b is the characteristic inter-
+bubble distance. With the range of parameters satisfying (32), we naturally have at most single bubble within each cell. The
+inequality between β and h comes from the upper bound of β : β < 1.
+
+                                                    max( R b )3
+        max(βi , j ,k ) ∼ V b max(δ) ∼                                 .                                                                              (33)
+                                                         h3
+    Therefore
+
+        max(βi , j ,k ) < 1 → max( R b ) < h.                                                                                                         (34)
+
+    Meanwhile, the value of max( R b ) is not known a-priori, and inequality (34) may not be not guaranteed to hold for the
+initially given h. In that case, one may dynamically increase h to satisfy the inequality during the simulation. The inequality
+between  and h is a necessary condition for the correct representation of the regularization kernel on the grid [52]. The
+inequality between h and L b prevents overlap among the kernel support. The minimum resolved length scale of waves
+emitted by the source is h; spatial scales ﬁner than h are smeared by the kernel. Therefore when the smeared regions
+of neighboring bubbles overlap with each other, the pressure ﬁeld of a scale as small as inter-bubble distance is likewise
+ﬁltered. In that case, as partially discussed by FC, the model tends to recover solutions of classical ensemble averaged
+equations, in that the smallest length scale in the ﬁeld becomes the wavelength of the pressure waves that propagate in
+the averaged bubbly-mixture. The present method is designed to capture the small scales, and thus the support width is set
+shorter than the characteristic inter-bubble distance. Note that R b can be admissibly larger than  (which means that the
+bubble size can be larger than the grid size) as long as (34) is satisﬁed. Similar arguments may hold when different forms
+of kernel function are used.
+
+2.7. Temporal integration
+
+   For temporal integrations of solutions, we employ 4th/5th order Runge—Kutta–Cash–Karp (RKCK) algorithm [58]. The
+stability of the temporal integration of Eulerian variables is dictated by the Courant–Friedrichs–Lewy (CFL) number, C , and
+the diffusion number, D (CFL conditions). The Keller–Miksis equation is a stiff ODE, and in a certain interval of integration it
+requires a time step size much smaller than that required by the CFL conditions. In the problems shown in the present study,
+we initially set a ﬁxed time step size that satisﬁes the CFL condition to satisfy C < 0.3 and D < 0.15. At each time step,
+we integrate Eulerian variables using the 4th order scheme built in the algorithm. Lagrangian variables are updated using
+the 4th and 5th order schemes with the same time step size, then the errors between the two solutions are calculated. If
+the errors are smaller than a tolerance, the algorithm employs the 5th order solution, while if not, both Eulerian/Lagrangian
+variables are re-calculated with a smaller value of time step size. We repeat this process until the error becomes smaller
+than the tolerance.
+                                                  K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                         1001
+
+
+2.8. Acoustic source
+
+   In simulations we excite volumetric oscillations of bubbles using various amplitudes of traveling pressure waves. In order
+to generate the waves, we utilize a source-term approach introduced by Maeda and Colonius [59]. The method can generate
+uni-directional acoustic waves from an arbitrary geometry of a source-surface, by forcing the mass, momentum and energy
+equations (9)–(11) on the surface in a domain.
+
+3. Model reduction of the three-dimensional volume-averaged equations
+
+    In many problems, cloud cavitation occurs in statistically two-dimensional (e.g. ﬂows over a two-dimensional body),
+or axi-symmetric (e.g. ellipsoidal/spherical bubble cloud) conﬁgurations, in the sense that the ﬂow ﬁeld and the spatial
+distribution of bubbles are homogeneous in certain directions. To simulate the bubbly-mixture in such conﬁgurations with
+lower computational expense, we derive a reduced model by spatially averaging the three-dimensional volume-averaged
+equations along the direction of symmetry, and then discretize the continuous phase on a two-dimensional/axi-symmetric
+grid. In order to properly map the three-dimensional distribution of bubbles onto the void fraction deﬁned in such grid
+cells, we will introduce modiﬁed regularization kernels. p ∞ is recovered by modeling pressure ﬂuctuations at the sub-grid
+scale as locally isotropic, stochastic noise. The speed-up of simulations achieved by using the reduced models is discussed
+in Appendix B.
+
+3.1. Two-dimensional volume averaged equations
+
+   We consider the ﬂow ﬁeld deﬁned on Cartesian coordinates. We assume that the ﬂow ﬁeld and the spatial distribution
+of bubbles are homogeneous along the z-axis. We deﬁne the line-averaging operator T z as
+                           L /2
+                     1
+        T z (·) =                 (·)dz,                                                                                                              (35)
+                     L
+                         − L /2
+
+where L is the scale of homogeneity. In order to obtain two-dimensional equations, we apply T z to the three-dimensional
+volume-averaged equations:
+                                  
+                 ∂ ql
+        Tz            + ∇ · f (ql ) = T z g (ql , β, β̇).                                                                                             (36)
+                 ∂t
+   Due to the homogeneity of the ﬂow ﬁeld along the z-axis, z component of equation (36) is projected onto the nullspace
+of T z . T z ∂ ql /∂ t = ∂( T z ql )/∂ t, while T z ∇ · f (ql ) = ∇ · f ( T z ql ) and T z g (ql , β, β̇) = g ( T z ql , T z β, T z β̇), since f and g are
+nonlinear functions of ql , β and/or β̇ . We decompose T z ∇ · f and T z g into linear and nonlinear components:
+
+          T z ∇ · f (ql ) = ∇ · f ( T z ql ) + ∇ · f res ,                                                                                            (37)
+        T z g (ql , β, β̇) = g ( T z ql , T z β, T z β̇) + g res ,                                                                                    (38)
+where f res and g res are residuals deﬁned by these equations. By substituting these expressions, equation (36) becomes
+        ∂( T z ql )
+                    + ∇ · f ( T z ql ) = g ( T z β, T z ql ) − ∇ · f res + g res                                                                      (39)
+           ∂t
+                                       ≈ g ( T z β, T z ql ) + g res ,                                                                                (40)
+where we applied |∇ · f res |    |∇ · f ( T z ql )|, assuming that the back-ground ﬂow ﬁeld is uniform at the scale of homogene-
+ity, L. In order to close the equations, g res needs to be modeled. To do so, we decompose p and β into their spatial mean
+and ﬂuctuation in the z direction:
+
+        p = T z p + p                                                                                                                                (41)
+                             
+       β = T zβ + β ,                                                                                                                                 (42)
+where the prime denotes ﬂuctuations. Note that T (·) = 0.                  z
+   By substituting these expressions and neglecting terms higher than 2nd order, T z g can be expressed as:
+                                                                                            
+                                              1    dβ                    β
+        T z g z (ql , β, β̇) = T z                      ql       − Tz         ∇ · ( f − ul ql )                                                       (43)
+                                           1 − β dt                     1−β
+                                                                                
+                                                                            dβ 
+                                  ≈ g z ( T z ql , T z β, T z β̇) + T z β         + (2T z β + 1) T z (β  ∇ · ( f − ul ql ) ),                      (44)
+                                                                                dt
+where ∇ · ( f − ul ql ) ≈ [0, ∇ p  , ( T z ul ) · ∇ p  ]T . Therefore it is suﬃcient to model p  , β  and β̇  to express g res .
+1002                                                 K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+                                                                  
+                 Fig. 2. Schematic of the technique to estimate p cell in the reduced models (top: two-dimensional, bottom: axi-symmetric).
+
+
+3.2. Regularization kernel for 2D Cartesian grid
+
+   In order to compute β  = β − T z β and ∂β  /∂ t = ∂β/∂ t − T z (∂β  /∂ t ), we express
+                                                                                                   ⎡                   ⎤
+                                      L /2                            L /2                                    L /2
+                                                                             P               P                                P
+                              1                                1                                   ⎢1                   ⎥
+       T z β(x, y ) =                        β(x, y , z)dz =                     V n δdz =       Vn ⎣                δdz⎦ =       V n δ2D ,   (45)
+                                L                               L                                       L
+                                    − L /2                          − L /2   N               N              − L /2            N
+
+                         P
+            dβ                    d
+       Tz        =                    [V n δ2D ] ,                                                                                            (46)
+            dt                dt
+                         N
+
+where we deﬁned
+                         L /2
+                 1
+       δ2D =                      δdz.                                                                                                        (47)
+                 L
+                     − L /2
+
+   δ2D can be interpreted as a regularization kernel that maps the volume of bubbles distributed in three-dimensional space
+onto two-dimensional space spanned by x– y coordinates basis vectors.
+   In a geometric interpretation, we are essentially solving for the volume averaged equations with u z = 0, on ﬁnite volume
+grid cells in a shape of parallelepiped with a span of L along the z-axis (Fig. 1(b)). The Eulerian variables are treated as
+being uniform in each parallelepiped cell. However, the physical distributions of the bubbles are three-dimensional and non-
+uniform in the z direction. To correct the discrepancy, we are modeling the quadratic, nonlinear terms in terms of β and β̇ ,
+which appear in g res . In order to numerically represent δ2D at each parallelepiped cell, we discretize the parallelepiped cell
+into smaller n p cells in z-direction, and apply a mid-point rule to the integral:
+                             np
+                     1
+       δ2D i, j ≈                   zk δ(dn (xn , xi , j ,k ), h).                                                                           (48)
+                     L
+                         k =1
+
+    Note that the small cells are essentially identical to those deﬁned on 3D Cartesian grids, I i , j ,k . The total contribution of
+the volume of bubble n on β2D i, j is represented by an overlapping region of I i , j and the ball within that V n is smeared over
+(Fig. 1(b)).
+
+3.3. Modeling p ∞ on the reduced space: stochastic closure
+
+                                                                                         
+   As discussed in section (2.6), p ∞ needs to be recovered from p cell = T z p cell + p cell to correctly force the Lagrangian
+bubbles. The ﬁrst term can be approximated as T z p cell :
+                                                              K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                                             1003
+
+
+                                 1
+         T z p cell = T z                        ( p ∞ + p out )dv l ≈ T z p ∞ + T z                   p out dv l ≈ T z p ∞ .                                                                          (49)
+                               V cell
+                                        V cell                                                V cell
+
+    Note that the contribution of p out is negligible compared to p ∞ since V cell  V n . We are missing p cell     and not able
+to recover it from the sub-grid dynamics, unlike the closure for the three-dimensional model. Therefore we introduce an
+alternative method to estimate p cell   .
+
+    Fig. 2 shows a schematic of the technique to estimate p cell   . From the far-ﬁeld, bubbles can be seen as acoustic point
+
+sources isotropically distributed in space. In classical scattering theory, pressure ﬂuctuations resulting from such sources are
+modeled as a stochastic noise [60,61]. Following the theory, we model p cell    as white noise that is locally, spatially isotropic.
+                 
+In that case, p cell is characterized by its (zero) mean and variance. In the discretized ﬁeld, we have the following relation
+               2 ] and E [( T p
+between E [ p cell                    2
+                              z cell ) ]:
+
+                                             1
+         E [( T z p cell ) 2 ]i , j ≈                  2
+                                                  E [ p cell ]i , j ,                                                                                                                                  (50)
+                                            CT
+where E [·] denotes expectation from a probability point of view and C T = n p /(2N r + 1).2 This means that the variance of
+the original random ﬁeld is larger than that of the “averaged” random ﬁeld, by a factor of C T > 1. In more general cases
+          
+where p cell is modeled as a colored noise, C T can take a different value. We note that a method to obtain C T for a ﬁeld of
+spatially isotropic, ﬂuctuating variables was discussed by Brunt et al. [62], with applications to isotropic turbulence in the
+interstellar medium.
+                             
+   Our goal is to recover p cell   at the location of each bubble, from the value of T z p cell in a two-dimensional simulation. To
+the aim, we estimate E [( T z p celli, j ) 2 ] by sampling the values of T z p cell in the neighboring cells:
+
+         E [( T z p celli, j ) 2 ] ≈ S [( T z p celli, j )2 ] − S [ T z p celli, j ]2 .                                                                                                               (51)
+
+     S is an operator that takes volume-weighted average in a window of cells:
+                           i + N s         j+N s
+                                m =i − N s   n= j − N s
+                                                        (·)i , j V m,n
+         S [(·)i , j ] =        i + N s  j + N s                     ,                                                                                                                               (52)
+                                  m =i − N s
+                                                           V
+                                               n= j − N s m,n
+
+                                                                                           2 ]
+where the sampling window is given by (2N r + 1) × (2N r + 1). Then we can obtain E [ p cell                                     2
+                                                                                                i , j from E [( T z p celli , j ) ] using
+relation (50).
+    Rigorous approaches to integrating PDE with stochastic source term (Langevin equation) are available [63]. Yet, compati-
+bility of such approaches with the other components of the present method, such as the high-order WENO scheme and the
+stiff dynamics of bubbles, is not guaranteed, and is beyond a focus of the present study. We therefore solve a deterministic
+equation by modeling the source as a (smooth) sum of Fourier components with randomized phase [46]. Following the
+method, we express p  as:
+
+         p i , j ( z, t ) =        A (k)ei (kz−ωt +φk ) dk,                                                                                                                                           (53)
+
+where k is the wave number, ω = kc is the angular frequency, A is the amplitude, and φk ∈ [0, 2π ] is the random phase
+associated with k, given a priori. In the present study, we use a Gaussian spectral power distribution in terms of the
+wavelength λ = 2π /k:
+                                                          2
+                               CA           − (λ−λ2c )
+         A 2 (λ) =             √        e        2σ
+                                                      λ       ,                                                                                                                                        (54)
+                        σλ 2 π
+where C A is a normalization constant that satisﬁes
+
+                               2
+             A 2 (k)dk = E [ p cell ]i , j .                                                                                                                                                           (55)
+
+   Given the physical assumption that a dominant structural length scale of p  , thus the pressure ﬂuctuation inside the
+                                                                                                                      1/ 3
+parallelepiped cell that contains multiple bubbles, corresponds to the mean inter-bubble distance, we take λc = 1/nb ,
+                                                                                                        
+where nb is the local density of the bubble, and σλ = λc /2. For numerical representation, we express p cell as3
+
+
+
+
+ 2
+    When mutually independent, Gaussian white noise ﬁelds with the same variance are averaged over X times, the resulting variance of the averaged
+ﬁeld can be approximated as 1/ X of the variance of the original ﬁelds (e.g. [62]). The factor C T comes from the fact that p cell in each cell is obtained by
+volume averaging p over the surrounding (2N r + 1)3 cells, while ( T z p cell ) is obtained by averaging p over n p (2N r + 1)2 cells on a 3D Cartesian grid. See
+equations (30), (48) and (52).
+                                                                                                       p > = 1
+                                                                                                                                          2π                                        2
+ 3
+     Note that the energy given by the statistical mean < p  p  > is set equal to the variance: < p cell cell i, j 2π                      0
+                                                                                                                                                 p cell ,i , j p cell,i , j dk = E [ p cell ]i , j .
+1004                                                   K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+                                      Nφ
+          
+        p cell ,i , j ( z , t ) ≈            Ã (ki )cos(ki z − ωt + φki )ki .                                                       (56)
+                                      i =1
+
+   N φ = 100 and uniform k : k = kmax / N φ = π / N φ  give a satisfactory result. φki is randomly calculated with E [φki ] =
+π /2.
+
+3.4. Axi-symmetric volume averaged equations
+
+   To model axi-symmetric ﬂows, we deﬁne an azimuthal averaging operator T θ :
+                                   2π
+                          1
+        T θ (·) =                     (·)rdθ.                                                                                         (57)
+                      2π r
+                                  0
+
+   Following the two-dimensional case, we apply T θ to three-dimensional volume averaged equations:
+        ∂( T θ ql )
+                    + ∇ · f ( T θ ql ) = g ( T θ β, T θ ql ) − ∇ · f res + g res ,                                                    (58)
+           ∂t
+where
+                                          
+                                   dβ 
+        g res ≈ T θ           β               + (2T θ β + 1) T θ (β  ∇ · ( f − ul ql ) ).                                          (59)
+                                      dt
+
+   In order to obtain β  and β˙ , we deﬁne a regularization kernel that maps the volume of bubbles onto the axi-symmetric
+grid:
+                              2π                       np
+                      1                            1
+        δaxi =                      δrdθ ≈                    θk δ(d p (x p , xi , j ,k ), h).                                       (60)
+                   2π r                          2π
+                              0                        k =1
+
+   Here xi , j ,k is the coordinate of the cell center of ﬁnite volume grid cell I i , j ,k on three-dimensional cylindrical coordinate:
+
+        I i , j ,k = [ zi −1/2 , zi +1/2 ] × [r j −1/2 , r j +1/2 ] × [θk−1/2 , θk+1/2 ],                                             (61)
+where i, j and k are the indices in z-, r- and θ -directions, and zi ±1/2 , r j ±1/2 and θk±1/2 are the positions of cell faces.
+    The total contribution of the volume of bubble n on βaxi i, j is represented by an overlapping region of an axi-symmetric
+ﬁnite volume cell I i , j with a shape of a cylindrical ring, and the ball within that V n is smeared over (Fig. 1(c)).
+    p  can be recovered in the same procedure as that used for two-dimensional grids.
+    For numerical integration of the axi-symmetric volume averaged equations, we spatially discretize equation (58) in the
+following form:
+
+        ∂( T θ ql ) ∂ f z ( T θ ql ) ∂ f r ( T θ ql )
+                   +                +                 = s( T θ ql ) + g ( T θ β, T θ ql ) + g res ,                                   (62)
+           ∂t            ∂z                ∂r
+where s is the geometrical source term. This formulation is convenient since we can integrate the equations on ﬁnite volume
+grid cells deﬁned on two-dimensional Cartesian coordinates [64]:
+
+        I i , j = [ zi −1/2 , zi +1/2 ] × [r j −1/2 , r j +1/2 ].                                                                     (63)
+   We note that, special kernel functions similar to (48) and (60) were previously derived for smoothed particle hy-
+drodynamics (SPH) to simulate a single phase ﬂow with spherical or cylindrical symmetries by integrating a standard
+three-dimensional kernel over the direction of symmetry [65].
+
+4. Numerical results
+
+4.1. Single bubble oscillation
+
+    We verify the method on three-dimensional grids by simulating a single bubble oscillation under pressure excitation.
+First, we consider a bubble with an initial radius of R 0 = 50 μm excited by a single cycle of sinusoidal pressure wave with
+a frequency of f = 150 kHz and an amplitude of pa = 2.0 atm. This problem was addressed by FC in order to verify the
+model of p out expressed in equation (31). The purpose of the simulation here is to study the effect of WENO schemes on the
+radial evolution of the bubble as well as to verify the model of p out , by comparing the results with the analytical solution
+of the Keller–Miksis equation and the result of FC. The domain is x, y , z ∈ [−10, 10] mm. The ﬂow ﬁeld is initially ambient
+and quiescent. We utilize a 116 × 116 × 116 non-uniform computational grid to evolve the initial condition. Approximately
+                                          K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                    1005
+
+
+
+
+Fig. 3. Evolution of a single, isolated bubble with an initial radius of 50 μm under excitation by a single cycle of a sinusoidal pressure wave with a frequency
+of 150 kHz and an amplitude of 2 atm, as a function of the non-dimensional time t f . (a) Results of FC and the present study using various orders of WENO
+are compared. (b) Results using WENO5 with and without modeling p out are compared.
+
+
+
+
+Fig. 4. Scattered pressure wave from a single, isolated bubble with an initial radius of 10 μm under excitation with a single cycle of sinusoidal pressure
+wave with a frequency of 300 kHz and amplitude of 1 atm. (a) Evolution of the pressure at [−1.0, −1.0, −1.0] mm. Results using a grid size of  = 100
+and 200 μm in the bubble are compared with analytical solution. Analytical solution of the evolution the bubble is also plotted. (b) The error norm as a
+function of the grid size. Reference slopes for ﬁrst- and half-order convergence are included.
+
+
+
+
+nonreﬂecting, characteristic boundary conditions are applied along the domain boundaries [66]. The grid size in the regions
+around the bubble: x ∈ [−5, 5] mm, is uniform with x =  y = z = 100 μm. The bubble is located at the origin. A plane
+acoustic source is placed at x = −1 [mm] to send the pressure wave in +x direction. In Fig. 3(a) we are comparing results
+of the present method with various orders of WENO scheme, the analytical solution, and FC. The amplitude of oscillation
+predicted by WENO1 is slightly lower than those of analytical solution and FC, while the higher-order methods give satisfac-
+tory results. The discrepancy from the result of FC and the improvement by using a higher order WENO can be explained by
+the dissipative property of WENO. FC employed a non-dissipative numerical method [67]. Compared to such solvers, WENO-
+based schemes are inherently dissipative [50], but stable for capturing shocks and materials interfaces [10]. In Fig. 3(b) we
+compare results of WENO5 with and without the model of p out . With the model, the numerical solution agrees with the
+analytical solution, while without it, both the amplitude of the oscillation and the timing of the second rebound deviate
+from the analytical solution.
+   Next, we simulate the dynamics of a bubble with an initial radius of R 0 = 10 μm excited by a single cycle of a sinusoidal
+pressure wave with a frequency of f = 300 kHz and an amplitude of pa = 1 atm. We use the same simulation domain,
+boundary conditions and acoustic source as the previous case. We track the evolution of the pressure at [−1.0, −1.0, −1.0]
+mm during simulations that are evolved with various grid spacings in order to assess the effect of the grid size on the
+pressure waves scattered by the bubble. Fig. 4(a) shows the results using  = 100 and 200 μm in the region of the bubble,
+and an analytical solution derived by solving the Keller–Miksis equation. The pressure evolution is captured well, even with
+the grid size much larger than the bubble size. The simulated value of the peak pressure, due to the second collapse of the
+bubble, approaches the analytical value on the ﬁner grid. Fig. 4(b) shows the error
+1006                                      K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+Fig. 5. Schematic of the initial condition and the three-dimensional computational grid (only one of every two cells shown) for the bubble screen problem.
+
+
+
+
+Fig. 6. (a) Evolution of the void fraction of the screen with various values of β0 : β0 = [0.5, 1.0, 2.0, 4.0, 8.0] × 10−5 . (b) Evolution of the pressure at the
+origin during the same set of simulations, normalized by the incident wave amplitude pa = 1 [MPa].
+
+              3                       3
+             [ 0 | p (t )|n dt ]1/n − [ 0 | p K M (t )|n dt ]1/n
+        Ln =               3                                                                                                                              (64)
+                          [ 0 | p K M (t )|n dt ]1/n
+for n = 1, 2 and ∞, where p K M denotes the analytical solution derived using the Keller–Miksis equation. The results
+demonstrate convergence, but we note that some saturation of the error is evident. This may be related to errors in the
+Keller–Miksis solution which makes a weakly-compressible assumption for the liquid. Nevertheless, the results shown in this
+section conﬁrm that radial evolutions of a bubble as well as the bubble-scattered pressure waves are correctly captured.
+
+4.2. Bubble screen problem
+
+    In order to verify the reduced model that uses two-dimensional volume-averaged equations, we simulate interactions of
+a bubble screen with a single cycle of plane, sinusoidal pressure wave using both the two- and three-dimensional models,
+and compare the results.
+    Fig. 5 shows the schematic of the simulation setup. The domain is x ∈ [−250, 250], y , z ∈ [2.5, −2.5] mm. We utilize
+a 572 × 50 × 50 and 572 × 50 non-uniform computational grids for three-dimensional and two-dimensional simulation
+to evolve the initial condition, respectively. A periodic boundary condition is applied along the domain boundaries per-
+pendicular to the y and z axes. Non-reﬂective boundary conditions are implemented on the boundaries perpendicular to
+the x axis. Grid is smoothly stretched away from the bubble screen to prevent contamination by reﬂections. The grid in
+the bubble screen region, x ∈ [−25, 25] mm, is uniform with x =  y = z = 100 μm. The region of bubble screen is
+x, y , z ∈ [−2.5, 2.5] [mm]. Bubbles with an initial radius of 10 μm are randomly, homogeneously distributed in the region of
+the screen, with a given initial void fraction, β0 . The ﬂow ﬁeld is quiescent and at ambient pressure at the initial condition.
+A plane acoustic source is located at x = −25 [mm] to excite a single cycle of a sinusoidal pressure wave with an amplitude
+of 1 MPa and a frequency of 300 kHz in +x direction. The resulting bubble oscillations are nonlinear and distinct from the
+results of classical bubble screen problems that considers excitations of linear oscillations of bubbles using a weak pressure
+wave [23].
+    Fig. 6(a) shows the time evolution of the void fraction of the screen with various values of β0 : β0 = [0.5, 1.0, 2.0, 4.0, 8.0]
+× 10−5 . For all cases, β rapidly grows after the passage of the wave, then smoothly decays with oscillations. The oscillations
+are induced by reverberations of the pressure waves trapped inside the screen. In Fig. 6(b), we plot the time evolution of
+the pressure at the origin during the same set of simulations. p orig grows and decays during the passage of the wave, then
+presents rapid ﬂuctuations induced by the oscillations of surrounding bubbles.
+    Fig. 7 shows the time evolution of the pressure and the void fraction contours on x– y plane for the case with β0 =
+4.0 × 10−5 . The pressure wave is partially reﬂected by the screen. The tensile part of the wave causes growth of the bubbles
+                                                K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                           1007
+
+
+
+
+Fig. 7. Snapshots of the pressure (top half) and the void fraction (bottom half) contours on x– y plane in the range of x ∈ [−25, 25] and y ∈ [−2.5, 2.5] mm
+for three-dimensional simulation with β0 = 4.0 × 10−5 . Note that the pressure is plotted at levels much smaller than the amplitude of the initial wave in
+order to highlighted the bubble-generated and scattered ﬁelds. (a) t = 12 μs, (b) 18 μs, (c) 24 μs and (d) 30 μs, respectively.
+
+
+and subsequent radial oscillation. The complex structure of the scattered waves is due to the oscillation of bubbles that last
+longer than the passage of the wave.
+                                                       2 ]/ E [( T p
+   In order to verify relation (50), we compute E [ p cell                 2
+                                                                   z cell ) ] on x– y plane by post-processing the three-dimensional
+simulation data at each cell and take an average of the values over the region of x, y ∈ [−2.0, 2.0] mm to obtain the
+empirical values of C T :
+
+                              2   2
+                                                 2 ]
+                                           E [ p cell
+                      1
+        C T Emp =                                              dxdy ,                                                                                 (65)
+                    Lx L y            E [( T z p cell ) 2 ]
+                             −2 −2
+
+where L x = L y = 4 mm.
+     Fig. 8(a) shows the time evolution of the ratio of C T Emp to its theoretical value obtained from the white noise model
+C T w = C T , for simulations with various β0 . For all cases of β0 , C T Emp = 0 until around at t = 20 μs, since there are no
+pressure ﬂuctuations along the z axis in the domain. After the passage of the wave, C T Emp grows due to the bubble dynamics.
+In the cases with β0 = 5.0 × 10−6 and 1.0 × 10−5 , C T Emp /C T w ﬂuctuates rapidly and grows to a value of 10, while in the
+cases with higher values of β0 , the ﬂuctuation is smaller and the value stays close to 1. Fig. 8(b) shows the averaged
+value of C T Emp /C T w within the interval of t = [20, 50] μs as a function of β0 and N C , where N C is the averaged number of
+bubbles contained in the region that the operator S averages over (see equation (52)). In accordance with Fig. 8(a), with
+β0 = 5.0 × 10−6 and 1.0 × 10−5 , C T Emp /C T w takes a value much larger than 1, while with β0 higher than 2.0 × 10−5 it takes a
+value close to 1. This transition corresponds to the value of N C exceeding O (10). The results indicate that with N c < O (10)
+                        
+the distribution of p cell                                                                                                    
+                            is not locally isotropic in the averaging window, while with N c > O (10), the distribution of p cell
+                                   
+becomes locally isotropic and p cell   is well modeled by white noise, and thus relation (50) holds.
+   In order to assess the improvement by the stochastic closure used for the two-dimensional volume-averaged equations,
+we simulate the bubble screen problem with N ens = 15 distinct initial distributions of bubbles in the screen, with a ﬁxed
+value of β0 : β0 = 4.0 × 10−5 , using the three-distinct models: the three-dimensional model, two-dimensional model, and
+1008                                           K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+Fig. 8. (a) Evolution of C T Emp /C T W obtained from the three-dimensional simulations with β0 = [0.5, 1.0, 2.0, 4.0, 8.0] × 10−5 . (b) C T Emp /C T W obtained from
+the same simulations, as a function of β0 and N C .
+
+
+
+
+Fig. 9. Evolution of the ensemble averaged values of (a) void fraction and (b) maximum bubble radius in the screen. Results using three-dimensional model,
+two-dimensional model and two-dimensional model with p cell   = 0 are compared.
+
+
+
+
+                                
+two-dimensional model with p cell  = 0, respectively. Then, for each method, we empirically obtain the ensemble-averaged
+solution by averaging the results of simulations:
+
+                                   N ens
+                             1
+        < f (x, t ) >=                     f i (x, t ),                                                                                                        (66)
+                           N ens
+                                   i =1
+
+where f i is an arbitrary quantity computed in i-th simulation and < · > denotes the ensemble average. The purpose of
+comparing the ensemble-averaged solutions is to eliminate the incoherence among the distinct simulations that originates
+from the differences in the spatial distributions of bubbles, so that we can isolate the effect of the differences in the models
+on the resulting solutions.
+   In Fig. 9 we plot the evolution of the ensemble-averaged values of the void fraction and those of the normalized max-
+imum radius of bubbles during the simulations. Interestingly, the choice of the model makes no visible difference in the
+void fraction. Meanwhile, the maximum bubble radius is signiﬁcantly under-estimated after t = 20 μs unless the closure is
+applied.
+   Fig. 10 shows the time integral of V max within the interval of t = [0, 50] μs obtained from the each solution of the N ens
+simulations, normalized by its ensemble averaged value < V max > obtained from the three-dimensional model:
+                                           K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                    1009
+
+
+
+
+Fig. 10. Fluctuations in I N through 15 simulations with distinct initial conditions of bubbles: I N / < I >: N ∈ [1, 15]. Results using three-dimensional model,
+two-dimensional model and two-dimensional model with p cell    = 0 are compared.
+
+
+                tf
+
+        IN =         V N ,max dt ,                                                                                                                         (67)
+               0
+
+where subscript N denotes N-th simulation. Both the value of I N and the magnitude of ﬂuctuations among distinct simula-
+                                                             = 0, compared to those in the three-dimensional simulations.
+tions are smaller in the two-dimensional simulations with p cell
+Meanwhile, the result obtained with the two-dimensional model with p cell    agrees the three-dimensional simulations rel-
+atively well. We also note that with all the models < I > converges with N ens = 15, and the ensemble averaged values
+obtained with the two-dimensional model with the closure is suﬃciently close to that of the three-dimensional model,
+while that obtained without closure is smaller by 28%. Particularly in the present test case, the sub-grid pressure ﬂuctua-
+tions inﬂuence only the maximum volume, but not the averaged void fraction. A physical interpretation of this result is that,
+even though the mean response of the volume of bubbles to the sub-grid pressure ﬂuctuations is statistically close to zero,
+the coherence in the volumetric oscillations of the bubbles is lowered by the action of the random noise, and therefore the
+local maximum of the volume of bubbles is increased.
+
+4.3. Cloud cavitation in a high-intensity ultrasound wave
+
+    Lastly, we simulate interactions of a spherical bubble cloud with plane, multiple-cycles of a sinusoidal pressure wave
+using the three-dimensional and axi-symmetric models and compare the results with a high-speed image of a cavitation
+bubble cloud obtained in an experiment. The purpose of this case is to further demonstrate the feasibility of the proposed
+method for cloud cavitation in ultrasound-based lithotripsy, where we observe a bubble cloud with a size of O (1) mm
+interacting with ultrasound waves with a frequency of O (0.1 − 1) MHz and amplitude of O (1 − 10) MPa [40]. This problem
+is particularly challenging for previous approaches since the wavelength of the incident pressure wave is close to the size of
+the bubble cloud, thus the pressure ﬁeld needs to be resolved at a scale smaller the cloud. Moreover, the amplitudes of the
+bubble-scattered pressure waves are strong so that a fully compressible liquid is needed. Fig. 11 shows the schematic of the
+simulation setup. In the three-dimensional simulation, the simulation domain is x, y , z ∈ [−250, 250] mm. The bubble cloud
+with a radius of 2.5 mm is located at the origin, immersed in water. The pressure of the domain is uniformly ambient and
+the ﬂow ﬁeld is quiescent at the initial condition. A plane acoustic source is located at x = −20 [mm] to send 10 cycles of
+sinusoidal pressure waves with a frequency of 300 kHz and an amplitude of 1 MPa in +x direction toward the cloud. The
+pressure wave begins with compression and ends with tension. We utilize a 572 × 572 × 572 non-uniform computational
+grid to evolve the initial condition. Non-reﬂective boundary conditions are applied along the domain boundaries. The grid
+size in the regions around the bubble: x, y , z ∈ [−25, 25] mm, is uniform with x =  y = z = 100 μm. Grid is smoothly
+stretched away from the wave–cloud interaction region to prevent pollution from reﬂections. 625 bubbles are randomly
+distributed in the cloud. The radii of bubbles are selected from a Gaussian distribution with a mean of 10 μm and a
+standard deviation of 2.5 μm. The initial void fraction of the cloud is 4.87 × 10−5 . In the axi-symmetric simulation, the
+simulation domain is z ∈ [−250, 250] and r ∈ [0, 250] mm. Grid size and stretching on r–z plane follow those on x– y plane
+in the three-dimensional simulation. The same initial condition of bubbles is used as the three-dimensional simulation.
+Various other parameters in the simulations are chosen to match experiments. A discussion of the details is beyond the
+scope of this paper and omitted here.
+    Fig. 12 shows the time evolution of the void fraction. The results obtained with the two models agree very well with
+each other. The pressure front reaches the surface of the cloud at t = 15.3 μs and the tail of the wave leaves the cloud
+at t = 52.5 μs. During the passage of the wave, the void fraction oscillates between 0.5 × 10−3 and 1.0 × 10−3 due to
+excitations by the alternate compression and tension in the wave. After the passage of the wave, the bubbles continue to
+1010                                     K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+Fig. 11. Schematic of the simulation setup for the wave–cloud interaction problem. We excite a plane, 10 cycles of a sinusoidal pressure wave with an
+amplitude of 1.0 MPa and a frequency of 300 kHz from a source plane located at x = −20 mm in the +x direction. A bubble cloud with a radius of 2.5 mm
+is located at the origin. 625 Bubbles are randomly distributed in the region of the cloud. The radii of bubbles follow Gaussian distribution with a mean of
+10 μm and a standard deviation of 2.5 μm. The initial void fraction of the cloud is β0 = 4.87 × 10−5 .
+
+
+
+
+                                           Fig. 12. Evolution of the void fraction during cloud–wave interaction.
+
+
+
+expand and the void fraction reaches its maximum value: 1.41 × 10−3 at t = 53.6 μs, before decaying to its initial value by
+t = 80 μs.
+    Fig. 13 shows the images of the bubble cloud obtained with the three-dimensional model, at various stages during the
+evolution as well as measured probability distribution functions (PDFs) of the bubble radii in the proximal (x < 0) and distal
+(x > 0) half of the cloud at the corresponding times. During the passage of the wave, it is clearly seen that the bubbles in
+the proximal half of the cloud are larger than the bubbles in the distal half. This is conﬁrmed in the PDF of the bubble radius
+in that the proximal half presents much larger peak value and broader distribution than that in the distal half. Meanwhile,
+around the time of maximum void fraction and subsequent collapse, the PDF is more uniform across the halves. The radial
+distributions of the bubbles in the two halves are similar to each other. Though the proximal half has larger radii than the
+distal one. Fig. 13(d) captures the pressure waves generated by the bubbles during the collapse.
+    In Fig. 14 we are comparing a high-speed image of a bubble cloud excited by a focused ultrasound pulse generated by
+a medical, piezo-ceramic transducer in water and the snapshot of bubble cloud in the present simulation at t = 37 μs. The
+pulse travels from the left to the right in the image. The pulse contains a train of 10 cycles of a sinusoidal pressure wave
+with a frequency of 335 kHz and a peak maximum amplitude of 6 MPa. The image was taken at 30 μs after the arrival of
+the wave at the center of the bubble cloud. In both images, it is shown that the only proximal half of the bubble cloud is
+excited.
+    In order to further quantify the anisotropy of the bubble cloud, in Fig. 15 we plot the evolution of the void fraction and
+the component of the kinetic energy, induced by the radial oscillations of bubbles, in the proximal and distal halves of the
+                                         K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                  1011
+
+
+
+
+Fig. 13. Snapshots of the bubble cloud during the simulation using the three-dimensional model. (a) Initial condition, (b) t = 37 μs (during the passage of
+the wave), (c) t = 53.6 μs (timing at the maximum cloud volume) and (d) t = 65 μs (after the passage of the wave during the collapse). Four quantities
+are shown: the surface of bubbles by black color; iso-contour of void fraction with a value of 10−3 by white color; pressure iso-contours with the values
+of −105 and 105 , by blue and red colors. The bar charts at right show the distribution of bubble size in the proximal and distal halves of the cloud at the
+corresponding times.
+1012                                          K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+Fig. 14. (a) High-speed image and (b) the surface of bubbles and iso-contour of void fraction with a value in the present three-dimensional simulation at
+t = 37 μs. The scale-bar denotes 2 mm.
+
+
+
+
+   Fig. 15. Evolution of (a) the void fraction and (b) the kinetic energy of liquid induced by the bubbles in the proximal and distal halves of the cloud.
+
+
+cloud, respectively. The energy, K , is obtained by superposing the component of the kinetic energy in an incompressible
+ﬂow outside each of the radially oscillating bubbles that reside in the proximal or distal half of the cloud, respectively [22]:
+                                                          
+                                                              xn < 0, Proximal half
+        K = 2πρ          R n3 (xn , t ) Ṙ n2 (xn , t )                                                                                                 (68)
+                                                              xn > 0, Distal half
+   As shown in Fig. 15(a), during the passage of the wave, the void fraction in the proximal half oscillates around a value
+of 1.0 × 10−3 , while that of the distal half stays around at 0.5 × 10−3 , with a smaller amplitude of the oscillation. The
+phase of the oscillation in the distal half is delayed from the proximal half, due to the delay in the arrival of the incoming
+wave. Both of the halves experience growth and decay after the passage of the wave, yet the growth in the distal half is
+                                         K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017        1013
+
+
+smaller by approximately 50%. During the passage of the wave, the value of the kinetic energy oscillates around at 4.0 μJ in
+the proximal half, while it oscillates around at 1.0 μJ in the distal half, with milder oscillations. The cloud’s structure is the
+result of a shielding of the distal bubbles by the proximal ones. In other words, the proximal bubbles absorb and scatter
+acoustic energy such that the incident pulse is attenuated before it interacts with the distal bubbles. After the passage of
+the wave, the kinetic energy in the both halves decay to the local minimum at around t = 55 μs. This decay corresponds to
+the decay in the radial velocity of the bubbles, when the volumetric oscillations of bubbles transit from growth to collapse.
+Subsequently, the kinetic energy in the both halves grows to take the local peak at around t = 63 μs, then decays back to
+zero. This simultaneous peaking corresponds to the coherent collapse of the cloud observed in Fig. 15.
+   During the treatment of lithotripsy, the energy shielding of kidney stones caused by bubble clouds may result in a
+decreased eﬃcacy of stone comminution, and thus is a critical factor for the success of the treatment. Direct observation
+of the anisotropy of an acoustic cavitation bubble cloud due to the energy shielding in the numerical simulation has not,
+to our knowledge, been achieved in previous studies. The present method can be potentially useful to quantify the energy
+shielding for applications to lithotripsy and other ultrasound therapies.
+
+5. Conclusion
+
+   We constructed a two-way coupled Eulerian–Lagrangian method for simulation of cloud cavitation in a compressible liq-
+uid. The mixture-averaged equations are discretized on an Eulerian grid, while individual bubbles are tracked as Lagrangian
+particles. The strong, bubble-scattered pressure waves propagating in the continuous phase are accurately captured on the
+grid by using a WENO-based ﬂow solver, while the radial oscillations of bubbles are evolved by solving the Keller–Miksis
+equation at the sub-grid scale. Dimensional reduction of the model was achieved for cases where the bubbly mixture
+possesses spatial homogeneities, by discretizing the ﬁeld into two-dimensional or axi-symmetric grids, and modeling the
+resulting missing bubble-induced pressure ﬂuctuations at the sub-grid scale as white noise. The method is capable of cap-
+turing the multi-scale dynamics of cloud cavitation, including the pressure ﬂuctuations at the scale of single bubble and
+ﬁne structures of a bubble cloud excited by a strong ultrasound wave. Such features of the method can be useful in various
+applications, such as evaluation of the damage potential on materials due to the bubble collapse as well as computations
+of the effective, total acoustic energy delivered to a target under the presence of cavitation bubbles, during ultrasound
+therapies. Future improvements can include non-sphericity and fusion/break-up of bubbles, and further verifying/improving
+the sub-grid models of the pressure ﬂuctuations in the reduced models for various cases of cloud cavitation and cavitating
+ﬂows.
+
+Acknowledgements
+
+   The authors thank Vedran Coralic and Jomela Meng for valuable discussions on the ﬁnite volume WENO scheme, Daniel
+Fuster for helpful discussions on the bubble-dynamic closure, and Wayne Kreider, Adam Maxwell and Michael Bailey for
+their support in the companion experiments. K.M would like to acknowledge the Funai Foundation for Information Technol-
+ogy, for the Overseas Scholarship. This work was supported by the National Institutes of Health under grant P01-DK043881
+and ONR grant N00014-17-1-267. The three-dimensional computations presented here utilized the Extreme Science and
+Engineering Discovery Environment, which is supported by the National Science Foundation grant number CTS120005.
+
+Appendix A. Numerical algorithm
+
+   In this appendix, we summarize the numerical procedure. The sequence of steps in pre-processing and simulation using
+the proposed method is outlined as follows.
+
+1. Pre-processing
+    (a) Initialize ql,i , j ,k on a grid given the initial condition.
+    (b) If two-dimensional or axi-symmetric simulation: generate random phase φki, j .
+   (c) Initialize Lagrangian variables R n , Ṙ n , p Bn , and mn , given the initial condition.
+
+2. Simulation
+During each RK-step:
+   (a) Compute RHS of equation (19) using the WENO scheme.
+   (b) Smear V n and V̇ n on the grid to obtain β and β̇ using the kernel.
+   (c) Compute g i , j ,k .
+   (d) Obtain p cell (T p cell in case of two-dimensional or axi-symmetric simulation) at the coordinate of each bubble.
+   (e) If three-dimensional simulation: compute p ∞ at the coordinate of each bubble.
+                                                                   
+   (f) If two-dimensional or axi-symmetric simulation: compute p cell at each coordinate of the bubble.
+   (g) Compute Ṙ n , R̈ n , ṗ Bn , and ṁ V n .
+   (h) Update ql,i , j ,k .
+   (i) Update R n , Ṙ n , p Bn , and m V n .
+1014                              K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+
+
+                                                                                                              .
+                           Fig. 16. Speed up by using the two dimensional model, with and without modeling p cell
+
+
+Appendix B. Speedup with the reduced model
+
+    Here we quantify the reduction in the computational cost by using the reduced models from the three-dimensional
+model. In a test problem, we solve for the dynamics of N P bubbles distributed in a domain with a size of x, y , z ∈ [−2.5, 2.5]
+mm. The domain is discretized into N G = 503 ﬁnite volume cells for three-dimensional simulations, and N G = 502 cells
+for two-dimensional simulations. For N P / N G ∈ [10−3 , 10−1 ], we measure the wall time required to march the governing
+equations by a single time step by using the three-dimensional model, the two-dimensional model, and the two-dimensional
+model with p cell  = 0, namely T , T , and T
+                                      3D   2D      2D 0 , respectively. Then we compute the speed-up in the wall time: T 3D / T 2D
+and T 3D / T 2D 0 . For all the test problems, we use a single CPU core of Intel Xeon E2670v3 processor.
+    Fig. 16 shows the results. The speed-up is O (1 − 102 ). In all the cases, the total cost of the simulation is the summation
+of the cost to compute the Eulerian ﬁeld and that of the Lagrangian bubbles. With p cell     = 0 the speed-up is expected to be
+
+globally larger than 1 (the two-dimensional model is always faster), since the cost of time marching the Lagrangian bubbles
+is the same between the three-dimensional and two-dimensional models except for the smearing procedures, while the cost
+of the Eulerian ﬁeld is globally smaller in the two-dimensional model. By increasing the number of particles, the speed-up
+decreases, since the cost of the Lagrangian bubbles becomes dominant in the total cost, and the reduction in the cost of the
+Eulerian phase contributes less to the total cost. The speed-up with the two-dimensional model with p cell      follows a similar
+                                                                                          
+trend as p cell = 0. However, with the same N P / N G , the speed-up with modeling p cell is smaller than that with p cell   = 0.
+                                                                                       −
+This difference corresponds to the overhead to compute p cell . With N P / N G = 10 , the speed-up is smaller than 1 (the
+                                                                                          1
+
+two-dimensional model is slower). This result indicates that the magnitude of the cost reduction in the Eulerian ﬁeld is
+smaller than the overhead of modeling p cell      when N P / N G > O (10−1 ), with the particular grid of the test problem. The
+result also implies that the two-dimensional model with p cell     = 0 would be useful in terms of speed-up and cost-reduction,
+         
+when p cell   does not alter solutions to within an accuracy of interest.
+    We note that the results also hold in a parallel environment, in which a computational domain, including both the
+Eulerian ﬁeld and the Lagrangian particles, is decomposed into sub-domains that are allocated to distinct processors using
+a Message Passing Interface (MPI) protocol. We have conﬁrmed a good parallel eﬃciency of the algorithms. In that case, the
+global speed-up is bounded by the speed-up of the sub-domain that has the largest value of N P / N G .
+
+Appendix C. Details of the sub-grid modeling to obtain p ∞ for the three-dimensional model
+
+   In this appendix, we describe the detailed derivation of the expression of p out (31) used in the bubble dynamic closure
+for the three-dimensional model. The original sub-grid closure of the Keller–Miksis equation was proposed by FC, in a
+regime in which multiple-bubbles reside in a single ﬁnite volume cell [37]. Here we revisit the derivation in a regime
+where we have at most single bubble in a ﬁnite volume cell. To the aim, we consider a bubble with radius R n in the control
+volume V cell . At the sub-grid scale, it can be assumed that the liquid is incompressible and the ﬂow ﬁeld is irrotational.
+Thus at an arbitrary coordinate in the liquid in V cell , the following Bernoulli’s equation holds:
+
+       ∂φ  1        p − p0
+          = (∇φ)2 +        ,                                                                                                 (69)
+       ∂t  2          ρ
+where φ is the velocity potential. φ can be decomposed into the velocity potential of the in-coming pressure wave and the
+out-going wave emitted by the bubble oscillation:
+
+       φ = φ∞ + φn .                                                                                                         (70)
+                                                                   K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017   1015
+
+
+   Note also that, without the presence of the bubble, the Bernoulli’s equation can be simpliﬁed as
+       ∂φ∞   p∞ − p0
+           =         .                                                                                                                            (71)
+        ∂t     ρ
+   By using equations (69)–(71), we obtain
+       p − p∞                         ∂φn 1
+                        =−                + (∇φn )2 .                                                                                             (72)
+               ρ                       ∂t  2
+    Though we do not know the value of p ∞ a-priori, it is approximately constant over V cell . The other terms are functions
+of the distance from the center of the bubble r. In order to eliminate p ∞ , we derive two expressions.
+    First, we write
+                                                                                                         
+           1                 p − p∞                                  1                       ∂φn 1
+                                                 dv l =                                −         + (∇φn )2 dv l ,                                 (73)
+       V l,cell                       ρ                           V l,cell                    ∂t  2
+                   V cell                                                    V cell
+                       
+where V l,cell =            V cell
+                                     dv l . Notice that
+
+           1
+                             pdv l = p cell ,                                                                                                     (74)
+       V l,cell
+                   V cell
+
+and thus the relation can be re-written as
+       p cell − p ∞                              1                 ∂φn           1                           1
+                               =−                                      dv l +                                    (∇φn )2 dv l .                   (75)
+                ρ                             V l,cell              ∂t        V l,cell                       2
+                                                         V cell                                     V cell
+
+    In order to explicitly express the right hand side, we approximate the integrals by assuming that the control volume
+V cell is a sphere with a radius of R cell = (3/4π V cell )1/3 and the bubble resides at the center of the sphere. By doing so, we
+can approximate the integral operator:
+                                     R cell
+
+               (·)dv l ≈                  (·)4π r 2 dr .                                                                                          (76)
+      V cell                     Rn
+
+   We naturally have V l,cell = 43 π ( R cell
+                                         3
+                                              − R n3 ). The integrands of the RHS of equation (75) can be expressed in terms of r
+and the states at the surface of the bubble:
+
+       ∂φn (r )   R n ∂φb ( R n )             R 2 R˙n
+                =                 , ∇φb (r ) = n 2 .                                                                                              (77)
+         ∂t        r    ∂t                      r
+   Substituting these expressions, we obtain
+
+                               1            ∂φn                  2
+                                                       3 R n ( R cell − R n2 ) ∂φb ( R n )
+                                                dv l ≈                                     ,                                                      (78)
+                            V l,cell         ∂t        2 R cell3
+                                                                   − R n3        ∂t
+                                     V cell                               
+                                                                                  C 1 ( R n , R cell )
+                                                                                                                         
+           1                 1                                           3            R n3                        Rn
+                                 (∇φb ( R n ))2 dv l ≈                                                   1−                   Ṙ n2 .             (79)
+       V l,cell              2                                               3
+                                                                         4 R cell − R n3                         R cell
+                   V cell                                                                                              
+                                                                                          C 2 ( R n , R cell )
+
+   Finally, we can re-write the relation (75) as
+       p cell − p ∞                              ∂φn ( R n )
+                               ≈ −C 1                        + C 2 R n2 .                                                                         (80)
+                ρ                                  ∂t
+   This equation represents the averaged contribution of the bubble dynamics to the pressure in V cell .
+   The second equation needed to estimate p ∞ is simply equation (72) evaluated at the surface of the bubble:
+       pn − p ∞                         ∂φn ( R n ) 1 2
+                            =−                     + Rn ,                                                                                         (81)
+               ρ                          ∂t        2
+where we used p ( R n ) = pn and ∇φ( R n ) = R˙n . This equation represents the contribution of the bubble dynamics to the
+pressure at the surface of the bubble.
+1016                                          K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017
+
+
+   Now that we have two unknown variables, ∂φ( R n )/∂ t and p ∞ , in two equations. It is straightforward to eliminate the
+unknowns to obtain
+                                                                                                                
+           1                                                1                                  1
+                            p out dv l = p cell − p ∞ ≈                p cell − pn − C 2 −             ρ   Ṙ n2       .                                    (82)
+        V l,cell                                          1 − C1                               2
+                   V cell
+
+
+References
+
+ [1] A.J. Coleman, J.E. Saunders, L.A. Crum, M. Dyson, Acoustic cavitation generated by an extracorporeal shockwave lithotripter, Ultrasound Med. Biol. 13 (2)
+     (1987) 69–76.
+ [2] Y.A. Pishchalnikov, O.A. Sapozhnikov, M.R. Bailey, J.C. Williams Jr., R.O. Cleveland, T. Colonius, L.A. Crum, A.P. Evan, J.A. McAteer, Cavitation bubble
+     cluster activity in the breakage of kidney stones by lithotripter shockwaves, J. Endourol. 17 (7) (2003) 435–446.
+ [3] T. Ikeda, S. Yoshizawa, T. Masataka, J.S. Allen, S. Takagi, N. Ohta, T. Kitamura, Y. Matsumoto, Cloud cavitation control for lithotripsy using high intensity
+     focused ultrasound, Ultrasound Med. Biol. 32 (9) (2006) 1383–1397.
+ [4] C.F. Naudé, A.T. Ellis, On the mechanism of cavitation damage by nonhemispherical cavities collapsing in contact with a solid boundary, J. Basic Eng.
+     83 (4) (1961) 648–656.
+ [5] C.E. Brennen, Cavitation and Bubble Dynamics, Cambridge University Press, 2013.
+ [6] P.C. Etter, Underwater Acoustic Modeling and Simulation, CRC Press, 2013.
+ [7] E. Johnsen, T. Colonius, Implementation of WENO schemes in compressible multicomponent ﬂow problems, J. Comput. Phys. 219 (2) (2006) 715–732.
+ [8] R.K. Shukla, C. Pantano, J.B. Freund, An interface capturing method for the simulation of multi-phase compressible ﬂows, J. Comput. Phys. 229 (19)
+     (2010) 7411–7439.
+ [9] A. Tiwari, J.B. Freund, C. Pantano, A diffuse interface model with immiscibility preservation, J. Comput. Phys. 252 (Supplement C) (2013) 290–309.
+[10] V. Coralic, T. Colonius, Finite-volume WENO scheme for viscous compressible multicomponent ﬂows, J. Comput. Phys. 274 (2014) 95–121.
+[11] K.M. Shyue, F. Xiao, An eulerian interface sharpening algorithm for compressible two-phase ﬂow: the algebraic THINC approach, J. Comput. Phys.
+     268 (Supplement C) (2014) 326–354.
+[12] R.P. Fedkiw, T. Aslam, B. Merriman, S. Osher, A non-oscillatory eulerian approach to interfaces in multimaterial ﬂows (the ghost ﬂuid method), J.
+     Comput. Phys. 152 (2) (1999) 457–492.
+[13] X.Y. Hu, B.C. Khoo, N.A. Adams, F.L. Huang, A conservative interface method for compressible ﬂows, J. Comput. Phys. 219 (2) (2006) 553–578.
+[14] H. Terashima, G. Tryggvason, A front-tracking/ghost-ﬂuid method for ﬂuid interfaces in compressible ﬂows, J. Comput. Phys. 228 (11) (2009) 4012–4037.
+[15] L.C. Michael, L. Olgert, R.B. John, J.S. Andrew, Shape stability and violent collapse of microbubbles in acoustic traveling waves, Phys. Fluids 19 (4) (2007)
+     047101.
+[16] Q.X. Wang, J.R. Blake, Non-spherical bubble dynamics in a compressible liquid. Part 1. Travelling acoustic wave, J. Fluid Mech. 659 (2010) 191–224.
+[17] E. Lauer, X.Y. Hu, S. Hickel, N.A. Adams, Numerical investigation of collapsing cavity arrays, Phys. Fluids 24 (5) (2012) 052104.
+[18] D. Rossinelli, B. Hejazialhosseini, P. Hadjidoukas, C. Bekas, A. Curioni, A. Bertsch, S. Futral, S.J. Schmidt, N.A. Adams, P. Koumoutsakos, 11 pﬂop/s
+     simulations of cloud cavitation collapse, in: SC ’13 Proceedings of the International Conference on High Performance Computing, Networking, Storage
+     and Analysis, IEEE, 2013, pp. 1–13.
+[19] A. Tiwari, C. Pantano, J.B. Freund, Growth-and-collapse dynamics of small bubble clusters near a wall, J. Fluid Mech. 775 (2015) 1–23.
+[20] U. Rasthofer, F. Wermelinger, P. Hadijdoukas, P. Koumoutsakos, Large scale simulation of cloud cavitation collapse, Proc. Comput. Sci. 108 (Supplement
+     C) (2017) 1763–1772.
+[21] A. Biesheuvel, L. Van Wijngaarden, Two-phase ﬂow equations for a dilute dispersion of gas bubbles in liquid, J. Fluid Mech. 148 (1984) 301–318.
+[22] R.E. Caﬂisch, M.J. Miksis, G.C. Papanicolaou, L. Ting, Effective equations for wave propagation in bubbly liquids, J. Fluid Mech. 153 (1985) 259–273.
+[23] K.W. Commander, A. Prosperetti, Linear pressure waves in bubbly liquids: comparison between theory and experiments, J. Acoust. Soc. Am. 85 (2)
+     (1989) 732–746.
+[24] M. Watanabe, A. Prosperetti, Shock waves in dilute bubbly liquids, J. Fluid Mech. 274 (1994) 349–381.
+[25] D.Z. Zhang, A. Prosperetti, Ensemble phase-averaged equations for bubbly ﬂows, Phys. Fluids 6 (9) (1994) 2956–2970.
+[26] M. Kameda, Y. Matsumoto, Shock waves in a liquid containing small gas bubbles, Phys. Fluids 8 (2) (1996) 322–335.
+[27] T. Colonius, F. d’Auria, C.E. Brennen, Acoustic saturation in bubbly cavitating ﬂow adjacent to an oscillating wall, Phys. Fluids 12 (11) (2000) 2752–2761.
+[28] P. Smereka, A Vlasov equation for pressure wave propagation in bubbly ﬂuids, J. Fluid Mech. 454 (2002) 287–325.
+[29] J.H. Seo, S.K. Lele, G. Tryggvason, Investigation and modeling of bubble–bubble interaction effect in homogeneous bubbly ﬂows, Phys. Fluids 22 (6)
+     (2010) 063302.
+[30] K. Ando, T. Colonius, C.E. Brennen, Numerical simulation of shock propagation in a polydisperse bubbly liquid, Int. J. Multiph. Flow 37 (6) (2011)
+     596–608.
+[31] H. Grandjean, N. Jacques, S. Zaleski, Shock propagation in liquids containing bubbly clusters: a continuum approach, J. Fluid Mech. 701 (2012) 304–332.
+[32] R. Omta, Oscillations of a cloud of bubbles of small and not so small amplitude, J. Acoust. Soc. Am. 82 (3) (1987) 1018–1033.
+[33] L. d’Agostino, C.E. Brennen, Linearized dynamics of spherical bubble clouds, J. Fluid Mech. 199 (1989) 155–176.
+[34] Y.C. Wang, C.E. Brennen, Numerical computation of shock waves in a spherical cloud of cavitation bubbles, J. Fluids Eng. 121 (4) (1999) 872–880.
+[35] M. Tanguay, T. Colonius, Numerical investigation of bubble cloud dynamics in shock wave lithotripsy, in: ASME 2002 Joint US–European Fluids Engi-
+     neering Division Conference, American Society of Mechanical Engineers, 2002, pp. 389–394.
+[36] Y. Matsumoto, S. Yoshizawa, Behaviour of a bubble cluster in an ultrasound ﬁeld, Int. J. Numer. Methods Fluids 47 (6–7) (2005) 591–601.
+[37] D. Fuster, T. Colonius, Modeling bubble clusters in compressible liquids, J. Fluid Mech. 55 (2011).
+[38] J. Ma, C.H. Hsiao, G.L. Chahine, Numerical study of acoustically driven bubble cloud dynamics near a rigid wall, Ultrason. Sonochem. 40 (Part A) (2018)
+     944–954.
+[39] M.S. Plesset, A. Prosperetti, Bubble dynamics and cavitation, Annu. Rev. Fluid Mech. 9 (1) (1977) 145–185.
+[40] K. Maeda, W. Kreider, A. Maxwell, B. Cunitz, T. Colonius, M. Bailey, Modeling and experimental analysis of acoustic cavitation bubbles for burst wave
+     lithotripsy, J. Phys. Conf. Ser. 656 (1) (2015) 012027.
+[41] H. Takahira, A. Akamatsu, S. Fujikawa, Dynamics of a cluster of bubbles in a liquid: theoretical analysis, JSME Int. J. Ser. B Fluids Therm. Eng. 37 (2)
+     (1994) 297–305.
+[42] A.A. Doinikov, Mathematical model for collective bubble dynamics in strong ultrasound ﬁelds, J. Acoust. Soc. Am. 116 (2) (2004) 821–827.
+[43] N. Bremond, M. Arora, C.-D. Ohl, D. Lohse, Controlled multibubble surface cavitation, Phys. Rev. Lett. 96 (Jun 2006) 224501.
+[44] Z. Zeravcic, D. Lohse, W. Van Saarloos, Collective oscillations in bubble clouds, J. Fluid Mech. 680 (2011) 114–149.
+[45] D.C. Thomas, Stability and Dynamics of Systems of Interacting Bubbles with Time-Delay and Self-Action Due to Liquid Compressibility, PhD thesis, The
+     University of Texas at Austin, 2012.
+                                         K. Maeda, T. Colonius / Journal of Computational Physics 371 (2018) 994–1017                                 1017
+
+
+[46] W. Bechara, C. Bailly, P. Lafon, S.M. Candel, Stochastic approach to noise modeling for free turbulent ﬂows, AIAA J. 32 (3) (1994) 455–463.
+[47] A. Smirnov, S. Shi, I. Celik, Random ﬂow generation technique for large eddy simulations and particle-dynamics modeling, J. Fluids Eng. 123 (2) (2001)
+     359–371.
+[48] J. Magnaudet, D. Legendre, The viscous drag force on a spherical bubble with a time-dependent radius, Phys. Fluids 10 (3) (1998) 550–554.
+[49] V.A. Titarev, E.F. Toro, Finite-volume WENO schemes for three-dimensional conservation laws, J. Comput. Phys. 201 (1) (2004) 238–260.
+[50] S. Pirozzoli, On the spectral properties of shock-capturing schemes, J. Comput. Phys. 219 (2) (2006) 489–497.
+[51] C.W. Shu, High order WENO and dg methods for time-dependent convection-dominated PDEs: a brief survey of several recent developments, J. Comput.
+     Phys. 316 (2016) 598–613.
+[52] G.H. Cottet, P.D. Koumoutsakos, Vortex Methods: Theory and Practice, Cambridge University Press, 2000.
+[53] C.S. Peskin, The immersed boundary method, Acta Numer. 11 (2002) 479–517.
+[54] J.J. Monaghan, Smoothed particle hydrodynamics, Rep. Prog. Phys. 68 (8) (2005) 1703.
+[55] A. Kitagawa, Y. Murai, F. Yamamoto, Two-way coupling of eulerian–lagrangian model for dispersed multiphase ﬂows using ﬁltering functions, Int. J.
+     Multiph. Flow 27 (12) (2001) 2129–2153.
+[56] A.T. Preston, T. Colonius, C.E. Brennen, A reduced-order model of diffusive effects on the dynamics of bubbles, Phys. Fluids 19 (2007) 123302.
+[57] J.B. Keller, M. Miksis, Bubble oscillations of large amplitude, J. Acoust. Soc. Am. 68 (2) (1980) 628–633.
+[58] J.R. Cash, A.H. Karp, A variable order Runge–Kutta method for initial value problems with rapidly varying right-hand sides, ACM Trans. Math. Softw.
+     16 (3) (September 1990) 201–222.
+[59] K. Maeda, T. Colonius, A source term approach for generation of one-way acoustic waves in the Euler and Navier–Stokes equations, Wave Motion 75
+     (2017) 36–49.
+[60] A. Ishimaru, Wave Propagation and Scattering in Random Media, vol. 2, Academic Press, New York, 1978.
+[61] J.P. Fouque, J. Garnier, G. Papanicolaou, K. Solna, Wave Propagation and Time Reversal in Randomly Layered Media, vol. 56, Springer Science & Business
+     Media, 2007.
+[62] C.M. Brunt, C. Federrath, D.J. Price, A method for reconstructing the variance of a 3d physical ﬁeld from 2d observations: application to turbulence in
+     the interstellar medium, Mon. Not. R. Astron. Soc. 403 (3) (2010) 1507–1515.
+[63] S. Delong, B.E. Griﬃth, E. Vanden-Eijnden, A. Donev, Temporal integrators for ﬂuctuating hydrodynamics, Phys. Rev. E 87 (Mar 2013) 033302.
+[64] E.F. Toro, Riemann Solvers and Numerical Methods for Fluid Dynamics: a Practical Introduction, Springer Science & Business Media, 2013.
+[65] M. Omang, S. Børve, J. Trulsen, Sph in spherical and cylindrical coordinates, J. Comput. Phys. 213 (1) (2006) 391–412.
+[66] K.W. Thompson, Time dependent boundary conditions for hyperbolic systems, J. Comput. Phys. 68 (1) (1987) 1–24.
+[67] A.E. Honein, P. Moin, Higher entropy conservation and numerical stability of compressible turbulence simulations, J. Comput. Phys. 201 (2) (2004)
+     531–545.
+

@@ -1,0 +1,1759 @@
+                                                  Journal of Computational Physics 379 (2019) 279–308
+
+
+
+                                                      Contents lists available at ScienceDirect
+
+
+                                           Journal of Computational Physics
+                                                            www.elsevier.com/locate/jcp
+
+
+
+
+A hyperbolic phase-transition model with non-instantaneous
+EoS-independent relaxation procedures
+M. De Lorenzo ∗ , Ph. Lafon, M. Pelanti
+IMSIA UMR EDF-CNRS-CEA-ENSTA, Palaiseau, 91120, France
+
+
+
+a r t i c l e         i n f o                         a b s t r a c t
+
+Article history:                                      This article deals with the thermodynamic equilibrium recovery mechanisms in two-
+Received 11 January 2018                              phase ﬂows and their numerical modeling. The two phases, initially at different pressures,
+Received in revised form 10 October 2018              temperatures and chemical potentials, are supposed to be driven towards equilibrium
+Accepted 2 December 2018
+                                                      conditions by three relaxation processes. First, a mechanical process applies to relax phasic
+Available online 13 December 2018
+                                                      pressures, then a thermal process, to allow the sensible heat transfer between the phases
+Keywords:                                             at different temperatures, and, lastly, a chemical process that is responsible for the mass
+Two-phase ﬂow                                         transfer.
+Relaxation procedures                                 The two-phase ﬂow model is composed of six partial differential equations with source
+Accurate equations of state                           terms that allow the description of mixtures at full thermodynamic disequilibrium. Its
+Metastable states                                     homogeneous portion is hyperbolic and it is solved by a second-order accurate ﬁnite
+Spinodal curve                                        volume scheme that uses a HLLC-type approximate Riemann solver. The source terms
+Fast transients
+                                                      modeling the relaxation processes are separately integrated as three systems of ordinary
+                                                      differential equations.
+                                                      The main contributions of this paper are: the capability of describing the possibly non-
+                                                      instantaneous time delay of equilibrium recover in a novel way, the equation of state
+                                                      independence of the numerical scheme, and the possibility to take into account the
+                                                      morphology of the ﬂow pattern by using the interfacial area between phases.
+                                                                                                          © 2018 Elsevier Inc. All rights reserved.
+
+
+
+
+1. Introduction
+
+   The modeling of two-phase ﬂows has made great progress in the last two decades (see the works of [10,26,30,42]). At
+the same time, new numerical methods have been proposed enhancing capabilities and robustness in the integration of
+two-phase ﬂow models.
+   Many authors in the literature have developed numerical schemes that are suited only for analytical and too simplistic
+Equations of State (EoS). One of the main goals of this paper is to tackle this deﬁciency, providing numerical schemes that
+are EoS-independent. The only constraints demanded for the EoS are the ones dictated by the fundamental principles of
+thermodynamics.
+   This work is motivated by the existence of ﬂuids that have very complex behaviors, e.g. water. Such ﬂuids are described
+by complex EoS or by other laws based on the best-ﬁtting of experimental data [32,36,37], and can not be accurately
+
+
+
+ * Corresponding author.
+   E-mail addresses: marco.de-lorenzo@edf.fr, marco.vibo@icloud.com (M. De Lorenzo).
+
+https://doi.org/10.1016/j.jcp.2018.12.002
+0021-9991/© 2018 Elsevier Inc. All rights reserved.
+280                                     M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+described by analytical EoS. Moreover, when dealing with phase-transition phenomena, ﬂuids are often in metastable con-
+ditions, wherein the ﬂuid behavior is even more complex with properties varying rapidly in the thermodynamic state space.
+Hence only detailed EoS can represent these behaviors.
+    In two-phase ﬂows there are many more degrees of freedom and unknowns than in single-phase ﬂows. Some of them
+depend on the morphology of how phases are distributed, that is, the ﬂow pattern. Several phenomena are ﬂow pattern
+dependent, e.g. the critical mass ﬂow rate and the critical heat ﬂux. Here we are not going to examine in depth the
+morphology of the phase distribution, however, we try to insert in our model one of the most important parameters, i.e.
+the interfacial area.
+    The two-phase ﬂow model here considered is the one in [20,26,31] and is a reduced model of the Baer & Nunziato
+7-equation model [1]. It allows a full thermodynamic disequilibrium between phases since they are at different pressure,
+temperature and chemical potential. Hence two separate EoS are required, one describing the behavior of each phase. This
+reduced model comes from the assumption that phases move at the same velocity.
+    The two-phase model is composed of six Partial Differential Equations (PDE) with source terms. Its homogeneous portion
+is hyperbolic and is solved by a second-order Finite Volume scheme based on the HLLC-type Riemann solver proposed
+in [26]. The source terms are responsible for the relaxation processes. Being the phases at different pressure, temperature
+and chemical potential, we call relaxation processes such procedures that tend to establish the thermodynamic equilibrium.
+    In fact phases are supposed to undergo three consecutive relaxations: i) a mechanical process, in order to relax phasic
+pressures towards an equilibrium pressure, ii) a thermal process, to allow the sensible heat transfer between the phases at
+different temperatures, iii) a chemical process that models the mass transfer phenomena.
+    These relaxations do not take place instantaneously in nature. Among them, the pressure relaxation process is the fastest
+one, and it can be often assumed inﬁnitely fast, however heat and mass transfer cannot always be considered instantaneous.
+In some transient phenomena as fast depressurizations, the delay of vaporization and the appearance of metastable phases
+are key features to well represent the properties evolution (see [12,13,15]). Moreover, some phenomena like ﬂashing are
+strongly inﬂuenced by the delay of vaporization. Therefore, it seems much more appropriate to consider thermo-chemical
+relaxation as a non-instantaneous process.
+    Each of these relaxations forms a system of Ordinary Differential Equations (ODE) that can be numerically integrated
+with an ODE solver. Here we have used explicit Runge–Kutta algorithms of high order of accuracy.
+    The work here presented is part of an undergoing project of the authors in the context of nuclear reactors safety studies.
+One goal is to implement this model within the fast transient dynamics software EUROPLEXUS.1 The objective is to simulate
+metastable ﬂows that may occur in hypothetical accidents of nuclear power plants.
+    The plan of the paper is the following. In Section 2 we present the homogeneous part of the six-equation single-velocity
+two-phase ﬂow model together with its mathematical characteristics. In Section 3 we introduce the thermodynamical pa-
+rameters that will be used throughout the paper. Here we report as well some physical constraints that these parameters
+must satisfy.
+    Section 4 is the main part of the paper and is devoted to the physical and mathematical modeling of the relaxation
+processes. Their irreversibility is discussed in Appendix B and their well-posedness is analyzed in Appendix C. Other systems
+of ODEs for the quasi-instantaneous thermo-chemical relaxation processes are provided in Appendix A.
+    The numerical methods for the hyperbolic operator and the relaxation procedures are described in Section 5. 1D and
+2D representative test cases are reported, respectively, in Sections 7 and 8. In some tests we adopt the stiffened gas EoS to
+be able to compare the present relaxation procedures and the instantaneous procedures of [26]. Some other tests for water
+are performed by adopting the IAPWS-IF97, a very accurate EoS based of experimental data. The conclusions and the future
+steps of our work are discussed in Section 9.
+
+
+2. Six-equation single-velocity two-phase ﬂow model
+
+
+   The six-equation single-velocity two-phase ﬂow model initially appeared in [20] as a transition model to obtain the
+pressure-equilibrium ﬁve-equation model from the seven-equation model of Baer & Nunziato [1]. Later Saurel et al. [31]
+proposed the six-equation model with instantaneous pressure relaxation as a surrogate of the celebrated single-pressure
+ﬁve-equation model of Kapila et al. to avoid some numerical diﬃculties of the latter [31]. It was then reformulated, for
+numerical purposes, by Pelanti & Shyue in [26] to ensure mixture-energy-consistency at the discrete level. The six-equation
+model is a two-phase, two-pressure system modeling the dynamics of mixture ﬂuids that can also deal with phase transition
+when the phases are the liquid and its vapor. Here, as in [26,31], this model is used to approximate solutions to the pressure
+equilibrium model of [20] in the limit of instantaneous mechanical relaxation.
+   At each phase is assigned a density ρk , a pressure pk , a speciﬁc internal energy ek and a volume fraction αk , where
+k = 1, 2. The velocity is assumed to be equal for the two phases. The governing equations consist of mass and energy
+
+
+ 1
+    EUROPLEXUS code is owned by the Commissariat à l’Energie Atomique et aux Energies Alternatives (CEA) and the Joint Research Centre (JRC) of the
+European Union.
+                                           M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308       281
+
+
+balance laws for each phase, the momentum balance for the mixture, plus an advection equation for one of the two phases.
+The model system can be written:
+      ⎧
+                                                        m˙1
+      ⎪
+      ⎪ ∂t α1 + u · ∇ α1 = w 1→2 + aαρ11 qth  V
+                                                ,2→1 − ρint ,
+      ⎪
+      ⎪
+      ⎪
+      ⎪
+      ⎪
+      ⎪ ∂t (α1 ρ1 ) + ∇ · (α1 ρ1 u) = −m˙1 ,
+      ⎪
+      ⎪
+      ⎪
+      ⎨∂t (α2 ρ2 ) + ∇ · (α2 ρ2 u) = +m˙1 ,
+                                                                                                                            (1)
+      ⎪
+      ⎪ ∂t (ρ u) + ∇ · [ρ u ⊗ u + (α1 p 1 + α2 p 2 )I] = 0,
+      ⎪
+      ⎪
+      ⎪
+      ⎪
+      ⎪ ∂t (α1 ρ1 E 1 ) + ∇ · [α1 (ρ1 E 1 + p 1 )u] + (U, ∇ U) = − w 1→2 p int + qth               ˙
+                                                                                      ,2→1 − H int m1 ,
+                                                                                   V
+      ⎪
+      ⎪
+      ⎪
+      ⎪
+      ⎩∂ (α ρ E ) + ∇ · [α (ρ E + p )u] − (U, ∇ U) = + w
+                                                                      1→2 p int − qth,2→1 + H int m˙1 ,
+                                                                                   V
+         t   2 2 2              2 2 2         2
+
+
+where: E k = ek + 12 u · u are the speciﬁc total energies and ρ = α1 ρ1 + α2 ρ2 is the mixture density. Two other useful
+quantities are: the phasic mass fraction Y k = αk ρk /ρ and the phasic partial density mk = αk ρk .
+   The nonconservative terms that appear in the phasic total energy equations are
+
+
+      (U, ∇ U) = −u · [Y 2 ∇(α1 p 1 ) − Y 1 ∇(α2 p 2 )] .                                                                  (2)
+
+These terms are non-zero if |u| = 0 and if Y 1 Y 2 = 0, that is, if the ﬂuid is a mixture containing both species moving at
+non-zero velocity.
+   The mixture saturation condition is assumed
+
+
+      α1 + α2 = 1.                                                                                                          (3)
+
+    The above system of partial differential equations is hyperbolic and its eigenvalues associated to the direction n ∈ Rd ,
+|n| = 1, are
+
+      λ1 = u · n − chom ,           λ2,...,4+d = u · n,    λ5+d = u · n + chom ,                                            (4)
+
+where d indicates the spatial dimension, and the speed of sound of the associated homogeneous model is
+               
+      chom =       Y 1 c 12 + Y 2 c 22 .                                                                                    (5)
+
+The quantities ck are the phasic isentropic speeds of sound and will be deﬁned in the next section. In Fig. 1 the frozen
+speed of sound of this model is compared to the ones of other two-phase ﬂow models. However, those sound speeds do not
+take into account the effect of the source terms modeling the relaxation processes of the thermodynamic disequilibrium.
+Thanks to these processes, the effective speed of sound of system (1) will be lower than the one depicted in Fig. 1. This
+feature is guaranteed by the sub-characteristic condition [23] that requires that the sound speed associated to a two-phase
+ﬂow model is reduced whenever an additional equilibrium is assumed (see [17] for a discussion of the speed of sound in
+relaxed two-phase ﬂow models).
+    The source terms on the right hand side of (1) account for the relaxation processes. They model the mass and energy
+exchanges between the phases, caused by the disequilibrium between the phases. The term w 1→2 models volume transfer
+due to pressure disequilibrium. p int indicates an interface pressure (which we will deﬁne in the following), and w 1→2 p int
+                                                                                                         V
+models the energy per unit time and volume that is exchanged from phase 1 to phase 2. The term qth         ,2→1 accounts for the
+energy transfer per unit volume due to the temperature disequilibrium and the parameter a will be deﬁned in the following.
+The term m˙1 represents the mass transfer between the two phases. H int indicates an interface quantity with the dimension
+of a total enthalpy, to be determined by the modeling choices. Since the heat and mass transfer processes occur under the
+constraint of mechanical relaxation, and hence they are coupled to the mechanical relaxation process, thermal and chemical
+relaxation also affect volume transfer, that is the variation of the volume fraction. In the following (Section 4) we will make
+explicit in the volume fraction equation the contributions of the thermal transfer and mass transfer.
+    The theoretical and numerical modeling of the relaxation terms is the main contribution of this work and will be ad-
+dressed in Section 4.
+    In order to close the system, two equations of state (EoS) are needed, one for each phase. They are of the form of the
+incomplete EoS [9] (see Section 3):
+
+
+      pk = pk (ρk , ek )                                                                                                    (6)
+
+and are considered to be of class C 2 .
+282                                                      M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+                   Fig. 1. Sound speed of two-phase ﬂow models. The frozen speed of sound reported in Eq. (5) is here depicted in black.
+
+
+
+3. Equations of state and thermodynamic quantities
+
+   An equation of state is a thermodynamic equation relating state variables and describes the physical behavior of the
+matter. We can distinguish complete equations of state and incomplete ones [9,24]. The complete EoS, expressed in natural
+variables, are
+
+      e (s, v ),        f ( T , v ),           g ( T , p ),    h(s, p ),                                                                        (7)
+
+where v = 1/ρ is the speciﬁc volume and s is the entropy. The equations reported in (7) do not need other relations
+to describe the thermodynamic behavior of the matter. The other physical quantities are the combination of the partial
+derivatives of the complete EoS. On the contrary, incomplete EoS do need additional relations. For instance, Eq. (6) has no
+information about temperature. Moreover, an incomplete EoS can not determine a corresponding complete EoS as shown
+in [24].
+    An incomplete EoS would be suﬃcient if the thermo-chemical relaxations were not involved. However, modeling phase
+transition phenomena requires a complete EoS; therefore, we assume that each phase behaves according to a complete
+EoS, and that the corresponding phasic incomplete EoS pk (ρk , ek ) are known. When an explicit EoS as (6) is not available,
+iterative algorithms will be used.
+    Given that the paper deals with EoS-independent algorithms, in the following, we use thermodynamic parameters to
+express the partial derivatives of thermodynamic variables. Here we give the deﬁnitions of the direct measurable quantities.
+The phasic speciﬁc heats at constant volume and pressure are
+                                                                                                                           
+                     ∂ ek            ∂ sk                                                       ∂ ek                       ∂ sk
+      C v ,k =                = Tk            ,                             C p ,k =                            = Tk                       .    (8)
+                     ∂ T k ρk        ∂ T k ρk                                                   ∂ Tk       pk              ∂ Tk       pk
+
+The phasic isothermal and isentropic compressibility factors are
+                                                                                    
+                   1        ∂ ρk                                       1        ∂ ρk
+      K T ,k =                                 ,       K s,k =                                  .                                               (9)
+                   ρk       ∂ pk       Tk                              ρk       ∂ pk       sk
+
+The phasic coeﬃcients of thermal expansion are
+                                 
+                           ∂ ρk
+      βk = −ρk                             .                                                                                                   (10)
+                           ∂ Tk       pk
+
+These quantities may be related by two identities
+
+       K s,k                      βk2 T k                 C v ,k
+               =1−                                   =             .                                                                           (11)
+      K T ,k                ρk C p,k K T ,k               C p ,k
+                                                   M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                   283
+
+
+
+
+Fig. 2. T –v diagram of water. The plot has been realized using the IAPWS-IF97. Here we can see the saturation curve, the spinodal curve ((∂ pk /∂ v k ) T k = 0)
+and an isobaric curve (i.e. p = 12.7 MPa). The latter has been divided in three portions: the blue one represents the liquid states, the red one denotes the
+vapor states and the black dotted curve refers to the unstable states that connect the previous ones. Going rightwards along the isobaric curve, up to point
+(a) water is liquid in a stable state, from (a) to (b) water is a metastable liquid, from (b) to (c) the ﬂuid is in unstable conditions, from (c) to (d) water is in
+metastable vapor conditions and, starting from point (d), the vapor is stable. (For interpretation of the colors in the ﬁgure(s), the reader is referred to the
+web version of this article.)
+
+
+In addition to the measurable phasic quantities, two dimensionless parameters will be also used in the following. The
+adiabatic exponent γk and the Grüneisen coeﬃcient k :
+                                                                                     
+                  1       ∂ 2 ek                   1                    1        ∂ pk         βk
+        γk =                              =               ,       k=                    =              .                                                      (12)
+               ρk pk      ∂ v k2    sk
+                                               pk K s,k                 ρk       ∂ ek ρk C v ,k K T ,k
+
+   The values of the quantities introduced in this section have some constraints dictated by thermodynamic stability. It is
+well known that a closed system attains a maximum value of entropy at equilibrium [8]. Hence, the criteria for equilibrium
+and stability can be expressed, respectively, as:
+
+        δ S k = 0,            δn S k < 0 for the smallest n at which δn S k = 0,                                                                             (13)
+
+where δ S and δn S are a shorthand way of representing the terms of successive order. Further developments of the last
+criterion provide two conditions which ensure the thermodynamic stability of a system:
+                                         
+                                   ∂ pk
+        C v ,k > 0,                                < 0.                                                                                                       (14)
+                                   ∂ vk       Tk
+
+The ﬁrst is called criterion of thermal stability, the latter criterion of mechanical stability. If both are satisﬁed, the system is said
+to be intrinsically stable. Thermodynamic stability also provides other constraints:
+
+        C p ,k ≥ C v ,k ≥ 0,              K T ,k ≥ K s,k ≥ 0,                γk ≥ 0.                                                                          (15)
+
+This means that the phasic isentropic speed of sound is
+
+                      1
+        ck =                 > 0.                                                                                                                             (16)
+                  ρk K s,k
+A deeper analysis of real ﬂuids behavior [24] suggests also that, except for very special case [2],
+
+        γk ≥ 1,              βk ≥ 0,                   k ≥ 0.                                                                                                 (17)
+
+The criterion of thermal stability is generally satisﬁed by the EoS, however the respect of the mechanical stability is not al-
+ways ensured. Many EoS satisfy the mechanical stability until the so-called spinodal line, the line that separates the unstable
+domain from the stable/metastable one (see Fig. 2).
+284                                 M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+    Cubic EoS as van der Waals’ EoS, as well as some experimental EoS, exhibit the spinodal line. An example is given in
+Fig. 2 where we plot the saturation and the spinodal curves and an isobar for water according to the IAPWS-IF97 EoS. This
+ﬁgure also shows how we will treat the phasic EoS. The IAPWS-IF97 is a complete EoS for liquid and vapor water, hence,
+when we calculate pl = pl (ρl , el ), the couple (ρl , el ) must lie in the liquid domain, that is, up to the liquid spinodal curve.
+Similarly, the couple (ρ v , e v ) must always lie in the vapor domain, that is, up to the vapor spinodal curve. None of the
+phases can ever lie in the unstable domain given that it would be unphysical but also because it leads to non-real speed
+of sounds, hence, ill-posed hyperbolic systems. In this way we can treat stable and metastable phases without violating the
+thermodynamic conditions provided in Eqs. (14), (15), (16).
+    In classical thermodynamics the phase transition occurs at saturation conditions. On the contrary, in real systems, it very
+often occurs when ﬂuids are in the metastable domain. Especially in the context of fast transients, to well describe the
+physical phenomena, phases must be able to lie in the metastable regions. For this reason, in this paper the mass transfer
+occurs when one of the phases is metastable. The mass transfer from a metastable phase to the other takes place as a
+kinetic process, thus the spinodal curve is the limit beyond which phase change has already happened.
+    Other constraints are
+
+      ρk > 0, ek > 0, T k > 0,                                                                                                 (18)
+
+where the latter comes from the third law of thermodynamics.
+
+4. Physical modeling of the relaxation processes
+
+    As introduced in Section 1, phases can be in thermodynamic disequilibrium, that is, they are at different pressure, tem-
+perature and chemical potential. These metastable conditions are generally transitory, then, the thermodynamic equilibrium
+is going to be re-established. The terms responsible for the achievement of the equilibrium are the ones appearing on the
+right hand side of (1), which have already been introduced in Section 2. We present now the theoretical modeling of such
+processes that we consider to be sequence of three consecutive relaxations: i) a mechanical process, also called pressure
+relaxation process, ii) a thermal process, also called temperature relaxation process, iii) a chemical process that models the
+mass transfer phenomena.
+    The relaxation procedures discussed in this section aim to be EoS-independent and to describe the time-dependent pro-
+cess towards the equilibrium state. Let us remark that most of the works available in the literature, deal with instantaneous
+relaxation procedures to be used for very simple EoS such as the perfect gas or the stiffened gas EoS. In this section we
+show how to construct the dynamical systems of Ordinary Differential Equations (ODEs) describing the physics involved in
+the successive relaxation processes. First the pressure equilibrium step, then the temperature relaxation one and, ﬁnally, the
+mass transfer procedure.
+    To be schematic, the systems of ODEs describing the relaxation processes are initially cast in the form:
+
+      A(t , y) y = B(t , y),    A ∈ Rq×q ,      y, B ∈ Rq .                                                                    (19)
+For all the relaxation processes, A(t , y) will depend on the intrinsic relations between the independent variables, that is, the
+components of y. These relations are the ones dictated by thermodynamic laws and our assumptions on the followed ther-
+modynamic path. Thus, matrix A(t , y) describes the dependency between the time derivatives of the independent variables
+and does not depend on the modeling choices that will be made about the mass transfer or the pressure relaxation rate.
+Conversely, B(t , y) depends only on the modeling choices.
+   Then, to solve these nonlinear ODE systems, they are rewritten in their canonical form
+
+      y = F(t , y),                                                                                                            (20)
+where F(t , y) = A(t , y)−1 B(t , y). In order for A to be invertible, its rows must be linearly independent, that is, the number
+of equation of the system must equal its degrees of freedom.
+   In thermodynamics, each phase has two degrees of freedom (except for triple and critical points and the saturation
+curve), further, the mixture density and internal energy do not vary because of the mass and energy conservation. This
+means that a system composed by two phases has three degrees of freedom. For instance, two of them deﬁne the state of
+phase 1 and the third one describes the amount of phase 1 in the mixture.
+   In the pressure and temperature relaxation procedures, since no mass transfer takes place, the amount of one phase in
+the mixture remains unchanged, hence, the degrees of freedom reduce to two. Referring to Eq. (19), we can state that, for
+the three relaxation procedures, the degrees of freedom are:
+
+      q pres. , qtemp . = 2,   qchemical = 3.                                                                                  (21)
+
+    The vector of independent variables for the pressure and temperature relaxations will be: y = [ρ1 , e 1 ] T . This choice is
+suggested by the form of the EoS required for the convective step (see Eq. (6)), that is, pk = p (ρk , ek ). For the chemical
+relaxation step, the independent variables are: y = [m1 , ρ1 , e 1 ] T , where m1 = α1 ρ1 .
+                                                     M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308    285
+
+
+   During the relaxation step, the mixture density ρ and internal energy e do not change since each mesh cell can be
+considered as a closed thermodynamic system. Thus it is possible to express the magnitudes of phase 2 as dependent
+parameters of the magnitudes of phase 1 and of the mixture, that is
+                        m1                           ρ − m1                    ρ e − m1 e 1
+       α2 = 1 −              ,         ρ2 = ρ1               ,         e2 =                 .                                     (22)
+                        ρ1                           ρ1 − m1                     ρ − m1
+These deﬁnitions come, respectively, from the mixture saturation condition (3) and the mixture mass and energy invariance
+during any relaxation procedure.
+   In the following we describe the relaxation procedures starting from the fastest one, the pressure relaxation, then we
+discuss the thermal and chemical relaxations.
+   Before proceeding, let us clarify some physical considerations that stand behind our modeling choices. The heat exchange,
+in nature, occurs in two ways: sensible heat (conduction, convection and radiation) and latent heat. Hence the power per unit
+volume exchanged between the phases, for instance from phase 1 to phase 2, can be split as
+
+      q1V→2 = q1V→2,sens. + q1V→2,latent .                                                                                        (23)
+
+The ﬁrst provokes a temperature change of both phases, leading them towards an equilibrium temperature. The second is
+the energy released or absorbed during a mass transfer. An important physical constraint is
+
+      q1V→2,sens. × q1V→2,latent ≥ 0.                                                                                             (24)
+
+This means that if the sensible heat transfer occurs from phase 1 to phase 2, that is T 1 > T 2 , the latent heat must be
+transferred in the same direction, that is g 1 > g 2 .
+
+4.1. Pressure relaxation
+
+    At the end of the convection step, vapor and liquid evolve at different pressures. At the interface, the two phases exert a
+force that is proportional to the interface pressure, hence, a positive resultant force is applied to the lower pressure phase
+by the higher pressure phase. This force makes the system to tend towards the pressure equilibrium condition. However, as
+far as the equilibrium condition is not achieved, the phase at higher pressure makes a positive work since it expands its
+volume. A work exchange between the phases means that the phasic internal energies change.
+    This procedure is devoted to the modeling of this process in order to quantify the phasic internal energies changes,
+and as a result, the void fraction change. To this end, we consider each mesh cell as an isolated thermodynamic system
+(no-exchange of mass and energy with the outside world), composed by two subsystems that can be considered as closed
+thermodynamic systems (no-exchange of mass between them). Evidently, these subsystems delimit the liquid and the vapor.
+The ﬁrst law of thermodynamics for closed systems can be written for each phase. For phase 1:
+
+                                           d
+         th,2→1 − W 1→2 =                      (ρ1 e 1 V 1 ).                                                                     (25)
+                                          dt
+Here we use the typical convention of positive heat when it is provided from the outside world to the system, and positive
+work when it is done by the system to the outside.
+   The heat transfer will be taken into account in the next relaxation process, hence: th,2→1 = 0. Considering that V k =
+αk V , the ﬁrst law reads:
+                   dα1            d
+       − p int V         =            (ρ1 e 1 V 1 ).                                                                              (26)
+                    dt           dt
+p int is the interfacial pressure and, in this work, is assumed to be p int = α1 p 1 + α2 p 2 , an average pressure suggested by
+the momentum equation of system (1). As explained in Appendix B.1, according to the choice of p int , the second law of
+thermodynamic can be violated. To avoid that, the entropy of the system is always monitored during the computations and,
+if a violation occurs, then p int is reset to p int = max( p1, p2).
+     The void fraction time derivative, using basic rules of calculus, can be then rewritten as
+
+       dα1          1    dm1                   dρ1
+              =                       − α1             .                                                                          (27)
+        dt         ρ1        dt                dt
+During this relaxation, no mass transfer occurs, therefore m1 stays constant. Using this information and Eq. (27), the ﬁrst
+principle for the phase 1 is:
+
+       de 1        p int dρ1
+              =                   .                                                                                               (28)
+        dt         ρ12 dt
+286                                                              M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+This relation gives the temporal dependency of ρ1 and e 1 in order to respect the ﬁrst law of thermodynamics. However, it
+is not suﬃcient to describe the temporal evolution of the system during the pressure relaxation step. For this purpose, we
+need to provide a relation for the modeling of the temporal rate of change of one of the variables.
+    In the literature, many authors assume that the volume fractions vary proportionally to the pressure difference between
+the phases, that is
+
+        dα1
+                  ∝ ( p 1 − p 2 ).                                                                                                                 (29)
+            dt
+In the current work, the 6-equation model in (1) is used to approximate solutions to the single-pressure 5-equation two-
+phase ﬂow model of Kapila [20], then the pressure relaxation process is assumed to be inﬁnitely fast. For this reason, it is
+reasonable to suppose that the pressure disequilibrium follows an exponential decrease in time:
+
+        d( p 1 − p 2 )                        p1 − p2
+                                 =−                  p
+                                                             ,                                                                                     (30)
+                  dt
+where p > 0 is the characteristic time of the pressure relaxation process and it is set to a very small value so as to model
+an inﬁnitely fast process (the analyses of the orders of magnitude of this characteristic time is available in [20,21,27]).
+Equation (30) has an analytical solution, that is
+
+        ( p 1 − p 2 )(t ) = ( p 1 − p 2 )t =0 e −t /
+                                                                                 p
+                                                                                                      p        p
+                                                                                          for             =       (t , pk ),                      (31)
+which is always positive. This choice allows us to construct numerical schemes that are more physically consistent avoiding
+that the pressure disequilibrium may change its sign (for p > 0). It guarantees better computational features, thanks to
+the possibility to employ a semi-analytical numerical procedure.
+   Let us now construct a dynamical system, as (19), coupling Eqs. (28) and (30). Using the caloric EoS: ek = ek ( pk , ρk ), the
+time derivative of the speciﬁc internal energy is
+                                             
+        dek                ∂ ek    dpk     ∂ ek    dρk
+                 =                     +               .                                                                                           (32)
+         dt                ∂ pk ρk dt      ∂ ρk pk dt
+                     dpk
+Solving for           dt
+                         :
+                                                                              
+        dpk                           dek  ∂ ek                            dρk
+                  = ρk k                 −                                           .                                                             (33)
+         dt                           dt   ∂ ρk                       pk    dt
+
+As derived in Eq. (28),
+                                              dek
+                                               dt
+                                                  = p int2 ddtρk , hence
+                                                    ρ    k
+                                                                
+        dpk                           p int∂ ek                              dρk
+                  = ρk k               2
+                                         −                                           .                                                             (34)
+         dt                           ρk   ∂ ρk                       pk      dt
+                                                                                                                                              dρ   dρ
+In order to obtain a relation for the time-evolution of ρ1 , we need to express a dependency relation between dt1 and dt2 .
+To this end, one should use the constraint of the mass conservation for the mixture. Considering that ρ = α1 ρ1 + α2 ρ2 and
+     dρ
+that dt = 0, one obtains
+
+        dρ2                  ρ1 − ρ2 dm1 α1 ρ2 dρ1
+                  =−                    −          ,                                                                                               (35)
+         dt                   α2 ρ1 dt    α2 ρ1 dt
+however, for the pressure relaxation step, m1 stays constant. Plugging (34) and (35) into (30), and rearranging, one obtains:
+
+            dρ1                  p1 − p2
+        a             =−                  p
+                                                 ,                                                                                                 (36)
+             dt
+where
+                                                                                                                
+                                 p int ∂ e1                                       α1 ρ2       p int ∂ e2
+        a = ρ1          1            −                                     + ρ2 2                 −                                                (37)
+                                 ρ12   ∂ ρ1                      p1               α2 ρ1       ρ22   ∂ ρ2               p2
+
+For such a case, we can write the ODE system:
+                                                                            
+                 a           0       d         ρ1                − p 1 −pp 2
+                                                         =                           ,                                                             (38)
+            − p int2         1       dt        e1                      0
+                 ρ1
+that, in the canonical form becomes
+                                                            M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                              287
+
+      ⎧
+      ⎨ dρ1 = − 1 p 1 −pp 2 ,
+            dt              a
+                                                                                                                                                                                   (39)
+      ⎩ dedt1 = − p int2 p 1 −pp 2 .
+                            aρ1
+
+This ODE system is the one that will be employed in our numerical scheme. For a suﬃciently small p , at the end of the
+pressure relaxation process, the two phasic pressures would be very close each other. For instance, for p = t conv /9, the
+ﬁnal pressure disequilibrium is around the 0.01% of the initial one. As a result, after the pressure relaxation procedure,
+phases may be considered roughly in pressure equilibrium for p < t conv /9.
+   For the analysis of the irreversibility of the pressure relaxation see Appendix B.1.
+
+4.2. Temperature relaxation
+
+   At the end of the pressure relaxation step, the phases are roughly at same pressure but at a different temperature. During
+this step, the phasic temperatures tend towards an equilibrium temperature for the mixture. Similarly to the approach of
+the previous section, the mesh cell is considered as an isolated thermodynamic system composed of two closed subsystems
+that identify each of the two phases.
+   For phase 1, the ﬁrst law is again the one reported in Eq. (25). However the heat ﬂux is not anymore zero, but equal to
+
+          th,2→1 = h A int ( T 2 − T 1 ).                                                                                                                                          (40)
+Here we consider that the sensible heat is mainly due to convection. h is the heat transfer coeﬃcient expressed in W/m2 K
+and A int is the interface area expressed in m2 and ﬂow pattern dependent. This dependency is taken into account just at
+the beginning of the temperature relaxation step and then A int is not supposed to vary during the process.
+   The ﬁrst principle for phase k is
+
+       dek            h A int                           p int dρk
+                 =               (T j − T k ) +                     .                                                                                                              (41)
+       dt             mk V                               ρk2 dt
+   Since the pressure equilibrium is almost achieved at the end of the previous relaxation step, we impose the dynamical
+pressure equilibrium
+
+       dp 1           dp 2
+                 =           .                                                                                                                                                     (42)
+       dt              dt
+It does not mean that we impose p 1 (t ) = p 2 (t ) = p (t ), rather that the pressure difference between phases does not change
+during the heat transfer process. Since the previous step has exponentially decreased the pressure disequilibrium but phasic
+pressures are still somewhat different, it would be inconsistent in the general case to consider them as equal. If the pressure
+relaxation step drives the two phases to equilibrium p 1 = p 2 , then it suﬃces to impose the relation above (42) to ensure
+that mechanical equilibrium is maintained during thermal relaxation.
+    Using Eq. (33), this condition becomes
+                                                                                                                                                                  
+                      h A int                               p int ∂ e1                        dρ1                    h A int                        p int ∂ e2         dρ2
+      ρ1 1                        (T 2 − T 1 ) +                −                                       = ρ2 2                 (T 1 − T 2 ) +           −                        . (43)
+                      m1 V                                  ρ12   ∂ ρ1                   p1   dt                     m2 V                           ρ22   ∂ ρ2    p2   dt
+
+Phasic densities can be correlated by (35) and this, ﬁnally, provides the temporal evolution equation of ρ1 :
+                                                                               
+          dρ1                h A int                           1            2
+      a               =−               (T 2 − T 1 )                 +               ,                                                                                              (44)
+           dt                    V                            α1        α2
+where a is the one deﬁned in (37). For such a case, we can write the ODE system:
+                                                    ⎡                                  ⎤
+              a          0        d        ρ1             − h AVint ( T 2 − T 1 ) α11 + α22
+                                                    =   ⎣                                    ⎦             ,                                                                       (45)
+          − p int2       1        dt       e1                       h A int
+                 ρ1                                                 m1 V
+                                                                            (T 2 − T 1 )
+which, in the canonical form becomes
+      ⎧                                             
+        dρ1
+      ⎪           h A int              1
+      ⎨ dt = − V ( T 2 − T 1 ) a α1 + α2 ,
+                                              1    2
+
+
+                                                                                                                                                                                 (46)
+      ⎪
+      ⎩ dedt1 = − h AVint ( T 2 − T 1 ) p int2 α1 + α2 − m1 .
+                                                 1     2 aρ1
+                                                           1
+
+
+h A int / V is assigned or calculated at the beginning of this relaxation procedure and is assumed to not change during this
+process. In order to close the system, we need to provide the phasic EoS pk = pk (ρk , ek ), T k = T k (ρk , ek ) (or alternatively,
+T k = T k (ρk , pk )) and the values of ck and k .
+288                                                           M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+   We can see that system (46) does not need any characteristic time for this process since it is intrinsically deﬁned,
+somehow, by h A int / V and the other thermodynamic parameters.
+   For the analysis of the irreversibility of the temperature relaxation see Appendix B.2.
+   In the case of a quasi-instantaneous temperature relaxation with a general EoS, instead of arbitrarily increasing the
+morphological term h A int / V , one can employ the semi-analytic procedure proposed in Appendix A.1. It will provide a much
+more robust numerical scheme.
+
+4.3. Mass transfer
+
+    This procedure allows the mass transfer for both condensation and evaporation events. In the following, we assume that
+the mass transfer occurs from phase 1, the giver, to phase 2, the taker. This means that, in terms of chemical potentials,
+g 1 > g 2 . In an evaporation process, phase 1 is the liquid and phase 2 is the vapor, for a condensation process, it is the
+opposite.
+    An important assumption is to neglect the exchange of speciﬁc kinetic and potential energies since phases move at the
+same velocity at the same vertical level, therefore, a portion of mass, when passing from phase 1 to phase 2, does not
+change its speciﬁc kinetic energy. If the same mass transfer technique is adopted for the 7-equation model [1], or for any
+other model with velocity disequilibrium, this exchange should be taken into account.
+    The heat transfer has been already taken into account in the previous relaxation process, thus th,2→1 = 0. The mass
+conservation law for the open system deﬁned by the phase 1 is
+
+        dM 1             dm1
+                   =V                   = −G 1→2 A int .                                                                                   (47)
+         dt                   dt
+The mass conservation law for the open system of phase 2 is
+
+        dM 2             dm2
+                   =V                   = +G 1→2 A int .                                                                                   (48)
+         dt                   dt
+Obviously, due to the global mass conservation of the closed system represented by phase 1 and 2 together:
+
+        dm1              dm2
+               =−                   .                                                                                                      (49)
+         dt                  dt
+The mixture energy conservation provides a relation between the speciﬁc energies time derivatives:
+
+        de 2            e 1 − e 2 dm1                   m1 de 1
+               =−                                  −                .                                                                      (50)
+         dt                   m2            dt          m2 dt
+   Similarly to what done in Section 4.2, in the following we impose the same pressure equilibrium condition expressed
+                                                                                      dρ   dρ
+in (42). Thanks to Eqs. (35) and (50) we can express the dependency relation between dt1 , dt2 , and de
+                                                                                                      dt
+                                                                                                        1
+                                                                                                          , de
+                                                                                                             dt
+                                                                                                               2
+                                                                                                                 , Eq. (42) is
+equivalent to
+
+             dm1               dρ1                de 1
+        ip         + jp                  + kp             = 0,                                                                             (51)
+              dt                  dt               dt
+where
+                                                             
+                             e1 − e2                   ∂ p2     ρ1 − ρ2
+        i p = ρ2         2                  +                           ,
+                                  m2                   ∂ ρ2  e 2 α2 ρ1
+                                                     
+                       ∂ p1                      ∂ p2        α1 ρ2
+        jp =                            +                          ,                                                                       (52)
+                       ∂ ρ1        e1            ∂ ρ2    e 2 α2 ρ1
+                                             m1
+        k p = ρ1         1+        ρ2 2            .
+                                             m2
+   Since the mass transfer process occurs after the temperature relaxation step, the temperature difference between the
+phases stays constant, which means:
+
+        dT 1           dT 2
+               =              .                                                                                                            (53)
+         dt            dt
+    This equation is imposed to maintain the temperature difference attained in the previous step during mass transfer,
+hence avoiding the sensible heat transfer to take place. In fact, if thermal relaxation is slow, phases could be at different
+temperatures. If the phases have instead reached thermal equilibrium then the condition (53) allows us to ensure that
+temperature equilibrium is maintained during the mass transfer process. By considering ek = ek ( T k , ρk ), its time derivative
+is:
+                                                                    M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308    289
+
+                                                              
+        dek                      dT k                ∂ ek               dρk
+                  = C v ,k                 +                                      .                                                              (54)
+         dt                       dt                 ∂ ρk          Tk    dt
+                   dT k
+Solving for         dt
+                        :
+                                                                                   
+        dT k                 1         dek     ∂ ek                          dρk
+                   =                         −                                            .                                                      (55)
+         dt              C v ,k           dt   ∂ ρk                     Tk    dt
+
+Imposing that the temperature difference stays constant, one obtains
+
+             dm1                   dρ1                    de 1
+        iT               + jT                  + kT                 = 0,                                                                         (56)
+                  dt                  dt                   dt
+where
+                                                                   
+                        1 e1 − e2                          ∂ T2           ρ1 − ρ2
+        iT =                                     +                                ,
+                   C v ,2          m2                      ∂ ρ2        e 2 α2 ρ1
+                                                          
+                         ∂ T1                        ∂ T2              α1 ρ2
+         jT =                              +                                 ,                                                                   (57)
+                         ∂ ρ1         e1             ∂ ρ2          e 2 α2 ρ1
+                         1                 1 m1
+        kT =                     +                     .
+                       C v ,1         C v ,2 m2
+   For a general closure law for the mass transfer, system (19) takes the form:
+        ⎡                             ⎤          ⎡             ⎤        ⎡                            ⎤
+             1          0         0                  m1                      −G 1→2 AVint
+        ⎢                             ⎥ d ⎢ ⎥ ⎢                                                      ⎥
+        ⎣ ip            jp       kp ⎦     ⎣ ρ1 ⎦ = ⎣                                   0             ⎦                                           (58)
+                                           dt
+             iT        jT        kT                   e1                               0
+where matrix Am (y) gives the dependency of the independent variables: m1 , ρ1 , e 1 for any closure law for the mass transfer.
+Conversely, the right hand side depends exclusively from this closure law.
+   The inverse matrix is:
+                        ⎡                                                                            ⎤
+                                      1                        0                          0
+                        ⎢ i p k T −k p i T                  −k T                         kp        ⎥
+         −1
+        Am  =⎢                                                                                     ⎥
+                                                                                  k p j T − j p kT ⎦ ,                                           (59)
+             ⎣ k p j T − j p kT                       k p j T − j p kT
+                              j p i T −i p j T                 jT                       − jp
+                             k p j T − j p kT         k p j T − j p kT            k p j T − j p kT
+
+hence, the canonical form for the ODE system is
+        ⎧
+        ⎪
+        ⎪
+          dm1
+              = −G 1→2 AVint ,
+        ⎪
+        ⎨ dt
+          dρ1                  i k −k i
+           dt
+              = −G 1→2 AVint k pp j TT − j pp kTT ,                                                                                              (60)
+        ⎪
+        ⎪
+        ⎪
+        ⎩ de1 = −G 1→2 A int j p i T −i p j T .
+           dt           V k p j T − j p kT
+
+    This system describes the temporal evolution of ρ1 and e 1 that complies with: (i) the mixture mass conservation, (ii) the
+mixture energy conservation, (iii) the pressure equilibrium, and, (iv) the phasic temperature difference invariance, for a
+given mass transfer term that deﬁnes the temporal evolution of m1 . Thus, to close the system, a closure law for the mass
+transfer term G 1→2 A int , is needed.
+    In the context of the non-equilibrium two-phase ﬂow, various closure laws have been formulated to describe the mass
+transfer process. For instance nucleation models (see [28,29]), statistical mechanics theory (see [38–40]), or simpler relax-
+ation models. However, an important physical feature to be respected is: the deeper the metastability reached, the higher is
+the probability for the phase change to occur. This physical evidence translates here in considering the mass transfer rate to
+be somewhat proportional to the thermodynamic disequilibrium. This is generally done in terms of chemical disequilibrium,
+that is, the difference of the phasic Gibbs free enthalpies:
+
+        dm1                   g 1 − g 2 A int                                     g
+                   =−                  g
+                                                           ,                          > 0,                                                       (61)
+         dt                                      V
+where the parameter g is the characteristic relaxation time towards the chemical equilibrium of the mixture. Another way
+is to use the mass relaxation law of Bilicki and co-workers [4–6]:
+
+        dm1                   m1 − m1,eq                                      g
+                   =−                      g
+                                                      ,                           >0                                                             (62)
+         dt
+290                                                         M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+that is, the partial masses (or, equivalently, the mass fractions) relax exponentially towards the equilibrium condition deﬁned
+by m1,eq . In [4–6] the authors provided also some closure laws for g however they are intended just for ﬂashing ﬂows.
+   For the analysis of the irreversibility of the mass transfer process see Appendix B.3.
+   In the case of a quasi-instantaneous Gibbs free enthalpy relaxation with a general EoS, the semi-analytic procedure
+proposed in Appendix A.2 guarantees greater numerical robustness than (60).
+
+5. Numerical solution methods
+
+   Considering the contribution of the relaxation sources, the six-equation model becomes a system of PDEs with source
+terms:
+         ⎧                                                                                                        
+                                                                                               i k −k i
+         ⎪
+         ⎪∂t α1 + u · ∇ α1 = aρα1 1 p ( p 1 − p 2 ) + aαρ11 h AVint ( T 1 − T 2 ) − ρ11 1 − α1 k pp j TT − j pp kTT G 1→2 AVint ,
+         ⎪
+         ⎪
+         ⎪
+         ⎪
+         ⎪
+         ⎪∂t (α1 ρ1 ) + ∇ · (α1 ρ1 u) = −G 1→2 AVint ,
+         ⎪
+         ⎪
+         ⎪
+         ⎨∂ (α ρ ) + ∇ · (α ρ u) = +G               A int
+            t    2 2                          2 2         ,       1→2 V
+                                                                                                                                         (63)
+         ⎪
+         ⎪∂t (ρ u) + ∇ · [ρ u ⊗ u + (α1 p 1 + α2 p 2 )I] = 0,
+         ⎪
+         ⎪
+         ⎪
+         ⎪
+         ⎪
+         ⎪∂t (α1 ρ1 E 1 ) + ∇ · [α1 (ρ1 E 1 + p 1 )u] +  = − aαρ11p intp ( p 1 − p 2 ) + b T h AVint ( T 1 − T 2 ) − b g G 1→2 AVint
+         ⎪
+         ⎪
+         ⎪
+         ⎩
+          ∂t (α2 ρ2 E 2 ) + ∇ · [α2 (ρ2 E 2 + p 2 )u] −  = + aαρ11p intp ( p 1 − p 2 ) − b T h AVint ( T 1 − T 2 ) + b g G 1→2 AVint
+                                                       
+                           p int                                                             j i −i j
+where b T = α1 ρ1                        α1 + α2
+                                          1         2
+                                                            − α11ρ1    and b g = α1 ρ1 k p j T − jp kT .
+                           aρ12                                                               p T     p T
+
+   In this section, we discuss the numerical methods used for solving system (63). The solution is obtained by a succession
+of operators [33] of ﬁrst order,
+
+         Uni +1 = L source
+                      t       t
+                           L hyp Uni                                                                                                     (64)
+
+or second order
+
+         Uni +1 = L source L hyp
+                         t /2 t                  t /2
+                                 L source Uni ,                                                                                          (65)
+
+where L hyp and L source denote, respectively, the hyperbolic and the source operator. The latter is composed by three
+operators: L p , L T , L g that are, respectively, the operators for pressure, temperature and chemical potential relaxation pro-
+cedures. Considering for simplicity the ﬁrst order operator splitting, at the end of the hyperbolic operator the state vector
+is Un+ = L hyp
+             t
+                Un , that is used as initial value for the pressure relaxation operator at the end of which the state variable
+is Un+, p = L p t Un+ . This is used as initial value for the temperature relaxation and the result will be Un+, pT = L T t Un+, p ,
+which, in turn, is the initial value for the mass transfer procedure, giving, ﬁnally: Un+, pT g = L g t Un+, pT .
+
+5.1. Hyperbolic operator
+
+      The application of the hyperbolic operator to Un will give an intermediate state
+
+         Un+ = L hyp
+                  t
+                     Un ,                                                                                                                (66)
+
+which is used in the subsequent step as initial value for the integration of the pressure relaxation terms. For simplicity we
+describe the solver for the 1D system. In the so-called wave propagation form of [22], the second-order numerical scheme
+for the hyperbolic operator has the following form:
+
+                                 t                                                     t
+         Uni + = Uni −               (A+ Ui − 1 + A− Ui + 1 ) +                            (F2nd  − F2nd  ).                             (67)
+                                 z                          2                2         z     i− 1 2  i+ 1    2
+
+Here A± Ui + 1 are the so-called ﬂuctuations at the interface zi + 1 between cells i and i + 1. Namely, A+ Ui + 1 is the
+              2                                                    2                                              2
+right-going ﬂuctuation, A− Ui + 1 is the left-going one. Following [22], the ﬂuctuations can be calculated in terms of the
+                                                        2
+wave solution structure of local Riemann problems at interfaces zi + 1 as:
+                                                                                                             2
+
+
+                                
+                                M                                                          
+                                                                                           M
+         A+ U i − 1 =                    sm+1 W m 1 ,                 A− U i + 1 =                sm−1 W m 1 ,                           (68)
+                     2                    i− 2      i− 2                           2               i+ 2     i+ 2
+                                m =1                                                       m =1
+
+where s+ = max(s, 0) and s− = min(s, 0), and where W m and sm , m = 1, . . . , M, indicate the waves and speeds, respectively,
+representing the Riemann solution structure for initial data pairs (Ui , Ui +1 ). An approximate Riemann solver is needed to
+                                              M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308         291
+
+
+compute these quantities. Here we will consider Riemann solvers composed of M = 3 waves. This well represents the wave
+pattern of system (1), which is composed of three waves as the single-phase Euler equations.
+   The second-order accuracy of the hyperbolic operator is achieved thanks to the second-order correction ﬂuxes:
+                                                           
+                 1
+                         M
+                                               t
+      F2nd1 =                |sm    |   1−         |sm    |   W m,2nd                                                           (69)
+        i+ 2     2             i+ 1
+                                  2            z     i+ 12
+                                                                  1
+                                                                      i+ 2
+                     m =1
+
+          m,2nd
+where W          are a modiﬁed version of W m 1                           obtained by applying a limiter function (cf. [22]).
+          i + 12                           i+ 2
+   To calculate the ﬂuctuations we have adopted the approximate solver proposed in [26] for system (1). This solver does
+not discretize the nonconservative terms (U, ∂z U) in the phasic total energy equations. This choice has been analyzed and
+discussed in [14], where we conclude that, except for very strong shocks in the two-phase mixture, these nonconservative
+terms do not affect the numerical results when the pressure relaxation operator is activated.
+   Except for the ﬁrst equation, which describes the advection of α1 , the system is now in a conservative form. In such a
+case, the interfacial ﬂuctuations of Eq. (67) may be deﬁned as:
+
+      A+ Ui − 1 = Fi − F H LLC
+                            1 ,                       A− Ui + 1 = F H LLC
+                                                                       1  − Fi .                                                (70)
+                     2                i− 2                                2    i+ 2
+
+   The terms F H LLC
+                  1  have been deﬁned applying the idea of the HLLC solver of Toro et al. [35] and consists in applying the
+                    i± 2
+standard HLLC method to the conservative portion of the system plus the advection equation for α1 . The resulting solver
+consists of three waves W i , i = 1, 2, 3, moving at speeds
+
+      s1 = S  ,             s2 = S ∗ ,      s3 = S r ,                                                                         (71)
+
+that separate four constant states U , U∗ , Ur∗ and Ur . Here we indicate with subscripts ∗ , ∗ r quantities corresponding to the
+states U∗ and Ur∗ adjacent (respectively on the left and on the right) to the middle wave propagating at speed S ∗ . Following
+Davis [11] we deﬁne
+
+       S  = min(u  − c  , u r − cr ),               S r = max(u  + c  , u r + cr ).                                        (72)
+
+The speed S ∗ is then determined as in [34]:
+
+                         p r − p  + ρ u  ( S  − u  ) − ρr u r ( S r − u r )
+       S ∗ = u∗ =                                                                     .                                         (73)
+                                   ρ ( S  − u  ) − ρr ( S r − ur )
+The left and right sound speeds c  and cr correspond to the sound speed of the homogeneous six-equation model chom in
+(5). Note that although nonconservative terms are neglected in this simple HLLC solver in the deﬁnition of the waves for
+the phasic total energies, the speed of sound used in the deﬁnition of the speeds of the waves is the one of the model
+that does include nonconservative terms. The middle states U∗ , Ur∗ have been deﬁned in [26] so as to satisfy the following
+Rankine–Hugoniot conditions, based on the conservative portion of the system:
+                                                             ∗(ζ )
+       F (ζ ) (Ur ) − F (ζ ) (Ur∗ ) = S r (Ur
+                                               (ζ )
+                                                      − Ur           ),
+                                             ∗(ζ )
+       F (U∗ ) − F (ζ ) (U ) = S  (U − U ),
+         (ζ )                                         (ζ )
+                                                                                                                                (74)
+                                             ∗(ζ )    ∗(ζ )
+       F (ζ ) (Ur∗ ) − F (ζ ) (U∗ ) = S ∗ (Ur     − U ),
+ζ = 2, . . . , 6. Then, the middle states are obtained as
+                ⎡                                                                            ⎤
+                                                  α1,ι
+            ⎢                                              −u ι
+                                             (α1 ρ1 )ι SSιι−                        ⎥
+            ⎢                                                S∗                     ⎥
+            ⎢                                                                       ⎥
+            ⎢                                       S ι −u ι
+                                        (α2 ρ2 )ι S ι − S ∗                         ⎥
+            ⎢                                                                       ⎥
+            ⎢                                                                       ⎥
+      U∗ι = ⎢                            ρ   S ι −u ι ∗
+                                                       S                            ⎥,                                          (75)
+            ⎢                              ι Sι−S∗                                  ⎥
+            ⎢                                                                   ⎥
+            ⎢ (α ρ ) S ι −u ι E + ( S ∗ − u ) S ∗ +                 p 1,ι           ⎥
+            ⎢ 1 1 ι S ι − S ∗ 1,ι                        ι     ρ1,ι ( S ι −u ι )    ⎥
+            ⎣                                                                   ⎦
+                            −u ι
+                                   E 2,ι + ( S ∗ − u ι ) S ∗ + ρ ( S2,−
+                                                                    p
+              (α2 ρ2 )ι SSιι− S∗
+                                                                          ι
+                                                                2,ι ι u ι )
+
+
+ι = , r. The waves for this simple HLLC-type solver are
+
+      W 1 = U∗ − U ,            W 2 = Ur∗ − U∗ ,           W 3 = Ur − Ur∗ .                                                  (76)
+292                                     M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+5.2. Relaxation operators
+
+     The relaxation operators are essentially represented by the three systems of ODEs reported in Eqs. (39), (46), (60). They
+can be solved by both implicit and explicit ODE solvers. Generally speaking, the implicit ODE solvers are more robust due
+to their larger stability domain however they are much more expensive than the explicit schemes since a nonlinear system
+must be solved at each time step. Especially when dealing with time consuming EoS, the computational cost of this kind of
+ODE solvers could be too high. Further due to the so-called Dahlquist barrier, the A-stability is lost for an implicit scheme
+with accuracy order higher than 2 (unless using coupled methods).
+     For this work, ODE solvers with this order of accuracy have proven to not be adequate. For instance, we have tested
+implicit low-accuracy ODE solvers (backward Euler and Crank–Nicolson solvers) for the temperature relaxation, and we ob-
+served that the pressure equilibrium between the phases is often violated. This means that the heat exchange does not
+occur anymore at the mechanical equilibrium as imposed by Eq. (42). Analogously, using implicit low-accuracy ODE solvers
+for the mass transfer procedure, the thermal and the mechanical equilibrium are often violated as well. These provoked the
+appearance of some oscillations in our 1-D shock-tube tests.
+     For the calculations made in this article we mainly used high order explicit Runge–Kutta (RK) methods with adaptive
+stepsize. The order of accuracy of the RK algorithms tested spanned from 3 to 8. However the most used one was the
+so-called RK45, i.e. the algorithm proposed by Fehlberg [16], that is, a method of fourth order with an error estimator of
+ﬁfth order for the calculation of the variable time step. The drawback of this explicit method is the loss of stability for
+stiff problems. The stiffness of our ODE systems depends on the values of some parameters: p for the pressure relaxation,
+h A int / V for the temperature relaxation and g for the mass transfer process. For very low values of p , g and for very
+high values of h A int / V , the ODE systems may become stiff.
+     The pressure relaxation procedure is always stiff since we aim to approximate unique-pressure ﬂows. This may cause
+unphysical behaviors as the phasic pressures intersections.
+     On the other hand, as we have already mentioned, using time consuming EoS, it would be too expensive to employ im-
+plicit methods for stiff ODEs. Hence we needed to assume that the pressure disequilibrium follows an exponential decrease
+in time as shown in (30). The latter has an analytical solution, reported in (31), that can be used for computational purposes
+designing a semi-analytical algorithm. The canonical form of the pressure relaxation ODE system can be rewritten as
+      ⎧
+      ⎨ dρ1 = − 1 p ( p 1 − p 2 )hyp e −t / p ,
+          dt       a
+                                                                                                                                  (77)
+      ⎩ dedt1 = − p2int p ( p 1 − p 2 )hyp e −t /
+                                                    p
+                                                        .
+                   aρ1
+
+Here ( p 1 − p 2 )hyp is the pressure disequilibrium at the end of the hyperbolic step. This choice has been very beneﬁcial
+allowing to construct a very robust pressure relaxation scheme, preventing the intersection of phasic pressures.
+
+6. Equilibrium recovery test
+
+   The relaxation procedures proposed in this paper aim to drive the liquid–vapor mixture from a disequilibrium state
+towards the equilibrium state (with an arbitrary rapidity). The disequilibrium state is the one provided by the hyperbolic
+operator, then, the relaxations are applied cell by cell. In this section we verify that the proposed procedures are able to
+recover the correct equilibrium state. Moreover, we compare results for an accurate EoS and a very simple one, showing the
+advantage of working with costly but accurate EoS.
+   Let us take a disequilibrium mixture of liquid and vapor water, at rest. The liquid is at pl = 9 MPa and T l = T sat ( pl ) −
+1 K ≈ 575.50 K, thus, in subcooled conditions. The vapor is at p v = 7 MPa and T v = T sat ( p v ) + 1 K ≈ 559.98 K, hence in
+superheated conditions. The mixture is composed by 10% in mass of vapor. If the mixture had been in a full thermodynamic
+equilibrium, then: pl = p v = p eq ≈ 8.29 MPa, T l = T v = T sat ( p eq ) ≈ 570.69 K, gl = g v = g sat ( p eq ) ≈ −513.32 kJ/kg and the
+vapor quantity would be 12.4%.
+   Now, starting from this disequilibrium state, we want to recover the equilibrium one solving in succession the three
+systems of ODEs reported in Eqs. (39), (46), (60). Here we have chosen as mass transfer driver the chemical potential
+disequilibrium as reported in Eq. (61).
+   The results of the three relaxations processes are presented in Fig. 3, 4, 5. In the ﬁrst, phasic pressures converge to
+an equilibrium value that is rather close to the initial vapor pressure. This is obvious given that a small increase of the
+volume occupied by the liquid makes its pressure to reduce dramatically. In fact the liquid has a much more stiff behavior
+than the vapor. The pressure disequilibrium decays exponentially as imposed by (30). During this transient the thermal and
+chemical disequilibrium stay almost unchanged. It is remarkable how the stiffened gas EoS is able to well represent the
+water behavior. However, this was expected due to the fact that in the phase space, the SG-EoS and IAPWS-IF97 had similar
+trends (see Fig. 14). The parameter for the stiffened gas EoS have been calculated as in [18].
+   Then the mixture undergoes a sensible heat transfer process to equilibrate their phasic temperatures. For this case we
+consider h A int / V = 108 W/(m3 K), which is not a realistic value, but it has been chosen to make phases to converge towards
+an equilibrium temperature. During this process, the pressure difference stays constant as enforced in Eq. (42). Let us notice
+that notwithstanding with the effort to calculate reliable SG coeﬃcients, the two EoS converge to a different equilibrium
+                                             M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                           293
+
+
+
+
+Fig. 3. Time evolution of properties during the pressure relaxation step. On the left, ρl , el , αl , on the right phasic pressures, temperatures and free enthalpies.
+The initial conditions are: liquid water at 9 MPa and the vapor water at 7 MPa, both close to their respective saturation temperatures. Both the stiffened
+gas and the IAPWS-IF97 EoS are considered and their trends are qualitatively similar. For this case p = 10−3 s.
+
+
+
+
+Fig. 4. Time evolution of properties during the temperature relaxation step. On the left, ρl , el , αl , on the right phasic pressures, temperatures and free
+enthalpies. The initial conditions correspond to the ﬁnal conditions of the previous case (see Fig. 3). For this case we consider h A int / V = 108 W/(m3 K),
+which is not a realistic value, however it has been chosen to show that phasic temperatures converge, while the phasic pressure maintain their small
+discrepancy.
+
+
+state: the discrepancy is roughly of 2 bar and 2 K. The reasons are essentially two: the SG coeﬃcients are constant, but even
+more important, the behavior in the phase space is different (see Fig. 15) given the different trends of the EoS derivatives.
+Note that the phasic free enthalpies intersect during this relaxation process and this is not an unphysical behavior. In fact,
+being almost at the same pressure and temperature, phases may have very similar phasic free enthalpies. Unphysical would
+be that the liquid phase has a higher temperature but a lower free enthalpy than the vapor, violating the condition in (24).
+Another unphysical phenomenon would be the intersection of the phasic free enthalpies during the mass transfer process
+that would violate the second law of thermodynamics.
+   Finally, the mixture at pressure and temperature equilibrium undergoes a mass transfer process that will establish the
+chemical equilibrium. This process is driven by Eq. (61) and takes place with mechanical and thermal equilibrium as guar-
+anteed by Eqs. (42) and (53). Due to the different behavior of the thermodynamic derivatives, the dynamical behavior of the
+two considered EoS is also affected. First, this is visible by the fact that the same value of the characteristic time g pro-
+294                                        M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+Fig. 5. Time evolution of properties during the chemical relaxation step. On the left, ρl , el , αl , on the right phasic pressures, temperatures and free
+enthalpies. The initial conditions correspond to the ﬁnal conditions of the previous case (see Fig. 4). For this case we consider A int / V = 1 m−1 and
+  g
+    = 7 m4 /(kg s).
+
+
+
+
+Fig. 6. Evolution on the T –v of liquid (on the left) and vapor (on the right), described by the IAPWS-IF97, for the equilibrium recovery test (cf. Section 6).
+
+
+
+duces different time evolutions. Namely, the SG-EoS is much faster than the IAPWS-IF97 in recovering the full equilibrium.
+Secondly, the two EoS converge to different equilibrium states (the discrepancy is around 2 bar and 4 K).
+   At the end, the IAPWS-IF97 has reached the correct equilibrium condition whereas the SG-EoS has not. The paths fol-
+lowed by the phases described by the IAPSW-IF97 onto the T –v diagram are reported in Fig. 6.
+
+7. 1-D numerical tests
+
+   We now present some numerical tests of Riemann problems in 1D geometry. The relaxation procedures developed above
+and reported in Eqs. (39), (46), (60) are now coupled to the hyperbolic operator described in Section 5.1 for two-phase ﬂow
+calculations.
+   This section presents ﬁrst some numerical tests involving ﬂuids governed by the stiffened gas EoS to show the consis-
+tency of our relaxation techniques with the instantaneous relaxation procedures developed in [26]. Moreover, due to the
+simplicity of this EoS, for some tests we are able to make a comparison with an exact solution. Then we tackle the chal-
+lenging task of dealing with a complex EoS: the already mentioned IAPWS-IF97. Some comparisons are done between the
+present model and the classical homogeneous equilibrium model (HEM). The latter has also been integrated in CLAWPACK
+and its EoS is handled by the look-up table technique presented in [13].
+   Unless speciﬁed, all the numerical results have been obtained with C F L = 0.8 on 1000 cell meshes.
+                                    M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308              295
+
+
+                                       Table 1
+                                       Parameters for the Stiffened Gas EoS for liquid and vapor wa-
+                                       ter (ﬁrst test in Sec. 7.1).
+
+                                         Phase             γ               π [Pa]              η [J/kg]
+                                         liquid            4.4             6 × 10   8
+                                                                                               0
+                                         vapor             1.4             0                   0
+
+
+
+                                       Table 2
+                                       Parameters for the Stiffened Gas EoS for liquid and vapor wa-
+                                       ter (second test in Sec. 7.1).
+
+                                         Phase      γ          π [Pa]   η [J/kg]           c v [J/(kg K)]
+                                         liquid     2.35       109      −1167 × 103        1816
+                                         vapor      1.43       0        +2030 × 103        1040
+
+
+
+7.1. Water cavitation problem with the stiffened gas EoS
+
+   A velocity discontinuity is initially set at the middle of a pipe of 1 m length, the velocity value being −|u | on the left
+side and +|u | on the right side. The ﬂuid is a mixture of vapor and liquid water at the same thermodynamic conditions in
+the entire pipe. Due to the initial velocity discontinuity, two rarefaction waves generate moving leftwards and rightwards.
+They are symmetric given that the absolute value of the initial velocity is equal on the two sides of the pipe. A trivial
+contact discontinuity wave of zero speed appears as well in the center of the pipe.
+   Here we test two different strengths of the initial velocity discontinuity: a mild one with |u | = 0.2 m/s and a stronger
+one with |u | = 2 m/s. The initial conditions are the same for both tests and are:
+      
+        ρ v = 0.63 kg/m3 , ρl = 1150 kg/m3 , p = 105 Pa, α v = 10−2 , for 0 m ≤ z ≤ 0.5 m,
+                                                                                                                          (78)
+        ρ v = 0.63 kg/m3 , ρl = 1150 kg/m3 , p = 105 Pa, α v = 10−2 , for 0.5 m ≤ z ≤ 1 m.
+   For both tests, the ﬂuid is described by the stiffened gas EoS. However, two different set of EoS parameters are used. For
+the ﬁrst test, they are reported in Table 1. For the second test, they are reported in Table 2.
+   For the ﬁrst test, the simulation results are reported in Fig. 7. They are compared to the exact solutions of Kapila’s model
+and to the instantaneous relaxation procedures of [26]. In the pressure plot we can see that as the characteristic time of
+the pressure relaxation decreases, the pressure proﬁle tends to the exact one of the Kapila’s model and to the one provided
+by the instantaneous pressure relaxation technique of [26]. Further, the strength and the speed of the rarefaction waves
+decrease for smaller p .
+   For the second test, the simulation results are reported in Fig. 8. Here we analyze the impact of the temperature re-
+laxation which follows a quasi-instantaneous pressure relaxation ( p = t /10). The parameter that controls the rapidity of
+the temperature relaxation process is h A int / V . When it is small, the temperature relaxation is slow, hence the numerical
+results are close to the one of the Kapila’s model. When it is large, the temperature relaxation is fast and we are able to
+reproduce the numerical results obtained by the instantaneous pressure and temperature relaxation procedures of [26]. In
+fact for h A int / V = 106 W/(m3 K) the results are practically indistinguishable with the ones of [26].
+
+7.2. Water cavitation test with the IAPWS-IF97 EoS
+
+  A 1 m length tube is ﬁlled by saturated water and steam at thermochemical equilibrium. The vapor phase occupies a
+small part (1%) of the tube volume. The initial conditions are
+      
+          p = 10 MPa, T k = T sat ( p ), u = −5 m/s, α v = 10−2 , for 0 m ≤ z ≤ 0.5 m,
+                                                                                                                          (79)
+          p = 10 MPa, T k = T sat ( p ), u = +5 m/s, α v = 10−2 , for 0.5 m ≤ z ≤ 1 m.
+
+   At time t = 0 a velocity discontinuity of |u | = 5 m/s is set at the center of the tube and generates two rarefaction waves.
+In Fig. 9 we show the effect of the different relaxation procedures. Here the pressure and the temperature relaxations are
+quasi-instantaneous, i.e. we used p = t /10 and h A int / V = 1011 W/(m3 K). The mass transfer is driven by the phasic
+Gibbs free enthalpy difference as already mentioned in Eq. (61). As made visible by the plot of the phasic temperatures,
+both temperatures decrease and an important thermal disequilibrium exists between the liquid and the vapor. The liquid
+is metastable because its local pressure is lower than the saturation pressure corresponding to its local temperature. The
+temperatures are then equilibrated by the temperature relaxation procedure. However, a chemical disequilibrium exists
+between the phases and the liquid has a higher Gibbs free enthalpy. Finally, the mass transfer procedure tends to reduce
+the chemical disequilibrium increasing the quantity of vapor and the phasic Gibbs free enthalpies are indistinguishable.
+From the vapor mass fraction plot we can see that the quantity of vapor at the center of the tube is ten times larger than
+the initial amount.
+296                                       M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+Fig. 7. Numerical results for the water cavitation test with initial velocity |u | = 0.2 m/s. Initial parameters are reported in Eq. (78), toutput = 0.2 ms.
+Calculations made with 1000 cells, second order HLLC-type scheme for the hyperbolic operator and RK45 as ODE solver.
+
+
+
+    As in the previous case, the strength and the speed of the waves vary according to the heat and mass transfer occur-
+ring between the two phases. In particular, when a quasi-instantaneous pressure relaxation is performed, the 6-equation
+model tends to the Kapila’s model therefore the speed of sound of the model will be the one of Wood [41]. When a
+quasi-instantaneous temperature relaxation is performed, our code behaves like a 4-equation model in which the only dis-
+equilibrium between phases is the chemical one. Hence the speed of sound is even lower than the Wood’s one (see Fig. 1).
+Finally, applying the mass transfer with different characteristic times g , the behavior changes deeply. For a fast mass
+transfer, our code behaves as a HEM with a very low celerity [13].
+    Concerning the wave pattern, except for the case in which the mass transfer is fast, it is quite different to the typical one
+of a cavitation tube. For instance the two plateaux between the tails of the rarefaction waves and the contact discontinuity
+do not exist anymore. They are restored when the model tends to the HEM, i.e. for a very low g . For values lower than
+  g
+     = 10−2 , the results do not change anymore.
+    About the inﬂuence of the source terms on the wave pattern and the possible loss of the constant states one may refer
+to [3].
+    In Fig. 9 we present also a comparison between the 6eq. model with very fast relaxation procedures and the classic HEM
+for the most sensible magnitude, i.e. the void fraction. The wave amplitudes are the same, however, for the same mesh, CFL
+number and limiter, the HEM is much less diffusive than the 6eq. model.
+
+7.3. Evaporation–condensation shock tube test with the IAPWS-IF97 EoS
+
+      The tube is ﬁlled by saturated water and steam at thermochemical equilibrium. The initial conditions are
+         
+             p = 10 MPa, T k = T sat ( p ), u = 0 m/s, α v = 0.4, for 0 m ≤ z ≤ 0.5 m,
+                                                                                                                                                      (80)
+             p = 9 MPa, T k = T sat ( p ), u = 0 m/s, α v = 0.6,             for 0.5 m ≤ z ≤ 1 m.
+
+At time t = 0 a pressure discontinuity of 1 MPa is set at the center of the tube. This Riemann problem generates a left-going
+rarefaction wave and right-going contact discontinuity and shock. In Fig. 10 we show the effect of the different relaxation
+                                          M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                   297
+
+
+
+
+Fig. 8. Numerical results for the water cavitation test with initial velocity |u | = 2 m/s. Initial parameters are reported in Eq. (78), toutput = 0.32 ms.
+Calculations made with 5000 cells, second order solver for the hyperbolic operator and RK45 as ODE solver.
+
+
+procedures. The pressure and temperature relaxations are quasi-instantaneous, i.e. we used p = t /10 and h A int / V =
+1011 W/(m3 K). The mass transfer is driven by the phasic Gibbs free enthalpy difference.
+    In the two plateaux adjacent the contact discontinuity, phases assume different temperatures and the thermo-chemical
+disequilibrium is of opposite kind. At the tail of the rarefaction wave, the liquid is hotter than the vapor, meanwhile, in
+the post-shock plateau the vapor is hotter than the liquid. Then the temperature relaxation procedure takes place and the
+phases reach the thermal equilibrium, but, the chemical disequilibrium persists. At the tail of the rarefaction wave the liquid
+has a higher Gibbs free enthalpy, therefore, it is going to evaporate thanks to the mass transfer procedure. Conversely, in
+the post-shock plateau the vapor has a higher Gibbs free enthalpy, then a condensation occurs.
+    According to the characteristic time of the chemical equilibrium recovery, the 1-D proﬁles change. For values lower than
+  g
+     = 10−3 , the results do not change anymore and, at the end of the relaxation processes, the disequilibria between the
+phases are practically extinguished. When these processes are fast, our code tends to the HEM as shown in Fig. 10. As for
+the previous case, the HEM is much less diffusive than the 6eq. model, however, for the contact discontinuity wave, the
+two-models are indistinguishable.
+
+7.4. Evaporation shock tube test with the IAPWS-IF97 EoS
+
+    This shock tube test is performed to assess the capability of our code of dealing with quasi-vanishing phases and to
+approximate shock waves. A 1 m length pipe is ﬁlled by a mixture of liquid and steam water and a Riemann problem is
+located a 0.6 m. On the left the water is quasi-pure liquid (0.1% in volume of vapor) and on the right it is quasi-pure vapor
+(0.1% in volume of liquid), therefore the location of the Riemann problem is almost a liquid–vapor interface. The initial
+conditions are
+       
+           p = 10 MPa, T k = T sat ( p ), u = 0 m/s, α v = 10−3 ,                  for 0 m ≤ z ≤ 0.6 m,
+                                                                                                                                                     (81)
+           p = 9 MPa, T k = T sat ( p ), u = 0 m/s, α v        = 1 − 10−3 ,        for 0.6 m ≤ z ≤ 1 m.
+   The Riemann problem generates a left-going rarefaction wave, a right going contact discontinuity and a right going
+shock. In Fig. 11 we show the effect of the different relaxation procedures. The pressure and temperature relaxations are
+298                           M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+      Fig. 9. toutput = 0.5 ms, 1000 cells, second order solver for the hyperbolic operator and Runge–Kutta 4–5 as ODE solver.
+                         M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                         299
+
+
+
+
+Fig. 10. toutput = 1.6 ms, 1000 cells, second order solver for the hyperbolic operator and Runge–Kutta 4–5 as ODE solver.
+300                            M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+      Fig. 11. toutput = 0.5 ms, 1000 cells, second order solver for the hyperbolic operator and Runge–Kutta 4–5 as ODE solver.
+                                   M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308               301
+
+
+quasi-instantaneous, i.e. we used p = t /10 and h A int / V = 1011 W/(m3 K). The mass transfer is driven by the phasic
+Gibbs free enthalpy difference according to three different characteristic times.
+     On the left side of the contact discontinuity, in the post-rarefaction plateau, the liquid assumes a temperature higher
+than the vapor phase. On the contrary, on the left side of the contact discontinuity, in the post-shock plateau, the liquid has
+a lower temperature than the vapor phase. Thanks to the temperature relaxation process, the two phases assume almost
+the same temperature (| T l − T v | < 10−3 K ), however the liquid has a higher Gibbs free enthalpy therefore the mass transfer
+process provokes its evaporation on both sides of the contact wave.
+     In the post-shock plateau the liquid is almost vanishing: its volume fraction has varied from 10−3 to 10−6 . This is a very
+challenging condition for the relaxation procedures here proposed since the problem becomes bad conditioned for vanishing
+phases (cf. Appendix C). Nevertheless our explicit ODE solver did not fail.
+     As in the previous case, the strength and the velocity of the waves are strongly affected by the relaxation processes,
+especially the one related to the mass transfer. The rapidity of the Gibbs free enthalpy relaxation deeply inﬂuences the
+wave pattern. The most impacted magnitudes are pressure and velocity.
+     For a very
+               fast chemical relaxation (
+                                                 g
+                                                   = 10−3 ), the highest relative difference in terms of Gibbs free enthalpy is:
+| gl − g v |/( αk gk ) < 10−5 , k = l, v. For values lower than g = 10−3 , the results do not change anymore.
+     At the end of each time step, the two phases are almost at the full equilibrium in terms of pressure, temperature and
+Gibbs free enthalpy, hence our code tends to a HEM. In Fig. 11 we present also a comparison between the 6-eq. model with
+very fast relaxation procedures and the classic HEM. This is done in a magniﬁed plot of the void fraction proﬁle. As seen in
+the previous tests, the wave amplitudes are the same, however, the HEM is less diffusive than the 6-eq. model. Nonetheless,
+for the contact discontinuity wave, the two-models are indistinguishable.
+
+8. 2-D numerical test
+
+    As 2-D numerical test we are going to consider the interaction of a pressure wave in a liquid with a vapor bubble. In the
+industrial context, this test has many implications, for instance it can represent a portion of a waterhammer. That is, the
+compression of a vapor pocket originated close to a valve suddenly closed.
+    We consider a vapor bubble (α v = 0.999) contained in a two-phase media (α v = 0.01) that is compressed by a liquid
+(αl = 0.999) at higher pressure. This scenario is representative of the compression of a two-phase slug pattern (see [8]) in
+which the slug is modeled as a vapor bubble that is surrounded by a mixture containing liquid and vapor at thermal and
+chemical equilibrium. In particular we are going to see the deformation of the vapor bubble and the propagation of the
+thermo-chemical disequilibrium induced by the shock.
+    The geometric domain is a square of 1 m side containing a bubble located in the center of the domain (0, 0) that has a
+radius of 0.25 m. The high pressure liquid is located on the left side and is moving at 1 m/s towards the bubble.
+    At the vertical interface (x = −0.35 m) between the liquid at higher pressure (10 MPa) and the mixture at lower pressure
+(8 MPa), the Riemann problem generates a right-going shock, a left-going shock and a contact discontinuity. These waves
+are visible on the ﬁrst row of Fig. 12 where the pressure ﬁelds at t = 0.1 ms are reported. The shock interacts with the
+bubble, then is partially reﬂected at the bubble interface due to the sudden change of acoustic impedance Z = ρ c of the
+two media. The reﬂected wave is a rarefaction (see the second row of Fig. 12). Thus the shock front propagates right-wards
+on the top and the bottom of the bubble, instead, the new rarefaction wave spreads circularly towards the left of the bubble
+penetrating into the high pressure domain.
+    Let us focus now on the thermo-chemical equilibrium between the phases, therefore, on Fig. 13. At t = 0, everywhere
+the phases are in thermo-chemical equilibrium. Then, due to shock and rarefaction waves, those equilibria are lost and can
+be restored thanks to the relaxation procedures illustrated above.
+    We now analyze the contribution of the relaxation processes on the high pressure domain on the left. This portion
+of the domain is crossed by two left-going rarefaction waves. The ﬁrst is the one originating at t = 0 at the Riemann
+problem interface (see the ﬁrst row of Fig. 13), the second is the result of the interaction of the right-going shock with
+the bubble surface (see the second row of Fig. 13). Both rarefaction waves make the liquid phase to be metastable at a
+higher temperature than vapor, however for the chemical disequilibrium, the liquid phase has a lower Gibbs free enthalpy
+than vapor. Thanks to the temperature relaxation, this discordance, between the thermal and the chemical disequilibrium,
+disappears. The phases are practically at the same temperature but the liquid has now a higher Gibbs free enthalpy than
+the vapor. This chemical disequilibrium is reduced by the evaporation process guaranteed by the chemical relaxation.
+    Analyzing the right portion of the domain, the shock wave originating at t = 0 at the Riemann problem interface, moves
+rightwards and makes the vapor to be metastable at a higher temperature with respect to the liquid. But, in terms of the
+chemical disequilibrium, the vapor phase has a lower Gibbs free enthalpy than the liquid. The temperature relaxation makes
+the phasic temperatures to be almost equal and inverts the chemical disequilibrium. Thus, the vapor has a higher Gibbs free
+enthalpy than the liquid. A condensation process occurs and reduces the chemical disequilibrium.
+
+9. Conclusions
+
+   We have presented and tested three innovative procedures for the relaxation of the thermodynamical disequilibrium
+between two phases. This relaxation procedures are non-instantaneous but capable to reproduce instantaneous relaxation
+302                                     M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+
+
+Fig. 12. Pressure ﬁeld, 200 × 200 cells, second order solver for the hyperbolic operator and Runge–Kutta 4–5 as ODE solver. The continuous red line
+represents the initial contour of the vapor bubble and the dashed red line indicates the interface at the displayed time.
+
+
+
+
+calculations (see Fig. 7 and Fig. 8). When the relaxation processes between the phases are fast, this model can retrieve the
+classical HEM as shown in the 1D test using the IAPWS-IF97 EoS. Further, this relaxation procedures can use arbitrary EoS,
+that is a very important requirement in some particular industrial applications, for instance, nuclear safety.
+    The temperature and the mass transfer procedures contain explicitly the ratio A int / V that will allow to adequate the
+strength of the transfer processes to the interface area of exchange. This feature has not been investigated in this paper but
+it will be considered in our future works.
+    The thermal and the chemical relaxations proposed in the core of the paper are not intended to be used for quasi-
+instantaneous processes. In that case, we propose two semi-analytic procedures for general EoS in Appendix A. The latter
+have greater numerical robustness when used in stiff problems.
+    The perspective of this work is to implement the complete model (63) in the EUROPLEXUS fast dynamic code for the
+analysis of fast transients that concern the safety of nuclear power plants, a domain in which the metastability of the phases
+plays a very important role. For use in industrial applications, the model (63) will be coupled with the steam-water tables
+presented in [13], that is, a look-up table technique with a globally continuous bicubic interpolating function.
+                                                M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                           303
+
+
+
+
+Fig. 13. Chemical disequilibrium ﬁeld, 200 × 200 cells, second order solver for the hyperbolic operator and Runge–Kutta 4–5 as ODE solver. The continuous
+red line represents the initial contour of the vapor bubble and the dashed red line indicates the interface at the displayed time.
+
+
+Appendix A. Semi-analytic relaxations
+
+A.1. Semi-analytic temperature relaxation
+
+    In case of a stiff temperature relaxation, a semi-analytic procedure may guarantee better numerical properties than
+system (46). The idea of this semi-analytic temperature relaxation is the same introduced in (30) for the phasic pressure
+relaxation. That is an exponential temporal decrease of the disequilibrium. For the temperature relaxation process, it reads
+
+        d( T 1 − T 2 )        T1 − T2
+                         =−        T
+                                            .                                                                                                      (A.1)
+             dt
+Its analytical solution, for       T
+                                       =       T
+                                                    (t , T k ), is
+
+       ( T 1 − T 2 )(t ) = ( T 1 − T 2 )t =0 e −t /
+                                                             T
+                                                                 .                                                                                (A.2)
+304                                                             M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+Coupling this driver to the pressure equilibrium of Eq. (42), the mass and the energy conservation laws, it comes out:
+        ⎧                                 − 1
+        ⎪  ρ1
+        ⎨ ddt = − T 1 −TT 2 j T − k pp k T
+                                   j
+                                                ,
+        ⎪                                  −1 j
+                                                                                                                                             (A.3)
+        ⎩ de1 = + T 1 −T 2 j T − j p k T          p
+                                                    ,
+           dt          T          kp            kp
+
+where j p , k p , j T and k T are the ones already expressed in (52) and (57). A robust numerical method is based on the
+semi-analytic system:
+        ⎧                                               − 1
+        ⎪  ρ1
+        ⎨ ddt = − (T 1 −TT2 )t =0 e −t /
+                                         T          j
+                                             j T − kp kT       ,
+                                                      p
+
+        ⎪                                                − 1
+                                                                                                                                             (A.4)
+        ⎩ de1 = + (T 1 −T 2 )t =0 e −t / T j T − j p k T       jp
+                                                                  .
+           dt            T                         kp          kp
+
+
+A.2. Semi-analytic Gibbs free enthalpy relaxation
+
+   In case of a Gibbs free enthalpy relaxation, a semi-analytic procedure may guarantee better numerical properties than
+system (60). The chemical disequilibrium is supposed to follow an exponential temporal decrease, that is:
+        d( g 1 − g 2 )                  g1 − g2
+                              =−               g
+                                                        .                                                                                    (A.5)
+                  dt
+Its analytical solution, for g = g (t , gk ), is similar to the one in (A.2) for the temperature disequilibrium. Using the rules
+of partial derivative and the mass and the energy conservation laws, Eq. (A.5) can be rewritten as
+             dm1                  dρ1            de 1                g1 − g2
+        i2             + j2             + k2                =−            g
+                                                                               ,                                                             (A.6)
+              dt                  dt               dt
+where
+                                        
+              ∂ g2      e1 − e2       ∂ g2     ρ1 − ρ2
+        ig =                      +                    ,
+               ∂ e 2 ρ2 m2            ∂ ρ2 e2 α2 ρ1
+                               
+               ∂ g1          ∂ g2     α1 ρ2
+        jg =            +                    ,                                                                                               (A.7)
+               ∂ ρ1 e1       ∂ ρ2 e2 α2 ρ1
+                               
+               ∂ g1          ∂ g2      m1
+        kg =            +                  .
+               ∂ e 1 ρ1      ∂ e 2 ρ2 m2
+Coupling this driver to the pressure and temperature equilibria, as done in Sec. 4.3, it comes out:
+        ⎧ dm               j k −j k
+        ⎪
+        ⎪
+             1
+               = + g1 −gg2 T p p T ,
+        ⎨ dt
+                                        i k −i p k T
+             dρ1
+                      = − g1 −gg2 T p                       ,                                                                                (A.8)
+        ⎪
+        ⎪
+           dt
+        ⎩ de1                g 1 − g 2 i T j p −i p j T
+             dt
+                      =+           g                        ,
+where   = i T j g k p − i T j p k g − i g j T k p + i g j p kT + i p j T k g − i p j g kT .
+  A robust numerical method is based on using the analytic solution of (A.5). In this case the system reads:
+        ⎧ dm                                g j T k p − j p kT
+        ⎪
+        ⎪
+              1
+                = + ( g1 − gg2 )t =0 e −t /                    ,
+        ⎨ dt
+                                                      −
+                = − ( g1 − gg2 )t =0 e −t / T p p T ,
+          dρ1                               g  i  k     i  k
+                                                                                                                                             (A.9)
+        ⎪
+        ⎪
+           dt
+        ⎩ de1                               g i j −i j
+           dt
+                = + ( g1 − gg2 )t =0 e −t / T p p T .
+
+Appendix B. Irreversibility of the relaxation procedures
+
+B.1. Irreversibility of the pressure relaxation process
+
+  The pressure relaxation process is obviously an irreversible process. The physical irreversibility is not just due to the
+work made by the unavoidable friction forces, but persists even if friction forces are neglected as we have done here. Let us
+demonstrate it.
+  The time-evolution of the speciﬁc entropy sk = sk (ρk , ek ) is
+                                                              
+        dsk                ∂ sk         dρk                 ∂ sk    dek
+                  =                             +                       ,                                                                    (B.1)
+         dt                ∂ ρk    ek    dt                 ∂ ek ρk dt
+                                                           M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                                  305
+
+                                                        
+            ∂ sk         pk                           ∂ sk     1
+where       ∂ ρk e = − T k ρ 2 , and                  ∂ ek ρ = T k . It corresponds to the Gibbs equation formulated in thermostatics and is based
+                  k         k                               k
+on the hypothesis of local equilibrium [19]. Inserting the Eq. (28) in the previous one:
+        dsk        p int − pk dρk
+              =                               .                                                                                                                                      (B.2)
+        dt           T k ρk2            dt
+
+Thus, the mixture entropy evolution reads
+        dS           α1                                                                             dρ1
+              =                [ p int ( T 2 − T 1 ) + T 1 p 2 − T 2 p 1 ]                                .                                                                          (B.3)
+        dt        T 1 T 2 ρ1                                                                         dt
+The time-evolution of ρ1 , considering what written in (B.2), is
+                                                                                 
+        dρ1             ∂ ρ1            dp 1              ∂ ρ1                   ∂ p1    ds1
+               =                                  −
+         dt             ∂ p1       s1    dt               ∂ p1         s1        ∂ s1 ρ1 dt
+                               dp 1                                     ds1
+               = ρ1 K s,1                − T 1 ρ12 K s,1 1
+                                dt                                          dt                                                                                                       (B.4)
+                               dp 1                                                     dρ1
+               = ρ1 K s,1                − K s,1 1 ( p int − p 1 )
+                                dt                                                      dt
+                                   ρ1 K s,1                        dp 1
+               =                                                            .
+                   1 + K s,1            1 ( p int − p 1 )          dt
+Inserting this relation in (B.3):
+        dS        α1 K s,1 [ p int ( T 2 − T 1 ) + T 1 p 2 − T 2 p 1 ] dp 1
+              =                                                                                           ,                                                                          (B.5)
+        dt         T1T2                 1 + K s,1           1 ( p int − p 1 )                        dt
+and taking, for instance, the interface pressure as p int = ( p 1 + p 2 )/2,
+
+        dS        T1 + T2               α1 K s,1 ( p 2 − p 1 )                      dp 1
+              =                                                                             .                                                                                        (B.6)
+        dt          T1T2        1 + 12 K s,1              1 ( p2 − p1 )             dt
+                                                                                                                                                                               dp
+Since K s,1 = 1/( p 1 γ1 ) > 0, if p 2 > p 1 , the coeﬃcient in front of the derivative is positive, and the dt1 > 0 because it tends
+to re-equilibrate with p 2 thanks to Eq. (30). However, if p 2 < p 1 the mixture entropy will increase only if:
+                             2γ 1 p 1
+        | p2 − p1 | <                                                                                                                                                                (B.7)
+                                   1
+
+therefore, this choice of p int is not suitable if p 2 p 1 . A choice that guarantees that the mixture entropy will increase
+unconditionally during the pressure relaxation process is p int = max( p 1 , p 2 ). We will use the latter when condition (B.5) is
+violated.
+
+B.2. Irreversibility of the temperature relaxation process
+
+    In physics, the sensible heat transfer is an irreversible process. Here we discuss the irreversibility of our temperature
+relaxation method.
+    Describing the time-evolution of the speciﬁc entropy sk = sk (ρk , ek ) as done in Eq. (B.1), for phase 1:
+                                                                                                                           
+        ds1        1 h A int                                   1                1           2                             1
+              =                    (T 2 − T 1 )                                     +               ( p 1 − p int ) +              ,                                                 (B.8)
+        dt         T1     V                                aρ12             α1          α2                               m1
+
+and for phase 2:
+                                                                                                         
+        ds2        α1 1 h A int                1                                         1            2                                1 ρ1
+              =                 (T 2 − T 1 )                                                    +             ( p int − p 2 ) −                 .                                    (B.9)
+        dt         α2 T 2 V                  aρ1 ρ2                                     α1          α2                             m1 ρ2
+Finally, considering that the mixture entropy is S = α1 ρ1 s1 + α2 ρ2 s2 , its time-derivative reads
+                                                                                                                                                                  
+        dS           h A int                               1                1           2           p 1 − p int         p int − p 2             1        1        1
+              = α1             (T 2 − T 1 )                                     +                                   +                       +                 −            .        (B.10)
+        dt               V                                aρ1          α1            α2                   T1                  T2                α1       T1       T2
+We have investigated the sign of this function, however, in the general case of p 1 = p 2 , it seems to be too complex to
+demonstrate the irreversibility of the process. In order to check the physical consistency of our code, we calculate the
+mixture entropy at the beginning and at the end of this relaxation. In the numerical tests performed so far we have never
+detected a decrease of the mixture entropy.
+306                                             M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+      In the limit case of p 1 = p 2 , (B.10) becomes
+
+         dS         h A int ( T 1 − T 2 )2
+               =                             ≥ 0,                                                                                                    (B.11)
+         dt            V       T1T2
+hence, if the temperature relaxation occurs when phases are at pressure equilibrium, the process is irreversible.
+
+B.3. Irreversibility of the mass transfer process
+
+      In physics, the mass transfer is an irreversible process. Here we discuss the irreversibility of our mass transfer method.
+      Describing the time-evolution of the speciﬁc entropy sk = sk (ρk , ek ), for phase 1:
+                                                                                                               
+         ds1                   1             dm1            p1
+                =                                     −           (i p k T − k p i T ) + ( j p i T − i p j T ) ,                                     (B.12)
+          dt        (k p j T − j p k T ) T 1 dt             ρ12
+for phase 2:
+                                                                                                                         
+         ds2           m1              1             dm1                p2
+                =−                                                  −         (i p k T − k p i T ) + ( j p i T − i p j T ) ,                         (B.13)
+          dt           m2 (k p j T − j p k T ) T 2 dt                   ρ12
+for the mixture:
+                                                                                                                                    
+         dS                          T2 − T1                        p                                                                      dm1
+               = α1 ρ1                                        −             (i p k T − k p i T ) + ( j p i T − i p j T ) + ( s 1 − s 2 )         .   (B.14)
+         dt                  (k p j T − j p k T ) T 1 T 2           ρ   2
+                                                                        1
+                                                                                                                                           dt
+
+We have investigated the sign of this function, however, for the general case of p 1 = p 2 and T 1 = T 2 , it seems to be too
+complex to demonstrate the irreversibility of the process. In order to check the physical consistency of our code, we calculate
+the mixture entropy at the beginning and at the end of the mass transfer process. In the numerical tests performed so far
+we have never detected a decrease of the mixture entropy.
+
+Appendix C. Well-posedness of the relaxation procedures
+
+  In this section we discuss the well-posedness of the relaxation procedures developed in the previous section. The dy-
+namical systems that reproduce the disequilibrium relaxations have been written in the form
+
+         y = F(y).                                                                                                                                    (C.1)
+
+This means that our relaxation procedures (39), (46) and (60), are autonomous ODE systems that do not depend explicitly
+on time. In the following we refer to them as F p (y), F T (y) and F g (y).
+   According to Hadamard, a problem is well-posed if: (i) a solution exists, (ii) the solution is unique, (iii) the solution’s
+behavior changes continuously with the initial conditions.
+   The existence of a solution to the problem (C.1) on a domain  is guaranteed by the Peano existence theorem [25],
+which requires only the continuity of the function F(y) (see (20)) on . The uniqueness of the solution is ensured by
+Cauchy–Kowalevski theorem, which requires that F(y) be Lipschitz continuous. The latter condition guarantees also the
+continuously dependence of the solution on the data [7]. Lipschitz continuity requires
+                              
+                  ∂ Fi        
+          sup            (y) < +∞,          1 ≤ i , j ≤ m.                                                                                        (C.2)
+         (y∈)      ∂yj
+   Before proceeding, let us make precise that the relaxation procedures developed are senseless if just one phase is present,
+hence, we have a practical constraint, that is
+
+         αk ∈ ( , 1 −  ),             > 0,                                                                                                         (C.3)
+
+where  is a tolerance that allows us to use the relaxation procedures just when both phases are present and their volume
+fraction is not negligible.
+    As for the function F p (y) of system (39), it is not deﬁned for a = 0, however, as seen in (37), a = 0 for the physical
+domain deﬁned by (14), (15), (C.3). Then F p (y) is continuous in the domain of interest. For the ﬁrst partial derivatives F p (y)
+with respect to y, it comes out that
+                       p
+               ∂ Fi
+          lim        (y) = −∞,                 1 ≤ i , j ≤ 2.                                                                                         (C.4)
+         α1 →1 ∂ y j
+                                               M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308                                   307
+
+
+
+
+                                               p
+                                          ∂F
+Fig. 14. Trend of the partial derivatives ∂ yi (y) with respect to α2 for two-phase water. The liquid is at 7 MPa and the vapor is at 6 MPa, close to their
+                                                   j
+respective saturation temperatures. Both the stiffened gas and the IAPWS-IF97 EoS are considered and their trends are qualitatively similar. For this case
+  p
+    = 10−3 s.
+
+
+
+
+                                         ∂FT
+Fig. 15. Trend of the partial derivatives ∂ yi (y) with respect to α2 for two-phase water. Both the liquid and the vapor are at 7 MPa, the temperatures are
+                                               j
+T l = T sat − 5 K and T v = T sat + 5 K. Both the stiffened gas and the IAPWS-IF97 EoS are considered. The different trends are due to the different sign of the
+partial derivatives of the thermodynamic quantities. For this case we considered h A int / V = 1 W/m3 K.
+
+
+Similarly, for the temperature relaxation, F T (y) is continuous in the domain of interest. For its ﬁrst partial derivatives, it
+comes out that
+
+              ∂ F iT
+         lim         (y) = ±∞,            1 ≤ i , j ≤ 2.                                                                                                 (C.5)
+        αk →1 ∂ y j
+
+    The behavior of the partial derivatives of F p (y) and F T (y) throughout the two-phase domain is reported in Fig. 14
+and 15 where we also compare, for two-phase water, the stiffened gas and the IAPWS-IF97 EoS. In the case of the pressure
+relaxation process, their trends are qualitatively similar, this means that the simple stiffened gas EoS is able to represent
+the physics of expanding/compressing ﬂuids when no heat transfer occurs. On the other hand, as far as thermal properties
+are involved (see Fig. 15), the trends of the partial derivatives are different because the derivatives of the thermal properties
+have different sign for the two EoS.
+    For the mass transfer procedure, the second and the third components of (60) are not continuous in case
+
+        k p j T − j p k T = 0,                                                                                                                           (C.6)
+
+and for the partial derivatives of (60) we have
+                   g
+              ∂ Fi
+         lim        (y) = ±∞,             2 ≤ i ≤ 3,            1 ≤ j ≤ 3.                                                                               (C.7)
+        αk →1 ∂ y j
+
+   Summarizing, for systems (39), (46) and (60), it is required that αk ∈ ( , 1 −  ) and that k p j T − j p k T = 0. In such a
+case, the functions are continuous and their partial derivatives are always bounded, independently from the adopted EoS.
+Therefore they are well-posed in the sense of Hadamard.
+
+References
+
+ [1] M.R. Baer, J.W. Nunziato, A two-phase mixture theory for the deﬂagration-to-detonation transition (ddt) in reactive granular materials, Int. J. Multiph.
+     Flow 12 (1986) 861–889.
+ [2] H. Bethe, The theory of shock waves for an arbitrary equation of state, Clearinghouse for Federal Scientiﬁc and Technical Information, Report PB-32189,
+     1942.
+ [3] F. Bereux, L. Sainsaulieu, A roe-type Riemann solver for hyperbolic systems with relaxation based on time-dependent wave decomposition, Numer.
+     Math. 77 (1997) 143–185.
+ [4] Z. Bilicki, J. Kestin, Physical aspects of the relaxation model in two-phase ﬂow, Proc. R. Soc. Ser. A, Math. Phys. Sci. 428 (1990) 379–397.
+ [5] Z. Bilicki, J. Kestin, M.M. Pratt, A reinterpretation of the results of the Moby Dick experiments in terms on the nonequilibrium model, J. Fluids Eng. 112
+     (1990) 212–217.
+308                                        M. De Lorenzo et al. / Journal of Computational Physics 379 (2019) 279–308
+
+
+ [6] P. Downar-Zapolski, Z. Bilicki, L. Bolle, J. Franco, The non-equilibrium relaxation model for one-dimensional ﬂashing liquid ﬂow, Int. J. Multiph. Flow
+     22 (1996) 473–483.
+ [7] C. Canuto, A. Tabacco, Mathematical Analysis II, Springer International Publishing, 2015.
+ [8] V.P. Carey, Liquid–Vapor Phase-Change Phenomena, Francis & Taylor, New York, USA, 2008.
+ [9] M. Cowperthwaite, Relationships between incomplete equations of state, J. Franklin Inst. 285 (1969) 379–387.
+[10] F. Crouzet, F. Daude, P. Galon, J.-M. Hérard, O. Hurisse, Y. Liu, Validation of a two-ﬂuid model on unsteady liquid–vapor water ﬂows, Comput. Fluids
+     119 (2015) 131–142.
+[11] S.F. Davis, Simpliﬁed second-order Godunov-type methods, SIAM J. Sci. Stat. Comput. 9 (1988) 445–473.
+[12] M. De Lorenzo, Ph. Lafon, J.-M. Seynhaeve, Y. Bartosiewicz, Benchmark of delayed equilibrium model (DEM) and classic two-phase critical ﬂow models
+     against experimental data, Int. J. Multiph. Flow 92 (2017) 112–130.
+[13] M. De Lorenzo, Ph. Lafon, M. Di Matteo, M. Pelanti, J.-M. Seynhaeve, Y. Bartosiewicz, Homogeneous two-phase ﬂow models and accurate steam-water
+     table look-up method for fast transient simulations, Int. J. Multiph. Flow 95 (2017) 199–219.
+[14] M. De Lorenzo, M. Pelanti, Ph. Lafon, HLLC-type and path-conservative schemes for a single-velocity six-equation two-phase ﬂow model: a comparative
+     study, Appl. Math. Comput. 333C (2018) 95–117.
+[15] M. De Lorenzo, Modelling and Numerical Simulation of Metastable Two-Phase Flows, Ph.D. thesis, Université Paris-Saclay, 2018.
+[16] E. Fehlberg, Low-Order Classical Runge–Kutta Formulas with Step Size Control and Their Application to Some Heat Transfer Problems, NASA Technical
+     Report 315, 1969.
+[17] T. Flȧtten, H. Lund, Relaxation two-phase ﬂow models and the subcharacteristic conditions, Math. Models Methods Appl. Sci. 21 (2012) 2374–2407.
+[18] O. Hurisse, Numerical simulations of steady and unsteady two-phase ﬂows using a homogeneous model, Comput. Fluids 152 (2017) 88–103.
+[19] D. Jou, J. Casas-Vázquez, G. Lebon, Extended irreversible thermodynamics, Rep. Prog. Phys. 51 (1988) 1105–1179.
+[20] A.K. Kapila, R. Menikoff, J.B. Bdzil, S.F. Son, D.S. Stewart, Two-phase modeling of deﬂagration-to-detonation transition in granular materials: reduced
+     equations, Phys. Fluids 13 (2001) 3002–3025.
+[21] M. Labois, Modélisation des déśequilibres mécaniques pour les écoulements diphasiques: approches par relaxation et par modèle réduit, PhD thesis,
+     Université de Provence, 2008.
+[22] R. LeVeque, Finite Volume Methods for Hyperbolic Problems, Cambridge University Press, UK, 2002.
+[23] T.-P. Liu, Hyperbolic conservation laws with relaxation, Commun. Math. Phys. 108 (1987) 153–175.
+[24] R. Menikoff, B.J. Plohr, The Riemann problem for ﬂuid ﬂow of real materials, Rev. Mod. Phys. 61 (1989) 75–130.
+[25] G. Peano, Demonstration de l’intégrabilité des équations différentielles ordinaires, Math. Ann. 37 (1890) 182–228.
+[26] M. Pelanti, K.-M. Shyue, A mixture-energy-consistent six-equation two-phase numerical model for ﬂuids with interfaces, cavitation and evaporation
+     waves, J. Comput. Phys. 259 (2014) 331–357.
+[27] F. Petitpas, R. Saurel, E. Franquet, A. Chinnayya, Modelling detonation waves in condensed energetic materials: multiphase CJ conditions and multidi-
+     mensional computations, Shock Waves 19 (2009) 377–401.
+[28] M.S. Plesset, S.A. Zwick, The growth of vapor bubbles in superheated liquids, J. Appl. Phys. 25 (1954) 493–500.
+[29] A. Prosperetti, M.S. Plesset, Vapour-bubble growth in a superheated liquid, J. Fluid Mech. 85 (1978) 349–368.
+[30] R. Saurel, F. Petitpas, R. Abgrall, Modelling phase transition in metastable liquids. Application to cavitating and ﬂashing ﬂows, J. Fluid Mech. 607 (2008)
+     313–350.
+[31] R. Saurel, F. Petitpas, R.A. Berry, Simple and eﬃcient relaxation methods for interfaces separating compressible ﬂuids, cavitating ﬂows and shocks in
+     multiphase mixture, J. Comput. Phys. 228 (2009) 1678–1712.
+[32] R. Span, W. Wagner, A new equation of state for carbon dioxide covering the ﬂuid region from the triple-point temperature to 1100 K at pressures up
+     to 800 MPa, J. Phys. Chem. Ref. Data 1996 (25) (1996) 1509–1596.
+[33] Strang, On the construction and comparison of difference schemes, SIAM J. Numer. Anal. 5 (1968) 506–517.
+[34] E.F. Toro, Riemann Solvers and Numerical Methods for Fluid Dynamics, Springer-Verlag, Berlin, Heidelberg, 1997.
+[35] E.F. Toro, M. Spruce, W. Speares, Restoration of the contact surface in the HLL-Riemann solver, Shock Waves 4 (1994) 25–34.
+[36] W. Wagner, A. Pruß, The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance for general and scientiﬁc use, J. Phys.
+     Chem. Ref. Data 31 (2002) 387–535.
+[37] W. Wagner, et al., The IAPWS industrial formulation 1997 for the thermodynamic properties of water and steam, J. Eng. Gas Turbines Power 122 (2000)
+     150–182.
+[38] C.A. Ward, The rate of gas absorption at a liquid interface, J. Chem. Phys. 67 (1977) 229–235.
+[39] C.A. Ward, R.D. Findlay, M. Rizk, Statistical rate theory of interfacial transport. I. Theoretical development, J. Chem. Phys. 76 (1982) 5599–5605.
+[40] C.A. Ward, G. Fang, Expression for predicting liquid evaporation ﬂux: statistical rate theory approach, Phys. Rev. 59 (1999) 429–440.
+[41] A.B. Wood, A Textbook of Sound, G. Bell and Sons Ltd, London, UK, 1930.
+[42] A. Zein, M. Hantke, G. Warnecke, Modeling phase transition for compressible two-phase ﬂows applied to metastable liquids, J. Comput. Phys. 229
+     (2010) 2964–2998.
+

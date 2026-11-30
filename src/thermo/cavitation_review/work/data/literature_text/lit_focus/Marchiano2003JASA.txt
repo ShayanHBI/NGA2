@@ -1,0 +1,800 @@
+        Numerical simulation of shock wave focusing at fold caustics,
+        with application to sonic boom
+                   Régis Marchianoa) and François Coulouvrat
+                   Laboratoire de Modélisation en Mécanique, UMR CNRS 7607, Université Pierre et Marie Curie,
+                   8 rue du Capitaine Scott, 75015 Paris, France
+
+                   Richard Grenon
+                   Département d’Aérodynamique Appliquée, DAAP/ACI, ONERA, 29 Avenue de la division Leclerc, BP2,
+                   92322 Châtillon Cedex, France
+
+                   共Received 13 February 2003; revised 11 July 2003; accepted 28 July 2003兲
+                   Weak shock wave focusing at fold caustics is described by the mixed type elliptic/hyperbolic
+                   nonlinear Tricomi equation. This paper presents a new and original numerical method for solving
+                   this equation, using a potential formulation and an ‘‘exact’’ numerical solver for handling
+                   nonlinearities. Validation tests demonstrate quantitatively the efficiency of the algorithm, which is
+                   able to handle complex waveforms as may come out from ‘‘optimized’’ aircraft designed to
+                   minimize sonic booms. It provides a real alternative to the approximate method of the hodograph
+                   transform. This motivated the application to evaluate the ground track focusing of sonic boom for
+                   an accelerating aircraft, by coupling CFD Euler simulations performed around the mock-up on an
+                   adaptated mesh grid, atmospheric propagation modeling, and the Tricomi algorithm. The chosen
+                   configuration is the European Eurosup mock-up. Convergence of the focused boom at the ground
+                   level as a function of the matching distance is investigated to demonstrate the efficiency of the
+                   numerical process. As a conclusion, it is indicated how the present work may pave the way towards
+                   a study on sonic superboom 共focused boom兲 mitigation. © 2003 Acoustical Society of America.
+                   关DOI: 10.1121/1.1610459兴
+                   PACS numbers: 43.25.Cb, 43.25.Jh 关MFH兴
+
+
+
+        I. INTRODUCTION                                                           was initially estimated from the linear aerodynamic theory
+                                                                                  for slender bodies 共Whitham, 1952兲, a theory that also pro-
+             Sonic booms remain a community acceptance problem                    vides the correct matching to geometrical acoustics. How-
+        that may jeopardize the development of future civil super-                ever, Whitham’s linear approximation lacks precision for
+        sonic aircraft 共either supersonic transport or business jet兲.             relatively low Mach numbers such as those of acceleration
+        The most intense sonic boom is the focused sonic boom due                 focusing 共around Mach 1.2 to 1.4兲. Nowadays numerical
+        to the aircraft transonic acceleration from Mach 1 to cruise              means enable CFD simulations to be reliable far enough
+        speed, and it cannot be avoided by realistic maneuvers. It                from the aircraft 共one or several fuselage lengths兲. Direct
+        leads to an amplification of ground pressures up to two to                matching between CFD simulations and acoustical propaga-
+        three times the carpet boom shock strength. Therefore, to                 tion can be achieved for cruise 共steady兲 flight, with a good
+        comply with a future international regulation on sonic boom,              convergence at ground level provided the matching is per-
+        it is important to predict accurately the level of focused                formed far enough from the aircraft. More sophisticated
+        booms. The present work will demonstrate such a prediction                ways of matching can be achieved closer to the aircraft, but
+        is now within reach. It is a complex task, as it requires a               have not been fully explored yet 共Plotkin and Page, 2002兲.
+        precise CFD simulation of the pressure field far enough from                   Caustics are surfaces, and their ground intersection are
+        the aircraft, a correct matching between aerodynamical                    lines, where the ray-tube area vanishes and the geometrical
+        evaluations and acoustical propagation modeling in the at-                acoustics approximation neglecting diffraction breaks down.
+        mosphere, and a validated modeling of shock waves focusing                Around regular smooth caustics surfaces 关‘‘fold’’ caustics ac-
+        around the caustic at ground level.                                       cording to the terminology of catastrophe theory 共Thom,
+             According to the classic theory 共Hayes et al., 1969兲,                1972; Berry, 1976兲兴, diffraction must be taken into account
+        sonic booms are computed within the framework of geo-                     inside a ‘‘diffraction boundary layer’’ around the caustic
+        metrical acoustics. The eikonal 共phase兲 function is deter-                共Buchal and Keller, 1960兲 to be matched to geometrical
+        mined by the ray path, and the signal amplitude by the ray-               acoustics. Within this layer, the pressure satisfies the linear
+        tube area. Nonlinear effects along each ray entail the                    Tricomi equation, whose generic solution in the frequency
+        pressure signal to evolve from the complicated shock flow                 domain is the well-known Airy function, in agreement with
+        around the body of the aircraft down to the ultimate ‘‘N’’                the catastrophe theory. If, as for sonic booms, the incoming
+        wave reached at ground level for long propagation distances.              signal possesses shock waves, the amplified signal near the
+        The input pressure signal describing the aircraft flow field              caustics and the outgoing signal exhibit a ‘‘U’’ shape result-
+                                                                                  ing from the ␲/2 phase jump through the caustics. This shape
+        a兲
+          Electronic mail: marchi@lmm.jussieu.fr                                  is substantiated by flight tests 共Wanner et al., 1972兲, but the
+
+        1758    J. Acoust. Soc. Am. 114 (4), Pt. 1, October 20030001-4966/2003/114(4)/1758/14/$19.00             © 2003 Acoustical Society of America
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        linear theory fails to predict finite peaks for the ‘‘U’’ wave.
+        To recover finite amplitudes, nonlinearities must be taken
+        into account as an additional ‘‘limiting’’ mechanism. The re-
+        sulting equation satisfied by the pressure field is the so-called
+        nonlinear Tricomi equation 共Guiraud, 1965兲 which is a
+        mixed-type 共elliptic/hyperbolic兲 equation 共Sec. II兲. The pro-
+        cess of linear diffraction being the dominant mechanism
+        around caustics, supplemented by nonlinearities, is supported
+        by laboratory-scale experiments 共Sturtevant and Kulkarny,
+        1976; Marchiano et al., 2003兲 at small Mach numbers. The
+        objective of this paper is to present a new numerical method
+        to solve the nonlinear Tricomi equation using a pseudospec-
+        tral method, and to apply it for predicting ground track sonic
+        boom focusing coupled with CFD nearfield simulations of a                                    FIG. 1. Geometry of the caustic.
+        realistic high-speed supersonic transport.
+             The new algorithm for solving the nonlinear Tricomi                  So, near a regular caustic 关a fold caustic in the terminology
+        equation derives from a previous version 共Auger and Cou-                  of catastrophe theory 共Thom, 1972兲兴, either two or zero
+        louvrat, 2002兲. The reader is referred to this work for an                acoustical rays go through a given point, depending on
+        extensive bibliography on numerical methods applied to the                which side 共‘‘illuminated’’ or ‘‘shadow’’ side兲 of the caustic
+        nonlinear Tricomi equation. Let us only cite the most recent              this point lies on 共Fig. 1兲. For a point on the illuminated side,
+        work of Cheng and Hafez 共2002兲. Compared to this previous                 among the two rays going through this point, one 共the so-
+        code, two very substantial improvements have been brought                 called incoming ray兲 has not yet tangented the caustic,
+        共Sec. III兲. The equation is now solved for the potential field            whereas the other one 共the so-called outgoing ray兲 has al-
+        instead of the pressure field, and nonlinear effects are treated          ready tangented the caustic. Sufficiently far from the caus-
+        with an ‘‘exact’’ solver that removes artificial numerical dis-           tics, these two rays do not interact and sound propagates
+        sipation and avoids any stability condition. This results into            according to the laws of geometrical acoustics. However,
+        an innovative combination of numerical methods with poten-                close to the caustics, the two rays become indiscernable 关ac-
+        tial applications for other equations in nonlinear acoustics              cording to the terminology of Kravtsov and Orlov 共1993兲兴.
+        共such as the KZ equation兲. As a consequence, the number of                There, diffraction effects must be taken into account to limit
+        iterations and the computation time have been reduced dra-                the amplitude of the acoustical field. The thickness ␦ of the
+        matically by a factor of 共roughly兲 40, the convergence of the             diffraction boundary layer 共Buchal and Keller, 1960兲 around
+        maximum peak amplitude with mesh refinement is now per-                   the caustic can be chosen as the distance at which the arrival
+        fectly reached, and the theoretical Guiraud’s similitude is               times of the incoming and outgoing signals differ by less
+        satisfied numerically with a good precision. This constitutes             than the period of the signal 共if periodic兲, or its duration 共for
+        a complete and quantitative validation of the algorithm 共Sec.             a pulse兲. Let us choose the origin O at some point of the fold
+        IV兲, which is able to handle complex waveforms as may                     caustic, and introduce the Cartesian coordinate system
+        come out from ‘‘optimized’’ aircraft designed to minimize                 (Oxyz), with Ox being tangent to the caustic at point O and
+        sonic booms. It provides a real alternative to the approximate            oriented towards the direction of the ray tangenting the caus-
+        method of the hodograph transform developed by Seebass                    tic at this point, and Oz being oriented in the normal direc-
+        共1971兲 and Gill and Seebass 共1973兲, and currently applied                 tion to the caustic, towards the illuminated side. At point O,
+        for the numerical evaluation of the superboom 共Plotkin,                   we denote by ␳ 0 the ambient density, c 0 the ambient sound
+        2002兲. This motivated the application to evaluate the ground              speed, and p 0 the ambient pressure. The radius of curvature
+        track focusing of the sonic boom of an accelerating aircraft,             of the intersection of the caustics with the (Oxz) plane is
+        by coupling CFD Euler simulations performed far away from                 R sec , while R ray is the radius of curvature of the projection of
+        the aircraft on an adaptated mesh grid, atmospheric propaga-              the acoustical ray on the (Oxz) plane and R cau⫽1/(1/R sec
+        tion modeling, and the Tricomi algorithm 共Sec. V兲. Conver-                ⫹1/R ray) is the radius of curvature of the acoustical ray rela-
+        gence of the focused boom at ground level as a function of                tive to the caustics. To formulate the problem in a dimen-
+        the matching distance is investigated to demonstrate the ef-              sionless form, three characteristic quantities are introduced:
+        ficiency of the numerical process. As a conclusion, we indi-
+                                                                                  共1兲 the characteristic duration of the acoustical signal: T ac ,
+        cate how the present work may pave the way towards a study
+                                                                                  共2兲 the thickness of the diffraction boundary 共Buchal and
+        on sonic superboom 共focused boom兲 mitigation.
+                                                                                      Keller, 1960兲: ␦ ⫽(2/c 20 T ac
+                                                                                                                  2
+                                                                                                                     R cau) ⫺1/3, and
+                                                                                  共3兲 the maximal pressure p ac of the incoming acoustical sig-
+        II. THE PHYSICAL PROBLEM: THE NONLINEAR
+        TRICOMI EQUATION                                                              nal at distance ␦ from the caustic.
+
+              From a physical point of view, a caustic is a region                According to the catastrophe theory 共Berry, 1976兲, the pres-
+        where sound is amplified. In terms of geometrical acoustics,              sure near the fold caustic can be shown in the high-frequency
+        it is the locus of points where the ray-tube area vanishes and            limit to be a function of two independent variables only: the
+        where the geometrical approximation breaks down. It is also               distance to the caustic z, and the phase of the signal. The
+        an envelope of rays, tangent to acoustical rays at any point.             corresponding dimensionless variables are
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                       Marchiano et al.: Shock wave focusing at fold caustics   1759
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        共1兲 the    dimensionless    delayed     time: ¯␶ ⫽ 关 t⫺x(1                          to a numerical treatment. In order to avoid this difficulty, the
+            ⫺z/R sec)/c0兴/Tac ,                                                             problem will now be formulated in terms of potential, in-
+        共2兲 the dimensionless distance to the caustic: z̄⫽z/ ␦ , and                        stead of pressure.
+        共3兲 the dimensionless pressure: p̄⫽( p⫺p 0 )/p ac .
+                                                                                            III. THE NUMERICAL ALGORITHM
+        In writing the Euler equations in terms of these variables, the
+        pressure field can be shown to satisfy the nonlinear Tricomi                        A. The equation for the potential
+        equation 共Guiraud, 1965; Hayes, 1968兲:                                                  From now on, we drop all subscripts—for the dimen-
+                                                                                            sionless variables. The acoustical potential is related to the
+               ⳵ p̄
+                 2
+                              ⳵ p̄
+                               2
+                                          ␮ ⳵ 共 p̄ 兲
+                                             2       2
+                                                                                            acoustical pressure by the expression:
+                        ⫺z̄           ⫹              ⫽0,                              共1兲
+               ⳵ z̄   2
+                              ⳵¯␶   2     2 ⳵¯␶ 2
+
+        where coefficient ␮ measures the nonlinear effects relative to                          p⫽
+                                                                                                        ⳵␾
+                                                                                                        ⳵␶
+                                                                                                           ⇔␾⫽      冕    ␶
+
+                                                                                                                        ⫺⬁
+                                                                                                                             p共 ␶ ⬘ 兲d ␶ ⬘,                    共8兲
+        the diffraction effects:
+                                                                                            the 共arbitrary兲 value of the potential at large negative times
+               ␮ ⫽2 ␤ Mac           冋
+                             R cau 2/3
+                          共 2c 0 T ac兲
+                                       ,         册                                    共2兲
+                                                                                            being chosen equal to 0.
+                                                                                                 The equation satisfied by the potential field near the
+                                                                                            caustic now is
+        with ␤ ⫽1⫹B/2A the nonlinearity parameter of the medium,
+        and Mac the acoustical Mach number (Mac⫽ P ac /( ␳ 0 c 20 )).
+            The associated boundary conditions of the nonlinear Tri-
+                                                                                                ⳵ 2␾
+                                                                                                 ⳵z   2
+                                                                                                        ⫺z
+                                                                                                             ⳵ 2␾
+                                                                                                             ⳵␶   2
+                                                                                                                    ⫹
+                                                                                                                        ␮ ⳵
+                                                                                                                        2 ⳵␶   冋冉 冊 册
+                                                                                                                                  ⳵␾ 2
+                                                                                                                                  ⳵␶
+                                                                                                                                       ⫽0.                     共9兲
+        comi equation are written below.
+            共1兲 In time, for a transient signal, the medium is not                          It turns out to be exactly the nonlinear Tricomi Eq. 共1兲, ex-
+        perturbed before or after the acoustical wave has passed:                           cept for the nonlinear term. Equation 共9兲 is called the Tri-
+                                                                                            comi equation for potential.
+               p̄ 共 z̄,¯␶ →⫾⬁ 兲 ⫽0;                                                   共3兲        The associated boundary conditions in time Eqs. 共3兲 and
+        or, for a periodic signal 共with a period T兲, one simply gets                        共4兲 and in the shadow zone Eq. 共5兲 are identical for the
+                                                                                            potential as for the pressure field. Only the matching bound-
+               p̄ 共 z̄,¯␶ ⫹T 兲 ⫽p 共 z̄,¯␶ 兲 .                                         共4兲   ary condition with geometrical acoustics 关Eq. 共6兲 or 共7兲兴 is
+                                                                                            different:
+            共2兲 Away from the caustic in the shadow zone, the
+        acoustical pressure decays exponentially:
+               p̄ 共 z̄→⫺⬁,¯␶ 兲 →0.                                                    共5兲
+                                                                                                z 1/4
+                                                                                                        ⳵␾
+                                                                                                        ⳵␶
+                                                                                                           ⫹z ⫺1/4
+                                                                                                                   ⳵␾            2
+                                                                                                                       ——→ 2F ␶ ⫹ z 3/2 .
+                                                                                                                   ⳵ z ¯z→⫹⬁     3            冉        冊      共10兲
+
+
+             共3兲 Away from the caustic on the illuminated side, the                         In this ‘‘weak’’ formulation, the original incoming signal F
+        field matches the geometrical acoustics approximation:                              now appears instead of its time derivative. Therefore, this
+                                                                                            formulation is better suited to a numerical resolution in case
+               p̄ 共 z̄→⫹⬁,¯␶ 兲 ⫽z̄ ⫺1/4b F 共¯␶ ⫹ 32 z̄ 3/2兲 ⫹G 共¯␶ ⫺ 32 z̄ 3/2兲 c .   共6兲   the incoming signal displays some shocks, as for sonic
+        The F function is the 共dimensionless兲 time waveform of the                          booms.
+        incoming signal, before it is affected by diffraction while
+        tangenting the caustic. Therefore, the F function is supposed                       B. The iterative scheme
+        to be known. On the contrary, the G function is the time                                A usual way for solving nonlinear equations involving
+        waveform along the outgoing ray. Unlike the incoming sig-                           only boundary conditions 共and no initial condition兲 is to
+        nal F, the outgoing signal G has undergone the diffraction                          build an iterative scheme, starting from an arbitrary initial
+        effects after having tangented the caustic, and is unknown.                         condition and converging after several iterations towards the
+        To eliminate this unknown function, the matching boundary                           solution of the problem. Following Auger and Coulouvrat
+        condition Eq. 共6兲 can be written as a ‘‘radiation condition,’’                      共2002兲, we introduce the so called ‘‘pseudo time’’ t, through
+        by a combination of its derivatives with respect to z̄ and ¯␶ :                     an additional term in the nonlinear Tricomi equation:
+
+               z̄ 1/4
+                        ⳵ p̄
+                        ⳵¯␶
+                             ⫹z̄ ⫺1/4
+                                      ⳵ p̄
+                                           ——→ 2
+                                      ⳵ z̄ ¯z→⫹⬁
+                                                 dF
+                                                 d¯␶
+                                                         2
+                                                         3 冉
+                                                     ¯␶ ⫹ z̄ 3/2 .       冊            共7兲       ⳵ 2␾ ⳵ 2␾ ⳵ 2␾ ␮ ⳵
+                                                                                                    ⫽ 2 ⫺z 2 ⫹
+                                                                                                ⳵␶⳵t ⳵z   ⳵␶   2 ⳵␶                       冋冉 冊 册
+                                                                                                                                              ⳵␾ 2
+                                                                                                                                              ⳵␶
+                                                                                                                                                   .          共11兲
+
+        In Eq. 共7兲, the term ⫺ 41 z̄ ⫺3/2关 F(¯␶ ⫹ 32 z̄ 3/2)⫹G(¯␶ ⫺ 32 z̄ 3/2) 兴            with the unmodified boundary conditions Eqs. 共3兲–共5兲 and
+        ⫽O(1/z 3/2) coming from the derivative of the slowly vary-                          共10兲.
+        ing amplitude is omitted since it is negligibly small com-                                The additional term ⳵ 2 ␾ / ⳵ ␶ ⳵ t is supposed to tend to-
+        pared to other terms O(1) of Eq. 共7兲 emanating from the                             ward zero when the iterative solution ␾ (t, ␶ ,z) has reached
+        derivative of the rapidly varying phase.                                            its ‘‘steady’’ limit for large values of the pseudo time t. In
+            However, in this new formulation now appears the time                           this case, ␾ (t→⫹⬁, ␶ ,z) satisfies the right-hand side of Eq.
+        derivative of the incoming signal. In the case of an incoming                       共11兲, i.e., the nonlinear Tricomi equation for potential Eq.
+        shock wave, this leads to a boundary condition with a sharp                         共9兲. The new Eq. 共11兲 is called the ‘‘unsteady’’ nonlinear
+        singularity 共delta Dirac distribution兲, which is not well suited                    Tricomi equation. It is of hyperbolic type, generally consid-
+
+        1760         J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                               Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        ered as easier to solve numerically than a mixed 共elliptic/               tives with respect to z̄ are approximated by finite differences
+        hyperbolic兲 type equation such as the original nonlinear Tri-             precise at second order 共centered differences, except for the
+        comi equation. The artificial variable t is labeled as a pseudo           boundary conditions兲. Estimation of iteration i⫹1/2 is ob-
+        time for its use to design the iterative process. However, the            tained through a first-order, implicit finite scheme in variable
+        unsteady nonlinear Tricomi Eq. 共11兲 can be shown to effec-                t. Finally, the resulting quasi-tridiagonal linear matrix system
+        tively model the diffraction of nonlinear acoustical waves in             is solved using a standard algorithm, and the potential in the
+        the shadow zone created by atmospheric refraction 共Coulou-                time domain is recovered after an inverse Fourier transform.
+        vrat, 2002兲. In this case, the 共now physical兲 variable t has the          As the procedure is completely identical to the one used by
+        meaning of the penetration distance of the wave inside the                Auger and Coulouvrat 共2002兲, further details are not repeated
+        shadow zone. Moreover, if the z ⳵ 2 ␾ / ⳵ ␶ 2 term is omitted in          here. The only difference is that, in the boundary condition
+        Eq. 共11兲, this one reduces to the well-known KZ equation                  Eq. 共10兲, there now appears the incoming time waveform
+        共Zabolotskaya and Khokhlov, 1969兲 describing the diffrac-                 F( ␶ ) instead of its time derivative in the algorithm of Auger
+        tion of finite amplitude paraxial sound beams. The KZ equa-               共2001兲. For incoming shock waves 共such as an N wave for
+        tion is also a model equation for the diffraction of nonlinear            sonic boom兲, the time waveform is much less singular than
+        acoustical waves at cusp caustics 共Coulouvrat, 2000兲, the                 its derivative. Indeed, as the potential is a continuous func-
+        caustics immediately following the fold caustics in the hier-             tion, solving the problem in terms of potential instead of
+        archy of catastrophe theory.                                              pressure leads to a suppression of Gibbs oscillations that re-
+             The numerical resolution of the unsteady nonlinear Tri-              sulted from the Fourier transform of the discontinuous pres-
+        comi Eq. 共11兲 is achieved by means of the fractional steps                sure field. While these oscillations could be sharply reduced
+        method 共Ames, 1977兲. Over a single integration step ⌬t for                through the iterative process of Auger and Coulouvrat 共2002兲
+        pseudo time, the equation is split into two simpler equations.            by adding some small numerical viscosity in the discretiza-
+        The first one takes into account the linear diffraction effects           tion of Burgers’ equation, this reduction was achieved only
+        共unsteady linear Tricomi equation兲:                                       after a sufficient number of iterations, and convergence re-
+                                                                                  quired several thousands of iterations. Now, with the new
+             ⳵ 2␾ ⳵ 2␾ ⳵ 2␾
+                 ⫽ 2 ⫺z 2 ,                                             共12兲      algorithm for the potential, convergence is reached after a
+             ⳵␶⳵t ⳵z   ⳵␶                                                         few tens of iterations only.
+        while the second one takes into account the nonlinear effects                   The choice of an algorithm in the frequency domain is
+        共inviscid Burgers’ equation for the potential兲:                           motivated by the transsonic aspect of the Tricomi equation.
+
+
+                       冉 冊
+                                                                                  Let us recall that a Tricomi equation is of mixed type, either
+             ⳵␾ ␮ ⳵␾ 2                                                            hyperbolic if z⫺ ␮ p⬎0, or elliptic otherwise, the sonic line
+                ⫽      .                                                共13兲
+             ⳵t   2 ⳵␶                                                            z⫺ ␮ p⫽0 separating the illuminated 共or supersonic兲 side of
+        Starting from the previous iteration i, first Eq. 共12兲 is solved          the caustics where sound ‘‘propagates,’’ from the shadow 共or
+        numerically over the pseudo time step ⌬t, thus providing the              subsonic兲 side where sound is evanescent. In the elliptic do-
+        intermediate iteration i⫹1/2. This one is used as a starting              main below the sonic line, there is no oriented flow of infor-
+        point for solving Burgers’ Eq. 共13兲 over the same pseudo step             mation in time ␶, contrarily to the hyperbolic domain where
+        ⌬t and finally obtaining iteration i⫹1. This process is re-               information propagates along the sense of ascending times.
+        peated until convergence. As a result, both physical mecha-               This difference of behavior was the key point of the original
+        nisms 共linear diffraction and nonlinearities兲 are taken into              algorithm of Murman and Cole 共1971兲 for transsonic prob-
+        account over one pseudo time step. The method of fractional               lems, which introduced a switch in the way of discretizing
+        steps is rather common and has been applied successfully for              the transsonic equations, using upwind finite differences in
+        standard algorithms in nonlinear acoustics solving the KZ                 the hyperbolic domain but centered finite differences in the
+        equation, either in the frequency 共Frøysa et al., 1993兲 or in             elliptic domain. Such a way of discretizing is therefore in-
+        the time domain 共Lee and Hamilton, 1995兲. Here, it is all the             compatible with a time domain algorithm for the KZ equa-
+        more suited as intermediate steps have no physical meaning,               tion such as the one used by Lee and Hamilton 共1995兲, which
+        and are just a way to reach convergence toward the solution               relies heavily on the hyperbolic character of the KZ equation
+        of the Tricomi’s equation. The criterium for convergence                  and the oriented flow of information along ascending times.
+        simply consists in comparing two successive iterations. If                The use of an algorithm in the frequency domain implies an
+        they differ by less than a small parameter ␧, then the program            artificial periodicity of the problem 共the period being the size
+        is stopped, otherwise the iterative process goes on. Finally,             of the computation domain in time兲. Imposing this periodic-
+        once convergence is reached, the pressure field is derived                ity, it forces some reverse flow of information, hence remov-
+        from the potential by using a standard finite difference                  ing the problem of specifically handling the flow of informa-
+        scheme 共centered derivatives兲. The choice of the arbitrary                tion in the elliptic domain. This can be seen as an equivalent
+        parameter ␧ is discussed in Sec. IV.                                      to the hyperbolic wave equation 共with its associated initial
+                                                                                  conditions in time兲 being transformed in the frequency do-
+                                                                                  main into the elliptic Helmholtz equation 共with no initial
+        C. Resolution of the unsteady linear Tricomi equation
+                                                                                  conditions兲. The numerical cost to pay for this is that the
+            The unsteady linear Tricomi Eq. 共12兲 with boundary                    method requires a sufficiently large domain in time com-
+        conditions Eqs. 共3兲–共5兲 and 共10兲 is solved in the frequency               pared to the effective duration of the signal, so that the arti-
+        domain, using a FFT algorithm. For each frequency, deriva-                ficial periodization of the signals interferes as little as pos-
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                       Marchiano et al.: Shock wave focusing at fold caustics   1761
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+                                                                                  FIG. 3. Multivalued and physical solutions of the inviscid Burgers’ equation
+                                                                                  共a兲 for potential and 共b兲 for pressure.
+                              FIG. 2. The Airy function.
+
+                                                                                  the so-called ARAP sonic boom propagation code for solving
+        sible with the signal. This appears perfectly manageable
+                                                                                  Burgers’ equation along the acoustical rays launched by the
+        from a computational point of view by choosing for an in-
+                                                                                  aircraft. The algorithm is based on the exact solution of the
+        coming ‘‘N’’ wave of duration 1 a time domain equal to
+                                                                                  Burgers’ Eq. 共13兲 expressed for the pressure field:
+        关⫺8/3;⫹11/3兴. A second justification for the choice of an
+        algorithm in the frequency domain is that, in the linear case                  ⳵ p ␮ ⳵共 p 兲2
+        ␮⫽0, the exact solution of the Tricomi equation can be ob-                        ⫽          .                                                  共14兲
+                                                                                       ⳵t 2 ⳵␶
+        tained as a superposition of Airy functions 共Gill and Seebass,
+        1973兲. In catastrophe theory, the Airy function 共1838兲 is the             Note that variable t 共pseudo time兲 plays the role of a distance
+        generic solution for the pressure field near fold caustics                of propagation in the usual formulation of the inviscid Bur-
+        共Berry, 1976兲 and reflects the mixed elliptic/hyperbolic type             gers’ equation in nonlinear acoustics. For an initial condition
+        of the Tricomi equation through its oscillating or exponen-               p(t⫽0,␶ )⫽p 0 ( ␶ ), the solution of Eq. 共14兲 is given under the
+        tially decaying character, depending on the sign of its argu-             implicit form by the Poisson’s solution 共Blackstock et al.,
+        ment 共Fig. 2兲. Moreover, for sonic boom, the nonlinear pa-                1998兲:
+        rameter ␮ in Tricomi equation is generally small, of the order                 p 共 t, ␶ 兲 ⫽ p 0 共 ␪ 兲
+        of 0.1. This means that the main effect of nonlinearities is to
+                                                                                                                                                        共15兲
+        limit the amplitude of the ‘‘U’’ wave 共unbounded in the lin-                   ␶ ⫽ ␪ ⫺ ␮ tp 0 共 ␪ 兲 ,
+        ear case兲, according to the scheme intuited by Guiraud
+                                                                                  where ␪ is the nonlinear characteristic variable associated to
+        共1965兲. Therefore the solution of the nonlinear Tricomi equa-
+                                                                                  the distorsion of the wave profile. If the distance of propa-
+        tion deviates only weakly from the linear solution, which is
+                                                                                  gation t is higher than the shock formation distance t c , then
+        ‘‘naturally’’ given in the frequency domain by the Airy func-
+                                                                                  this solution is multivalued, and hence physically meaning-
+        tion.
+                                                                                  less. Shocks must be introduced, their position being deter-
+                                                                                  mined according to the weak shock theory 关such as in Pesto-
+        D. Analytical solution of the inviscid Burgers                            rius algorithm 共1973兲兴, or equivalently by applying the law
+        equation                                                                  of equal areas 共Landau, 1945兲. However, these methods are
+             In the algorithm of Auger and Coulouvrat 共2002兲, the                 rather complex to implement numerically, especially for
+        inviscid Burgers’ equation for the pressure field was solved              dealing with the emergence of new shocks, or the merging of
+        numerically using a shock capturing algorithm of McDonald                 several shocks into a single one, phenomena that are likely to
+        and Ambrosiano 共1984兲. The chosen scheme discretizes the                  occur for the Tricomi equation, especially near the sonic line
+        Burgers’ equation by using either first-or second-order finite            where the shock pattern may be rather complex. The method
+        differences. Generally, more precise second-order differences             of Hayes based on the potential turns out much simpler to
+        are used, however, near shock waves, first-order differences              code. First, Poisson’s solution for the potential Eq. 共13兲 with
+                                                                                                                             ␶
+        are preferable as they introduce numerical viscosity that sta-            the initial condition ␾ (t⫽0,␶ )⫽ ␾ 0 ⫽ 兰 ⫺⬁  p 0 ( ␶ ⬘ )d ␶ ⬘ is 关␪
+        bilizes the algorithm and enable to go through 共to capture兲               being implicitly defined by relation 共15兲兴
+        the shock. The ‘‘switch’’ between first- and second-order dif-                                            ␮t
+        ferences is made through a filter that guarantees monotonic-                   ␾ 共 t, ␶ 兲 ⫽ ␾ 0 共 ␪ 兲 ⫺      共 p 0 共 ␪ 兲兲 2 .                   共16兲
+                                                                                                                  2
+        ity. As an explicit scheme, it imposes a CFL stability condi-
+        tion that prevents the use of relatively large ⌬t steps. In the           As for the pressure, if the propagation ‘‘distance’’ is larger
+        present version of the algorithm, the shock capturing scheme              than the shock formation distance t⬎t c , this solution is mul-
+        has been replaced by an ‘‘exact’’ shock fitting algorithm. It is          tivalued. However, Hayes et al. 共1969兲 noted that, among the
+        based on the graphical method used by Hayes et al. 共1969兲 in              multiple possible values of the potential, the physically
+
+        1762    J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                          Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        meaningful one is the maximum of potential 关Fig. 3共a兲兴. This
+        result is directly related to the second principle of thermody-
+        namics and the fact that shock waves of Burgers’ equation
+        can only be compression shock waves. The positions of
+        shock waves are therefore automatically determined as the
+        intersections of the several branches of the multivalued Pois-
+        son’s solution. In short, the exact solution, including shock
+        waves, is simply
+
+                             再
+             ␾ 共 t, ␶ 兲 ⫽max ␾ 0 共 ␪ 兲 ⫺
+                                           ␮t
+                                           2               冎
+                                              共 p 0 共 ␪ 兲兲 2 .          共17兲
+
+        From a numerical point of view, finding the maximum of
+        several values is much more efficient than solving the differ-
+        ential equation governing the position of the shocks accord-
+        ing to weak shock theory, or determining the position that
+        makes the surface of the two lobes equal, as for the law of
+        equal areas. The only numerical cost is due to the discretiza-            FIG. 4. Logarithm of the maximal value of the difference between two
+        tion. Indeed, the initial condition is given numerically on an            successive iterations i and i⫹1 versus the number of iterations, for an in-
+        equally spaced grid. This means that the exact Poisson’s so-              coming N wave with ␮⫽0.05.
+        lution is known for equally spaced discrete values of the
+        characteristic variable ␪. As a counterpart, the discrete values          B. Convergence with mesh grid refinement
+        of the physical variable ␶ are unequally spaced. To compare
+        the different values of the multivalued solution Eq. 共16兲 for                  When nonlinearities are neglected 共␮⫽0兲, the solution
+        the same value of ␶, it is therefore necessary to reinterpolate           of the linear Tricomi’s equation for pressure for an incoming
+        the multivalued solution on a fixed, equally spaced grid for              shock wave is singular 共logarithmic singularity on the illu-
+        the ␶ variable. This is the only numerical approximation that             minated side, power ⫺ 61 on the geometrical caustic兲. This
+        is introduced into the scheme, otherwise the method is ana-               singularity is impossible to reproduce numerically because of
+        lytically exact. In particular, it can be applied for whatever            the filtering induced by discretization, but we observe a regu-
+        value of the pseudo time step ⌬t. There is no CFL condition.              lar increase of the maximal pressure amplitude with the num-
+              Note that this method allows us to find the physical pres-          ber of discretization points. As the exact mathematical solu-
+        sure too, since the physical points for the Poisson’s solution            tion is singular, the numerical one does not converge with
+        in pressure are the points corresponding to the physical po-              grid refinement 共Fig. 5兲. This behavior is of course physi-
+        tentiel 关Fig. 3共b兲兴. More details on the overall algorithm il-            cally meaningless and, according to Guiraud 共1965兲, nonlin-
+        lustrated by a diagram can be found in Auger and Coulouvrat               earities must be introduced to remove the singularity when
+        共2002兲. In the present up-dated version, the only changes in              the incoming wave has a shock. This expected behavior is
+        that diagram consist in replacing the pressure by the poten-              observed numerically in Fig. 5, where we clearly get numeri-
+        tial, and the MacDonald and Ambrosiano algorithm by the                   cal convergence for a sufficiently fine grid 共1024 discretiza-
+        analytical solution Eq. 共17兲.                                             tion points in time or more兲. Also, the nonlinear solution
+                                                                                  strongly deviates from the linear one. This result is an indi-
+                                                                                  rect validation of the algorithm, showing that it follows
+                                                                                  Guiraud’s assumption, and better converges with time dis-
+        IV. VALIDATION OF THE ALGORITHM                                           cretization than the previous algorithm of Auger and Coulou-
+        A. Convergence down to machine precision                                  vrat 共2002兲. Let us finally notice that, contrarily to the time
+                                                                                  discretization, the number of points in distance z does not
+             Convergence tests have shown that the convergence pa-
+                                                                                  influence very much the solution.
+        rameter ␧ can be chosen arbitrarily small, down to machine
+        precision (␧⬇10⫺15) 共Fig. 4兲. This is a crucial test to check
+        the effective convergence of the whole numerical process
+                                                                                  C. Physical behavior
+        共iterative    unsteady     Tricomi    equation⫹split      step
+        ⫹discretisation兲 towards the solution of the nonlinear Tri-                    For incoming ‘‘N’’ waves, the numerical solution de-
+        comi equation. However, in practice, such an extreme preci-               pends only on the physical nonlinearity parameter ␮. Figures
+        sion is not necessary, and we routinely choose ␧⬇10⫺7 .                   6 and 8 show the spatio-temporal field of pressure p(z, ␶ ) in
+        Using this parameter the computation time is dramatically                 a linear grayscale calculated along a line perpendicular to the
+        reduced with a factor of 40 in comparison with the existing               caustic versus dimensionless time for ␮⫽0.05 and ␮⫽0.5.
+        code of Auger and Coulouvrat 共2002兲. This factor grows ex-                The white line is the sonic line separating the elliptic
+        ponentially with the criterion of convergence. This is an im-             共shadow兲 zone from the hyperbolic 共illuminated兲 one. The
+        portant difference between the two methods, that proves the               deformation of the sonic line is very sensitive to the nonlin-
+        potential formulation associated with an explicit treatment of            earity parameter. In the hyperbolic zone, cusped wavefronts
+        nonlinearity is more pertinent than the associated pressure               are obvious, corresponding to each incoming and outgoing
+        formulation.                                                              shock waves. For both values of ␮, the incoming and outgo-
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                        Marchiano et al.: Shock wave focusing at fold caustics        1763
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        FIG. 5. Maximal value of the dimensionless pressure versus the number of         FIG. 7. Pressure versus dimensionless time for ␮⫽0.05, for four distances
+        points of the temporal discretization 共1500 points in the spatial grid兲 in the   from the caustic: 共a兲 z⫽1, 共b兲 z⫽z max 共distance where the maximal pressure
+        linear case 共␮⫽0兲 and in the nonlinear case 共␮⫽0.1兲, for an incoming N           is found兲, 共c兲 z⫽0, and 共d兲 z⫽⫺1.
+        wave.
+
+
+        ing shocks merge exactly on the sonic line. No triple shock is                   geometrical caustic 关 z⫽0, Figs. 7共c兲 and 9共c兲兴, the amplitude
+        observed. In the shadow zone, no shock propagates in accor-                      has strongly decreased because the first peak is now in the
+        dance with the elliptic nature of the equation there. For both                   shadow zone. This is completely different from the linear
+        values of ␮, the signal is also plotted at several distances                     behavior, where the highest singularity is right on the geo-
+        from the caustic 共Figs. 7 and 9兲. At matching distance with                      metrical caustic. In the nonlinear case, the point of maximum
+        geometrical acoustics z⫽1 关Figs. 7共a兲 and 9共a兲兴 the incom-                       amplitude is generally in the elliptic domain, very close to,
+        ing and the outgoing signals are similar to test flights mea-                    but not exactly on, the sonic line. Note that for strong non-
+        surements 共Wanner et al., 1972兲: the ‘‘N’’ wave is trans-                        linearities 关Fig. 9共c兲兴, the signal deviates from the usual ‘‘U’’
+        formed into a ‘‘U’’ wave. The higher the nonlinearity                            shape, as the first peak is strongly smoothed because in the
+        parameter, the more the solution is distorted is. Figures 7共b兲                   shadow zone, while the second one remains sharp because
+        and 9共b兲 show the pressure versus time at the distance where                     still in the hyperbolic domain. Finally, away in the elliptic
+        pressure is maximal. The amplification factor 共maximal am-                       zone 关Figs. 7共d兲 and 9共d兲, z⫽⫺1], the signal is smooth, and
+        plitude divided by the amplitude of the ‘‘N’’ wave at the                        its amplitude is very weak as expected, due to the exponen-
+        matching boundary兲 decreases as the nonlinearity parameter                       tial decay there. These results, showing the numerical simu-
+        increases: it is about 2.5 for ␮⫽0.05, but only 1.5 for ␮⫽0.5.                   lations behave qualitatively as expected from the physics and
+        For the value ␮⫽0.05 typical for sonic boom, the amplifica-                      in agreement with flight tests, provide an additional valida-
+        tion factor is in agreement with flight tests values. On the                     tion.
+
+
+
+
+        FIG. 6. Pressure field for ␮⫽0.05. The white line is the sonic line. The         FIG. 8. Pressure field for ␮⫽0.5. The white line is the sonic line. The
+        hyperbolic zone is above that line, the elliptic one is below. The pressure      hyperbolic zone is above that line, the elliptic one is below. The pressure
+        levels are indicated by the gray bar.                                            levels are indicated by the gray bar.
+
+
+        1764    J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                               Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+                                                                                      FIG. 10. Validation of Guiraud’s similitude for an incoming rectangular
+        FIG. 9. Pressure versus dimensionless time for ␮⫽0.5, for four distances      window signal. Computed deformation of the sonic line for different values
+        from the caustic: 共a兲 z⫽1, 共b兲 z⫽z max 共distance where the maximal pressure   of ␮ between 0.01 and 0.2 共continuous lines兲 and comparison with
+        is found兲, 共c兲 z⫽0, and 共d兲 z⫽⫺1.                                             Guiraud’s similitude for the point of maximum deformation 共circles兲.
+
+
+        D. Guiraud’s similitude                                                       over, this point is easily spotted, and especially difficult to
+                                                                                      capture numerically, as convergence there requires a finer
+             It has been established previously that the numerical so-
+                                                                                      discretization than for other points. Therefore, it is a de-
+        lution converges toward a finite value. To ensure this value is
+                                                                                      manding, quantitative test. At this point, according to the
+        correct, and to provide a quantitative validation of the code,
+                                                                                      scaling law,
+        we check the similitude law derived by Guiraud 共1965兲. In-
+        deed, with the new scaling: ␾ ⫽ ␮␾      ˜ , z⫽ ␮ 4/5z̃, and ␶                      p max⫽ ␮ ⫺1/5C p ,                                             共20兲
+        ⫽ ␮ ␶ , the nonlinear Tricomi equation can be written
+             6/5˜
+                                                                                           z 共 p max兲 ⫽ ␮ 4/5C z ,                                        共21兲
+               2˜
+             ⳵ ␾
+             ⳵ z̃ 2
+                    ⫺z̃
+                           2˜
+                        ⳵ ␾ 1 ⳵ ⳵␾
+                             ⫹         冋 册
+                                     ˜ 2
+
+                        ⳵˜␶ 2 2 ⳵˜␶ ⳵ ␶
+                                         ⫽0,                                 共18兲          ␶ 共 p max兲 ⫽ ␮ 6/5C ␶ ,                                        共22兲
+                                                                                      where the quantities C p , C z , C ␶ should be constant if the
+        and its boundary condition                                                    problem is invariant. Results are plotted in Fig. 10, where the
+
+             z̃ 1/4
+                      ⳵␾˜
+                      ⳵˜␶
+                          ⫹z̃ ⫺1/4
+                                   ⳵␾˜
+                                   ⳵ z̃    冉 冋        2
+                                                              册冊
+                                        ⫽2F ␮ 6/5 ˜␶ ⫹ z̃ 3/2 .
+                                                      3
+                                                                             共19兲
+                                                                                      computed sonic lines at different values of ␮ between 0.01
+                                                                                      and 0.2 are plotted as continuous lines, while the positions of
+                                                                                      the cusp 共circle兲 for the same values of ␮ are deduced nu-
+        Note that the nonlinearity parameter is eliminated from the                   merically by Guiraud’s scaling law Eqs. 共21兲 and 共22兲 from
+        nonlinear Tricomi equation, but now appears in the phase of                   the computed position at the lowest value of ␮. Figure 10
+        the boundary condition. However, for a ‘‘step’’ wave 关 F( ␶ )                 obviously demonstrates this point 共circle兲 constantly remains
+        ⫽0 for ␶⬍0 and F( ␶ )⫽1 for ␶⬎0兴, the incoming wave pro-                      on the top of the 共continuous兲 sonic line, accordingly to the
+        file is invariant by a phase dilatation, so the whole problem                 theoretical similitude. The results are also in very good
+        gets independant of the value of ␮. The objective of the                      agreement for the pressure amplitude, as exemplified by Fig.
+        validation test is to check whether the code satisfies this                   11: for ␮ values larger than 0.02, the ratio ␮ 1/5p max deviates
+        property. However, because of the discretization, a true step                 from less than 2% of the constant value 1.76. The larger
+        shock of infinite duration cannot be simulated. Instead, we                   deviation for smaller values of ␮ is related to unsufficient
+        use a rectangular window 关 F( ␶ )⫽1 if 0⬍␶⬍2 and F( ␶ )                       time discretization in cases where the very sharp peaks of the
+        ⫽0 everywhere else兴. This function is completely identical                    wave profile are difficult to capture numerically. Hence, the
+        to the step function locally around the shock, so that we can                 numerical scheme satisfies the nonlinear quantitative simili-
+        expect it to satisfy at least approximately Guiraud’s scaling                 tude law. The whole sonic line, and not only the positions of
+        law. This kind of approximation is used in practice by Gill                   the wavefront cusp, could be theoretically deduced from one
+        and Seebass 共1973兲 to estimate solutions of the nonlinear                     another through Guiraud’s law. However, if applied for the
+        Tricomi equation when the hodograph transform fails to pre-                   finite signal used here, the similitude would rapidly diverge
+        dict the shock positions. For the pressure field, the correct                 from numerical simulations. For instance, according to
+        similitude is p⫽ ␮ ⫺1/5p̃. Guiraud’s similitude is tested in                  Guiraud’s law, the ‘‘width’’ of the sonic line around his
+        Fig. 10 for the amplitude and position of the maximal distor-                 maximum deformation should be 36 times larger for the larg-
+        sion of the sonic line, corresponding to the cusp of the shock                est value of ␮ than for the smallest one. Clearly this is not
+        wavefront on the sonic line. This point is chosen as it is                    the case, because the numerical results are constrained by the
+        exactly on the shock wavefront, so that it is as little as pos-               finite duration of the signal, which prevents too huge distor-
+        sible influenced by the finite duration of the signal. More-                  sions, especially for the phase variable. This explains why,
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                            Marchiano et al.: Shock wave focusing at fold caustics       1765
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        FIG. 11. Validation of Guiraud’s similitude: ratio p max /␮⫺1/5 as a function of
+        ␮ for an incoming rectangular window signal and for the wavefront cusp.            FIG. 12. Validation of Guiraud’s similitude: ratios p max /␮⫺1/5, z(p max)/␮4/5,
+                                                                                           and ␶ (p max)/␮6/5 as a function of ␮ for an incoming rectangular window
+                                                                                           signal and for the point of maximum amplitude.
+        when applied for the point of maximum amplitude which is
+        slightly away from the wavefront cusp inside the elliptic do-                      camber, and thickness have been numerically optimized, and
+        main, the similitude law remains well satisfied for the pres-                      a model has been built for wind-tunnel tests at supersonic
+        sure amplitude, but not so well for its position 共Fig. 12兲.                        and transonic speeds.
+        Indeed, it still satisfies a similitude law, but with a power                           Sonic boom focusing has been numerically simulated
+        0.63 instead of 0.8 for the distance z, and a power 0.99 in-                       under the assumption of a horizontal flight at altitude 35 000
+        stead of 1.2 for the phase ␶. Similar results can be obtained                      ft 共10 668 m兲, with a constant acceleration of 1 m/s2, and in
+        when the incoming signal is an ‘‘N’’ wave. Consequently,                           the standard atmosphere. The altitude is typical for Concorde
+        when applying Guiraud’s similitude, Gill and Seebass 共1973兲                        during its transonic acceleration phase along the route Paris
+        and Plotkin 共2002兲 predict with a rather good accuracy the                         to New York. The acceleration is relatively large, but leads to
+        focused boom peak amplitude, but not so well the precise                           a ground track focusing at the ground level occurring almost
+        shape of the superboom.                                                            exactly at Mach 1.2. 共1.207兲. Due to atmospheric conditions,
+                                                                                           the aircraft Mach number for ground track focusing is vari-
+                                                                                           able, and Mach 1.2 is considered as a representative ‘‘mean’’
+        V. SONIC BOOM SIMULATION OF AN ACCELERATING
+                                                                                           value. Anyway, previous simulations have shown 共Auger and
+        SUPERSONIC TRANSPORTER
+                                                                                           Coulouvrat, 2002兲 that the acceleration has little influence on
+             A numerical simulation of focused sonic boom at the                           the amplitude of focused sonic boom 共but it has on the caus-
+        ground level has been realized in a ‘‘realistic’’ case. The                        tics position兲. For focusing, only boom simulations in the
+        chosen mock-up is the so-called Eurosup configuration                              plane of symmetry 共boom emitted with a zero azimutal
+        共Evans and Doherty, 1997兲 共Fig. 13兲, derived from the Euro-                        angle兲 have been realized.
+        pean ESCT configuration for a future supersonic transport                               The computations have been performed by coupling the
+        aircraft. It is a wing–body configuration without horizontal                       numerical solver of the Tricomi equation to the numerical
+        canard or aft-tail and without vertical fin. The double delta                      code BANGV currently being developed by Airbus France
+        wing is set in a low position relative to the fuselage which                       SAS and Université Pierre et Marie Curie. It is based on a
+        has a circular section and is 89 m long. The wing twist,                           standard ray model, modified to take into account the non-
+
+
+
+
+                                                                                                                            FIG. 13. The Eurosup mock-up.
+
+
+
+
+        1766    J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                                  Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+                                                                                                                   FIG. 14. Mesh grid in the mock-up
+                                                                                                                   symmetry plane.
+
+
+
+
+        linear distortion of the sonic boom waveform as it propagates                  The matching between the near-field Euler simulations
+        from the aircraft down to the ground. Boom is computed                    and the acoustical propagation model was not sophisticated,
+        along the ray that is tangent to the caustic at the ground until          using directly the CFD pressure waveform extracted at some
+        this ray reaches a point slightly above the ground. This pro-             distance from the aircraft as an input for the ray propagation.
+        vides the incoming waveform F( ␶ ) and the nonlinear param-               No ‘‘smooth’’ matching as those described by Plotkin and
+        eter ␮ that are the only input parameter for the algorithm                Page 共2002兲 was performed.
+        solving the nonlinear Tricomi equation.                                        Pressure waveforms below the mock-up in the symmetry
+             The source term, used as an input pressure field for the             plane are shown in Fig. 15 for five different distances H 共0.5,
+        sonic boom code, has been determined using CFD simula-                    1, 1.5, 2, 2.5 fuselage lengths L兲. For comparison, the pres-
+        tions of the Euler equations around the mock-up. The finite               sure fields are normalized by the ratio 冑H/L to compensate
+        volume software elsA 共Cambier, 1999兲 has been used, with                  for the geometrical attenuation due to the conical form of the
+        uncentered upwind fluxes of the Roe type. The meshing of                  wavefront. If the pressure field would perfectly match the
+        the air volume around the mock-up was determined using an
+                                                                                  classic Whitham’s assumptions for sonic boom theory 共slen-
+        analytical method to build a structured grid with an H-type
+                                                                                  der body, far-field approximation, linear and locally axisym-
+        topology. The mock-up is first set at the desired angle of
+                                                                                  metric field兲, these different curves should perfectly superim-
+        attack before meshing the volume around the configuration
+                                                                                  pose. On the figure we can clearly see three shock waves
+        so that constant K index surfaces remain always planes par-
+                                                                                  emanating from the aircraft nose, wing leading edge, and
+        allel to the incoming flow velocity at some distance: this is
+                                                                                  fuselage tail. At H⫽0.5L, we observe a fourth, sharp shock
+        intended to avoid interpolation errors when extracting the
+                                                                                  wave emanating from the wing trailing edge, but this one
+        pressure fields in the planes required for the sonic boom code
+        input. The H-type topology of the meshing is especially                   rapidly decays at larger distances. Therefore, it appears as a
+        suited for capturing fine transverse gradients of the pressure            near-field, local effect, and the distance H⫽0.5L seems too
+        field. The meshing was preadapted to the Mach number, by                  short for a sound matching with acoustical propagation. The
+        limiting the grid between the two Mach cones emanating                    end of the pressure waveform at H⫽2.5L strongly deviates
+        from the fuselage at its nose and at its tail 共slightly extended          from the undisturbed value 0, probably due to a mesh bound-
+        forward/backward to be sure to capture all the shock waves                ary too close to the fuselage tail. More generally, the pressure
+        emanating from the mock-up, Fig. 14兲. The computational                   field at the rear appears pretty complex, as confirmed by
+        domain was extended below to 3 fuselage lengths, but to                   off-symmetry simulations, and the extent of the meshing is
+        only 1 fuselage length above. For a better capture of the                 probably too close to the fuselage for capturing precisely the
+        origin of the shock waves, grid refinement was introduced                 decaying tail of the pressure waveform. On the contrary, the
+        around the Mach cones emanating from the nose, the wing                   two first shocks seem to superimpose almost perfectly. Small
+        leading edge, the wing trailing edge and the fuselage tail. Far           deviations 共advancement of the nose shock and attenuation
+        from the mock-up, the grid refinement has to become more                  of the small dip ahead of the leading edge shock兲 can be
+        regular because the exact position of the shock waves cannot              explained by nonlinear propagation effects that are anyway
+        be guessed in advance. This results in the type of meshing                taken into account in the propagation code. Especially, we do
+        shown on Fig. 14 in the plane of symmetry. The 3D meshing                 not see any strong deviation from the assumption of locally
+        was of the order of 5 million computation points.                         axisymmetric field, even for the leading edge shock though
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                       Marchiano et al.: Shock wave focusing at fold caustics   1767
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        FIG. 15. Normalized pressure waveforms at five different distances below the mock-up 共thick line: H/L⫽0.5, continuous line: H/L⫽1, dash dotted line:
+        H/L⫽1.5, dotted line: H/L⫽2, and dashed line: H/L⫽2.5兲.
+
+
+        this one is mostly associated to lift effects that are far from                almost perfect, which demonstrates the soundness of the
+        axisymmetric. This point is also confirmed by off-symmetry                     whole numerical procedure. The results are not so good for
+        pressure fields.                                                               the rear shock, especially for H/L⫽0.5 and 2.5, obviously a
+             Figure 16 shows the ground sonic boom predicted in                        consequence of the nearfield simulations 共local fourth shock
+        cruise condition at Mach 1.2 共no acceleration, therefore no                    wave at H/L⫽0.5, too short mesh at H/L⫽2.5). The agree-
+        focusing兲, depending on the ratio H/L at which the matching                    ment is acceptable for the three other intermediate values,
+        between CFD and the propagation code is realized. For the                      despite some uncertainty in the rear shock position and am-
+        two head shocks 共nose and leading edge兲, the agreement is                      plitude. Also noteworthy is the triple shocks structure of the
+
+
+
+
+        FIG. 16. Ground track sonic boom at cruise Mach number 1.2 computed by matching with CFD Euler simulations at five different distances below the aircraft
+        共thick line: H/L⫽0.5, continuous line: H/L⫽1, dash dotted line: H/L⫽1.5, dotted line: H/L⫽2, and dashed line: H/L⫽2.5兲.
+
+
+        1768    J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                             Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        FIG. 17. Groundtrack focused pressure waveforms at the geometrical caustic (z⫽0) for three different matching distances 共continuous line: H/L⫽1, dash
+        dotted line: H/L⫽1.5, and dotted line: H/L⫽2兲.
+
+
+        boom waveform. This is due to the low Mach 1.2 inducing a                      forms, contrarily to the aproximate method of Gill and See-
+        nose shock rather strong compared to the leading edge shock                    bass 共1973兲 valid for noninteracting shock waves, an as-
+        共roughly 75%, Fig. 15兲. At Mach 1.2, fly altitude is lower                     sumption not satisfied here for the two close head shocks.
+        than for a Mach 2 cruise, boom propagation is shorter, and                          Figure 17 shows the computed focused boom right at the
+        nonlinear effects are not sufficient for the shocks to merge                   geometrical caustics (z⫽0 in the Tricomi equation兲, only for
+        into the classic ‘‘N’’ wave boom 共which would be observed                      the three ‘‘admissible’’ distances H/L⫽1, 1.5 or 2. Due to
+        at Mach 2兲. For computation of boom focusing, the Tricomi                      the three-shock structure of the incoming waveform, the fo-
+        solver perfectly handles such ‘‘complex’’ incoming wave-                       cused boom exhibits a more complex shape than the usual
+
+
+
+
+        FIG. 18. Groundtrack focused pressure waveforms at the position of maximum amplitude for three different matching distances 共continuous line: H/L⫽1, dash
+        dotted line: H/L⫽1.5, and dotted line: H/L⫽2兲.
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                             Marchiano et al.: Shock wave focusing at fold caustics       1769
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        FIG. 19. ‘‘Optimized’’ signal where the nose and leading edge shocks have   FIG. 20. Maximal overpressure as a function of the time interval between
+        not merged yet.                                                             the nose and the leading edge shocks.
+
+
+        ‘‘U’’ wave, each incoming shock wave giving rise to a peak.                 the Eurosup configuration. We also chose to keep the pres-
+        The agreement between the three curves turns out to be very                 sure waveform symetric. The amplitude h of the first shock is
+        satisfying, especially for the first and third ‘‘peaks.’’ There is          chosen equal to 0.6 and the signal energy is kept constant, so
+        some deviation, however, for the phase of the second shock                  that the whole signal is entirely determined by a single pa-
+        in the case H/L⫽2, but it has only a marginal consequence                   rameter, the time interval ⌬t between the two first shocks
+        on the peak amplitude.                                                      共Fig. 19兲. This interval varies between 0 共the classic N wave兲
+             Figure 18 displays the same curves, but now at the dis-                and 0.5 共25% of the total duration兲. Figure 20 shows the
+        tance z max from the geometrical caustics where the pressure                highest amplitude of the focused boom as a function of the
+        field reaches its peak value. As z max depends on the input                 interval between the two first shocks. Compared to an ‘‘N’’
+        parameter, the three curves of Fig. 18 are not calculated ex-               wave, we first observe an amplitude decrease, the minimal
+        actly at the same distance z max , a fact that amplifies the                value being reached for an interval between the two first
+        differences between the curves compared to Fig. 17. This is                 shocks equal to 0.25 共12.5% of the total duration兲. The re-
+        especially obvious, for the case H/L⫽1, where the highest                   duction of the amplitude is then about 20% compared to the
+        peak is associated to the second incoming shock 共leading                    N wave. For larger time intervals, the amplitude increases
+        edge兲, while for the two other cases, it is associated to the               anew. This proves that potential ways for the reduction of a
+        third 共tail兲 shock. Let us recall that for an N wave, it is                 focused boom do exist. They require to produce incoming
+        always associated to the first shock! Comparing the two                     waves with multiple shock, both at the front and at the rear
+        cases H/L⫽1.5 or 2, however, the agreement is very good,                    of the signal. The example of the Eurosup configuration
+        the only main difference being once again the phase of the                  shows that this objective should not be ruled out for a real-
+        second shock for H/L⫽2. Also to be noticed is the peak                      istic configuration. Nevertheless, superboom reduction sonic
+        amplitude 共⬃300 Pa for all three cases兲, significantly differ-              remains a formidable challenge, especially for the rear part
+        ent from the one at the geometrical caustics 共⬃150 Pa兲. The                 of the aircraft, which is especially complex from an aerody-
+        position z max is typically of the order of 0.25 times the                  namical point of view.
+        boundary layer thickness, which corresponds roughly to
+        about 100–200 m. Taking into account the inclination of the                 ACKNOWLEDGMENTS
+        caustic relative to the ground plane, this means that the point                  Parts II, III, and IV of this investigation have been car-
+        of maximum pressure may deviate from several hundred                        ried out under a contract awarded by the European Commis-
+        meters from the geometrical caustics, a fact that is likely to              sion, Contract No. G4RD-CT-2000-00398. No part of this
+        make test flights measurements of focused boom especially                   report may be used, reproduced and/or disclosed, in any form
+        difficult to carry out. Precise numerical simulations such as               of by any means without the prior written permission of
+        the present one are all the more attractive.                                Université Pierre et Marie Curie and the SOBER project
+                                                                                    partners. 16/11/2001 All rights reserved.
+        VI. CONCLUSION: TOWARDS A MITIGATION OF                                          Part V of this investigation was supported by Ministère
+        SUPERBOOM?                                                                  de la Recherche 共France兲, decisions No. 00 T0113 and 00
+                                                                                    T0114.
+             Finally, a numerical study on the reduction of the fo-
+        cused sonic boom is presented. The solution of the nonlinear
+                                                                                    Airy, G. B. 共1838兲. ‘‘On the intensity of light in the neighbourhood of a
+        Tricomi equation is presented for several incoming wave-                     caustic,’’ Trans. Cambridge Philos. Soc. 6, 379– 401.
+        forms. We choose to compare a signal where the shocks due                   Ames, W. F. 共1977兲. Numerical Methods for Partial Differential Equations
+        to the nose and the leading edge have not merged yet, as for                 共Academic, New York兲, pp. 315– 467.
+
+
+        1770    J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                          Marchiano et al.: Shock wave focusing at fold caustics
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+        Auger, T. 共2001兲. ‘‘Modélisation et simulation numérique de la focalisation        Hayes, W. D., Haefeli, R. C., and Kulsrud, H. E. 共1969兲. ‘‘Sonic boom
+          d’ondes de choc acoustiques en milieu en mouvement. Application à la                propagation in a stratified atmosphere with computer program,’’ NASA
+          focalisation du bang sonique en accélération,’’ thèse de l’Université Pierre     CR-1299.
+          et Marie Curie 共Paris 6兲 共in French兲.                                              Kravtsov, Y. A., and Orlov, Y. I. 共1993兲. Caustics, Catastrophes and Wave
+        Auger, T., and Coulouvrat, F. 共2002兲. ‘‘Numerical simulation of sonic boom             Fields 共Springer-Verlag, Berlin兲, pp. 8 –33.
+          focusing,’’ AIAA J. 40, 1726 –1734.                                                Landau, L. 共1945兲. ‘‘On shock waves at large distances from the place of
+        Berry, M. V. 共1976兲. ‘‘Waves and Thom’s theorem,’’ Adv. Phys. 25, 1–26.                their origin,’’ J. Phys. U.S.S.R. 9, 496 –500.
+        Blackstock, D. T., Hamilton, M. F., and Pierce, A. D. 共1998兲. ‘‘Progressive          Lee, Y. S., and Hamilton, M. F. 共1995兲. ‘‘Time-domain modeling of pulsed
+          waves in lossless and lossy fluids,’’ in Nonlinear Acoustics 共Academic,              finite-amplitude sound beams,’’ J. Acoust. Soc. Am. 97, 906 –917.
+          San Diego兲, pp. 66 –150.                                                           Marchiano, R., Thomas, J.-L., and Coulouvrat F. 共2003兲. ‘‘Experimental
+        Buchal, R. N., and Keller, J. B. 共1960兲. ‘‘Boundary layer problems in dif-             simulation of supersonic superboom in a water tank: nonlinear focusing of
+                                                                                               weak shock waves at a fold caustic,’’ Phys. Rev. Lett. 共to be published兲.
+          fraction theory,’’ Commun. Pure Appl. Math. 13, 85–114.
+                                                                                             McDonald, B. E., and Ambrosiano, J. 共1984兲. ‘‘High order upwind flux
+        Cambier, L. 共1999兲. ‘‘The elsA project,’’ 1st ONERA/DLR Aerospace Sym-
+                                                                                               methods for scalar hyperbolic conservation laws,’’ J. Comput. Phys. 56,
+          posium, Paris, 21–24 June 1999.
+                                                                                               448 – 460.
+        Cheng, H. K., and Hafez, M. M. 共2002兲. ‘‘The Superboom as a Tricomi
+                                                                                             Murman, E. M., and Cole, J. D. 共1971兲. ‘‘Calculation of plane steady tran-
+          problem: application,’’ IUTAM Symposium Transsonicum IV, Göttingen
+                                                                                               sonic flows,’’ AIAA J. 9, 114 –121.
+          共Germany兲, 2– 6 September 2002 共proceedings to be published兲.                      Pestorius, F. M. 共1973兲. ‘‘Propagation of plane acoustic noise of finite am-
+        Coulouvrat, F. 共2000兲. ‘‘Focusing of weak acoustic shock waves at a caustic            plitude,’’ Technical Report ARL-TR-73-23 共Applied Research Laborato-
+          cusp,’’ Wave Motion 32, 233–245.                                                     ries, The University of Texas at Austin兲, AD778868.
+        Coulouvrat, F. 共2002兲. ‘‘Sonic boom in the shadow zone: a geometrical                Plotkin, K. J. 共2002兲. ‘‘State of the art of sonic boom modelling,’’ J. Acoust.
+          theory of diffraction,’’ J. Acoust. Soc. Am. 111, 499–508.                           Soc. Am. 111, 530–536.
+        Evans, T. P., and Doherty, J. J. 共1997兲. ‘‘The aerodynamic design of EURO-           Plotkin, K. J., and Page, J. A. 共2002兲. ‘‘Extrapolation of Sonic Boom Sig-
+          SUP configuration,’’ DERA/AS/ASD/CR97620/1.0.                                        natures from CFD Solutions,’’ AIAA Pap. 2002-0922, 1– 6.
+        Frøysa, K.-E., Tjøtta, J. N., and Berntsen, J. 共1993兲. ‘‘Finite amplitude ef-        Seebass, A. R. 共1971兲. ‘‘Nonlinear acoustic behavior at a caustic,’’ Third
+          fects in sound beams. Pure tone and pulsed excitation,’’ in Advances in              Conference on Sonic Boom Research, NASA SP-255, pp. 87–120.
+          Nonlinear Acoustics, edited by H. Hobæk, 13th Int. Sym. Nonlinear                  Sturtevant, B., and Kulkarny, V. A. 共1976兲. ‘‘The focusing of weak shock
+          Acoustics, Bergen, Norway, 28 June–2 July 共World Scientific Singapore兲,              waves,’’ J. Fluid Mech. 73, 651– 671.
+          pp. 233–238.                                                                       Thom, R. 共1972兲. Stabilité structurelle et morphogenèse 共Benjamin, Read-
+        Gill, P. M., and Seebass, A. R. 共1973兲. ‘‘Nonlinear acoustic behavior at a             ing兲, pp. 72–107 共in French兲.
+          caustic: an approximate analytical solution,’’ AIAA Aeroacoustics Confer-          Wanner, J.-C., Vallée, J., Vivier, C., and Théry, C. 共1972兲. ‘‘Theoretical and
+          ence, Seattle 共MIT, Cambridge兲, AIAA Paper 73-1037, pp. 353–386.                     experimental studies of the focus of sonic booms,’’ J. Acoust. Soc. Am. 52,
+        Guiraud, J.-P. 共1965兲. ‘‘Acoustique géométrique, bruit balistique des avions         13–32.
+          supersoniques et focalisation,’’ J. Mec. 4, 215–267 共in French兲.                   Whitham, G. B. 共1952兲. ‘‘The flow pattern of a supersonic projectile,’’ Com-
+        Hayes, W. D. 共1968兲. ‘‘Similarity rules for nonlinear acoustic propagation             mun. Pure Appl. Math. 5, 301–348.
+          through a caustic,’’ Second Conference on Sonic Boom Research, NASA                Zabolotskaya, E. A., and Khokhlov, R. V. 共1969兲. ‘‘Quasi-plane waves in the
+          SP-180, pp. 165–171.                                                                 non-linear acoustics of confined beams,’’ Sov. Phys. Acoust. 15, 35– 40.
+
+
+
+
+        J. Acoust. Soc. Am., Vol. 114, No. 4, Pt. 1, October 2003                                   Marchiano et al.: Shock wave focusing at fold caustics             1771
+
+Redistribution subject to ASA license or copyright; see http://acousticalsociety.org/content/terms. Download to IP: 131.91.169.193 On: Sun, 23 Nov 2014 11:58:58
+

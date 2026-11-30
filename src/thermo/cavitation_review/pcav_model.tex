@@ -1,0 +1,52 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{amsmath,booktabs,graphicx,siunitx,enumitem,float,caption}
+\setlist{itemsep=1pt,topsep=2pt}
+\title{\vspace{-1.4cm}Cavitation onset model for NGA2: $p_\mathrm{cav}(T)$}
+\date{27 November 2026}
+\begin{document}\maketitle\vspace{-0.9cm}
+\section*{1. Model}
+A pure-liquid cell nucleates when its pressure falls below the cavitation pressure at its temperature, $p_l<p_\mathrm{cav}(T_l)$; the cell is then relaxed instantaneously by pTg (already in the solver). The cavitation pressure is the classical-nucleation form of De Andrade et al.\ (2021, eqs.~11, 17):
+\begin{equation*}
+p_\mathrm{cav}(T)=p_\mathrm{sat}(T)-\left[\frac{16\pi\,(\Psi\sigma)^3}{3\,\zeta\,k_BT\,\ln(J_0V\tau)}\right]^{1/2},\qquad \Psi(T)=\lambda\,(0.4869-6.1425\times10^{-4}T),
+\end{equation*}
+$\sigma(T)$ the IAPWS surface tension, $J_0=(\rho_l/m)\sqrt{2\Psi\sigma/\pi m}$, $\zeta=1-\rho_v/\rho_l+\tfrac12(\rho_v/\rho_l)^2$, $V\tau=\SI{2.4e-18}{\metre\cubed\second}$ ($\pm$ a decade changes $p_\mathrm{cav}$ by 2\,\%). The temperature dependence $\Psi(T)$ is fitted to measured water data over 0--90\,\si{\celsius}. \textbf{One constant per liquid, $\lambda$}, sets the level ($\lambda=1$: clean water, $-29.6$ MPa at 20\,\si{\celsius}). It is implemented in the repository (\texttt{relax\_igmix\_sg\_class}, \texttt{CAV\_CNT}); no code change was needed.
+\section*{2. Temperature dependence vs.\ data}
+\begin{minipage}{0.47\textwidth}\centering\includegraphics[width=\textwidth]{fig_pcavT.pdf}\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+With $\lambda$ fitted at 20\,\si{\celsius} only, the model gives the other temperatures:
+\begin{itemize}
+\item Vlaisavljevich et al.\ 2016 (histotripsy, $\lambda=0.97$): $-30.6$ / $-15.5$ MPa at 10 / 90\,\si{\celsius} vs.\ $-29.8$ / $-14.9$ measured (3--4\,\%).
+\item Herbert et al.\ 2006 (acoustic, $\lambda=0.87$): $-28.0$ / $-14.5$ MPa at 0.1 / 80\,\si{\celsius} vs.\ $-26.4$ / $-16.5$ (6--12\,\%).
+\end{itemize}
+\end{minipage}
+\section*{3. Calibration (one $\lambda$ per liquid)}
+\begin{table}[H]\small\centering
+\begin{tabular}{@{}lllll@{}}
+\toprule
+liquid & $\lambda$ & $p_\mathrm{cav}$ & calibrated on & valid grids\\
+\midrule
+clean water, acoustic/histotripsy & 0.87--0.97 & $-24$ to $-28$ MPa (20\,\si{\celsius}) & Herbert 2006, Vlaisavljevich 2016 & --\\
+Sembian et al.\ 2016 water & \textbf{0.22} & $-2.90$ MPa (300.6 K) & cloud at Ma 2.4, none at Ma 1.75 & $\ge$228 cells/$D$\\
+Field et al.\ 1989, 12\,\% gelatine & \textbf{2.175} & $-90$ MPa (300 K) & cavitation only at the focus (frames i, j) & 128--512 cells/$D$\\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{-0.3cm}
+Sembian: $\lambda$ lies between the focal minima of the no-cavitation runs at Ma 1.75 and Ma 2.4: $(-0.86,-3.88)$ MPa at 228, $(-1.30,-5.74)$ at 456 cells/$D$, and $(\approx-2.2,\approx-10)$ estimated for a converged focus; $-2.90$ MPa is inside all three. At 114 cells/$D$ the Ma 2.4 focus reaches only $-2.69$ MPa, so 114 is too coarse. Field: the focal tension reaches $-99.5$/$-111$/$-118$ MPa at 128/256/512 cells/$D$ and $-90$ MPa is crossed only at the focus, at 9.29--9.40\,\si{\micro\second} on all grids; $-25$ MPa would cavitate under the top surface from 5.7\,\si{\micro\second}, which the photographs do not show.
+\section*{4. Results}
+\textbf{Sembian (Ma 2.4, pTg, $\lambda=0.22$).} 228 and 456 cells/$D$ both nucleate on the axis where the experiment shows the cloud: first vapour at $x=6.6$--7.4 mm (228, \SI{36.5}{\micro\second}) and 6.75--7.4 mm (456, \SI{35.5}{\micro\second}), experiment $x=6.8$ mm; the zone then extends to 4.8--7.4 mm. \textbf{Ma 1.75: no interior vapour} (228 run; at 456 the focus reaches only $-1.30$ MPa).
+\begin{figure}[H]\centering\includegraphics[width=0.9\textwidth]{fig_sembian_cnt.pdf}\vspace{-0.2cm}\caption*{Interior vapour at \SI{40}{\micro\second}, Ma 2.4; dashed: cloud of the experiment; black: column surface.}\end{figure}
+\vspace{-0.4cm}
+\textbf{Field (256 cells/$D$, pTg, $\lambda=2.175$).} No vapour inside the gel at frame i (\SI{8.72}{\micro\second}); at frame j (\SI{9.72}{\micro\second}) vapour only at the focus on the axis ($y=6.1$--6.7 mm), as in the photographs.
+\begin{figure}[H]\centering\includegraphics[width=0.48\textwidth]{fig_field_cnt.pdf}\vspace{-0.2cm}\caption*{Field et al.\ 1989 frames i, j vs.\ NGA2 vapour.}\end{figure}
+\vspace{-0.4cm}
+\section*{5. Limits}
+\begin{itemize}
+\item $\lambda$ is a property of the liquid, calibrated once per liquid; with the threshold test it also holds only on grids that resolve the focal tension (Sembian $\ge$228 cells/$D$).
+\item Not an onset quantity, not reproduced: the attenuation at Sembian's sensor 3 (7.9 bar measured, $\approx$15 bar simulated). It needs free gas present before the wave (about $10^{-3}$ volume fraction, Damianos 2026); no pure-liquid model gives it.
+\item Field's liquid is a gel: $\lambda=2.175$ is for that gelatine, not for water.
+\end{itemize}
+\section*{6. Input keys}
+\texttt{Relaxation type : pTg}, \texttt{Cavitation model : CNT}, \texttt{Cavitation Vtau : 2.4e-18}, \texttt{Cavitation lambda : 0.22} (Sembian water) or \texttt{2.175} (Field gelatine). Runs and scripts: \texttt{work/data/validation/final\_pcavT}.
+\end{document}

@@ -1,0 +1,461 @@
+                                                                     Evaluation of the Turbulence
+                                                                     Model Influence on the Numerical
+                        O. Coutier-Delgosha1                         Simulations of Unsteady
+                              e-mail: coutier@enstay.ensta.fr
+
+                               R. Fortes-Patella
+                                                                     Cavitation
+                               e-mail: regiane.fortes@inpg.fr
+                                                                     Unsteady cavitation in a Venturi-type section was simulated by two-dimensional compu-
+                                         LEGI-INPG, BP 53,
+                                                                     tations of viscous, compressible, and turbulent cavitating flows. The numerical model
+                             38041 Grenoble Cedex 9, France
+                                                                     used an implicit finite volume scheme (based on the SIMPLE algorithm) to solve
+                                                                     Reynolds-averaged Navier-Stokes equations, associated with a barotropic vapor/liquid
+                                                                     state law that strongly links the density variations to the pressure evolution. To simulate
+                                                                     turbulence effects on cavitating flows, four different models were implemented (standard
+                                      J. L. Reboud                   k-␧ RNG; modified k-␧ RNG; k- ␻ with and without compressibility effects), and numeri-
+                                    e-mail: reboud@enise.fr
+                                               ENISE-LTDS,
+                                                                     cal results obtained were compared to experimental ones. The standard models k-␧ RNG
+                                         58, rue Jean Parot,
+                                                                     and k- ␻ without compressibility effects lead to a poor description of the self-oscillation
+                                   42023 St. Etienne, France
+                                                                     behavior of the cavitating flow. To improve numerical simulations by taking into account
+                                                                     the influence of the compressibility of the two-phase medium on turbulence, two other
+                                                                     models were implemented in the numerical code: a modified k-␧ model and the k- ␻
+                                                                     model including compressibility effects. Results obtained concerning void ratio, velocity
+                                                                     fields, and cavitation unsteady behavior were found in good agreement with experimental
+                                                                     ones. The role of the compressibility effects on turbulent two-phase flow modeling was
+                                                                     analyzed, and it seemed to be of primary importance in numerical simulations.
+                                                                     关DOI: 10.1115/1.1524584兴
+
+
+
+
+              Introduction                                                                       the quasi-incompressible behavior of the pure liquid flow. More-
+                                                                                                 over, the influence of the turbulence on unsteady two-phase com-
+                 Cavitating flows in turbomachinery lead to performance losses
+                                                                                                 pressible flows is not yet well known.
+              and modifications of the blades load. These consequences can be
+                                                                                                    This paper presents unsteady cavitating flow simulations per-
+              related to the quasi-steady cavitation effects, mainly depending on
+                                                                                                 formed with a two-dimensional code. It is based on the model
+              the time-averaged shapes of the vaporized structures. Moreover,
+                                                                                                 developed by Delannoy and Kueny 关1兴 for inviscid fluids. Several
+              turbomachinery under cavitating conditions is also submitted to                    physical modifications have been investigated by Reboud and
+              transient phenomena, such as compressibility effects, flow rate                    Delannoy 关8兴, Reboud et al. 关9兴, and Coutier-Delgosha et al. 关10兴
+              fluctuations, noise, vibration, erosion, in which the unsteady be-                 to increase the range of applications and improve the physical
+              havior and the two-phase structure of the cavitating flow are in-                  modeling.
+              fluent. The study and modeling of the unsteady behavior of cavi-                      In the numerical code, the two-phase aspects of cavitation are
+              tation are thus essential to estimate the hydraulic unsteadiness in                treated by introducing a barotropic law that strongly links the fluid
+              turbomachinery and the associated effects.                                         density to the pressure variations. From the numerical point of
+                 In this context, some numerical models taking into account the                  view, this physical approach is associated with a pressure-
+              two-phase structure and the unsteady behavior of cavitation have                   correction scheme derived from the SIMPLE algorithm, slightly
+              been developed. Most of them are based on a single fluid ap-                       modified to take into account the cavitation process. The model
+              proach: the relative motion between liquid and vapor phases is                     has been validated on numerous cases, such as Venturi, 关9,10兴,
+              neglected and the liquid vapor mixture is treated as a homoge-                     foils, 关8,11兴, or blade cascades, 关12,13兴. The numerical results
+              neous medium with variable density. The mixture density is re-                     showed a good agreement with experiments. Mainly, the code
+              lated directly to the local void fraction and is managed either by a               leads to a reliable simulation of the cyclic self-oscillation behavior
+              state law 共Delannoy and Kueny 关1兴, Song and He 关2兴, and Merkle                     of unsteady cavitating flows.
+              et al. 关3兴兲, using a supplementary equation relating the void frac-                   The complex unsteady mechanism that governs this cyclic cavi-
+              tion to the dynamic evolution of bubble cluster 共Kubota et al. 关4兴,                tation behavior is strongly affected by the applied turbulence
+              and Chen and Heister 关5兴兲, or by a multiple species approach with                  model, 关9,10兴. The aim of this paper is to study the influence of
+              a mass transfer law between liquid and vapor 共Kunz et al. 关6兴兲.                    different models 共standard k-␧ RNG; modified k-␧ RNG; k- ␻
+              The last model can be used in a full two-fluid approach, including                 including or not compressibility effects兲 on the numerical simula-
+              relative motion between the phases 共Alajbegovic et al. 关7兴兲.                       tion of cavitating flows. Indeed, because of the barotropic state
+                 Main numerical difficulties are related to the strong coupling                  law adopted in the model, the vaporization and condensation pro-
+              between the pressure field and the void ratio and to the coexist-                  cesses correspond mainly to highly compressible flow areas.
+              ence of the strong compressibility of the two-phase medium with                    Therefore, it is of primary importance to take into account the
+                                                                                                 compressibility of the vapor/liquid mixture in the turbulence
+                 1
+                   Currently at ENSTA UME/DFA, chemin de la Huniere, 91761 Palaiseau Cedex,      model.
+              France.                                                                               The paper describes the turbulence models applied in the nu-
+                 Contributed by the Fluids Engineering Division for publication in the JOURNAL
+              OF FLUIDS ENGINEERING. Manuscript received by the Fluids Engineering Division
+                                                                                                 merical simulations and presents comparisons between different
+              August 7, 2001; revised manuscript received May 6, 2002. Associate Editor:         numerical results obtained in a two-dimensional Venturi-type sec-
+              J. Katz.                                                                           tion, whose experimental behavior has been already studied by
+
+              38 Õ Vol. 125, JANUARY 2003                                      Copyright © 2003 by ASME                               Transactions of the ASME
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+                       Fig. 1 Barotropic state law ␳ „ P …. Water 20°C.
+
+
+              Stutz and Rebouch 关14,15兴. In this geometry, the flow is charac-
+              terized by an unstable cavitation behavior, with almost periodical
+              vapor cloud shedding.
+                 In addition to the standard k-␧ model, three other turbulence
+              models were applied, to investigate their influence on the two-
+              phase turbulent flow. Mainly, the turbulence model proposed by
+              Wilcox 关16兴, which includes compressibility considerations, was             Fig. 2 „a… Curvilinear-orthogonal mesh of the Venturi-type sec-
+              applied, and promising results are obtained. Comparisons with               tion „160Ã50 cells…. L refÄ224 mm. „b… Zoom in the throat
+              experimental measurements of void ratio and velocities inside the           region.
+              cavity, 关9兴, are presented.
+                 The ability of these turbulence models to predict complex two-
+              phase flow is discussed, and the role of the compressibility effects
+              is studied.                                                                 Numerical Model
+                                                                                             To solve the time-dependent Reynolds-averaged Navier-Stokes
+              Physical Model                                                              equations associated with the barotropic state law presented here
+                  The present work applies a single fluid model based on previ-           above, the numerical code applies, on two-dimensional structured
+              ous numerical and physical studies, 关1,8 –10兴. The fluid density ␳          curvilinear-orthogonal meshes, the SIMPLE algorithm, modified
+              varies in the computational domain according to a barotropic state          to take into account the cavitation process. It uses an implicit
+              law ␳ ( P) that links the density to the local static pressure 共Fig. 1兲.    method for the time-discretization, and the HLPA nonoscillatory
+              When the pressure in a cell is higher than the neighborhood of the          second-order convection scheme proposed by Zhu 关18兴. The nu-
+              vapor pressure ( P⬎ P v ⫹(⌬ P v /2)), the fluid is supposed to be           merical model is detailed in Coutier-Delgosha et al. 关10兴: A com-
+              purely liquid. The entire cell is occupied by liquid, and the density       plete validation of the method was performed, and the influence of
+              ␳ l is calculated by the Tait equation, 关17兴. If the pressure is lower      the numerical parameters was widely investigated. The present
+              than the neighborhood of the vapor pressure ( P⬍ P v                        paper describes mainly the different turbulence models applied.
+              ⫺(⌬ P v /2)), the cell is full of vapor and the density ␳ v is given by       Boundary Conditions. In the code, the velocity field is im-
+              the perfect gas law 共isotherm approach兲. Between purely vapor               posed at the computational domain inlet, and the static pressure is
+              and purely liquid states, the cell is occupied by a liquid/vapor            imposed at the outlet. Along the solid boundaries, the turbulence
+              mixture, which is considered as one single fluid, with the variable         models are associated with laws of the wall.
+              density ␳. The density ␳ is directly related to the void fraction ␣
+              ⫽( ␳ ⫺ ␳ l )/( ␳ v ⫺ ␳ l ) corresponding to the local ratio of vapor con-      Initial Transients Conditions. To start unsteady calculations,
+              tained in this mixture.                                                     the following numerical procedure is applied: First of all, a sta-
+                  To model the mixture state, the barotropic law presents a               tionary step is carried out, with an outlet pressure high enough to
+              smooth link in the vapor pressure neighborhood, in the interval             avoid any vapor in the whole computational domain. Then, this
+              ⫾(⌬ P v /2). In direct relation with the range ⌬ P v , the law is           pressure is lowered slowly at each new time-step, down to the
+              characterized mainly by its maximum slope 1/A min        2             2
+                                                                          , where A min   value corresponding to the desired cavitation number ␴. Vapor
+              ⫽⳵P/⳵␳. A min can thus be interpreted as the minimum speed of               appears during the pressure decrease. The cavitation number is
+              sound in the mixture. Its calibration was done in previous studies,         then kept constant throughout the computation.
+              关10兴. The optimal value was found to be independent of the hy-
+              drodynamic conditions, and is about 2 m/s for cold water, with
+              P v ⫽0.023 bar, and corresponding to ⌬ P v ⬇0.06 bar 共green chart           The Geometry
+              on Fig. 1兲. That value is applied for the computations presented               Numerical simulations have been performed on a Venturi-type
+              hereafter.                                                                  section whose convergent and divergent angles are, respectively,
+                  Mass fluxes resulting from vaporization and condensation pro-           about 18 deg and 8 deg 共Fig. 2共a兲兲. The shape of the Venturi
+              cesses are treated implicitly by the barotropic state law, and no           bottom downstream from the throat simulates an inducer blade
+              supplementary assumptions are required. Concerning the momen-               suction side with a beveled leading edge geometry 共Kueny et al.
+              tum fluxes, the model assumes that locally velocities are the same          关19兴兲 and a chord length L ref⫽224 mm.
+              for liquid and for vapor: In the mixture regions vapor structures              According to experimental observations, in this geometry the
+              are supposed to be perfectly carried along by the main flow. This           flow is characterized by unsteady cavitation behavior, 关14兴, with
+              hypothesis is often assessed to simulate sheet-cavity flows, in             quasi-periodic fluctuations. Each cycle is composed of the follow-
+              which the interface is considered to be in dynamic equilibrium,             ing successive steps: The attached sheet cavity grows from the
+              关3兴. The momentum transfers between the phases are thus strongly            Venturi throat. A re-entrant jet is generated at the cavity closure
+              linked to the mass transfers.                                               and flows along the Venturi bottom toward the cavity upstream
+
+              Journal of Fluids Engineering                                                                              JANUARY 2003, Vol. 125 Õ 39
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+                                       Fig. 3 Time evolution of the cavity length. The time is reported in abscissa, and the
+                                       X position in the tunnel of cavitation is graduated in ordinate. The colors represent
+                                       the density values: white for the pure liquid one and from red to dark blue for the
+                                       vapor one. At a given point in time and position, the color indicates the minimum
+                                       density in the corresponding cross section of the cavitation tunnel. Calculation
+                                       conditions: ␴É2.4; V refÄ7.2 mÕs; meshÄ160Ã50-time-step ⌬ t Ä0.005T ref „ T ref
+                                       Ä L ref Õ V ref….
+
+
+              end. Its interaction with the cavity surface results in the cavity        tained by double optical probes by Stutz and Reboud 关14,15兴
+              break off. The generated vapor cloud is then convected by the             show that the numerical mean void ratio is overestimated in the
+              main stream, until it collapses.                                          main part of the cavity. Calculations give a high time-averaged
+                 For a cavitation number ␴ of about 2.4 共based on the time-             void ratio in the upstream part of the cavitation sheet 共⬎90 per-
+              averaged upstream pressure兲 and an inlet velocity V ref⫽7.2 m/s,          cent兲, abruptly falling to 0 percent in the wake, while the mea-
+              vapor shedding frequency observed experimentally is about 50 Hz           sured void ratio never exceeds 25 percent and decreases slowly
+              for a cavity length of 45⫾5 mm, 关14兴.                                     from the cavity upstream end to its wake.
+                 The standard computational grid is composed of 160⫻50 or-                 This poor agreement with the real configuration seems to be
+              thogonal cells 共Fig. 2共a兲兲. A special stretching of the mesh is ap-       related to an overprediction of the turbulent viscosity in the rear
+              plied in the main flow direction just after the throat, so that the       part of the cavity. The cyclic behavior of the cloud cavitation
+              two-phase flow area is efficiently simulated: about 50 grid points        process is strongly related to the re-entrant jet development from
+              are used in this direction to model the 45-mm long mean cavity            the cavity closure, 关17兴. As a matter of fact, the main problem in
+              obtained hereafter 共Fig. 2共b兲兲. In the other direction, a stretching is   the turbulent flow simulations consisted in the premature removal
+              also applied close to the walls, to obtain at the first grid point the    of the reverse flow along the solid wall: the re-entrant jet was
+              non dimensional parameter y ⫹ of the boundary layer varying be-           stopped too early and it did not result in any cavity break off.
+              tween 30 and 100 and to use standard laws of the walls. The grid             It is worth noting that numerical tests reported in 关10兴 confirm
+              is finer in the bottom part of the Venturi section than in its upper      that the mesh size, spatial scheme, and the time discretization
+              part, to enhance the accuracy in the cavitation domain: Cavities          applied in the model do not modify the results. Computations
+              obtained in the following sections contain about 30 cells across          performed with a finer mesh (264⫻90) and first or second-order
+              their thickness.                                                          accurate time discretization schemes still lead to the same com-
+                                                                                        plete stabilization of the cavitation sheet.
+              Turbulence Models
+                                                                                         „b… Modified k- ␧ RNG Model. To improve the turbulence
+                 „a… Standard k- ␧ RNG Model. The first model applied in                modeling and to try to better simulate the re-entrant jet behavior
+              the numerical code is a standard k-␧ RNG model, associated with
+              laws of the wall, 关9兴.
+                 In this model, the effective viscosity applied in the Reynolds
+              equations is defined as ␮ ⫽ ␮ t ⫹ ␮ l where ␮ t ⫽ ␳ C ␮ k 2 /␧ is the
+              turbulent viscosity and C ␮ ⫽0.085 共Yakhot et al. 关20兴兲.
+                 This model is originally devoted to fully incompressible fluids,
+              and no particular correction is applied here in the case of the
+              highly compressible two-phase mixture. Thus, the fluid compress-
+              ibility is only taken into account in the turbulence equations
+              through the mean density ␳ changes.
+                 With this model, the unstable cavitating behavior observed ex-
+              perimentally is not correctly simulated: After an initial transient
+              fluctuation of the cavity length, the numerical calculation leads to
+              a quasi-steady behavior of the cavitation sheet, which globally
+              stabilizes 共Fig. 3兲.
+                 The resulting cavity length is much too small, compared with
+              the experimental observations 共in this case, the error is larger than
+              50 percent兲. Moreover, comparisons with experimental data ob-                  Fig. 4 Modification of the mixture viscosity „ n Ä10…
+
+
+              40 Õ Vol. 125, JANUARY 2003                                                                                  Transactions of the ASME
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+                                    Fig. 5 Transient evolution of unsteady cavitating flow in the Venturi-type duct. „a… Tem-
+                                    poral evolution „in abscissa… of the cavity length „graduated in ordinate…. Instantaneous
+                                    density distribution of attached and cloud cavities are drawn on the left at T Ä11T ref
+                                    „velocity vectors are drawn only 1 cell over 2 in the two directions…. „b… Time evolution of
+                                    the upstream pressure.
+
+
+
+
+              and the vapor cloud shedding, we modified the standard k-␧ RNG
+              model simply by reducing the mixture turbulent viscosity, mainly
+              in the low void ratio areas:
+                                                                                                  f 共 ␳ 兲⫽ ␳ v⫹   冉   ␳ v⫺ ␳ n
+                                                                                                                      ␳ v⫺ ␳ l冊共 ␳ l⫺ ␳ v 兲   nⰇ1.
+
+
+                                       ␮ t ⫽ f 共 ␳ 兲 C ␮ k 2 /␧                       Indeed, according to the experimental results 关15兴, the re-
+                                                                                    entrant jet seems to be mainly composed of liquid ( ␣ ⬃0), and
+              where                                                                 thus the reduction of the mixture turbulence viscosity leads to
+
+              Journal of Fluids Engineering                                                                                JANUARY 2003, Vol. 125 Õ 41
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+                                 Table 1 Numerical tests performed on the Venturi-type section with the k - ␧ modified model
+                                 ␴Ä2.4, A minÄ2 mÕs, ␳ v Õ ␳ l Ä0.01
+
+                                                                                                RESULTS
+                                                                Mean Vapor Volume          Oscillation Frequency             Standard Deviation
+                                   ⌬T/T ref        Mesh            (⫻10⫺4 m3 )                      共Hz兲                        (⫻10⫺4 m3 )
+                                                                               Reference case
+                                    0.005         160⫻50                11.0                          55                               2.4
+                                                                         Influence of the time-step
+                                    0.002         160⫻50                12.3                          51                               4.3
+                                    0.005         160⫻50                11.0                          55                               2.4
+                                    0.01          160⫻50                 9.3                          55                               2.7
+                                                                           Influence of the mesh
+                                    0.002         264⫻90                15.6                          52                               2.9
+                                    0.005         264⫻90                14.5                          54                               4.3
+                                    0.005         160⫻50                11.0                          55                               2.4
+                                    0.005         110⫻30                 6.9                          64                               1.9
+
+
+
+              substantial changes in the simulation. The prediction of the un-         lyze and to evaluate the compressibility effects on the turbulence
+              steady re-entrant jet is now obtained, and the vapor cloud shed-         modeling of cavitating flows, we implemented in the numerical
+              ding is well simulated 共See Fig. 4.兲                                     code the k- ␻ turbulence model proposed by Wilcox 关16兴. Its ma-
+                 The transient evolution observed during this unsteady calcula-        jor advantage, compared with the previous models, consists in the
+              tion is shown in Fig. 5. Fig. 5共a兲 illustrates at a given time and for   corrections that are proposed by Wilcox in the turbulence equa-
+              each cross section of the Venturi-type duct the value of the mini-       tions to model the effects of density fluctuations. The main fea-
+              mal density in the section. By comparison with Fig. 3, it gives          tures of the models are presented hereafter. All details concerning
+              information concerning the vapor cloud shedding process: the part        the turbulence model can be found in 关16兴.
+              of the cavity that breaks off clearly appears, and the fluctuation
+              frequency can be evaluated. Moreover, it also supplies the maxi-            Basic Model Equations. Equations are similar to the govern-
+              mum void ratio in each section. Curve 5b presents the transient          ing equations resolved in the case of the k-␧ model: All the modi-
+              upstream pressure evolution.                                             fications result from the use of the dissipation specific rate ␻
+                 The experimental self-oscillatory behavior of the cavitation          instead of the turbulence dissipation ␧. The turbulent viscosity
+              sheet is correctly simulated 共Fig. 5兲. We obtain in this case a          expression and the k-equation are modified, and the ␧ equation is
+              fluctuating cavity whose mean length is about 45 mm 共i.e.,               replaced by a ␻ equation:
+              L cav /L ref⫽0.2). The mean fluctuation period is about 0.59 T ref ,
+                                                                                                                                      k
+              and the corresponding shedding frequency equals 55 Hz. Both                                                      ␯ t⫽
+              length and frequency are in good agreement with measurements                                                            ␻
+
+
+                                                                                                                                               冋                册
+              共i.e., 45 mm and 50 Hz, respectively兲. The reduced frequency
+              based on the reference velocity and the mean cavity length equals                ⳵k      ⳵k        ⳵ui                ⳵                    ⳵k
+                                                                                                  ⫹u j      ⫽␶ij      ⫺ ␤ w* k ␻ ⫹      共 ␯ ⫹ ␴ w* ␯ t 兲
+              0.33, which only slightly overestimates the classical Strouhal                   ⳵t      ⳵x j      ⳵x j              ⳵x j                  ⳵x j
+              number St⫽0.3 共0.28 from the experimental measurements兲. The
+              transient evolution is almost periodic, with some random distur-
+              bances affecting the oscillation regularity. This behavior is consis-
+              tent with the experimental observations, which pointed out a quite
+                                                                                            ⳵␻
+                                                                                            ⳵t
+                                                                                               ⫹u j
+                                                                                                    ⳵␻
+                                                                                                    ⳵x j
+                                                                                                            ␻
+                                                                                                         ⫽␣w ␶ij
+                                                                                                            k
+                                                                                                                 ⳵ui
+                                                                                                                 ⳵x j
+                                                                                                                      ⫺ ␤ w␻ 2⫹
+                                                                                                                                 ⳵
+                                                                                                                                ⳵x j
+                                                                                                                                     共 ␯ ⫹ ␴ w␯ t 兲 冋
+                                                                                                                                                    ⳵␻
+                                                                                                                                                    ⳵x j            册
+              regular cavitation cycle, whose frequency fluctuated around a cen-       where ␣ w ⫽5/9, ␤ w ⫽3/40, ␤ w* ⫽9/100, ␴ w ⫽0.5, and ␴ w* ⫽0.5 are
+              tral value, 关14兴.                                                        the coefficients of the model.
+                 Several tests were performed to investigate the influence of the
+              numerical parameters on the unsteady cavitating result. The whole                                                           1
+              study, including the influence of the grid size, the time-step, the                          ␶ i j ⫽2 ␯ t S i j with S i j ⫽ 共 u i, j ⫹u j,i 兲
+                                                                                                                                          2
+              order of the time discretization scheme, the ratio ␳ v / ␳ l , and the
+              maximum slope of the barotropic law A min , is detailed in 关10兴.            Compressibility Effects. By analyzing the reduction of the
+              Results concerning the grid resolution and the time step influence       mixing layer growth rate as a function of the Mach number, Wil-
+              are reported in the present paper in Table 1. The effect of the mesh     cox 关16兴 observed that the phenomenon could not be well simu-
+              size appears to be small, so far it is fine enough: the cavity oscil-    lated only by taking into account the mean density evolution
+              lation frequency is almost constant with the two finest grids. In        through the mixing length, and that an explicit supplementary
+              contrast, the influence of the time-step cannot be completely re-        correction must be applied. He concludes that the Reynolds-stress
+              moved: using ⌬t⫽0.005 T ref leads to a systematic slight overesti-       transport equation is directly concerned with the compressibility
+              mation of the cycles frequency. Nevertheless, it must be consid-         effects, and introduced the influence of the Mach number in the
+              ered that the uncertainty on experimental measurements is of the         turbulence equations.
+              same order of magnitude.                                                    The modifications proposed by Wilcox are based on the previ-
+                 „c… k- ␻ Model: Compressibility Effects. As presented be-             ous studies of Sarkar et al. 关22兴 and Zeman 关23兴, who aimed to
+              fore, the proposed numerical simulations take into account a             take into account the compressibility effects in a k-␧ turbulence
+              single-flow physical model to describe cavitation phenomenon.            model.
+              According to the adopted barotropic state law, in the vapor/liquid          He adapted this development to the k- ␻ model to propose the
+              mixture zones the sound celerity A⫽ 冑⳵ P/ ⳵␳ is very low, the fluid      following equations giving the parameters ␤ w and ␤ w* as functions
+              is locally highly compressible. Thus the flow often reaches Mach         of the turbulence Mach number defined as M t2 ⫽2k/A 2 共where A
+              numbers larger than 5 in the vaporization or condensation areas.         is the local sound celerity兲.
+              As a matter of fact, Birch and Eggers 关21兴 showed that an increase          ␤ w* ⫽ ␤ wi
+                                                                                                   * (1⫹ ␰ * F(M t )) and ␤ w ⫽ ␤ wi ⫺ ␤ wi
+                                                                                                                                         * ␰ * F(M t ), where
+              of the Mach number could modify substantially the turbulence             the index i indicates the values of the incompressible model given
+              structure in some configurations, such as mixing layers. To ana-         before
+
+              42 Õ Vol. 125, JANUARY 2003                                                                                             Transactions of the ASME
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+                                       Fig. 6 Unsteady cavitation behavior calculated with the k - ␻ model—„a… without
+                                       and „b… with compressibility effects
+
+
+
+
+                         with F 共 M t 兲 ⫽   再   共 M t2 ⫺M t20 兲
+
+                                                0
+                                                                  if M t ⬎M t 0
+                                                                  if M t ⭐M t 0
+                                                                                       shedding process is correctly simulated. The mean cavity length is
+                                                                                       still correct, and the shedding frequency remains almost the same.
+                                                                                          Comparisons are investigated with experimental data obtained
+                                                                                       by using double optical probes, 关15兴. This intrusive technique al-
+                         M t 0 ⫽0.25 and ␰ * ⫽1.5.                                     lows measurements of the local void ratio and the velocities of the
+                                                                                       two-phase structures inside the cavitation sheet. Their time-
+                 Results. Figure 6 presents calculations performed with the            averaged and standard deviation values are presented for four pro-
+              k- ␻ turbulence model.
+                                                                                       files in Fig. 7.
+                 In the first case 共Fig. 6共a兲兲, the influence of the compressibility
+                                                                                          These comparisons point out a general good agreement between
+              is not taken into account in the model. The numerical results are
+              not satisfactory: As in the case of standard k-␧ RNG model, the          experimental and numerical results. The time-averaged void ratio
+              unsteady cavitation behavior is not correctly simulated and the          repartition is well predicted, and the re-entrant jet structure under
+              cavity length obtained by simulations is more than 50 percent            the cavity appears qualitatively correct. The fluctuation levels are
+              smaller than the experimental one. On the other hand, numerical          also in reliable close agreement with measurements. The negative
+              results obtained by taking into account the compressibility effects      velocity region at station x⫽0.065 m corresponds to the rear part
+              are in good agreement with experimental ones. They are very              of the cavity, alternatively affected by the re-entrant jet progres-
+              similar to those presented previously in the case of the modified        sion and by the vapor cloud shedding. Both models fail to simu-
+              k-␧ RNG model: As can be seen in Fig. 6共b兲, the vapor cloud              late these negative velocities, because of a slight underestimation
+
+              Journal of Fluids Engineering                                                                            JANUARY 2003, Vol. 125 Õ 43
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+              Fig. 7 Time-averaged values and standard deviation of velocity „1,2… and void ratio „3,4…. Numerical results: „a… modified k - ␧ , „b…
+              compressible k - ␻ „lines… and optical probe measurements „points…—V refÄ7.2 mÕs. Mean cavity length 45 mm: dotted line
+              Äexperimental external shape of the cavity, obtained from image processing „sigmaÄ2.4….
+
+
+
+              of the mean cavity length in this configuration. A second discrep-        Results obtained with the standard k-␧ RNG model and with
+              ancy can be observed at station 0.03 m, concerning the void ratio      the k- ␻ model without taking into account compressibility effects
+              distribution close to the wall; nevertheless, the experimental esti-   are in poor agreement with experimental observations: the models
+              mation of velocities and void ratio in the re-entrant jet is associ-   fail to reproduce the vapor cloud shedding behavior observed ex-
+              ated to a high uncertainty in this area, due to important fluctua-     perimentally. Moreover, numerical tests reported in 关10兴 and the
+              tions level, 关14兴. Thus, the comparison, along the wall, between       results presented here above indicate that the global level of dis-
+              experiments and the numerical result cannot be relevant.               sipation induced by the numerical model seems not to be respon-
+                                                                                     sible for its inability to simulate the unsteady cavity behavior.
+                                                                                        On the other hand, the modified k-␧ RNG model and the k- ␻
+                                                                                     model including compressibility effects lead to a very reliable
+              Conclusion                                                             simulation of the Venturi unsteady cavitation behavior. The satis-
+                Four turbulence models have been applied to simulate unsteady        factory results obtained with the modified k-␧ RNG model have
+              cavitating flows in a Venturi-type section.                            been confirmed by simulations performed in other geometries,
+
+              44 Õ Vol. 125, JANUARY 2003                                                                               Transactions of the ASME
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+              such as a hydrofoil, 关11兴, a foil cascade, 关13兴, and another Venturi-   References
+              type section leading to a more stable sheet of cavitation, 关10兴. In      关1兴 Delannoy, Y., and Kueny, J. L., 1990, ‘‘Two Phase Flow Approach in Unsteady
+              all cases, the general experimental behavior is correctly obtained,          Cavitation Modeling,’’ Cavitation and Multiphase Flow Forum, ASME, New
+              and oscillation frequencies are accurately predicted in unsteady             York, 98, pp. 153–158.
+                                                                                       关2兴 Song, C., and He, J., 1998, ‘‘Numerical Simulation of Cavitating Flows by
+              configurations.                                                              Single-Phase Flow Approach,’’ 3rd Int. Symp. on Cavitation, J. M. Michel and
+                 Results obtained in the present paper with k- ␻ models pointed            H. Kato, eds., Grenoble, France, pp. 295–300.
+              out the relevant role of the compressibility effects on the turbu-       关3兴 Merkle, C. L., Feng, J., and Buelow, P. E. O., 1998, ‘‘Computational Modeling
+              lence model. Indeed, the corrections proposed to treat compress-             of the Dynamics of Sheet Cavitation,’’ 3rd Int. Symp. on Cavitation, J. M.
+                                                                                           Michel and H. Kato, eds., Grenoble, France, pp. 307–313.
+              ibility effects take into account the density fluctuations: a supple-    关4兴 Kubota, A., Kato, H., and Yamagushi, H., 1992, ‘‘A New Modeling of Cavi-
+              mentary term appears from the averaged equations, increasing the             tation Flows: A Numerical Study of Unsteady Cavitation on a Hydrofoil Sec-
+              turbulent dissipation. The final effect is a reduction of the turbu-         tion,’’ J. Fluid Mech., 240, pp. 59–96.
+              lent viscosity in the compressible areas, i.e., in the vapor/liquid      关5兴 Chen, Y., and Heister, S. D., 1996, ‘‘Modeling Hydrodynamic Non Equilib-
+                                                                                           rium in Cavitating Flows,’’ ASME J. Fluids Eng., 118, pp. 172–178.
+              mixture zones.                                                           关6兴 Kunz, R., Boger, D., Chyczewski, T., Stinebring, D., and Gibeling, H., 1999,
+                 The modifications proposed to improve the k-␧ RNG model                   ‘‘Multi-phase CFD Analysis of Natural and Ventilated Cavitation About Sub-
+              had been also based on the reduction of the turbulent viscosity in           merged Bodies,’’ 3rd ASME/JSME Joint Fluids Engineering Conference, San
+              the mixture zones, which are characterized by a very low sound               Francisco, CA.
+                                                                                       关7兴 Alajbegovic, A., Grogger, H., and Philipp, H., 1999, ‘‘Calculation of Transient
+              celerity and large Mach number. Indeed, results obtained with the            Cavitation in Nozzle Using the Two-Fluid Model,’’ 12th Annual Conf. on
+              modified k-␧ RNG model are similar to the ones calculated by the             Liquid Atomization and Spray Systems, May 16 –19, Indianapolis, IN.
+              compressible k- ␻ model.                                                 关8兴 Reboud, J. L., and Delannoy, Y., 1994, ‘‘Two-Phase Flow Modeling of Un-
+                 According to the numerical calculations, the fluid compressibil-          steady Cavitation’’, 2nd Int. Symp. on Cavitation, Tokyo.
+                                                                                       关9兴 Reboud, J. L., Stutz, B., and Coutier, O., 1998, ‘‘Two-Phase Flow Structure of
+              ity has a strong effect on the turbulence structure, and must be             Cavitation: Experiment and Modeling of Unsteady Effects,’’ 3rd Int. Symp. on
+              taken into account to simulate unsteady cavitating flows.                    Cavitation, Grenoble, France.
+                                                                                      关10兴 Coutier-Delgosha, O., Reboud, J. L., and Delannoy, Y., ‘‘Numerical Simula-
+                                                                                           tions in Unsteady Cavitating Flows,’’ submitted to the Int. J. Numer. Methods
+                                                                                           Fluids.
+                                                                                      关11兴 Hofmann, M., Lohrberg, H., Ludwig, G., Stoffel, B., Reboud, J. L., and Fortes-
+              Acknowledgments                                                              Patella, R., 1999, ‘‘Numerical and Experimental Investigations on the Self-
+                                                                                           Oscillating Behavior of Cloud Cavitation: Part 1 Visualisation/Part 2 Dynamic
+                 The authors wish to express their gratitude to the French Space           Pressures,’’ 3rd ASME/JSME Joint Fluids Engineering Conference, San Fran-
+              Agency: Centre National d’Etudes Spatiales 共CNES兲 for its con-               cisco, July 1999.
+              tinuous support.                                                        关12兴 Coutier-Delgosha, O., Reboud, J. L., and Albano, G., 2000, ‘‘Numerical Simu-
+                                                                                           lation of the Unsteady Cavitation Behavior of an Inducer Blade Cascade,’’
+                                                                                           Proceedings of ASME FEDSM00, ASME, New York.
+                                                                                      关13兴 Lorberg, H., Stoffel, B., Fortes-Patella, R., Coutier-Delgosha, O., and Reboud,
+                                                                                           J. L., 2002, ‘‘Numerical and Experimental Investigations on the Cavitating
+              Nomenclature                                                                 Flow in a Cascade of Hydrofoils,’’ Exp. Fluids, accepted for publication.
+                  A min ⫽ minimum speed of sound in the medium 共m/s兲                  关14兴 Stutz, B., and Reboud, J. L., 1997, ‘‘Experiments on Unsteady Cavitation,’’
+                                                                                           Exp. Fluids, 22, pp. 191–198.
+                    Cp ⫽ ( P⫺ P ref)/( ␳ V ref2
+                                                /2) pressure coefficient              关15兴 Stutz, B., and Reboud, J. L., 2000, ‘‘Measurements Within Unsteady Cavita-
+                       k ⫽ turbulent kinetic energy per unit mass 共m2s⫺2兲                  tion,’’ Exp. Fluids, 29, pp. 545–552.
+                    L ref ⫽ geometry reference length 共m兲                             关16兴 Wilcox, D., 1998, Turbulence Modeling for CFD, DCW Industries, La Canada,
+                                                                                           CA.
+                       P ⫽ local static pressure 共Pa兲                                 关17兴 Knapp, R. T., Daily, J. T., and Hammit, F. G., 1970, Cavitation, McGraw-Hill,
+                    P ref ⫽ reference pressure 共Pa兲                                        New York.
+                     P v ⫽ vapor pressure 共Pa兲                                        关18兴 Zhu, J., 1991, ‘‘A Low Diffusive and Oscillation-Free Convection Scheme,’’
+                    V ref ⫽ reference velocity (⫽V upstream) 共ms⫺1兲                        Commun. Appl. Numer. Methods, 7.
+                                                                                      关19兴 Kueny, J. L., Reboud, J. L., and Desclaux, 1991, ‘‘Analysis of Partial Cavita-
+                       ␣ ⫽ void ratio                                                      tion: Image Processing and Numerical Prediction,’’ Cavitation ’91, ASME,
+                       ␧ ⫽ turbulence dissipation per unit mass 共m2s⫺3兲                    New York. ASME-FED Vol. 116, pp. 55– 60.
+               ␮ l , ␮ t ⫽ laminar and turbulent dynamic viscosity 共Pa•s兲             关20兴 Yakhot, V., Orszag, S. A., Thangham, S., Gatski, T. B., and Speziale, C. G.,
+                  ␯, ␯ t ⫽ laminar and turbulent kinetic viscosity 共m2/s兲                  1992, ‘‘Development of Turbulence Models for Shear Flows by a Double
+                                                                                           Expansion Technique,’’ Phys. Fluids A, 4, pp. 1510–1520.
+                  ⌬ P v ⫽ range of mixture state law 共Pa兲                             关21兴 Birch, S. F., and Eggers, J. M., 1972, Free Turbulent Shear Flow, NASA
+                       ␳ ⫽ mixture density 共kg/m3兲                                         SP-321, 1, pp. 11– 40.
+               ␳ l , ␳ v ⫽ liquid, vapor density 共kg/m3兲                              关22兴 Sarkar, S., Erlebacher, G., Hussaini, M. Y., and Kreiss, H. O., 1989, ‘‘The
+                    ␳ ref ⫽ reference density (⫽ ␳ l ) 共kg/m3兲                             Analysis and Modeling of Dilatational Terms in Compressible Turbulence,’’
+                                                                                           NASA CR-181959.
+                       ␴ ⫽ ( P upstream⫺ P v )/( ␳ V ref
+                                                     2
+                                                         /2) cavitation number        关23兴 Zeman, O., 1990, ‘‘Dilatational Dissipation: The Concept and Application in
+                      ␻ ⫽ specific dissipation rate 共s⫺1兲                                  Modeling Compressible Mixing Layers,’’ Phys. Fluids A, 2共2兲, pp. 178 –188.
+
+
+
+
+              Journal of Fluids Engineering                                                                                 JANUARY 2003, Vol. 125 Õ 45
+
+
+Downloaded From: http://fluidsengineering.asmedigitalcollection.asme.org/ on 01/28/2016 Terms of Use: http://www.asme.org/about-asme/terms-of-use
+

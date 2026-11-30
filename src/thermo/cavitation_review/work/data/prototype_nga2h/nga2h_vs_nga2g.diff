@@ -1,0 +1,307 @@
+--- prototype_nga2g/src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 14:08:46
++++ prototype_nga2h/src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 16:45:18
+@@ -119,6 +119,9 @@
+       logical  :: nag_gas=.false.        !< Liquid species 6-9 carry the moments G0-G3 of activated gas nuclei (relax_igmix_sg%gas_act); species 5 is the peak tension
+       logical  :: nag_growth=.false.     !< Growth-limited relief: the bubble growth of the moments becomes a dispersed void of the liquid (bubbly_liquid species after the moments)
+       real(WP) :: nag_alpha_h=0.1_WP     !< Bubble void above which a growing cell is handed to the regular relaxation (dilute limit)
++      logical  :: nag_inertia=.false.    !< Growth relief with bubble inertia: shared wall velocity U (species after the void), R32*dU/dt+1.5*U^2=s/rho_l
++      logical  :: nag_collapse_in=.false. !< With nag_inertia: the void also collapses by inertia (U<0) instead of instantaneously once U reaches 0
++      real(WP) :: nag_mu=0.0_WP          !< Liquid viscosity [Pa s] in the bubble-wall equation (viscous term 4*mu*U/(rho_l*R32))
+       logical  :: clean_empty_phase=.false. !< After relaxation, a mixed cell with a non-positive phasic mass is pure in the other phase
+       logical  :: conduct_mixed=.false.  !< Phasic conduction on every face where the phase exists on both sides (band included), weight = smaller phase fraction
+       logical  :: conduct_dist=.false.   !< With conduct_mixed: pure-to-mixed faces use the 1D distance from the pure cell centre to the interface
+@@ -3477,15 +3480,18 @@
+       subroutine nag_history()
+          real(WP), parameter :: Pi=3.1415926535897932385_WP,ssc=1.0e-6_WP,cw=1000.0_WP
+          real(WP), dimension(0:3), parameter :: sc=[1.0e-20_WP,1.0e-12_WP,1.0e-4_WP,1.0_WP]
++         real(WP), parameter :: cu=100.0_WP
+          real(WP) :: rhoL,eL,pL,TL,cL,s,Jr,mexp,mg,v,tt,smax,KL,ab0,ab,da,da0,x,ta,tb,tm,psat,w0,w,rt
+-         real(WP), dimension(0:3) :: M,M0,G,G0,dG,Ga
++         real(WP) :: U0,Ub,al,atot,tsub,h,ss,R32,vq,dadt,dR,Jb,rS
++         real(WP), dimension(0:3) :: M,M0,G,G0,dG,Ga,Mn,Gn
+          real(WP), dimension(this%liq%ns) :: yl
+-         integer :: q0,qw,it,n
+-         logical :: conv
++         integer :: q0,qw,qu,it,n,nsub
++         logical :: conv,stopped
+          rlx%p_cav=huge(1.0_WP)
+          if (qc(1).le.0.0_WP) return
+          q0=this%Yl_lo+3
+          qw=q0+5; if (this%nag_gas) qw=q0+9
++         qu=qw+1
+          if (this%nag_growth) then
+             ! Only pure-liquid cells hold a dispersed void; a cell that turned mixed gets its void as vapor volume first
+             if (pVF(i,j,k,1).le.VFhi) then
+@@ -3512,16 +3518,98 @@
+          smax=max(qc(q0+4),0.0_WP)/(pVF(i,j,k,1)*ssc)
+          call rlx%nag_rate(TL,pL,M0(0),s,Jr,mexp)
+          rlx%p_cav=-huge(1.0_WP)
+-         if (s.le.0.0_WP) then
++         U0=0.0_WP; if (this%nag_growth.and.this%nag_inertia) U0=qc(qu)*cu/qc(1)
++         if (this%nag_collapse_in.and.s.le.0.0_WP.and.w0.le.0.0_WP) then
++            qc(qu)=0.0_WP
++            return
++         end if
++         if (.not.this%nag_collapse_in.and.s.le.0.0_WP.and.U0.le.0.0_WP) then
+             ! No tension: the void collapses instantaneously, at most down to saturation (collapse dynamics not modelled)
+             if (this%nag_growth.and.w0.gt.0.0_WP) then
+                da=min(rhoL*w0,-s/KL)
+                w=max(w0-da/rhoL,0.0_WP)
+                qc(qw)=qc(1)*cw*w
+                growing=(w.gt.0.0_WP)
++               ! Bubble radii scaled so that the moments hold the remaining void; the counts are kept
++               do n=1,3
++                  qc(q0+n)=qc(q0+n)*(w/w0)**(real(n,WP)/3.0_WP)
++                  if (this%nag_gas) qc(q0+5+n)=qc(q0+5+n)*(w/w0)**(real(n,WP)/3.0_WP)
++               end do
+             end if
+             return
+          end if
++         if (this%nag_growth.and.this%nag_inertia) then
++            ! Bubbles with inertia at fixed cell volume over dt: s=s0-KL*(alpha-alpha0), shared wall velocity U with R32*dU/dt+1.5*U^2=s/rho_l,
++            ! R32=(M3+G3)/(M2+G2); substeps exact in U at frozen R32 and s; walls at rest under compression: instantaneous collapse
++            rS=rt*rlx%cav_rhoref; tt=dt*rlx%cav_timeref
++            G0=0.0_WP; Ga=0.0_WP; mg=0.0_WP
++            if (this%nag_gas) then
++               G0=max(qc(q0+5:q0+8),0.0_WP)/(pVF(i,j,k,1)*sc)
++               Ga=G0
++               if (s.gt.smax) then
++                  call rlx%gas_act(TL,s,smax,dG,mg)
++                  Ga=G0+dG
++               end if
++            end if
++            smax=max(smax,s)
++            qc(q0+4)=pVF(i,j,k,1)*ssc*smax
++            M=M0; G=Ga; Ub=U0; al=0.0_WP; tsub=0.0_WP; nsub=0; stopped=.false.
++            do while (tsub.lt.tt.and.nsub.lt.5000)
++               nsub=nsub+1
++               ss=s-KL*al
++               R32=0.0_WP; if (M(2)+G(2).gt.0.0_WP) R32=(M(3)+G(3))/(M(2)+G(2))
++               vq=sqrt(2.0_WP*max(ss,0.0_WP)/(3.0_WP*rS))
++               ! Substep: tension change at most 5 % of s0, radius change at most 10 %
++               h=tt-tsub
++               dadt=4.0_WP*Pi*(M(2)+G(2))*max(abs(Ub),vq)
++               if (dadt.gt.0.0_WP) h=min(h,0.05_WP*max(abs(ss),abs(s),1.0e4_WP)/(KL*dadt))
++               if (R32.gt.0.0_WP.and.max(abs(Ub),vq).gt.0.0_WP) h=min(h,0.1_WP*R32/max(abs(Ub),vq))
++               h=max(h,tt/5000.0_WP); h=min(h,tt-tsub)
++               if (this%nag_collapse_in) then
++                  call wall_in(Ub,ss,R32,rS,this%nag_mu/rS,h,dR)
++               else
++                  call wall(Ub,ss,R32,rS,h,dR,stopped)
++               end if
++               if (h.gt.0.0_WP) then
++                  Jb=0.0_WP; if (ss.gt.0.0_WP.and.mexp.gt.0.0_WP) Jb=Jr*exp(0.5_WP*mexp*(1.0_WP-(s/ss)**2))
++                  call grow(M,Jb,dR/h,h,Mn)
++                  call grow(G,0.0_WP,dR/h,h,Gn)
++                  al=al+4.0_WP*Pi/3.0_WP*((Mn(3)+Gn(3))-(M(3)+G(3)))
++                  M=Mn; G=Gn; tsub=tsub+h
++               end if
++               if (stopped) exit
++               ! End of an inertial collapse: void, radii and wall velocity to zero (the remaining kinetic energy is radiated)
++               if (this%nag_collapse_in.and.Ub.lt.0.0_WP.and.(rhoL*w0+al.le.0.0_WP.or.M(1)+G(1).le.0.0_WP.or.M(3)+G(3).le.0.0_WP)) then
++                  M(1:3)=0.0_WP; G(1:3)=0.0_WP; al=-rhoL*w0; Ub=0.0_WP
++                  exit
++               end if
++            end do
++            atot=max(rhoL*w0+al,0.0_WP)
++            ss=s-KL*al
++            if (stopped.and.ss.lt.0.0_WP.and.atot.gt.0.0_WP) then
++               ! Walls at rest under compression: the void collapses instantaneously, at most down to saturation; radii scaled
++               da=min(atot,-ss/KL)
++               do n=1,3
++                  M(n)=M(n)*((atot-da)/atot)**(real(n,WP)/3.0_WP)
++                  G(n)=G(n)*((atot-da)/atot)**(real(n,WP)/3.0_WP)
++               end do
++               atot=atot-da; Ub=0.0_WP
++            end if
++            qc(q0:q0+3)=pVF(i,j,k,1)*sc*M
++            if (this%nag_gas) qc(q0+5:q0+8)=pVF(i,j,k,1)*sc*G
++            w=atot/rhoL
++            qc(qw)=qc(1)*cw*w
++            qc(qu)=qc(1)*Ub/cu
++            growing=(w.gt.0.0_WP)
++            ! Beyond the dilute limit the void becomes vapor volume and the regular relaxation takes over
++            if (rhoL*w.ge.this%nag_alpha_h) then
++               call void_to_vf()
++               qc(qu)=0.0_WP
++               growing=.false.
++               rlx%p_cav=huge(1.0_WP)
++            end if
++            return
++         end if
+          v=sqrt(2.0_WP*s/(3.0_WP*rt*rlx%cav_rhoref)); tt=dt*rlx%cav_timeref
+          call grow(M0,Jr,v,tt,M)
+          ! Gas nuclei: the cohort activated by the tension rise starts at its critical radii, then grows like the NAG bubbles
+@@ -3572,6 +3660,93 @@
+             if (4.0_WP*Pi/3.0_WP*(mexp*M(3)+(mg+3.0_WP)*G(3)).ge.smax/(rhoL*cL**2*rlx%cav_pref)) rlx%p_cav=huge(1.0_WP)
+          end if
+       end subroutine nag_history
++      !> Wall velocity U over h at frozen radius R and tension s (R*dU/dt+1.5*U^2=s/rho), exact; dR=int U dt; stops when U reaches 0
++      subroutine wall(U,s_,R,rho_,h_,dR_,stop_)
++         real(WP), intent(inout) :: U,h_
++         real(WP), intent(in) :: s_,R,rho_
++         real(WP), intent(out) :: dR_
++         logical, intent(out) :: stop_
++         real(WP) :: kk,vv,a_,b_,x_,th0,t0
++         stop_=.false.
++         if (R.le.1.0e-12_WP) then
++            ! No bubble volume yet: quasi-steady Rayleigh velocity
++            U=sqrt(2.0_WP*max(s_,0.0_WP)/(3.0_WP*rho_)); dR_=U*h_
++            stop_=(U.le.0.0_WP)
++            return
++         end if
++         kk=1.5_WP/R
++         if (s_.gt.0.0_WP) then
++            vv=sqrt(2.0_WP*s_/(3.0_WP*rho_))
++            if (U.lt.vv*(1.0_WP-1.0e-12_WP)) then
++               a_=atanh(U/vv); x_=kk*vv*h_+a_
++               dR_=(lncosh(x_)-lncosh(a_))/kk; U=vv*tanh(x_)
++            else if (U.gt.vv*(1.0_WP+1.0e-12_WP)) then
++               b_=atanh(vv/U); x_=kk*vv*h_+b_
++               dR_=(lnsinh(x_)-lnsinh(b_))/kk; U=vv/tanh(x_)
++            else
++               dR_=vv*h_; U=vv
++            end if
++         else if (s_.lt.0.0_WP) then
++            vv=sqrt(-2.0_WP*s_/(3.0_WP*rho_))
++            th0=atan(U/vv); t0=th0/(kk*vv)
++            if (h_.ge.t0) then
++               h_=t0; dR_=-log(cos(th0))/kk; U=0.0_WP; stop_=.true.
++            else
++               dR_=(log(cos(th0-kk*vv*h_))-log(cos(th0)))/kk; U=vv*tan(th0-kk*vv*h_)
++            end if
++         else
++            dR_=log(1.0_WP+kk*U*h_)/kk; U=U/(1.0_WP+kk*U*h_)
++         end if
++      end subroutine wall
++      !> Wall velocity U over h at frozen radius R and tension s (R*dU/dt+1.5*U^2+4*nu*U/R=s/rho), exact for either sign of U, with
++      !> Y=U+4nu/(3R): R*dY/dt=1.5*(V2-Y^2), V2=2s/(3rho)+(4nu/(3R))^2; h is shortened to half the time to the collapse singularity
++      subroutine wall_in(Uw,s_,R,rho_,nu_,h_,dR_)
++         real(WP), intent(inout) :: Uw,h_
++         real(WP), intent(in) :: s_,R,rho_,nu_
++         real(WP), intent(out) :: dR_
++         real(WP) :: kk,vv,a_,b_,x_,th0,bet,V2,U
++         if (R.le.1.0e-12_WP) then
++            Uw=sqrt(2.0_WP*max(s_,0.0_WP)/(3.0_WP*rho_)); dR_=Uw*h_
++            return
++         end if
++         kk=1.5_WP/R
++         bet=4.0_WP*nu_/(3.0_WP*R); V2=2.0_WP*s_/(3.0_WP*rho_)+bet**2; U=Uw+bet
++         if (V2.gt.0.0_WP) then
++            vv=sqrt(V2)
++            if (abs(U).lt.vv*(1.0_WP-1.0e-12_WP)) then
++               a_=atanh(U/vv); x_=kk*vv*h_+a_
++               dR_=(lncosh(x_)-lncosh(a_))/kk; U=vv*tanh(x_)
++            else if (abs(U).gt.vv*(1.0_WP+1.0e-12_WP)) then
++               b_=atanh(vv/U)
++               if (b_.lt.0.0_WP) h_=min(h_,-0.5_WP*b_/(kk*vv))
++               x_=kk*vv*h_+b_
++               dR_=(lnsinh(abs(x_))-lnsinh(abs(b_)))/kk; U=vv/tanh(x_)
++            else
++               dR_=sign(vv,U)*h_
++            end if
++         else if (V2.lt.0.0_WP) then
++            vv=sqrt(-V2)
++            th0=atan(U/vv)
++            h_=min(h_,0.5_WP*(th0+0.5_WP*acos(-1.0_WP))/(kk*vv))
++            dR_=(log(cos(th0-kk*vv*h_))-log(cos(th0)))/kk; U=vv*tan(th0-kk*vv*h_)
++         else
++            if (U.lt.0.0_WP) h_=min(h_,-0.5_WP/(kk*U))
++            dR_=log(1.0_WP+kk*U*h_)/kk; U=U/(1.0_WP+kk*U*h_)
++         end if
++         Uw=U-bet; dR_=dR_-bet*h_
++      end subroutine wall_in
++      real(WP) function lncosh(y)
++         real(WP), intent(in) :: y
++         lncosh=abs(y)+log(1.0_WP+exp(-2.0_WP*abs(y)))-log(2.0_WP)
++      end function lncosh
++      real(WP) function lnsinh(y)
++         real(WP), intent(in) :: y
++         if (y.lt.1.0e-4_WP) then
++            lnsinh=log(y)+y**2/6.0_WP
++         else
++            lnsinh=y+log(1.0_WP-exp(-2.0_WP*y))-log(2.0_WP)
++         end if
++      end function lnsinh
+       !> Dispersed void of the cell to vapor volume at saturation: VF drops by the void fraction, the vapor mass comes from the liquid
+       subroutine void_to_vf()
+          real(WP), parameter :: cw=1000.0_WP
+@@ -3595,6 +3770,10 @@
+          ev=this%gas%get_e_from_p_T(p=ps,T=TL_,y=yv)
+          mv=rv*av
+          qc(qw_)=0.0_WP
++         ! The bubbles are now resolved vapor: radius moments and wall velocity to zero, counts kept
++         if (this%nag_inertia) qc(qw_+1)=0.0_WP
++         qc(this%Yl_lo+4:this%Yl_lo+6)=0.0_WP
++         if (this%nag_gas) qc(this%Yl_lo+9:this%Yl_lo+11)=0.0_WP
+          pVF(i,j,k,1)=pVF(i,j,k,1)-av
+          qc(1)=qc(1)-mv; qc(3)=qc(3)-mv*ev
+          qc(2)=qc(2)+mv; qc(4)=qc(4)+mv*ev; qc(this%Yg_lo+3)=qc(this%Yg_lo+3)+mv
+--- prototype_nga2g/examples/spall_stag/src/simulation.f90	2026-11-27 14:08:46
++++ prototype_nga2h/examples/spall_stag/src/simulation.f90	2026-11-27 16:45:18
+@@ -79,6 +79,7 @@
+    !> Surface diagnostics: free-surface position and velocity, bulk-liquid pressure minimum, its running minimum, interior gas length
+    real(WP) :: xsurf,Wsurf,PLliq,xPLliq,Lgas
+    real(WP) :: Lvoid=0.0_WP   !< Dispersed void per area of the bubbly liquid (growth-limited relief)
++   real(WP) :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP   !< Sum of the phasic total energies, its initial value and change
+    real(WP) :: PLrun=huge(1.0_WP),tPLrun=0.0_WP,xPLrun=0.0_WP
+ 
+    !> Tagging parameter
+@@ -449,11 +450,11 @@
+             else if (trim(cav_name0).eq.'NAGM') then
+                call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
+             end if
+-            ! Growth-limited relief: the void per liquid mass is the last passive species, the solver sees the bubbly liquid
++            ! Growth-limited relief: the void per liquid mass and the bubble wall velocity are the last passive species, the solver sees the bubbly liquid
+             if (bubbly) then
+-               call liquid%add_species(['bubVoid'])
+-               liquid%species_names=[liquid%species_names(2:liquid%ns-1),liquid%species_names(1),liquid%species_names(liquid%ns)]
+-               call bliq%initialize(base=liquid,iw=liquid%ns-1)
++               call liquid%add_species(['bubVoid','bubVel '])
++               liquid%species_names=[liquid%species_names(3:liquid%ns-1),liquid%species_names(1:2),liquid%species_names(liquid%ns)]
++               call bliq%initialize(base=liquid,iw=liquid%ns-2)
+             end if
+          end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+@@ -487,6 +488,7 @@
+          call build_simple_wave_table()
+          ! Transport properties and subgrid models
+          call param_read('Liquid viscosity',muL,default=0.0_WP)
++         fs%nag_mu=muL
+          call param_read('Gas viscosity',muG,default=0.0_WP)
+          call param_read('Liquid thermal conductivity',kL,default=0.0_WP)
+          call param_read('Gas thermal conductivity',kG,default=0.0_WP)
+@@ -589,6 +591,14 @@
+                   character(len=str_medium) :: relief
+                   call param_read('Cavitation relief',relief,default='gate')
+                   fs%nag_growth=(trim(relief).eq.'growth')
++                  ! Bubble inertia: shared wall velocity with R32*dU/dt+1.5*U^2=s/rho_l (otherwise the quasi-steady Rayleigh velocity)
++                  if (fs%nag_growth) call param_read('Bubble inertia',fs%nag_inertia,default=.false.)
++                  ! Collapse of the void: instantaneous once the walls are at rest, or inertial (walls keep their velocity, U<0)
++                  block
++                     character(len=str_medium) :: coll
++                     call param_read('Bubble collapse',coll,default='instantaneous')
++                     fs%nag_collapse_in=(fs%nag_inertia.and.trim(coll).eq.'inertial')
++                  end block
+                end block
+                ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
+                call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
+@@ -730,6 +740,9 @@
+          call consfile%add_column(fs%Qint(2),'Gas Mass')
+          call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
+          call consfile%add_column(fs%rhoUint,'U Momentum')
++         Etot=fs%Qint(3)+fs%Qint(4); Etot0=Etot; dEtot=0.0_WP
++         call consfile%add_column(Etot,'Total energy')
++         call consfile%add_column(dEtot,'Energy change')
+          call consfile%write()
+          ! Create grid monitor
+          gridfile=monitor(amRoot=amr%amRoot,name='grid')
+@@ -822,7 +835,7 @@
+          end if
+ 
+          ! Perform and output monitoring
+-         call fs%get_info()
++         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); dEtot=Etot-Etot0
+          call get_surface_diagnostics()
+          call mfile%write()
+          call sfile%write()

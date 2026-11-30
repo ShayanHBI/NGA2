@@ -1,0 +1,29 @@
+--- /Users/shayanhbi/Repositories/NGA2/examples/spall_stag/src/simulation.f90	2026-11-26 15:07:03
++++ spallke/src/simulation.f90	2026-11-26 17:38:28
+@@ -477,6 +477,9 @@
+          call param_read('Surface tension',sigma,default=0.0_WP)
+          fs%sigma=sigma
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('KE mass split',fs%ke_mass_split,default=fs%ke_mass_split)
++         call param_read('KE attribution',fs%ke_attrib,default=fs%ke_attrib)
++         call param_read('KE debug',fs%ke_dbg,default=fs%ke_dbg)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
+@@ -636,6 +639,8 @@
+          call consfile%add_column(fs%Qint(1),'Liquid Mass')
+          call consfile%add_column(fs%Qint(2),'Gas Mass')
+          call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
++         call consfile%add_column(fs%Qint(3),'Liquid Energy')
++         call consfile%add_column(fs%Qint(4),'Gas Energy')
+          call consfile%add_column(fs%rhoUint,'U Momentum')
+          call consfile%write()
+          ! Create grid monitor
+@@ -734,6 +739,7 @@
+          call mfile%write()
+          call sfile%write()
+          call consfile%write()
++         if (amr%amRoot) print '(a,es24.16,3es26.17)','ETOT',time%t,fs%Qint(3)+fs%Qint(4),fs%Qint(1)+fs%Qint(2),fs%rhoUint
+          call cflfile%write()
+ 
+       end do

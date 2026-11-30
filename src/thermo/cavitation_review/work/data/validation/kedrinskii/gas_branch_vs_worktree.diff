@@ -1,0 +1,296 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_sg_class.f90	2026-11-27 09:51:51
++++ src/thermo/relax_igmix_sg_class.f90	2026-11-27 11:07:14
+@@ -89,6 +89,11 @@
+       real(WP) :: cav_n0=-1.0_WP           !< Type-I site density [1/m^3] for nag_rate (<0: Herbert et al. 2006 n0(T))
+       real(WP) :: cav_lamh=2.5617_WP       !< Psi factor of the homogeneous branch of nag_rate (-121 MPa at 20 C and cav_Vtau)
+       real(WP), dimension(:,:), allocatable :: nag_tab !< nag_rate coefficients p_sat (code units), lnG, B1, lnJh, Bh, n0 at 263.15-413.15 K
++      real(WP) :: cav_gas_N=0.0_WP         !< Gas-nuclei count [1/m^3] of the spectrum N(R0)=a*R0^-b on [cav_gas_Rlo,cav_gas_Rhi] (gas_act)
++      real(WP) :: cav_gas_b=4.0_WP         !< Gas-nuclei spectrum exponent b
++      real(WP) :: cav_gas_Rlo=1.0e-6_WP    !< Smallest gas-nucleus radius [m]
++      real(WP) :: cav_gas_Rhi=1.0e-4_WP    !< Largest gas-nucleus radius [m]
++      real(WP) :: cav_gas_p0=101325.0_WP   !< Liquid pressure at which the spectrum radii are measured [Pa]
+       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
+       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
+@@ -135,6 +140,7 @@
+       procedure :: get_xv
+       procedure :: get_p_cav
+       procedure :: nag_rate
++      procedure :: gas_act
+    end type relax_igmix_sg
+ 
+ contains
+@@ -1615,6 +1621,104 @@
+       J=JI+JH
+       if (J.gt.0.0_WP) mexp=2.0_WP*(c(3)*JI+c(5)*JH)/(s**2*J)
+    end subroutine nag_rate
++
++   !> Blake activation of the gas-nuclei spectrum N(R0)=a*R0^-b (Pardo-Vigil et al. 2026 eqs. 33, 38, 40-42) when the tension rises
++   !> from smax to s [Pa] at liquid temperature T: moments dG(0:3) [m^k/m^3] of the cohort at its critical radii Rc, mg=dln(n_act)/dln(s)
++   subroutine gas_act(this,T,s,smax,dG,mg)
++      implicit none
++      class(relax_igmix_sg), intent(inout) :: this
++      real(WP), intent(in) :: T,s,smax
++      real(WP), dimension(0:3), intent(out) :: dG
++      real(WP), intent(out) :: mg
++      integer, parameter :: ng=16
++      real(WP), dimension(ng), save :: xg,wg
++      logical, save :: gl_set=.false.
++      real(WP) :: psat,pv,TSI,tau,Sg,dp0,a,b,R1,R2,Rm,ss,u1,u2,R0,Rc,w
++      logical :: conv
++      integer :: n
++      dG=0.0_WP; mg=0.0_WP
++      if (this%cav_gas_N.le.0.0_WP) return
++      if (.not.gl_set) then
++         call gauss_legendre()
++         gl_set=.true.
++      end if
++      ! Surface tension (IAPWS R1-76) and vapor pressure at T; dp0=p0-pv sets the gas pressure of eq. 38
++      TSI=T*this%cav_Tref
++      tau=1.0_WP-TSI/647.096_WP
++      if (tau.le.0.0_WP) return
++      Sg=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
++      call this%get_psat(T,psat,conv)
++      pv=psat*this%cav_pref
++      dp0=this%cav_gas_p0-pv
++      b=this%cav_gas_b
++      a=this%cav_gas_N/cum(this%cav_gas_Rlo)
++      ! Eq. 42: nuclei with R0 >= R0,min(s) are active; the cohort lies between R0,min(s) and R0,min(smax)
++      ss=max(s,smax)
++      Rm=r0min(ss)
++      if (Rm.gt.this%cav_gas_Rlo.and.Rm.lt.this%cav_gas_Rhi) then
++         mg=ss*Rm**(-b)*(64.0_WP*Sg**3/(27.0_WP*ss**3))/(3.0_WP*dp0*Rm**2+4.0_WP*Sg*Rm)/cum(Rm)
++      end if
++      if (s.le.smax) return
++      R1=max(r0min(s),this%cav_gas_Rlo)
++      R2=min(r0min(smax),this%cav_gas_Rhi)
++      if (R1.ge.R2) return
++      dG(0)=a*(cum(R1)-cum(R2))
++      ! Eq. 40: each nucleus starts to grow at its critical radius Rc=sqrt(3*pG0*R0^3/(2S)); Gauss-Legendre in ln(R0)
++      u1=log(R1); u2=log(R2)
++      do n=1,ng
++         R0=exp(0.5_WP*(u1+u2)+0.5_WP*(u2-u1)*xg(n))
++         Rc=sqrt(3.0_WP*(dp0+2.0_WP*Sg/R0)*R0**3/(2.0_WP*Sg))
++         w=0.5_WP*(u2-u1)*wg(n)*a*R0**(1.0_WP-b)
++         dG(1)=dG(1)+w*Rc
++         dG(2)=dG(2)+w*Rc**2
++         dG(3)=dG(3)+w*Rc**3
++      end do
++   contains
++      !> Integral of R^-b from R to Rhi
++      real(WP) function cum(R)
++         real(WP), intent(in) :: R
++         if (abs(b-1.0_WP).lt.1.0e-12_WP) then
++            cum=log(this%cav_gas_Rhi/R)
++         else
++            cum=(this%cav_gas_Rhi**(1.0_WP-b)-R**(1.0_WP-b))/(1.0_WP-b)
++         end if
++      end function cum
++      !> Eq. 41 with eq. 38 (implicit): smallest R0 activated at tension t, root of dp0*R^3+2S*R^2=32S^3/(27t^2) (Newton from above)
++      real(WP) function r0min(t) result(R)
++         real(WP), intent(in) :: t
++         real(WP) :: C,dR
++         integer :: it
++         R=huge(1.0_WP)
++         if (t.le.0.0_WP) return
++         C=32.0_WP*Sg**3/(27.0_WP*t**2)
++         R=sqrt(C/(2.0_WP*Sg))
++         if (dp0.gt.0.0_WP) R=min(R,(C/dp0)**(1.0_WP/3.0_WP))
++         do it=1,60
++            dR=(dp0*R**3+2.0_WP*Sg*R**2-C)/(3.0_WP*dp0*R**2+4.0_WP*Sg*R)
++            R=R-dR
++            if (abs(dR).lt.1.0e-13_WP*R) exit
++         end do
++      end function r0min
++      !> Nodes and weights of the ng-point Gauss-Legendre rule on [-1,1]
++      subroutine gauss_legendre()
++         real(WP), parameter :: Pi=3.1415926535897932385_WP
++         real(WP) :: z,p1,p2,p3,pp,z1
++         integer :: i,j
++         do i=1,ng
++            z=cos(Pi*(real(i,WP)-0.25_WP)/(real(ng,WP)+0.5_WP))
++            do
++               p1=1.0_WP; p2=0.0_WP
++               do j=1,ng
++                  p3=p2; p2=p1; p1=((2.0_WP*real(j,WP)-1.0_WP)*z*p2-(real(j,WP)-1.0_WP)*p3)/real(j,WP)
++               end do
++               pp=real(ng,WP)*(z*p1-p2)/(z**2-1.0_WP)
++               z1=z; z=z1-p1/pp
++               if (abs(z-z1).lt.1.0e-15_WP) exit
++            end do
++            xg(i)=-z; wg(i)=2.0_WP/((1.0_WP-z**2)*pp**2)
++         end do
++      end subroutine gauss_legendre
++   end subroutine gas_act
+ 
+    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
+    real(WP) function pTsat(this,pl_,pv_,T_)
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 09:51:20
++++ src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 11:07:41
+@@ -116,6 +116,7 @@
+       logical  :: sliver_pwork=.false.   !< In sliver cells the gas works at its post-sliver pressure instead of the midpoint PG
+       logical  :: ke_dual=.false.        !< Kinetic-energy residual of a face CV by dual face: normal ones to their cell, edge ones 1/4 to each of 4 cells
+       logical  :: nag_hist=.false.       !< Liquid species 1-4 carry the nuclei moments M0-M3, which gate cavitation (relax_igmix_sg%nag_rate)
++      logical  :: nag_gas=.false.        !< Liquid species 6-9 carry the moments G0-G3 of activated gas nuclei (relax_igmix_sg%gas_act); species 5 is the peak tension
+       logical  :: clean_empty_phase=.false. !< After relaxation, a mixed cell with a non-positive phasic mass is pure in the other phase
+       logical  :: conduct_mixed=.false.  !< Phasic conduction on every face where the phase exists on both sides (band included), weight = smaller phase fraction
+       logical  :: conduct_dist=.false.   !< With conduct_mixed: pure-to-mixed faces use the 1D distance from the pure cell centre to the interface
+@@ -3466,11 +3467,12 @@
+       this%wt_relax=this%wt_relax+(MPI_Wtime()-tw0)
+    contains
+       !> Moments M_k=sum R^k per liquid volume of nuclei born at J(s,T) and growing at v=sqrt(2s/(3rho_l)), exact over dt for
+-      !> constant J and v; stored as liquid species qc(q0+k)=VF*M_k*sc(k). Cavitation is allowed once (4pi/3)M3>=s/(m*K)
++      !> constant J and v; stored as liquid species qc(q0+k)=VF*M_k*sc(k), with the peak tension smax and, optionally, the moments G_k of
++      !> the gas nuclei activated up to smax (gas_act). Cavitation is allowed once (4pi/3)*(m*M3+(mg+3)*G3)>=smax/K
+       subroutine nag_history()
+-         real(WP), parameter :: Pi=3.1415926535897932385_WP
++         real(WP), parameter :: Pi=3.1415926535897932385_WP,ssc=1.0e-6_WP
+          real(WP), dimension(0:3), parameter :: sc=[1.0e-20_WP,1.0e-12_WP,1.0e-4_WP,1.0_WP]
+-         real(WP) :: rhoL,eL,pL,TL,cL,s,Jr,mexp,v,tt,M(0:3),M0(0:3)
++         real(WP) :: rhoL,eL,pL,TL,cL,s,Jr,mexp,mg,v,tt,smax,M(0:3),M0(0:3),G(0:3),G0(0:3),dG(0:3)
+          integer :: q0
+          rlx%p_cav=huge(1.0_WP)
+          if (pVF(i,j,k,1).lt.1.0_WP-VF_nuc.or.qc(1).le.0.0_WP) return
+@@ -3480,19 +3482,35 @@
+          TL=this%liq%get_T_from_rho_e(rho=rhoL,e=eL,y=[1.0_WP])
+          cL=this%liq%get_c_from_rho_e(rho=rhoL,e=eL,y=[1.0_WP])
+          M0=max(qc(q0:q0+3),0.0_WP)/(pVF(i,j,k,1)*sc)
++         smax=max(qc(q0+4),0.0_WP)/(pVF(i,j,k,1)*ssc)
+          call rlx%nag_rate(TL,pL,M0(0),s,Jr,mexp)
+          rlx%p_cav=-huge(1.0_WP)
+          if (s.le.0.0_WP) return
+          v=sqrt(2.0_WP*s/(3.0_WP*rhoL*rlx%cav_rhoref)); tt=dt*rlx%cav_timeref
+-         M(0)=M0(0)+Jr*tt
+-         M(1)=M0(1)+v*tt*M0(0)+v*Jr*tt**2/2.0_WP
+-         M(2)=M0(2)+2.0_WP*v*tt*M0(1)+(v*tt)**2*M0(0)+v**2*Jr*tt**3/3.0_WP
+-         M(3)=M0(3)+3.0_WP*v*tt*M0(2)+3.0_WP*(v*tt)**2*M0(1)+(v*tt)**3*M0(0)+v**3*Jr*tt**4/4.0_WP
++         call grow(M0,Jr,v,tt,M)
+          qc(q0:q0+3)=pVF(i,j,k,1)*sc*M
+-         if (mexp.gt.0.0_WP) then
+-            if (4.0_WP*Pi/3.0_WP*M(3).ge.s/(mexp*rhoL*cL**2*rlx%cav_pref)) rlx%p_cav=huge(1.0_WP)
++         ! Gas nuclei: the cohort activated by the tension rise starts at its critical radii, then grows like the NAG bubbles
++         G=0.0_WP; mg=0.0_WP
++         if (this%nag_gas) then
++            G0=max(qc(q0+5:q0+8),0.0_WP)/(pVF(i,j,k,1)*sc)
++            call rlx%gas_act(TL,s,smax,dG,mg)
++            call grow(G0+dG,0.0_WP,v,tt,G)
++            qc(q0+5:q0+8)=pVF(i,j,k,1)*sc*G
+          end if
++         smax=max(smax,s)
++         qc(q0+4)=pVF(i,j,k,1)*ssc*smax
++         if (4.0_WP*Pi/3.0_WP*(mexp*M(3)+(mg+3.0_WP)*G(3)).ge.smax/(rhoL*cL**2*rlx%cav_pref)) rlx%p_cav=huge(1.0_WP)
+       end subroutine nag_history
++      !> Moments after tt of bubbles growing at v from A0, plus nuclei born at rate Jb from R=0
++      subroutine grow(A0,Jb,v,tt,A)
++         real(WP), dimension(0:3), intent(in) :: A0
++         real(WP), intent(in) :: Jb,v,tt
++         real(WP), dimension(0:3), intent(out) :: A
++         A(0)=A0(0)+Jb*tt
++         A(1)=A0(1)+v*tt*A0(0)+v*Jb*tt**2/2.0_WP
++         A(2)=A0(2)+2.0_WP*v*tt*A0(1)+(v*tt)**2*A0(0)+v**2*Jb*tt**3/3.0_WP
++         A(3)=A0(3)+3.0_WP*v*tt*A0(2)+3.0_WP*(v*tt)**2*A0(1)+(v*tt)**3*A0(0)+v**3*Jb*tt**4/4.0_WP
++      end subroutine grow
+       !> Split a cell into the inert part i of the dominant phase (per cell volume) and the reactor
+       !> (per reactor volume vr_, VF=0.5): the whole minor phase and an equal volume of the dominant one
+       subroutine split(VF_,Q_,Qi_,Qr_,vr_)
+--- /Users/shayanhbi/Repositories/NGA2/examples/spall_stag/src/simulation.f90	2026-11-27 09:52:13
++++ examples/spall_stag/src/simulation.f90	2026-11-27 11:09:12
+@@ -60,6 +60,9 @@
+ 
+    !> Pulse particle velocity at the front (W0/2) and the ambient-isentrope table u(p) of the right-going simple wave
+    real(WP) :: u0
++   !> Pulse shape: linear ramp, or sine-exp p-p0=PA*sin(pi*xi/Tp)*exp(-xi/T1p) for 0<xi<Tp with xi=(xf-x)/c0 (Kedrinskii 2005 eq. 6.12)
++   character(len=str_medium) :: pulse_shape
++   real(WP) :: PA,Tp,T1p
+    integer :: ntab
+    real(WP), dimension(:), allocatable :: ptab,utab
+ 
+@@ -163,10 +166,25 @@
+ 
+    !> Pulse particle velocity at x: linear from 0 at xf-Lp to u0 at the front xf, zero elsewhere
+    function pulse_u(x) result(u)
++      use mathtools, only: Pi
+       real(WP), intent(in) :: x
+       real(WP) :: u
++      real(WP) :: xi,p,w
++      integer :: n
+       u=0.0_WP
+-      if (x.gt.xf-Lp.and.x.lt.xf) u=u0*(x-(xf-Lp))/Lp
++      if (trim(pulse_shape).eq.'sine-exp') then
++         xi=(xf-x)/c0
++         if (xi.le.0.0_WP.or.xi.ge.Tp) return
++         p=p0+PA*sin(Pi*xi/Tp)*exp(-xi/T1p)
++         n=1
++         do while (n.lt.ntab-1.and.ptab(n+1).lt.p)
++            n=n+1
++         end do
++         w=(p-ptab(n))/(ptab(n+1)-ptab(n))
++         u=(1.0_WP-w)*utab(n)+w*utab(n+1)
++      else
++         if (x.gt.xf-Lp.and.x.lt.xf) u=u0*(x-(xf-Lp))/Lp
++      end if
+    end function pulse_u
+ 
+    !> Pressure of the simple wave at particle velocity u, by linear interpolation in the table
+@@ -376,6 +394,7 @@
+ 
+       ! Read EoS, ambient state, pulse and transport parameters (SI units)
+       init_eos_and_flow: block
++         use mathtools, only: Pi
+          use messager, only: log
+          use string,   only: str_long
+          character(len=str_long) :: message
+@@ -402,8 +421,14 @@
+          ! NAGM cavitation: the liquid carries the nuclei moments M0-M3 as passive species (the NASG EOS ignores composition)
+          block
+             character(len=str_medium) :: cav_name0
++            real(WP) :: Ngas
+             call param_read('Cavitation model',cav_name0,default='constant')
+-            if (trim(cav_name0).eq.'NAGM') call liquid%add_species(['nagM0','nagM1','nagM2','nagM3'])
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
+          end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+@@ -419,8 +444,19 @@
+          ! Free surface, pulse front, pulse length and front particle velocity
+          call param_read('Free surface location',xfs)
+          call param_read('Pulse front location',xf)
+-         call param_read('Pulse length',Lp)
+-         call param_read('Pulse velocity',u0)
++         call param_read('Pulse shape',pulse_shape,default='linear')
++         if (trim(pulse_shape).eq.'sine-exp') then
++            ! Peak overpressure Pm, duration Tp and decay time T1p; PA from the peak at xi=(Tp/pi)*atan(pi*T1p/Tp)
++            call param_read('Pulse amplitude',PA)
++            call param_read('Pulse duration',Tp)
++            call param_read('Pulse decay time',T1p)
++            PA=PA/(sin(atan(Pi*T1p/Tp))*exp(-Tp/(Pi*T1p)*atan(Pi*T1p/Tp)))
++            Lp=c0*Tp
++            u0=1.2_WP*PA/(rhoL0*c0)
++         else
++            call param_read('Pulse length',Lp)
++            call param_read('Pulse velocity',u0)
++         end if
+          if (xf.gt.xfs) call die('[simulation_init] The pulse front must lie in the liquid')
+          call build_simple_wave_table()
+          ! Transport properties and subgrid models
+@@ -521,6 +557,15 @@
+                call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
+                call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
+                fs%nag_hist=.true.
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  relax_model%cav_gas_p0=p0
++               end if
+             case default
+                call die('[simulation_init] Cavitation model must be constant, CNT or NAGM')
+             end select

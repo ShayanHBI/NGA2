@@ -1,0 +1,1302 @@
+=====PDFPAGE 1
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+2871
+Modeling the Physics of Bubble Nucleation
+in Histotripsy
+Matheus O. de Andrade , Seyyed Reza Haqshenas, Ki Joo Pahk , and Nader Saffari
+Abstract — This work aims to establish a theoretical
+framework for the modeling of bubble nucleation in histotripsy. A phenomenological version of the classical nucleation theory was parametrized with histotripsy experimental
+data, fitting a temperature-dependent activity factor that
+harmonizes theoretical predictions and experimental data
+for bubble nucleation at both high and low temperatures.
+Simulations of histotripsy pressure and temperature fields
+are then used in order to understand spatial and temporal
+properties of bubble nucleation at varying sonication conditions. This modeling framework offers a thermodynamic
+understanding on the role of the ultrasound frequency,
+waveforms, peak focal pressures, and duty cycle on patterns
+of ultrasound-induced bubble nucleation. It was found that
+at temperatures lower than 50 ◦ C, nucleation rates are
+more appreciable at very large negative pressures such
+as −30 MPa. For focal peak-negative pressures of −15 MPa,
+characteristic of boiling histotripsy, nucleation rates grow
+by 20 orders of magnitude in the temperature interval
+60 ◦ C–100 ◦ C.
+Index Terms — Bubble nucleation, classical nucleation
+theory, histotripsy.
+I. I NTRODUCTION
+E
+ARLY investigation of ultrasound-induced bubble activity
+in biological media aimed to understand and erase the
+risks of acoustic cavitation in diagnostic ultrasound applications [1]. This amounted to a rich body of work addressing fundamental questions such as the effects of pressure
+and frequency on the likelihood of acoustic cavitation [2],
+the mechanisms of growth and stabilization of bubbles in
+biological media [3], and, most importantly, the apparent
+unpredictability of bubble nucleation in soft tissue [4].
+Over the years, an important shift in perspective took
+place on the role of bubble activity in biomedical ultrasound:
+Manuscript received December 31, 2020; accepted July 8, 2021. Date
+of publication July 14, 2021; date of current version August 27, 2021.
+The work of Matheus O. de Andrade was supported by the Brazilian
+National Council for Scientific and Technological Development (CNPq)
+for his Ph.D. degree at University College London (UCL). (Corresponding
+author: Matheus O. de Andrade.)
+Matheus O. de Andrade is with UCL Mechanical Engineering and the
+UCL Faculty of Engineering Sciences, University College London (UCL),
+London WC1E 7JE, U.K. (e-mail: m.deandrade@ucl.ac.uk).
+Seyyed Reza Haqshenas and Nader Saffari are with UCL Mechanical
+Engineering, University College London (UCL), London WC1E 7JE, U.K.
+(e-mail: s.haqshenas@ucl.ac.uk; n.saffari@ucl.ac.uk).
+Ki Joo Pahk is with Biomedical Research Institute, Korea Institute of
+Science and Technology (KIST), Seoul 02792, Republic of Korea (e-mail:
+kjpahk@kist.re.kr).
+Digital Object Identifier 10.1109/TUFFC.2021.3097118
+.
+.
+.
+.
+.
+.
+.
+.
+cavitation changed from an unwanted side effect to a central
+mechanism in a range of therapeutic ultrasound applications.
+As a leading example, ultrasound contrast agents (UCAs)
+demonstrated wide applicability in imaging enhancement and
+drug and gene delivery applications [5] as well as in opening
+the blood–brain barrier [6] and increasing ultrasound heating
+rates for thermal ablation [7]. The application considered here,
+namely histotripsy, harnesses the bioeffects of bubble activity
+most effectively.
+Histotripsy refers to a family of techniques where focused
+ultrasound is used to noninvasively nucleate and drive the
+oscillations of bubbles within a volume of soft tissue, leading
+to the mechanical injury of surrounding areas [8]. Histotripsy
+has been recently shown to be well-tolerated and effective
+in the mechanical ablation of liver tumors in a phase I trial,
+the THERESA Study [9].
+There are two broad categories of histotripsy, which relate
+to the mechanism by which bubbles are nucleated [10]: boiling
+histotripsy [11]–[13] occurs when millisecond-long pulses
+heat focal tissue to temperatures that are favorable for vapor
+bubble nucleation and growth [14]. Alternatively, intrinsicthreshold histotripsy [15], [16] occurs when the focal peaknegative ultrasound pressures [17], or nonlinear ultrasound
+waves reflected from a pre-existing bubble [18], surpass the
+local tensile strength of the medium, nucleating small, virtually
+empty, gas pockets [19].
+The differing nomenclature might suggest that both are
+separate phenomena, but there is evidence that they are,
+in fact, the same phenomena in distinct regimes. Despite the
+apparent unpredictability of acoustic nucleation in water-like
+media [4], [20], HIFU was shown to repeatably induce bubble
+nucleation in water, with a strong temperature dependence
+up to 200 ◦ C and qualitative agreement to classical nucleation theory (CNT) [21], [22]. These experiments were later
+repeated with an emphasis on histotripsy applications, reporting decreasing pressure threshold magnitudes for increasing
+medium temperatures [15], [23].
+Drawing from these results, we build a continuous model
+of bubble nucleation in histotripsy that can simultaneously
+account for bubble nucleation at high and low temperatures
+while considering the effects of nonlinear ultrasound pressure fields [14]. Previous modeling of spontaneous nucleation
+in diagnostic ultrasound at constant temperature has found
+nucleation to be highly dependent on the surface tension of
+the medium, while being additionally dependent on factors
+1525-8955 © 2021 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.
+See https://www.ieee.org/publications/rights/index.html for more information.
+.
+.
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 2
+2872
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+such as the ultrasound frequency, sonication time, and targeted
+volume [1].
+Herein, we give an extended theoretical account of the surface tension, analyzing how its temperature dependence affects
+the energetic requirements of nucleation for thermodynamic
+conditions typical of histotripsy. We build a general model that
+accounts for the presence of a surface phase between bubble
+nuclei and the liquid, as well as the possibility of impurities
+in the medium.
+The present model draws a relationship between histotripsy
+focal temperatures and pressure waveforms to the rate at which
+bubbles nucleate in a steady-state regime. We then integrate
+this model into simulations of HIFU pressure and temperature
+fields obtained by solving a Westervelt-type equation and
+Penne’s bioheat equation. This modeling framework offers a
+thermodynamic understanding of the role of the ultrasound
+frequency, waveforms, peak focal pressures, and duty cycle
+on patterns of bubble nucleation.
+It is then possible to calculate nucleation pressure thresholds
+as a function of temperature and to map bubble nucleation
+spatially within the HIFU focus, as well as predicting the
+timescales of bubble nucleation for individual histotripsy protocols at varying sonication parameters. We limit ourselves
+to nucleation in the absence of pre-existing bubbles, as there
+are more appropriate ways to model a bubble’s response to
+sonication than the thermodynamic approach developed herein.
+II. T HERMODYNAMIC M ODEL
+Phase change, such as the nucleation of bubbles, can only
+take place in liquids that are either unstable or metastable.
+Considering an isolated system, thermodynamic equilibrium
+requires a maximum in entropy d S|U,V,N ≤ 0 at constant internal energy U , volume V , and number of molecules N [24].
+In unstable systems, phase change happens via spinodal
+decomposition [25]. In metastable systems, the system relaxes
+toward stability via bubble nucleation. The entropy maximum
+condition takes place at equilibrium, such that the vapor–liquid
+equilibrium (VLE) boundary is the lower limit of the stability
+region in a fluid.
+Metastable liquid phases are those where the fluid is
+stretched below its VLE pressure or superheated above the
+VLE temperature [26]. Under HIFU sonication, metastability
+might be induced in a liquid momentarily during the tensile
+part of the ultrasound wave like intrinsic-threshold histotripsy,
+or through nonlinear heat deposition from shock-wave formation as in boiling histotripsy [27]. A metastable state is only
+viable because liquid–vapor phase transitions are delayed by
+the energetic costs of creating a vapor interface in the bulk
+of the liquid. This is manifested as a barrier in the system’s
+Gibbs free energy that needs to be overcome before nucleation
+takes place [28]. Assuming an isolated system, the process of
+bubble nucleation can be seen as the transition between an
+initial state consisting of a homogeneous liquid, and a final
+stage consisting of a bubble embryo surrounded by the liquid.
+The Gibbs free energy G 0 in the initial state, denoted by a
+subscript 0, is
+G 0 = U0 − T0 S0 + P0 V0 = μl0 Nl0
+(1)
+where T denotes temperature, S represents entropy, and μ is
+the chemical potential. The free energy at the final state is
+G = U − T0 S + P0 (Vl + Vv )
+= P0 (Vl +Vv )− Pl Vl − Pv Vv + σ A +μl Nl +μv Nv +μs Ns .
+(2)
+The subscripts l, v, and s denote liquid, vapor, and surface
+phases, respectively. In this equation, A denotes the surface
+area of bubble nuclei and σ is their surface tension. μ is the
+chemical potential of the species in question, in either liquid
+or vapor phases. The chemical potential is a measure of the
+likelihood of mass transfer or chemical reaction between two
+chemical species.
+By assuming that the chemical composition of the liquid
+remains constant (μl0 = μl ), the free energy of bubble
+formation G = G − G 0 is given by
+G = (Pl − Pv )Vv + σ A − (μl − μv )Nv − (μl − μs )Ns .(3)
+This expression is derived under the assumption that the
+initial homogeneous liquid system is much larger than the
+bubble embryo. The local maximum in the Gibbs free energy
+separating metastable and stable phases is then given by
+(∂G/∂ V )T,P,N = 0. This maximum defines the critical point
+of nucleation [28].
+In the timescales at which histotripsy bubble nucleation
+takes place, it is possible to assume isothermal and isobaric
+nucleation. This is discussed in more detail in Section II-A,
+where the experimental time t N is introduced. Applying the
+condition of criticality to (3) yields
+
+ 
+
+
+
+dσ
+∂G
+dA
+= (Pl − Pv ) + σ
++
+A = (Pl − Pv )
+∂ V T,P,N
+dV
+dV
+
+    
+dσ
+dA
+1
+1
++
+A. (4)
++σ
+d
+V
+d
+V
+dr
+dr
+dr
+dr
+If the embryos of the new phase are assumed to be spherical,
+(4) becomes the generalized Laplace equation
+ 
+dσ
+2σ
+(5)
++
+Pv − Pl =
+r
+dr
+where r is the radius of the bubble embryo. A similar
+differential analysis of (3) for (∂G/∂ Nv )T,P,Ns and
+(∂G/∂ Ns )T,P,Nv will yield conditions of chemical equilibrium μl = μv = μs .
+Equation (5) states that the free energy of bubble formation
+is size-dependent via the surface energy term. The value of
+(dσ /dr) in (5) depends on the placement of the dividing
+surface (DS), i.e., the theoretical boundary between liquid
+and vapor phases that is set when modeling the system. The
+choice of DS is one that establishes a connection between
+the mathematical model and experimentally measurable quantities, as well as providing meaningful simplification of the
+problem [29].
+In this work, we choose the surface of tension (SoT) as
+the DS. This choice assumes that liquid and vapor phases
+are separated by a spherical membrane with no rigidity and
+uniform tension across the surface. It is the only case where
+the surface tension is the same as the specific surface energy
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 3
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+of a spherical embryo [29]. By making this choice, we are
+assuming that the thermodynamic and mechanical definitions
+of the SoT are the same. The most important feature of the
+SoT is that it is defined such that (dσ /dr ) = 0 and (5) is
+simplified to the Laplace equation of mechanical equilibrium
+Pv − Pl = (2σ /r ) [28].
+The size-dependent energy barrier for the creation of a
+stable phase in a metastable fluid is then given by the work of
+nucleation. Replacing the conditions of unstable equilibrium
+into (4) yields
+ 
+1
+σ 4πr ∗2
+(6)
+W ∗ = G ∗ =
+3
+where r ∗ is the radius of the critical nucleus and an asterisk
+denotes critical values. In terms of the pressure in the liquid
+and vapor phases
+
+
+σ3
+16π
+W∗ =
+(7)
+3
+(P  − Pl )2
+where P  is the internal pressure in a critical nucleus.
+This form of the critical work of nucleation has been
+extensively used in recent works on bubble nucleation in
+liquids [21], [26], [30].
+The critical work for nucleation is then used to predict the
+nucleation rate. This is the net rate at which bubbles reach
+a critical size. The critical size defines a maximum in W ∗
+where nuclei have equal chances of growing or collapsing.
+The nucleation rate is proportional to the difference between
+the forward rates of vaporization and the backward rates of
+condensation when the effects of viscosity and inertia are
+neglected [28], [31].
+Assuming that the timescales of nucleation are much shorter
+than the tensile period of the ultrasound wave, the nucleation
+rate can be approximated as a stationary quantity [21]. At the
+critical size, the steady-state nucleation rate is usually represented as [21], [26], [28], [32], [33]
+
+
+W∗
+Jss = J0 exp −
+.
+(8)
+kB T
+In this equation, the pre-exponential term J0 accounts for
+the average kinetic and spatial properties of nucleation in
+that particular liquid. It also mathematically defines the upper
+bound for the nucleation rate since Jss = J0 . By neglecting
+the effects of viscosity and inertia
+√ in the liquid [31], J0 can be
+defined in the form J0 = N0 (2σ /πm), having N0 = ρ L /m,
+where ρ L is the liquid density and m is the molecular mass
+of the liquid. J0 has units of nuclei per unit volume and per
+unit time.
+A. Nucleation Pressure Thresholds for Histotripsy
+When the peak-negative ultrasound pressure generates sufficiently high nucleation rates, the focal volume cannot be
+considered as a single-phase control volume anymore. The
+pressure and temperature pair at the ultrasound focus are
+then defined as the nucleation threshold of this liquid. For
+steady-state nucleation, the number of critical nuclei  formed
+2873
+in a focal volume V0 during a time interval t N can be
+approximated by
+ t N
+ = V0
+Jss (Pl , T )dt ≈ Jss∗ V 0 t N
+(9)
+0
+where JSS is the nucleation rate in a liquid at a pressure Pl and
+temperature T [34]. The quantity t N can be referred to as the
+“experiment/observation time” at the steady state [26]. This is
+a quantity that refers to the length of time where the medium is
+in a metastable state and does not relate to material properties.
+Given that intrinsic histotripsy is a threshold phenomenon,
+this quantity defines a fraction of the tensile wave where the
+medium is exposed to thermodynamic conditions that induce
+bubble nucleation. Equation (9) then relates intrinsic material
+properties in the calculation of Jss to experimentally verifiable
+quantities such as t N , V0 , and .
+The choice of t N is one that guarantees that the control
+volume’s pressure and temperature are kept fairly constant at
+the threshold of nucleation within the rarefactional part of the
+wave. As an approximation of this time window, t N is set
+as a tenth of the wave period as t N = (1/10 f ). The choice
+of t N has the nucleation time lag, which is of the order of
+nanoseconds for vapor bubble nucleation, as a lower bound.
+The upper bound of t N is the period of the tensile part of
+the ultrasound wave.
+Considering the formation of the first  nuclei, we can
+define
+
+(10)
+Jss∗ =
+V0 t N
+where Jss∗ is the detectable nucleation rate for the appearance
+of  nuclei in a volume V0 after t N seconds. In this equation,
+V0 is a control volume where  bubbles nucleate after t N
+seconds, and its value is approximated as the volume within
+the 3-dB drop in intensity around the transducer focus [21].
+Having the nucleation rate Jss that forms the first 
+nuclei in a time–volume setup V0 t N , a phenomenological
+approximation to the nucleation pressure threshold of a liquid
+can be obtained by solving (8) and (10) in terms of the
+pressure in the liquid Pl . This approach for obtaining the
+temperature-dependent nucleation pressure threshold PlN (T )
+was first employed in [34] and has also been used in more
+recent work in bubble nucleation [26], [35]. Equating (8)
+and (10), replacing the critical work of nucleation given by (7),
+and solving for Pl give
+ 12
+
+16πσ 3
+1
+N
+Pl = Pv −
+.
+(11)
+ζ 3k B T ln J0 V0 τs
+PlN is the nucleation pressure Pl in the liquid at which an
+average of  nuclei appears during a time interval t N in a
+focal volume V0 at a temperature T . The Poynting correction ζ
+allows the temperature-dependent VLE pressure of the liquid
+Pv to be used instead of the nucleus internal pressure P  . This
+is such that ζ = 1 − (ρv /ρl ) + (1/2)(ρv /ρl )2 , where ρv and
+ρl denote the saturated densities of vapor and liquid water,
+respectively. In the calculation of ζ , the IAPWS [36] equations
+for the densities of the saturated liquid ρl and vapor phases of
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 4
+2874
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+water ρv were employed as
+ρl
+1
+2
+5
+16
+43
+110
+= 1 + b1 x 3 + b2 x 3 + b3 x 3 + b4 x 3 + b5 x 3 + b6 x 3
+ρc
+(12)
+and
+ 
+ρv
+2
+4
+8
+18
+37
+71
+ln
+= c1 x 6 + c2 x 6 + c3 x 6 + c4 x 6 + c5 x 6 + c6 x 6 .
+ρc
+(13)
+In (12) and (13), x = 1 − (T /Tc ), where Tc is the critical
+temperature and ρc the critical density of water. The values for
+constants b are given by b1 = 1.99274064, b2 =1.09965342,
+b3 = −0.510839303, b4 = −1.75493479, b5 = −45.5170352,
+and b6 = −6.74694450 × 105 .
+The values of c are as follows: c1 = −2.03150240, c2 =
+−2.68302940, c3 = −5.38626492, c4 = −17.2991605, c5 =
+−44.7586581, and c6 = −63.9201063.
+B. Surface Tension of Histotripsy Nuclei
+Inspection of (7) and (11) will show that the liquid’s surface
+tension is a key parameter in obtaining appropriate numerical
+predictions with the classical theory. CNT calculations within
+a capillary approximation predict that water can be stretched
+to underpressures of −140 MPa before nucleation takes
+place [37]. This directly contrasts to literature data on bubble
+nucleation in acoustic fields, where experiments often do not
+surpass pressures of −40 MPa [15], [16], [21], [22], [26] for
+frequencies in the low MHz range.
+This mismatch is caused by the default assumption that
+a capillary approximation is intrinsic to CNT, rather than
+a heuristic modeling choice [38]. A capillary approximation
+is an implementation of the classical theory which uses the
+bulk surface tension of a planar liquid–vapor interface as an
+approximation to the surface tension of nanoscopic nuclei.
+As established by Gibbs phase rule, the bulk surface tension
+of pure water depends only on the system’s temperature [39].
+According to the IAPWS [39], the flat interface surface tension
+of pure water is given by
+σ∞ (T ) = d1 x d2 (1 + d3 x)
+(14)
+where x = 1 − (T /Tc ), d1 = 235.8 × 10−3 Nm−1 , d2 = 1.256,
+and d3 = −0.625.
+As an alternative to the capillary approximation, it has been
+shown that a simple scalar correction of the bulk surface
+tension or the critical work of nucleation can harmonize CNT
+predictions and experimental pressure thresholds. Nucleation
+rates obtained in HIFU experiments at 1.1 MHz in purified
+water have been used in (11) in order to approximate an “effective value” of σ∞ up to temperatures of 200 ◦ C [21]. These
+experiments showed that using a surface tension approximated
+by 23.7% of σ∞ could predict HIFU nucleation pressure
+thresholds in CNT with a good agreement to experimental
+results. Similar experiments with a focus on histotripsy applications have been performed up to 90 ◦ C [15], reporting scalar
+corrections between 25% and 27.5% of σ∞ .
+More recently, pressures of about −100 MPa were reached
+inside water droplets by reflecting shockwaves generated by
+X-ray pulses [40]. The transient tensions used in these experiments were of about 30–40 fs, which are five to six orders
+of magnitude shorter in duration than those produced by
+ultrasound in the megahertz range. The difference in negative
+pressures achieved in both sets of experiments is probably
+caused by the significant difference in experiment duration
+and volume targeted.
+∗
+is
+For experiments in the low MHz range, the value of JSS
+16
+of about 1.16 × 10 . Contrastingly, the abovementioned water
+droplets experiments yield detectable nucleation rates about
+∗
+around
+ten orders of magnitude higher, with values of JSS
+26
+4.78 × 10 . This study concluded that the short timescales
+of decompression could have been responsible for outrunning
+potential heterogeneous nucleation events in water, being then
+able to reach negative pressures of higher amplitude [40].
+Based on this, we approach the modeling of the surface
+tension of water for bubble nucleation from a theoretical
+perspective with physical and empirical reasoning. If any
+substrates (impurities) of whatever origin are present in the
+fluid, the free energy of embryo formation takes a different
+form to that shown in (3)
+G = G − G 0 + φs .
+(15)
+In this equation, the term φs = φs − φs0 accounts for
+the variation of the substrate’s surface energy before and
+after nucleation. Substrates are different phases or molecular
+species which might act as preferential nucleation sites in the
+metastable phase.
+For the case of pure substances, when no substrates are
+present, φs = 0 and homogeneous nucleation is said to
+happen. If any foreign substances are present, HON will
+still be energetically favored whenever φs > 0, where
+the substrate is said to be of the stabilizing type [21]. This
+might also be the case for experiments where the experimental
+volume V0 is targeted for timescales t N that are too short to
+enable the effect of impurities in water [40]. Alternatively, if
+φs < 0, heterogeneous nucleation will be the energetically
+favored process. This is the case of impurities within liquids,
+such as spherical impurities, solid crevices, and contact of
+different surfaces, which will be preferential nucleation sites
+because nucleation is less energetically demanding at the given
+timescales over the volume of the experiment.
+Following from this reasoning, a temperature-dependent
+activity factor for the surface tension might harmonize CNT
+predictions and experimental results, accounting for the effects
+of pressure, nucleus radius and temperature on the surface
+tension, as well as any potential ubiquitous impurities [22].
+This takes into account both the temperature dependence of
+the process and the possible dependence of the surface tension
+on the bubble embryo’s size accounted for in (5).
+The effective surface tension then takes the form
+is an activity factor depending on the
+σ E = σ∞ , where
+geometry, size, surface energies, and wetting angle of the substances in question. This is a universal formulation that when
+parametrized via experiments might be able to account for both
+HON and HEN simultaneously for a specific fluid [31], [41].
+Herein, we build onto previous work [14] where a temperaturedependent activity factor E is calculated by optimizing the
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 5
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+2875
+absolute error E(PlN , T ) between analytic predictions of (11)
+and experimental data for nucleation pressure thresholds in
+acoustic fields from the aforementioned studies [15], [21], [42]
+E PlN , T = |PlN (T,
+E (T )) − PEXP (TEXP )|
+(16)
+where PEXP and TEXP represent, respectively, experimental
+values of the nucleation pressure threshold and the temperature
+at which they were obtained.
+The data used for parametrization were mainly based on
+three studies and two different techniques. The data from [15]
+and [21] were obtained via ultrasound-induced bubble nucleation. In these sets of experiments, two to six cycles generated
+from a 1.1-MHz piezoelectric transducer were applied to a
+water sample of approximate volume 2.1 × 10−4 mm3 . Both
+sets of experiments were performed in purified, degassed
+water. Discussion in [21] highlighted the low sensitivity of
+the experiment to gas content, which was obtained for results
+averaged over 100 pulses, while in [15], results were recorded
+over a single pulse. The data obtained from [42] were obtained
+by centrifugation. This method consists of rotating a tube filled
+with water at very high speeds such that negative pressures are
+developed on the rotating axis due to centrifugal forces. For
+the centrifuge method, the results used were those obtained at
+temperatures between 20 ◦ C and 50 ◦ C in a water sample of
+volume 0.38 mm3 [26].
+C. Numerical Simulation of Histotripsy Pressure and
+Temperature Fields
+The HITU Simulator [43] was used to solve a wideangle parabolic approximation of the generalized one-way
+Westervelt equation and obtain 2-D axisymmetric pressure
+waveforms along the propagation axis and the radial direction.
+The HITU Simulator also models HIFU-induced temperature
+rises through Pennes’ bioheat transfer equation (BHTE). Both
+the Westervelt equation and the HIFU Simulator have been
+extensively used in previous efforts to model boiling histotripsy pressure and temperature fields [13], [14], [44], [45].
+The acoustic simulations were performed individually for
+two single-element bowl-shaped transducers operating at 2 and
+1.1 MHz (Sonic Concepts H148 and H102) for input electrical
+powers ranging from 100 to 300 W, assuming 85% transducer
+efficiency. Acoustic propagation was numerically evaluated for
+5.32 cm in water followed by 2.6 cm in liver tissue. The spatial
+grid for both acoustic and thermal simulations consisted of ten
+elements per wavelength in the axial direction and 15 elements
+per wavelength in the radial direction. Material parameters
+and physical properties were obtained from previous works
+in the literature [46], and the initial condition for the BHTE
+simulations was such that T0 = 20 ◦ C.
+III. R ESULTS AND D ISCUSSION
+A. Pressure Thresholds and Nucleation Rates in
+Histotripsy
+In order to calculate an activity factor for the surface tension
+of water, Pl was calculated via (11), and V0 was approximated
+as an ellipsoidal focal volume within the −3-dB intensity drop
+region for a 2-MHz HIFU transducer (Sonic Concepts H148)
+Fig. 1. Error minimization parameters for obtaining ΨE . (a) Percent
+error between analytical predictions and experimental values of PlN . (b)
+Number of iterations needed until minimum error was found. (c) Values
+of ΨE and linear regression of points.
+Fig. 2. Comparison between CNT predictions of PlN at different ΨE . Blue
+and green curves represent a constant ΨE , 0.24, and 0.275, respectively,
+and black curve represents a temperature-dependent ΨE shown by
+(17). Asterisks denote experimental values of ΨE obtained from the
+literature [15], [21], [22].
+such that V0 = 1.73 m3 . t N is set as a tenth of the ultrasound
+wave period t N = (1/10 f ) = 5 × 10−8 s. Fig. 1 shows
+the error E(PlN , T ) associated with obtaining values for E ,
+which ranged between 0.26 and 0.32. A regression curve was
+fit to this data, such that for temperatures between 0◦ and
+90 ◦ C, E is given by
+E (T ) = 0.4869 − 6.1425 × 10
+−4
+(T + 273.15).
+(17)
+Throughout this work, for calculations at temperatures
+between 90 ◦ C and 110 ◦ C, E was extrapolated based
+on (17) with R 2 = 0.7374. For temperature values above
+110 ◦ C, a conservative approach is taken and a constant
+◦
+◦
+E (T > 110 C) =
+E (110 C) is assumed.
+Nucleation pressure thresholds are plotted as a function of
+temperature in Fig. 2, comparing the effects of the scaling
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 6
+2876
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+Fig. 3. (a) Nucleation rate as a function of temperature with pressure
+contours. (b) Nucleation rate as a function of pressure with temperature
+contours. The dot-dashed curve in (b) represents room temperature.
+quantity E on the values of the nucleation pressure threshold.
+Asterisks represent experimental data for HIFU-induced bubble nucleation taken from the literature [15], [21]. By employing the linear approximation for E shown in (17), it is
+possible to obtain pressure thresholds which are in close
+agreement with values reported in the literature throughout
+a temperature range of interest in HIFU applications. Previously reported values for E are shown to underestimate the
+magnitude of PlN at low temperatures and to overestimate it
+at higher temperatures. This figure also provides a prediction
+of temperature-dependent nucleation pressures for intrinsic
+histotripsy approaches at physiological temperatures.
+In Fig. 3, the steady-state nucleation rate given by (8) is
+plotted as a function of temperature for three pressure contours
+(−30, −15, and −5 MPa) in Fig. 3(a) and as a function
+of pressure for three temperature contours (40 ◦ C, 100 ◦ C,
+and 200 ◦ C) in Fig. 3(b). These values are in units of the
+number of bubble nuclei per meter cubic per second. Bubble
+nucleation takes place whenever the contours in these plots
+reach the value for Jss∗ in (10), which is of about 1.16 × 1016
+for the 2-MHz transducer used in the modeling of nucleation
+in Section III-B. This means that the values shown in these
+figures are realistic for JSS ≤ 1.16 × 1016 but of theoretical
+interest otherwise, since the control volume in question is
+not a single-phase fluid anymore. The following analysis and
+discussion are then useful for exploring mathematical and
+physical trends in bubble nucleation.
+Fig. 3(a) shows that at −15 MPa, nucleation rates
+grow by 20 orders of magnitude in the temperature
+interval 60 ◦ C–100 ◦ C. However, at temperatures lower than
+50 ◦ C, nucleation rates are only appreciable at very large
+negative pressures such as −30 MPa. At high temperatures
+(100 ◦ C–200 ◦ C) in Fig. 3(b), nucleation rates plateau and
+present little change as the pressure in the liquid is decreased.
+In this case, Jss assumes asymptotic behavior, close to its saturation value J0 . These trends show that at low temperatures,
+the ultrasound pressure is the fundamental trigger for bubble
+nucleation (cavitation), but at high temperatures, heating of
+the medium will increasingly control nucleation.
+The terms boiling and cavitation are traditionally used to
+describe bubble formation in liquids, many times without
+explicit distinction between them. It has been proposed that the
+nomenclature “boiling” should only be used for cases where
+nucleation is triggered by a superheat T > 0 at constant
+liquid pressure. Conversely, cavitation would be the phenomenon caused by a “tension,” also termed underpressure [31],
+Pl = Pv − Pl ≥ 0, at constant temperature.
+In practice, it is difficult to design experiments which
+isolate the effects of both thermodynamic variables and the
+distinction between the two phenomena is not clear [49].
+At temperatures sufficiently close to a liquid’s thermodynamic
+limit of superheat (T ≈ 0.89Tc ), nucleation rates increase
+approximately three or four orders of magnitude per degree
+Celsius. In such cases, it is appropriate to talk about boiling
+and a heating dominated process [50]. Contrastingly, away
+from the thermodynamic limit of superheat (T < 2Tc /3),
+nucleation rates are only appreciable at large negative presPv ; therefore, the
+sures [51]. This happens because Pl
+temperature dependence of nucleation on the exponent of (8)
+is greatly reduced. At these conditions, it is meaningful to
+discuss the temperature-dependent tensile strength of a liquid
+and term the process as cavitation.
+Although these physical trends elucidate differences
+between the extrema of boiling and cavitation regimes,
+it becomes clear that this distinction might seem insufficient
+to account for the physics of shock-scattering histotripsy. This
+is a form of histotripsy that depends on the nucleation or
+pre-existence of a gas pocket around the ultrasound focus,
+which reflects the incoming nonlinear field, causing a prefocal cavitation cloud [52]. We do not attempt to further
+frame this form of nucleation event in the present model
+due to uncertainties related to a range of factors in shockscattering histotripsy experiments; these include: 1) the nature
+of such pre-existing/naturally occurring gas bubbles and their
+replicability in in vivo experiments and 2) the acoustic field
+that results from the reflection of shockwaves on a gas bubble
+surface.
+It should be noted, however, that boiling histotripsy experiments in tissue phantoms captured by high-speed camera
+imaging have indicated that the formation of the “head” of
+a boiling histotripsy lesion could be caused by cavitation generated by backscattered pressures below the tissues’ intrinsic
+pressure threshold [45]. Furthermore, modeling on the magnitude of the backscattered acoustic field from boiling histotripsy
+bubbles has shown that negative pressures of −31.6 MPa might
+be achieved due the existence of a 1.5-mm radius bubble at
+the ultrasound focus. This suggests that, in boiling histotripsy,
+the formation of a pre-focal cavitation cloud depends on the
+size and location of the initial boiling bubble as well as
+the constructive interactions of the incident and backscattered
+fields. These events of nonlinear wave propagation and scattering were modeled using the k-Wave MATLAB toolbox.
+Pahk et al. [53] also clearly mention a possible limitation of
+this study which is a lack of work validating k-Wave in
+capturing highly distorted nonlinear waves in heterogeneous
+media.
+The quantity t N defines the time interval over which the
+first  bubbles nucleate. This quantity should be a fraction
+of the wave period and is estimated from the ultrasound
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 7
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+2877
+Fig. 5. Maximum variation in PlN (T ) caused by the parametrisation of
+ΔtN and V0 .
+B. Spatial–Temporal Trends of Nucleation in Boiling
+Histotripsy
+Fig. 4. Effects of ΔtN (left column) and V0 (right column) on PlN . Results
+in top row are obtained for T = 40 ◦ C, and results in bottom row are
+obtained for T = 100 ◦ C. Dashed and solid lines represent the range
+of variation of PlN for V0 (1–1000) mm3 in the first column and for ΔtN
+(10−6 –1) s in the second column.
+frequency used [54]. The choice of t N needs to be such
+that variations in Pl and T are minimal and these quantities
+can be assumed nearly constant. The parameter V0 represents
+the experimental volume, i.e., the volume of the nucleating
+system under consideration. For nucleation induced by focused
+transducers, this parameter can be approximated by the focal
+volume of the transducer being used, e.g., based on the −3-dB
+criterion previously described.
+By varying t N between 1 μs and 1 s in (11), it was
+found that the magnitude of the nucleation pressure threshold
+monotonically decreases with increasing t N , as shown in
+Fig. 4. Similarly, by varying V0 between 1 mm3 and 1 cm3 ,
+PlN also decreases monotonically with increasing V0 . This
+trend indicates that, at constant temperature, bubble nucleation
+is favored at lower frequencies, since these would imply
+longer t N and larger V0 . In Fig. 5, the maximum difference
+PlN = |PlN (1 s, 1 cm3 ) − PlN (1 μs, 1 mm3 )| observed by
+varying V0 and t N in the evaluation of PlN as predicted
+by (11) is plotted. This figure shows that the effects of t N
+and V0 are shown to decrease at high temperatures. This
+leads to the conclusion that parameters like the ultrasound
+frequency and the focal volume of the transducer have a more
+important effect when nucleating bubbles at low temperatures:
+Transducers with lower frequencies and larger focal volumes
+would then favor bubble nucleation.
+Baseline acoustic simulations used ten points per wavelength in the axial direction and 15 points per wavelength
+in the radial direction in the discretization of the grid. There
+is no rule defining the exact number of harmonics needed for
+obtaining accurate solutions of the Westervelt equation [43].
+Convergence tests were carried to define the ideal number of
+harmonics to be used in the simulations. Acoustic fields were
+computed at 32, 64, 128, 256, 512, 1024, and 2048 harmonics
+at 150-W input electrical power and assuming 85% efficiency
+for the 2-MHz transducer and at 300 W for the 1.1-MHz
+transducer. Convergence was assumed whenever doubling the
+number of harmonics resulted in a step increase smaller than
+5% for key acoustic quantities such as heat deposition rate,
+acoustic intensity, and peak-negative focal pressure.
+Key acoustic quantities in the calculation of nucleation
+pressure thresholds such as the focal peak-negative pressure
+and focal heating rates converged monotonically for increasing
+number of harmonics used in the simulations. At 512 harmonics, results were found to be within 5% error from
+simulations at 256 harmonics; thus, simulations throughout
+this manuscript were performed at 512 harmonics for both
+transducers. Fig. 6 shows the resulting ultrasound focal pressure waveforms. Quantities such as the acoustic intensity and
+focal peak-negative pressure were less sensitive to the number
+of harmonics used in the simulations than focal heating rates.
+Results in Section III showed that HIFU-induced nucleation pressure thresholds can be modeled as a function of
+temperature upon appropriate parametrization of the medium’s
+surface tension. Equation (11) was used to predict the nucleation pressure threshold at the point of highest temperature
+(obtained with the Bioheat equation) within the HIFU focus
+as a function of sonication time. Fig. 7 shows focal nucleation
+pressure thresholds for input electrical powers of 100, 150,
+and 200 W for a 2-MHz transducer and 200, 300, and 400 W
+for a 1.1-MHz transducer. Having that the focal peak-negative
+pressure also depends on the electrical power provided to
+the transducer, these were indicated by red asterisks in the
+respective electrical power contour.
+Following from the underlying assumptions in the derivation of (11), nucleation will happen in a time interval
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 8
+2878
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+Fig. 8. Time of nucleation as a function of input electrical power.
+Fig. 6. Pressure waveforms around the ultrasound focus.
+bubble decreases as heating rates are increased and as focal
+peak-negative pressures are lowered. Propagation at 1.1-MHz
+results in much longer times needed for bubble nucleation
+since heat deposition at these conditions is one to two orders
+of magnitude lower that at 2 MHz for lower input electrical
+powers.
+Traditionally, the pulselength required for nucleation has
+been modeled as the time that the HIFU focus takes to reach
+100 ◦ C in the presence of shocks. By evoking weak shock
+theory (WST) [12], [55], it is possible to approximate focal
+heating rates in focused ultrasound beams as
+Q WS =
+β f 0 (p)3
+6ρ02 c04
+(18)
+where p is the magnitude of the incoming shock. The “timeto-boil” tb can then be estimated by neglecting both diffusion
+and perfusion in the BHTE, which reduces to [12] and [56]
+Q WS tb = TρC.
+Fig. 7. Focal nucleation pressure thresholds as a function of pulse length
+(sonication time). Red asterisks denote focal peak-negative pressures for
+the equivalent input electrical power.
+t N = (1/10 f 0 ) after the focal nucleation pressure threshold
+is equal to the focal peak-negative pressure. These results
+show that the time needed for the nucleation of a boiling
+(19)
+This analytical model uses heating rates obtained from
+WST to approximate the time needed for boiling to occur,
+by assuming that boiling is pressure independent and always
+occurs at 100 ◦ C independently of the liquid pressure and gas
+concentration.
+An estimation of the timescales required of boiling histotripsy that accounts for the effects of the ultrasound focal
+peak-negative pressure can be achieved with the aid of CNT.
+Since the nucleation pressure is a temperature-dependent quantity, the nucleation pressure threshold can be calculated as
+function of HIFU-induced heating, as displayed in Fig. 7.
+This involves solving in time an equation of the type p− =
+PlN (Tpeak (t)), where p− is the focal peak-negative acoustic
+pressure, PlN is defined by (11), and Tpeak is obtained with
+the solution of the Bioheat equation. This equation is solved
+numerically in time, recording the value of t at which
+PlN = p− .
+A comparison between the two approaches discussed above,
+as a function of input electrical power to the transducer,
+is shown in Fig. 8.
+Fig. 8 shows a comparison of the time of nucleation calculated via CNT and the time to reach 100 ◦ C given by (19).
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 9
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+TABLE I
+PARAMETERS FOR THE HITU S IMULATOR
+TABLE II
+PARAMETERS FOR THE BHTE S IMULATIONS
+The results shown in Fig. 8 for the WST approach used
+the same formulation as previous experimentally validated
+work [12], but were calculated by using physical constants
+displayed in Tables I and II which were also used to parametrize the CNT model.
+Before discussing any contrast between the two approaches,
+it is necessary to highlight that these results are sensitive to the
+temperature dependence of parameters such as ρ, c0 , and C,
+which in here were: 1) assumed to be temperature independent,
+using values obtained at room temperatures and 2) heating-rate
+independent, since these materials might present temperaturedependent changes at timescales that are incompatible with
+millisecond heat deposition.
+It can be seen that the time needed for nucleation decreases
+monotonically with increasing input electrical power for
+both transducers. In comparison with CNT results, the WST
+approach predicts longer times until nucleation at powers
+below 150 W for the 2-MHz transducer, and shorter times
+at powers above 150 W. For propagation at 1.1 MHz, WST
+always predicts shorter times required for nucleation if compared with CNT. Physically, the approximation in (19) might
+overestimate focal temperature rises by neglecting both heat
+2879
+diffusion and perfusion. However, it is known that at the
+timescales characteristic of histotripsy, both effects have traditionally been neglected [57].
+We would like to discuss the comparison between the two
+approaches as a hypothesis-formulating exercise in considering
+the physics that is accounted when parametrizing histotripsy
+experiments. It is also worth noting that a critical aspect in
+the evaluation of these results relies on an understanding of
+the prior distribution of bubble nuclei [12] as well as the
+concentration of dissolved gas in the medium.
+Existing modeling work in WST has found good agreement
+between WST and experiments at high-intensity exposures,
+particularly at values of tb ≤ 10 ms [12]. In these conditions,
+the differences between CNT and WST approaches found
+in the present work were relatively small for propagation at
+2 MHz.
+Nonetheless, the discrepancy in results shown in Fig. 8
+might be caused by the fundamental assumption in WST that
+boiling always takes place at 100 ◦ C and by the absence
+of terms considering the pressure in the liquid. This would
+potentially lead WST to underestimate the time of nucleation in cases where nucleation happens at T > 100 ◦ C
+and overestimate it in cases where nucleation happens
+at T < 100 ◦ C.
+It is now crucial to discuss the empirical knowledge that
+water always boils at 100 ◦ C and the reasons why this is
+not necessarily replicable, or true, when modeling bubble
+nucleation events, especially under ultrasound sonication in
+physiological or near-physiological media. We present three
+thoughts for the consideration of the reader.
+1) Untreated water systems in the real world are rarely
+depleted of impurities such as stabilized microbubbles,
+dissolved gas, or solid crevices where gas phases are
+trapped. At sea level, the vapor pressure of water at
+100 ◦ C is virtually equal to the atmospheric pressure.
+This means that there will be increased water vapor
+transport through any pre-existing water–air interfaces
+at 100 ◦ C. These interfaces might be the flat surface
+between water and air but might also be the curved
+interfaces between water and stabilized microbubbles,
+or between water and gas trapped in crevices.
+2) The process of boiling at 100 ◦ C in untreated water at
+atmospheric conditions is further amplified by the fact
+that the solubility of gases in water sharply decreases
+with increasing temperature [58]. This means that the
+“boiling” process that is empirically observed at 100 ◦ C
+is not purely boiling, it is also a process of dissolved gas
+coming out of solution due to saturation of these gases
+that is caused by temperature rises. The pre-existence of
+a water–air interface added to the combination of vaporization and gas dissolution then results in significantly
+higher rates of mass transfer between liquid and vapor
+phases.
+3) In his landmark work on thermodynamics, Josiah
+Willard Gibbs has shown that the critical work needed
+for bubble nucleation in liquids is rooted in the energetic requirements of creating a surface in the bulk
+of a liquid [59]. In the present formulation, this is
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 10
+2880
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+Fig. 9. Focal temperature profile at the moment of nucleation. Top
+figure shows temperature distribution after 4.8 ms of sonication at 2 MHz
+and 150-W input electrical power. The bottom figure shows temperature
+profiles after 240 ms of sonication at 1.1 MHz with 300-W input electrical
+power.
+demonstrated by Hynynen et al. [6], where the critical
+work of nucleation W ∗ is surface, rather than volume,
+dependent [31]. This means that most of the energetic
+demand for nucleation is imposed by the creation of
+a liquid–vapor interface in a system assumed singlephased, rather than by mass transfer between two preexisting phases. The latter process is better accounted
+by bubble dynamics approaches, as discussed in the
+introduction of this work.
+In the light of points 1—3, the demand for a theoretical
+framework of bubble nucleation that simultaneously accounts
+for the effects of liquid pressure, temperature, and gas composition becomes clear. Furthermore, the demand for a hybrid
+approach where CNT can account for hydrodynamic terms,
+such as those treated in Rayleigh–Plesset-type equations,
+might also be needed for a universal understanding of fundamental mechanisms in HIFU-induced bubble nucleation.
+Focal temperature profiles right after the moment of
+nucleation are shown in Fig. 9 for propagation at 2 MHz and
+150-W input electrical power (t ≈ 4.8 ms) and 1.1 MHz and
+300-W electrical power (t ≈ 240 ms). In both simulations,
+the highest temperatures were obtained slightly pre-focally and
+were in the range of 100 ◦ C–120 ◦ C. Heated regions were
+obtained as an ellipsoid around the HIFU focus. This spatial
+temperature profile is then used to calculate temperaturedependent nucleation pressure thresholds spatially, which can
+be seen in Fig. 10.
+The spatial distribution of the nucleation pressure threshold
+at the moment of nucleation shows contours of pressures with
+similar shape to those created by heat deposition. Nucleation
+then would take place within regions where the peak-negative
+acoustic pressure is below the pressure thresholds plotted.
+These results show that heat deposition not only facilitates
+nucleation by lowering pressure thresholds, but also creates
+preferential nucleation sites around the regions of highest temperature. High-speed camera imaging of optically transparent
+tissue mimicking gel phantoms has shown regions of highest
+heat deposition as the preferential site where vapor bubbles
+nucleate in boiling histotripsy [45].
+Fig. 10. Temperature-dependent nucleation pressure thresholds at the
+time of nucleation. Top figure shows contours of nucleation pressure
+threshold distribution after 4.8 ms of sonication at 2 MHz and 150-W input
+electrical power. The bottom figure shows values of PlN after 240 ms of
+sonication at 1.1 MHz with 300-W input electrical power.
+Fig. 11. Overview of the bubble nucleation rate (middle figure) compared
+with temperature profiles (top) and peak-negative acoustic pressures
+(bottom) at 4.8 ms of sonication for propagation at 2 MHz and 150-W
+input electrical power.
+In both sets of results, a cigar-shaped region is observed,
+in agreement with previous numerical simulation of HIFU
+heat deposition and experiments in boiling histotripsy [45].
+It has been observed that boiling histotripsy lesions have a
+characteristic “tadpole” shape, consisting of a spherical “head”
+and an ellipsoidal “tail.” This cigar-shaped nucleation region
+would be the location where the first boiling bubble(s) form
+and start the process of mechanical fractionation of tissue [45].
+Spatial profiles of the nucleation rate are plotted in
+Figs. 11 and 12, compared with spatial temperature profiles
+and peak-negative acoustic pressures in the focal region. These
+results show that the highest nucleation rates occur within
+a sub-volume of the HIFU focus that coincides with the
+regions of highest temperature where the peak-negative pressure surpasses the nucleation pressure threshold. Interestingly,
+the bottom plot in Fig. 11 shows that although the lowest
+acoustic pressures happened slightly pre-focally, these were
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 11
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+Fig. 12. Overview of the bubble nucleation rate (middle figure) compared
+with temperature profiles (top) and peak-negative acoustic pressures
+(bottom) at 4.8 ms of sonication for propagation at 1.1 MHz and
+300-W input electrical power.
+2881
+shown in Fig. 13 has limitations. This is an equation that
+predicts the minimum size of bubble nuclei so that nucleation
+happens, under the assumption that the surface tension is size
+independent. This equation does not take into account either
+inertial or viscous terms present in Rayleigh–Plesset-type
+equations for bubble dynamics [32]. Numerical simulations on
+the growth of nanoscale boiling histotripsy nuclei have shown
+that they grow by vapor transport in the presence of fully
+developed incoming shocks [60]. It has also been shown that
+the temperature field around these bubbles greatly limits their
+growth which is controlled by vapor transport [61], [62].
+After the growth of these bubbles to dimensions similar to the wavelength of the acoustic field, these bubbles
+act as reflectors creating regions of extremely low negative
+pressure pre-focally where a cavitation cloud occurs [45].
+Simulations of the interaction of shockwaves with a vapor
+bubble have shown that backscattered peak-negative pressures
+range between −17.4 and −31.6 MPa for focal vapor bubbles
+of 0.2–1.5 mm [53]. These values are within and beyond the
+nucleation pressure thresholds predicted for the focal region
+and its vicinity in Fig. 10. It is thus possible that pre-focal
+cavitation cloud formation in boiling histotripsy is a threshold
+phenomenon that will ultimately depend on the dimensions of
+the boiling bubble and its interaction with the incoming field.
+IV. C ONCLUSION
+Fig. 13. Size of critical nuclei at the moment of nucleation.
+insufficient to generate appreciable nucleation rates due to
+lower temperature.
+A similar trend was observed for both transducers simulated,
+having the preferential nucleation site within the regions of
+highest temperature. Since the nucleation pressure threshold
+is temperature-dependent, nucleation is spatially restricted to
+regions where the peak-negative acoustic pressure overcomes
+the nucleation pressure threshold; however, these regions are
+not necessarily the regions of lowest acoustic pressure.
+The size distribution of critical bubble nuclei at the HIFU
+focus, calculated with Laplace’s equation for mechanical equilibrium, is shown in Fig. 13. These range from 6 to 10 mm
+in both sets of results, where the size of critical nuclei
+increases toward the regions of highest heat deposition. These
+results agree with those found HIFU nucleation experiments
+in water [21]. This implies that the HIFU focus is the location
+where bubble nuclei have higher chances of merging and
+forming larger bubbles which are mechanically stable within
+the thermodynamic conditions imposed by HIFU pressure and
+temperature fields.
+It is important to note that the ability of Laplace’s mechanical equilibrium equation to predict the size of critical nuclei
+A thermodynamic model for bubble nucleation in HIFU was
+developed using classical nucleation theory. This model yields
+an estimate for the temperature dependence of the nucleation
+pressure threshold in water-like media, taking into account
+the ultrasound frequency and focal volume. Experimental data
+on HIFU nucleation were used in order to parametrize a
+temperature-dependent activity factor for the surface tension
+of water which is capable of harmonizing CNT predictions
+and pressure thresholds obtained in ultrasound experiments.
+Results show that heat deposition in boiling histotripsy
+facilitates nucleation by decreasing focal nucleation pressure
+thresholds. With the present approach, it is possible to calculate the minimum pulselength required to achieve vapor
+bubble nucleation, as well as estimating nucleation preferential sites and the size distribution of early bubble nuclei.
+The size of critical bubble nuclei was found to increase in
+regions of higher temperature within the HIFU focus, ranging
+from 6 to 10 nm. Furthermore, these results suggest that the
+pressure requirements of intrinsic-threshold histotripsy might
+be reduced by pre-heating the treatment zone up to 50 ◦ C.
+Overall, results indicate that it is not possible to detach the
+effects of focal pressure and temperatures in the nucleation of
+bubbles.
+R EFERENCES
+[1] C. C. Church, “Spontaneous homogeneous nucleation, inertial cavitation
+and the safety of diagnostic ultrasound,” Ultrasound Med. Biol., vol. 28,
+no. 10, pp. 1349–1364, Oct. 2002.
+[2] R. E. Apfel and C. K. Holland, “Gauging the likelihood of cavitation
+from short-pulse, low-duty cycle diagnostic ultrasound,” Ultrasound
+Med. Biol., vol. 17, no. 2, pp. 179–185, Jan. 1991.
+[3] L. A. Crum and G. M. Hansen, “Generalized equations for rectified diffusion,” J. Acoust. Soc. Amer., vol. 72, no. 5, pp. 1586–1592, Nov. 1982.
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 12
+2882
+IEEE TRANSACTIONS ON ULTRASONICS, FERROELECTRICS, AND FREQUENCY CONTROL, VOL. 68, NO. 9, SEPTEMBER 2021
+[4] L. A. Crum, “Nucleation and stabilization of microbubbles in liquids,”
+Appl. Sci. Res., vol. 38, no. 1, pp. 101–115, 1982.
+[5] E. Stride and N. Saffari, “Microbubble ultrasound contrast agents: A
+review,” Proc. Inst. Mech. Eng., H, J. Eng. in Med., vol. 217, no. 6,
+pp. 429–447, 2003.
+[6] K. Hynynen, N. McDannold, N. Vykhodtseva, and F. A. Jolesz, “Noninvasive MR imaging–guided focal opening of the blood-brain barrier
+in rabbits,” Radiology, vol. 220, no. 3, pp. 640–646, Sep. 2001.
+[7] R. G. Holt and R. A. Roy, “Measurements of bubble-enhanced heating
+from focused, MHz-frequency ultrasound in a tissue-mimicking material,” Ultrasound Med. Biol., vol. 27, no. 10, pp. 1399–1412, Oct. 2001.
+[8] V. A. Khokhlova et al., “Histotripsy methods in mechanical disintegration of tissue: Towards clinical applications,” Int. J. Hyperthermia, vol. 31, no. 2, pp. 145–162, Feb. 2015, doi: 10.3109/02656736.
+2015.1007538.
+[9] Z. TJ et al., “THERESA study: Final reporting of phase i study of
+safety and efficacy of hepatic histotripsy,” in Proc. SIO Sci. Abstr., Liver
+Metastases Pancreas. Washington, DC, USA: Society of Interventional
+Oncology, 2020.
+[10] K. B. Bader, E. Vlaisavljevich, and A. D. Maxwell, “For whom the
+bubble grows: Physical principles of bubble nucleation and dynamics in
+histotripsy ultrasound therapy,” Ultrasound Med. Biol., vol. 45, no. 5,
+pp. 1056–1080, May 2019.
+[11] M. S. Canney et al., “Tissue erosion using shock wave heating and millisecond boiling in HIFUfields,” AIP Conf. Proc., vol. 1215, pp. 36–39,
+Mar. 2010.
+[12] M. S. Canney, V. A. Khokhlova, O. V. Bessonova, M. R. Bailey,
+and L. A. Crum, “Shock-induced heating and millisecond boiling in
+gels and tissue due to high intensity focused ultrasound,” Ultrasound
+Med. Biol., vol. 36, no. 2, pp. 250–267, Feb. 2010. [Online]. Available:
+https://linkinghub.elsevier.com/retrieve/pii/S0301562909015385
+[13] T. D. Khokhlova, M. S. Canney, V. A. Khokhlova, O. A. Sapozhnikov,
+L. A. Crum, and M. R. Bailey, “Controlled tissue emulsification produced by high intensity focused ultrasound shock waves and millisecond boiling,” J. Acoust. Soc. Amer., vol. 130, no. 5, pp. 3498–3510,
+Nov. 2011.
+[14] M. O. de Andrade, S. R. Haqshenas, K. J. Pahk, and N. Saffari, “The
+effects of ultrasound pressure and temperature fields in millisecond bubble nucleation,” Ultrason. Sonochem., vol. 55, pp. 262–272, Jul. 2019.
+[15] E. Vlaisavljevich et al., “Effects of temperature on the histotripsy
+intrinsic threshold for cavitation,” J. Acoust. Soc. Amer., vol. 140, no. 4,
+pp. 1064–1077, Oct. 2016.
+[16] A. D. Maxwell, C. A. Cain, T. L. Hall, J. B. Fowlkes, and Z. Xu,
+“Probability of cavitation for single ultrasound pulses applied to tissues
+and tissue-mimicking materials,” Ultrasound Med. Biol., vol. 39, no. 3,
+pp. 449–465, Mar. 2013.
+[17] K.-W. Lin et al., “Histotripsy beyond the intrinsic cavitation threshold
+using very short ultrasound pulses: Microtripsy,” IEEE Trans. Ultrason.,
+Ferroelectr., Freq. Control, vol. 61, no. 2, pp. 251–265, Feb. 2014.
+[18] A. D. Maxwell et al., “Cavitation clouds created by shock scattering
+from bubbles during histotripsy,” J. Acoust. Soc. Amer., vol. 130, no. 4,
+pp. 1888–1898, Oct. 2011, doi: 10.1121/1.3625239.
+[19] C. C. Coussios and R. A. Roy, “Applications of acoustics and cavitation
+to noninvasive therapy and drug delivery,” Annu. Rev. Fluid Mech.,
+vol. 40, no. 1, pp. 395–420, Jan. 2008.
+[20] B. JE, S. JB, E. Gempp, and A. Boussuges, “Gas nuclei, their origin, and
+their role in bubble formation,” Aviation, Space, Environ. Med., vol. 77,
+no. 10, pp. 1068–1076, 2006.
+[21] K. Davitt, A. Arvengas, and F. Caupin, “Water at the cavitation limit:
+Density of the metastable liquid and size of the critical bubble,” EPL
+Europhys. Lett., vol. 90, no. 1, 2010, Art. no. 16002.
+[22] F. Caupin et al., “Exploring water and other liquids at negative pressure,”
+J. Phys., Condens. Matter, vol. 24, no. 28, Jul. 2012, Art. no. 284110.
+[23] E. Vlaisavljevich, Y. Kim, G. Owens, W. Roberts, C. Cain, and Z. Xu,
+“Effects of tissue mechanical properties on susceptibility to histotripsyinduced tissue damage,” Phys. Med. Biol., vol. 59, no. 2, pp. 253–270,
+Jan. 2014.
+[24] B. L. Beegle, M. Modell, and R. C. Reid, “Thermodynamic stability
+criterion for pure substances and mixtures,” AIChE J., vol. 20, no. 6,
+pp. 1200–1206, Nov. 1974.
+[25] Debenedetti PG. Metastable Liquids [Internet], vol. 1, Princeton Univ.
+Press, Princeton, NJ, USA, 1996. [Online]. Available: http://www.
+jstor.org/stable/j.ctv10crfs5
+[26] E. Herbert, S. Balibar, and F. Caupin, “Cavitation pressure in water,”
+Phys. Rev. E, Stat. Phys. Plasmas Fluids Relat. Interdiscip. Top., vol. 74,
+no. 4, Oct. 2006, Art. no. 41603.
+.
+.
+.
+[27] A. Copelan, J. Hartman, M. Chehab, and V. AM, “High-intensity
+focused ultrasound: Current status for image-guided therapy,” Seminars
+Interventional Radiol., vol. 32, no. 4, pp. 398–415, Dec. 2015. [Online].
+Available: http://link.springer.com/10.1134/1.1591291
+[28] H. Vehkamäki, “Classical nucleation theory in multicomponent systems,” in Classical Nucleation Theory in Multicomponent Systems.
+Berlin, Germany: Springer-Verlag, 2006, pp. 1–176.
+[29] D. Kashchiev, “Thermodynamically consistent description of the work
+to form a nucleus of any size,” J. Chem. Phys., vol. 118, no. 4,
+pp. 1837–1851, Jan. 2003.
+[30] F. Caupin, “Liquid-vapor interface, cavitation, and the phase diagram
+of water,” Phys. Rev. E, Stat. Phys. Plasmas Fluids Relat. Interdiscip. Top., vol. 71, no. 5, May 2005, Art. no. 051605, doi: 10.1103/
+PhysRevE.71.051605.
+[31] K. D. Nucleation, Institute of Physical Chemistry, Bulgarian Academy
+of Sciences, 1st ed. D. Kashchiev, Ed. Oxford, U.K.: ButterworthHeinemann, 2000.
+[32] M. Blander and J. L. Katz, “Bubble nucleation in liquids,” AIChE J.,
+vol. 21, no. 5, pp. 833–848, Sep. 1975.
+[33] C. F. Delale, J. Hruby, and F. Marsik, “Homogeneous bubble nucleation
+in liquids: The classical theory revisited,” J. Chem. Phys., vol. 118, no. 2,
+pp. 792–806, Jan. 2003.
+[34] J. C. Fisher, “The fracture of liquids,” J. Appl. Phys., vol. 19, no. 11,
+pp. 1062–1067, Nov. 1948.
+[35] S. Balibar and F. Caupin, “Metastable liquids,” J. Phys., Condens.
+Matter, vol. 15, no. 1, pp. S75–S82, Dec. 2003.
+[36] W. Wagner and A. Pruß, “The IAPWS formulation 1995 for the thermodynamic properties of ordinary water substance for general and scientific
+use,” J. Phys. Chem. Reference Data, vol. 31, no. 2, pp. 387–535,
+Jun. 2002.
+[37] M. E. M. Azouzi, C. Ramboz, J.-F. Lenain, and F. Caupin, “A coherent
+picture of water at extreme negative pressure,” Nature Phys., vol. 9,
+no. 1, pp. 38–41, Jan. 2013.
+[38] S. JWP and B. VG, “Comment on ‘simple improvements to classical
+bubble nucleation models,”’ Phys. Rev. E, Stat. Phys. Plasmas Fluids
+Relat. Interdiscip. Top., vol. 94, no. 2, Aug. 2016, Art. no. 26801.
+[39] Y. Takaishi, “New IAPWS releases on surface tensions of ordinary water
+and heavy water substances,” Rev. High Pressure Sci. Technol., vol. 6,
+no. 1, pp. 46–51, 1997.
+[40] C. A. Stan et al., “Negative pressures and spallation in water drops
+subjected to nanosecond shock waves,” J. Phys. Chem. Lett., vol. 7,
+no. 11, pp. 2055–2062, Jun. 2016.
+[41] N. H. Fletcher, “Size effect in heterogeneous nucleation,” J. Chem. Phys.,
+vol. 29, no. 3, pp. 572–576, Sep. 1958.
+[42] L. J. Briggs, “Limiting negative pressure of water,” J. Appl. Phys.,
+vol. 21, no. 7, pp. 721–722, Jul. 1950.
+[43] J. E. Soneson and E. S. Ebbini, “A user-friendly software package
+for HIFU simulation,” AIP Conf. Proc., vol. 113, no. , pp. 165–169,
+2009.
+[44] M. S. Canney, M. R. Bailey, L. A. Crum, V. A. Khokhlova, and
+O. A. Sapozhnikov, “Acoustic characterization of high intensity focused
+ultrasound fields: A combined measurement and modeling approach,”
+J. Acoust. Soc. Amer., vol. 124, no. 4, pp. 2406–2420, Oct. 2008.
+[45] K. J. Pahk, P. Gélat, D. Sinden, D. K. Dhar, and N. Saffari, “Numerical
+and experimental study of mechanisms involved in boiling histotripsy,”
+Ultrasound Med. Biol., vol. 43, no. 12, pp. 2848–2861, Dec. 2017.
+[Online].
+Available:
+https://linkinghub.elsevier.com/retrieve/pii/
+S0301562917312991
+[46] K. J. Pahk, M. O. de Andrade, P. Gélat, H. Kim, and N. Saffari,
+“Mechanical damage induced by the appearance of rectified bubble
+growth in a viscoelastic medium during boiling histotripsy exposure,”
+Ultrason. Sonochem., vol. 53, pp. 164–177, May 2019.
+[47] K. J. Pahk, D. K. Dhar, M. Malago, and N. Saffari, “Ultrasonic
+histotripsy for tissue therapy,” J. Phys., Conf. Ser., vol. 581, Jan. 2015,
+Art. no. 012001.
+[48] M. J. Choi, S. R. Guntur, K. I. Lee, D. G. Paeng, and A. Coleman,
+“A tissue mimicking polyacrylamide hydrogel phantom for visualizing
+thermal lesions generated by high intensity focused ultrasound,” Ultrasound Med. Biol., vol. 39, no. 3, pp. 439–448, Mar. 2013.
+[49] C. E. Brennen, “Phase change, nucleation, and cavitation,” in Cavitation
+Bubble Dynamics. Cambridge, U.K.: Cambridge Univ. Press, 2009,
+pp. 1–29.
+[50] J. L. Katz and M. Blander, “Condensation and boiling: Corrections to
+homogeneous nucleation theory for nonideal gases,” J. Colloid Interface
+Sci., vol. 42, no. 3, pp. 496–502, Mar. 1973.
+.
+.
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 13
+DE ANDRADE et al.: MODELING PHYSICS OF BUBBLE NUCLEATION IN HISTOTRIPSY
+[51] V. G. Baidakov, “Surface tension of cavitation pockets according to data
+of computer simulation of nucleation in a stretched fluid,” Colloid J.,
+vol. 77, no. 2, pp. 119–124, Mar. 2015.
+[52] A. D. Maxwell, C. A. Cain, J. B. Fowlkes, and Z. Xu, “Inception of
+cavitation clouds by scattered shockwaves,” in Proc. IEEE Int. Ultrason.
+Symp., Oct. 2010, pp. 11–108.
+[53] K. J. Pahk, S. Lee, P. Gélat, M. O. de Andrade, and N. Saffari, “The
+interaction of shockwaves with a vapour bubble in boiling histotripsy:
+The shock scattering effect,” Ultrason. Sonochem., vol. 70, Jan. 2021,
+Art. no. 105312.
+[54] N. Bruot and F. Caupin, “Curvature-dependence of the liquid-vapor
+surface tension beyond the Tolman approximation,” Phys. Rev. Lett.,
+vol. 116, no. 5, Jan. 2016, Art. no. 56102. [Online]. Available:
+http://arxiv.org/abs/1601.00468
+[55] O. A. Sapozhnikov, “High-intensity ultrasonic waves in fluids: Nonlinear
+propagation and effects,” in Power Ultrasonics, Applications of HighIntensity Ultrasound. Amsterdam, The Netherlands: Elsevier, 2014.
+[56] T. D. Khokhlova, Y. A. Haider, A. D. Maxwell, W. Kreider, M. R. Bailey,
+and V. A. Khokhlova, “Dependence of boiling histotripsy treatment
+efficiency on HIFU frequency and focal pressure levels,” Ultrasound
+Med. Biol., vol. 43, no. 9, pp. 1975–1985, Sep. 2017.
+[57] M. R. Bailey, V. A. Khokhlova, O. A. Sapozhnikov, S. G. Kargl,
+and L. A. Crum, “Physical mechanisms of the therapeutic effect of
+ultrasound (a review),” Acoust. Phys., vol. 49, no. 4, pp. 369–388,
+Jul. 2003.
+[58] E. Wilhelm, R. Battino, and R. J. Wilcock, “Low-pressure solubility
+of gases in liquid water,” Chem. Rev., vol. 77, no. 2, pp. 219–262,
+Apr. 1977.
+[59] J. W. Gibbs, The Collected Works of J. W. Gibbs: Thermodynamics.
+London, U.K.: Longmans, Green, & Co. 1928.
+[60] K. B. Bader and C. K. Holland, “Predicting the growth of nanoscale
+nuclei by histotripsy pulses,” Phys. Med. Biol., vol. 61, no. 7,
+pp. 2947–2966, Apr. 2016.
+[61] W. Kreider et al., “Rectified growth of histotripsy bubbles,” in Proc.
+Meetings Acoust., Jun. 2013, Art. no. 075035.
+[62] K. J. Pahk, P. Gélat, H. Kim, and N. Saffari, “Bubble dynamics in boiling
+histotripsy,” Ultrasound Med. Biol., vol. 44, no. 12, pp. 2673–2696,
+Dec. 2018.
+.
+Matheus O. de Andrade received the B.Sc.
+degree in mechanical engineering from Rio de
+Janeiro State University, Rio de Janeiro, Brazil,
+in 2015.
+They lecture on mathematical modeling at Faculty of Engineering Sciences, University College London (UCL), London, U.K., and does
+his research with Ultrasonics Group, Department
+of Mechanical Engineering, UCL. Their Ph.D.
+research is on bubble nucleation and dynamics
+with applications in histotripsy. His additional
+research interests include ultrasound-assisted drug delivery and tumor
+hydrodynamics.
+2883
+Seyyed Reza Haqshenas received a
+B.Sc. degree in mechanical engineering
+from Ferdowsi University of Mashhad, Mashhad,
+Iran, in 2006, a M.Sc. degree in technical
+acoustics from the Chalmers University of
+Technology, Gothenburg, Sweden, in 2010,
+the M.Sc. degree in mechanical engineering
+and mechatronics from McMaster University,
+Hamilton, Canada, in 2012, and his Ph.D.
+degree from the Department of Mechanical
+Engineering, University College London (UCL),
+London, U.K., in 2017.
+He was appointed as a Lecturer at UCL in 2021, working with
+Ultrasonics Group. His research interests lie at the interface between
+physical acoustics and biological physics, with applications in biomedical
+and pharmaceutical problems. He is particularly interested in developing
+a theoretical understanding of the nucleation of phase transition in fluids
+and tissues mediated by acoustic waves, such as formation of crystals
+and bubbles in an acoustic field and modeling the wave propagation in
+tissues for the therapeutic applications of ultrasound.
+Ki Joo Pahk received the B.Eng. and M.Sc.
+degrees (Hons.) in mechanical engineering from
+University College London (UCL), London, U.K.,
+in 2011 and 2012, respectively, and the Ph.D.
+degree in mechanical engineering from UCL,
+working with the Ultrasonics Group, in 2016.
+From September 2016 to August 2019, he has
+worked as a Postdoctoral Researcher (alternative military service) with the Korea Institute of
+Science and Technology (KIST), Seoul, Republic of Korea, where he is currently the Senior
+Research Scientist and leads the Advanced Biomedical Ultrasonics
+Laboratory. His research interests include therapeutic ultrasound, highintensity focused ultrasound (HIFU), HIFU-induced mechanical tissue
+fractionation/histotripsy, ultrasonic tissue decellularization, ultrasonic cell
+stimulation, and mathematical modeling of acoustic cavitation in soft
+tissue.
+Nader Saffari was born in Tehran, Iran.
+He received his B.Sc. degree in electrical engineering from the University of Leeds, Leeds,
+U.K., in 1978, and a M.Sc. degree in microwaves
+and his Ph.D. degree in electrical engineering
+from University College London (UCL), London,
+U.K., in 1980 and 1986, respectively.
+He has been working with the Department
+of Mechanical Engineering, UCL, since 1992,
+where he set up the Ultrasonics Group. He is
+currently the Professor of ultrasonics at UCL.
+He is also a member of the Institute of Physics, London. His research
+interests include high-intensity focused ultrasound (HIFU) for the ablation
+of tumors, mathematical modeling of ultrasound (US) propagation and
+scattering in inhomogeneous tissues, histotripsy for intrahepatic cell
+delivery, US-mediated neuromodulation, US-mediated drug delivery, and
+shear wave tumor detection in the prostate.
+Authorized licensed use limited to: Cornell University Library. Downloaded on November 25,2026 at 13:28:33 UTC from IEEE Xplore. Restrictions apply.
+=====PDFPAGE 14

@@ -1,0 +1,607 @@
+                                                                      Mathematical Basis and
+                                                                      Validation of the Full Cavitation
+                               Ashok K. Singhal
+                                                                      Model
+                                      e-mail: aks@cfdrc.com           Cavitating flows entail phase change and hence very large and steep density variations in
+                                                                      the low pressure regions. These are also very sensitive to: (a) the formation and transport
+                         Mahesh M. Athavale                           of vapor bubbles, (b) the turbulent fluctuations of pressure and velocity, and (c) the
+                                                                      magnitude of noncondensible gases, which are dissolved or ingested in the operating
+                                           Huiying Li                 liquid. The presented cavitation model accounts for all these first-order effects, and thus
+                                                                      is named as the ‘‘full cavitation model.’’ The phase-change rate expressions are derived
+                                             Yu Jiang                 from a reduced form of Rayleigh-Plesset equation for bubble dynamics. These rates de-
+                                                                      pend upon local flow conditions (pressure, velocities, turbulence) as well as fluid proper-
+                                 CFD Research Corporation,            ties (saturation pressure, densities, and surface tension). The rate expressions employ two
+                                      Huntsville, AL 35805            empirical constants, which have been calibrated with experimental data covering a very
+                                                                      wide range of flow conditions, and do not require adjustments for different problems. The
+                                                                      model has been implemented in an advanced, commercial, general-purpose CFD code,
+                                                                      CFD-ACE⫹. Final validation results are presented for flows over hydrofoils, submerged
+                                                                      cylindrical bodies, and sharp-edged orifices. Suggestions for possible extensions of the
+                                                                      model implementation, e.g., to nonisothermal flows, for ingestion and mixing of noncon-
+                                                                      densible gases, and for predictions of noise and surface damage are outlined.
+                                                                      关DOI: 10.1115/1.1486223兴
+
+
+
+
+             Introduction                                                                          veloped by the principal author and his colleagues 关10,11兴, have
+                                                                                                   had limited success, primarily due to: 共a兲 the lack of robustness of
+                The capability for multidimensional simulation of cavitating
+                                                                                                   numerical algorithms, and 共b兲 lack of generality of the correlations
+             flows is of critical importance for efficient design and perfor-
+                                                                                                   or approach used. As a result, no cavitation model was routinely
+             mance of many engineering devices. Some examples are: indus-                          used for practical CFD-based design optimization studies.
+             trial turbomachinery, turbopumps in rocket propulsion systems,                          The Full Cavitation Model described here meets all the above-
+             hydrofoils, marine propellers, fuel injectors, hydrostatic bearings,                  mentioned requirements and is already beginning to get routinely
+             and mechanical heart valves. In most cases, cavitation is an unde-                    used in industry for water and oil pumps, inducers, impellers, and
+             sirable phenomenon, causing significant degradation in the perfor-                    fuel injection systems.
+             mance, e.g., reduced flow rates, lower pressure increases in
+             pumps, load asymmetry and vibrations and noise. Multidimen-
+             sional simulations can enable a designer to eliminate, reduce or
+             shift the cavitation regions. The objective of the present study is to                Description of the Full Cavitation Model
+             develop a practical cavitation model capable of predicting major                         The basic approach consists of using the standard viscous flow
+             performance parameters. Its extensions to prediction of cavitation                    共Navier-Stokes兲 equations for variable fluid density and a conven-
+             related surface damage, which affects the life of the equipment,                      tional turbulence model 共e.g., k-␧ model兲. The fluid density is a
+             may be considered in future.                                                          function of vapor mass fraction f, which is computed by solving a
+                Numerical simulation of cavitating flows poses unique chal-                        transport equation coupled with the mass and momentum conser-
+             lenges, both in modeling of the physics and in developing robust                      vation equations. The ␳-f relationship is:
+             numerical methodology. The major difficulty arises due to the
+             large density changes associated with phase change. For example,                                                1  f  1⫺ f
+             the ratio of liquid to vapor density for water at room temperature                                                ⫽ ⫹                                  (1)
+                                                                                                                             ␳ ␳v   ␳l
+             is over 40,000. Furthermore, the location, extent and type of cavi-
+             tation are strongly dependent on the pressure field, which in turn                    and the vapor volume fraction ␣ is deduced from f as:
+             is influenced by the flow geometry and conditions. Therefore, in a
+             practical modeling approach, a priori prescription 共or assumption兲                                                         ␳
+                                                                                                                                 ␣⬅ f                               (2)
+             of the location and/or size of cavitation region should not be re-                                                         ␳v
+             quired. Likewise, the phase change correlations should have mini-
+             mum essential empiricism so that diverse applications can be                          The vapor mass fraction, f, is governed by a transport equation:
+             simulated without adjusting any constants or functions.
+                                                                                                               ⳵
+                Over the last several decades, considerable effort from both                                      共 ␳ f 兲 ⫹ⵜ• 共 ␳ ជ
+                                                                                                                                 V f 兲 ⫽ⵜ• 共 ⌫ⵜ f 兲 ⫹R e ⫺R c       (3)
+             experimental and analytical fronts has been devoted to under-                                     ⳵t
+             standing cavitation. For example, References 关1–12兴 include some
+                                                                                                   The source terms R e and R c denote vapor generation 共evapora-
+             recent reviews as well as attempts on modeling and application of
+                                                                                                   tion兲 and condensation rates, and can be functions of: flow param-
+             cavitation. Unfortunately, all past models, including the two de-
+                                                                                                   eters 共pressure, flow characteristic velocity兲 and fluid properties
+                                                                                                   共liquid and vapor phase densities, saturation pressure, and liquid-
+                Contributed by the Fluids Engineering Division for publication in the JOURNAL
+             OF FLUIDS ENGINEERING. Manuscript received by the Fluids Engineering Division
+                                                                                                   vapor surface tension兲.
+             April 20, 2001; revised manuscript received February 28, 2002. Associate Editor: J.      The above formulation employs a homogenous flow approach,
+             Katz.                                                                                 also known as Equal-Velocity-Equal-Temperature 共EVET兲 ap-
+
+             Journal of Fluids Engineering                                   Copyright © 2002 by ASME                         SEPTEMBER 2002, Vol. 124 Õ 617
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+             proach. For the objective of a practical and general model of
+             cavitating flows, this is a fairly good simplification because of the
+             following reasons:
+                                                                                           R⫽ 共 n4 ␲ 兲 1/3共 3 ␣ 兲 2/3        冋冉
+                                                                                                                        ␳ v␳ l 2 P B⫺ P
+                                                                                                                         ␳ 3        ␳l
+                                                                                                                                         2
+                                                                                                                                        ⫺ RB
+                                                                                                                                         3          冊
+                                                                                                                                             D 2 RB 1/2
+                                                                                                                                              Dt 2               册
+                                                                                                                                                                       (11)
+                1 In most engineering devices, the low-pressure regions, where
+             cavitation occurs, are also the regions of relatively high velocities.   Using Eqs. 共3兲 and 共11兲, and ignoring the second-order derivative
+             In such high-velocity regions, the velocity slips between the liquid     of RB 共important mainly during initial bubble acceleration兲, we
+             and vapor phases are rather small.                                       get the following simplified equation for vapor transport:
+                2 Most often, the generated vapor takes the form of small
+             bubbles. While such flows can be characterized by a more rigor-
+             ous two-fluid approach, which allows for velocity slip between the
+                                                                                         ⳵
+                                                                                         ⳵t
+                                                                                            共 ␳ f 兲 ⫹ⵜ• 共 ␳ f V 兲 ⫽ 共 n4 ␲ 兲 1/3共 3 ␣ 兲 2/3
+                                                                                                                                            ␳ v␳ l 2 P B⫺ P
+                                                                                                                                             ␳ 3        ␳l  冋冉   冊册   1/2
+
+
+
+             liquid and vapor phases, the computed flow fields strongly depend                                                                                         (12)
+             upon the physical models used for the computation of local bubble        where the right side of the equation represents the vapor genera-
+             sizes and interface drag forces. Unfortunately, there are no general     tion or ‘‘evaporation’’ rate. Though we expect the bubble collapse
+             or reliable physical models for these parameters, and therefore the      process to be different from that of the bubble growth, as a first
+             extra computational effort in the two-fluid approach is of little        approximation, Eq. 共12兲 is also used to model the collapse 共con-
+             practical value.                                                         densation兲, when P⬎ P B , by using the absolute value of the pres-
+                                                                                      sure difference and treating the right side as a sink term. The local
+             The present model focuses on the use of simple rational formula-
+                                                                                      far-field pressure P is taken to be the same as the cell center
+             tions for phase change rates 共R e and R c 兲.
+                                                                                      pressure. The bubble pressure P B is equal to the saturation vapor
+                Bubble Dynamics Consideration. We assume that, in most                pressure in the absence of dissolved gas, mass transport and vis-
+             engineering situations, there are plenty of nuclei for the inception     cous damping, i.e., P B ⫽ P v .
+             of cavitation. Thus, our primary focus is on proper account of              Equation 共12兲 is referred to here as the Reduced Bubble Dynam-
+             bubble growth and collapse. In a flowing liquid with zero velocity       ics Formulation.
+             slip between the fluid and bubbles, the bubble dynamics equation
+                                                                                         Phase Change Rates. In Eq. 共12兲, all terms except ‘‘n’’ are
+             can be derived from the generalized Rayleigh-Plesset equation as
+                                                                                      either known constants or dependent variables. In the absence of a
+             关1,12兴:
+                                                                                      general model for estimation of the number density, the Phase
+
+                   RB                冉 冊 冉
+                        D 2 RB 3 DRB 2
+                         Dt 2
+                              ⫹
+                                2 Dt
+                                       ⫽
+                                         P B⫺ P
+                                            ␳l
+                                                ⫺
+                                                  4␯l
+                                                      Ṙ ⫺  冊
+                                                           2S
+                                                  RB B ␳ l RB
+                                                                               (4)
+                                                                                      Change Rate expression is rewritten in terms of bubble radius,
+                                                                                      RB , as follows:
+
+             This equation provides a physical approach to introduce the ef-
+             fects of bubble dynamics into the cavitation model. In fact, it can
+                                                                                                            R e⫽                    冋
+                                                                                                                   3 ␣ ␳ v ␳ l 2 P v ⫺ P 1/2
+                                                                                                                   RB
+                                                                                                                      •
+                                                                                                                         ␳ 3 ␳l                         册              (13)
+             be considered to be an equation for void propagation and, hence,
+                                                                                      For simplicity, the typical bubble size RB is taken to be the same
+             mixture density.
+                                                                                      as the limiting 共maximum possible兲 bubble size. Then, RB is de-
+                To obtain an expression of the net phase change rate, the two-
+                                                                                      termined by the balance between aerodynamic drag and surface
+             phase continuity equations are written as follows: Liquid phase:
+                                                                                      tension forces. A commonly used correlation in the nuclear indus-
+                            ⳵                                                         try is 关13兴:
+                               关共 1⫺ ␣ 兲 ␳ l 兴 ⫹ⵜ• 关共 1⫺ ␣ 兲 ␳ l ជ
+                                                                V 兴 ⫽⫺R        (5)
+                            ⳵t                                                                                               0.061We ␴
+                                                                                                                    RB ⫽                                               (14)
+             Vapor phase:                                                                                                         2 ␳ l v rel
+                                                                                                                                          2
+
+
+                                   ⳵                                                  For bubbly flow regime, V rel is generally fairly small, e.g., 5–10%
+                                                            ជ 兲 ⫽R
+                                      共 ␣ ␳ v 兲 ⫹ⵜ• 共 ␣ ␳ v V                  (6)    of liquid velocity. By using various limiting arguments, e.g., RB
+                                   ⳵t
+                                                                                      →0 as ␣ →0, and the fact that the per unit volume phase change
+             Mixture:                                                                 rates should be proportional to the volume fractions of the donor
+                                                                                      phase, the following expressions for vapor generation/
+                                       ⳵                                              condensation rates are obtained in terms of the vapor mass frac-
+                                          共 ␳ 兲 ⫹ⵜ• 共 ␳ ជ
+                                                       V 兲 ⫽0                  (7)
+                                       ⳵t                                             tion f:
+             where R is the net phase change rate ⫽ (R e ⫺R c ), and ␳ is the
+             mixture density. Combining Eqs. 共5兲–共7兲 yields a relation between
+             the mixture density and void fraction ␣:
+                                                                                                       R e ⫽C e
+                                                                                                                  V ch
+                                                                                                                  ␴
+                                                                                                                       ␳ l␳ v 冋
+                                                                                                                              2 P v ⫺ P 1/2
+                                                                                                                              3 ␳l              册
+                                                                                                                                           共 1⫺ f 兲                    (15)
+
+
+                                      D␳
+                                      Dt
+                                         ⫽⫺ 共 ␳ l ⫺ ␳ v 兲
+                                                          D␣
+                                                          Dt
+                                                                               (8)
+                                                                                                           R c ⫽C c
+                                                                                                                        V ch
+                                                                                                                        ␴
+                                                                                                                             ␳ l␳ l 冋
+                                                                                                                                    2 P⫺ P v 1/2
+                                                                                                                                    3 ␳l
+                                                                                                                                                 f      册              (16)
+
+                                                                                      Here C e and C c are two empirical coefficients and V ch is a char-
+             The vapor volume fraction ␣ can be related to the bubble number          acteristic velocity, which reflects the effect of the local relative
+             density, ‘‘n’’ and radius of bubble RB as                                velocity between liquid and vapor. These relations are based on
+                                                  4                                   the following assumptions:
+                                           ␣ ⫽n     ␲ RB3                      (9)
+                                                  3                                     1. In the bubble flow regime, the phase change rate is propor-
+                                                                                                        2
+             substituting Eq. 共9兲 into Eq. 共8兲 we obtain                                   tional to V rel ; however, in most practical two-phase flow
+                                                                                           conditions, the dependence on velocity is found/assumed to
+                            D␳                                         DRB                 be linear.
+                               ⫽⫺ 共 ␳ l ⫺ ␳ v 兲共 n4 ␲ 兲 1/3共 3 ␣ 兲 2/3        (10)      2. The relative velocity between the liquid and vapor phase is
+                            Dt                                         Dt
+                                                                                           of the order of 1 to 10% of the mean velocity. In most
+             Using the Rayleigh-Plesset Equation, Eq. 共4兲, without the viscous             turbulent flows, the local turbulent velocity fluctuations are
+             damping and surface tension terms 共the 2nd and 3rd term on                    also of this order. Therefore, as a first pragmatic approxima-
+             r.h.s.兲, and combining Eqs. 共5兲, 共6兲, 共8兲, and 共10兲, the expression           tion, V ch in Eqs. 共15兲 and 共16兲 can be expressed as the
+             for the net phase change rate R is finally obtained as:                       square root of local turbulent kinetic energy 冑k.
+
+             618 Õ Vol. 124, SEPTEMBER 2002                                                                                             Transactions of the ASME
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+                The Effect of Turbulence. Several experimental investiga-                    models, multi-media heat transfer, steady-state and time-accurate
+             tions have shown significant effect of turbulence on cavitating                 solution, arbitrary sliding interface treatment, and moving grids
+             flows 共e.g., references 关3,14兴兲. Also, Singhal et al. 关11兴 reported a           for deforming/sliding domains.
+             numerical model, using a probability density function 共PDF兲 ap-                    Some points to be noted about the current cavitation model are:
+             proach for accounting the effects of turbulent pressure fluctua-
+             tions. This approach required: 共a兲 estimation of the local values of              1. The cavitation model can be applied to any geometric sys-
+             the turbulent pressure fluctuations as 关15兴:                                         tem 共3D, 2D planar, or 2D axisymmetric兲; all grid cell types
+                                                                                                  共quad, tri, hex, tet, prism, poly兲 and arbitrary interfaces are
+                                              ⬘ ⫽0.39␳ k
+                                            P turb                                    (17)        supported;
+                                                                                               2. Concurrent use of the turbulence, grid deformation and/or
+             and 共b兲 computations of time-averaged phase-change rates by in-                      structures solution modules are fully supported;
+             tegration of instantaneous rates in conjunction with assumed PDF                  3. Flow is assumed isothermal and fluid properties are taken as
+             for pressure variation with time. In the present model, this treat-                  constant at a given temperature for the entire flow domain.
+             ment has been simplified by simply raising the phase-change                          Due to this assumption, the cavitation module currently is
+             threshold pressure value as:                                                         decoupled from heat transfer and radiation modules.
+                                                          ⬘ /2兲
+                                         P v ⫽ 共 P sat⫹ P turb                        (18)     4. Noncondensible gas mass fraction f g is assumed to be con-
+                                                                                                  stant in the flow field. An appropriate value of f g , estimated
+             This practice has been found to be much simpler, robust and al-                      based on the operating liquid and conditions, is prescribed as
+             most as good as the more rigorous practice of ref. 关11兴.                             a part of the model input.
+                Effect of Noncondensable Gases „NCG…. In most engineer-                      The simplifications listed in items 3 and 4 above can be removed
+             ing equipment, the operating liquid contains a finite amount of                 in future as outlined at the end of the paper.
+             non-condensable gas 共NCG兲 in dissolved state, or due to leakage
+             or by aeration. Even a small amount 共e.g., 10 ppm兲 of NCG can                      Determination of Empirical Constants C e and C c . The two
+             have significant effects on the performance of the machinery                    constants, C e and C c , have been determined by performing sev-
+             关16,17兴. The primary effect is due to the expansion of gas at low               eral series of computations for sharp-edged orifice and hydrofoil
+             pressures which can lead to significant values of local gas volume              flows. Both of these flows have excellent data, covering a wide
+             fraction, and thus have considerable impact on density, velocity                range of operating conditions. Numerical computations were ini-
+             and pressure distributions. The secondary effect can be via in-                 tially performed assuming C e ⫽C c , and nominal values were
+             creases in the phase-change threshold pressure. This has been ne-               found to be in the range 0.01–0.1. The assessment criteria in-
+             glected due to lack of a general correlation.                                   cluded:
+
+               Final Form of Full Cavitation Model. The working fluid is                       共a兲 Comparison of computed mass flow rates, discharge coef-
+             assumed to be a mixture of liquid, liquid vapor and NCG. The                          ficients, and flow pattern 共location and extent of cavitation
+             calculation of the mixture density 共Eq. 共1兲兲 is modified as:                          zone兲; and
+                                                                                               共b兲 Special attention to the calculated minimum pressures, and
+                                    1 f v f g 1⫺ f v ⫺ f g                                         their sensitivity to the assumed values of coefficients.
+                                     ⫽ ⫹ ⫹                                            (19)
+                                    ␳ ␳v ␳g      ␳l                                          The primary objectives of this exercise were to: completely elimi-
+             Non-condensable gas density ␳ g is calculated as:                               nate negative pressure regions, obtain minimum pressures close to
+                                                                                             saturation pressures and obtain minimal sensitivity to pressure
+                                                               WP                            variations. It was found that to reproduce experimental trends,
+                                                  ␳ g⫽                                (20)   C c ⬍C e . Several other postulations for slowing down the conden-
+                                                               RT
+                                                                                             sation 共vapor destruction兲 process were also tried. None of these
+             Volume fractions of NCG and liquid are modified as:                             were found to be very general or robust. Therefore, C c values
+                                                                    ␳                        were varied in the range of C e to 0.1C e . A large number of
+                                                ␣ g⫽ f g              ;               (21)   combinations of C e and C c values were tried for several orifice
+                                                                   ␳g                        flow conditions 共upstream total pressure ⫽ 2, 3, 5, 50, and 500
+                                                                                             bar兲 and for selected hydrofoil flow cases 共representative low and
+                                          ␣ l ⫽1⫺ ␣ v ⫺ ␣ g                           (22)
+                                                                                             high flow rates for two angles of attack, i.e., for leading and mid-
+             Finally, with the consideration of the NCG effect, and also using               chord cavitation兲. After many hundreds of permutations and com-
+             冑k to replace V ch , Eqs. 共15兲 and 共16兲 are rewritten as:                       binations, the most satisfactory values were found to be
+
+                         R e ⫽C e
+                                    冑k
+                                    ␴
+                                         ␳ l␳ v   冋   2 P v ⫺ P 1/2
+                                                      3 ␳l                册
+                                                                   共 1⫺ f v ⫺ f g 兲   (23)
+                                                                                                                  C e ⫽0.02 and C c ⫽0.01
+                                                                                             These values were then used for many other problems, including
+                                                                                                                                                             (25)
+
+
+
+                                                               冋              册
+                                                                                             flows past submerged cylindrical bodies, inducers, impellers and
+                                           冑k                      2 P⫺ P v 1/2              axial pumps. All these simulations produced satisfactory results,
+                               R c ⫽C e               ␳ l␳ l                    fv    (24)
+                                            ␴                      3 ␳                       i.e., good convergence rates, no negative pressures, and reason-
+                                                                                             able comparison with available data and/or flow patterns. There-
+             where the phase-change threshold pressure P v is estimated from                 fore, the present set of values, C e ⫽0.02 and C c ⫽0.01 seems quite
+             Eqs. 共17兲 and 共18兲. The recommended values of the empirical                     satisfactory for general use.
+             constants C e and C c are 0.02 and 0.01, respectively. The basis for
+             these values is described below.
+                                                                                             Validation of Full Cavitation Model
+                                                                                                This section presents some of the validation results for flow
+                                                                                             over a hydrofoil, over a submerged cylindrical body, and flow in a
+             Model Implementation                                                            sharp-edged orifice. In each case experimental data is available for
+                The full cavitation model has been implemented into an ad-                   wide range of conditions. Good agreement has been obtained in
+             vanced, general purpose, commercial CFD code, CFD-ACE⫹                          all cases without adjusting any coefficient values.
+             关18兴. The relevant features of CFD-ACE⫹ include: unstructured/                     In all the simulations presented below, the working fluid was
+             adaptive/hybrid grids, a finite volume, pressure-based formulation              water at 300 K, with liquid and vapor densities of 1000 and
+             for incompressible and compressible flows, a variety of turbulence              0.02558 kg/m3, saturation pressure of 3540 Pa and surface tension
+
+             Journal of Fluids Engineering                                                                             SEPTEMBER 2002, Vol. 124 Õ 619
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+                                                                                      Fig. 2 Pressure variation on the suction side of a hydrofoil;
+                                                                                      ⌺Ä1.76
+
+
+
+
+             Fig. 1 Computational domain and grid, and grid distribution
+             near the hydrofoil for ␣ Ä4 deg
+
+
+
+             ␴ ⫽0.0717 N/m. A second-order upwind scheme was used to dis-
+             cretize the convective fluxes, and turbulence was treated using the
+             standard k-␧ model
+                1 Cavitating Flow Over a Hydrofoil. Effects of leading
+             edge and mid-chord cavitation on the hydrodynamic forces on a
+             hydrofoil were experimentally investigated by Shen and Dimot-
+             akis 关19兴. A NACA66 共MOD兲 airfoil section with camber ratio of
+             0.02, mean line of 0.8 and thickness ratio of 0.09 was used. A 2-D       Fig. 3 Pressure variation on the suction side of a hydrofoil;
+             working section of the hydrofoil was mounted in a water tunnel.          ⌺Ä0.91
+             Static pressures on hydrofoil surface were measured at different
+             angles of attack and Reynolds numbers. The non-dimensional pa-
+             rameters of interest were:
+                             ␳ lU ⬁C          P ⬁⫺ P v            P⫺ P ⬁
+                       Re⫽           ,   ⌺⫽            ,   C p⫽               (26)
+                                ␮1            1                   1
+                                                ␳U  2
+                                                                    ␳ U2
+                                              2 l ⬁               2 l ⬁
+                A two-block grid consisting of 30⫻130 cells/block 共7800 cells兲
+             is shown in Fig. 1. Two other grids consisting of 4250 and 14,700
+             cells were also used to check grid sensitivity of solutions. Calcu-
+             lated C p values for the two higher cell count grids were found to
+             differ less than 1%. Velocities, turbulence quantities and NCG
+             mass fraction were specified at the left 共inlet兲 boundary and an         Fig. 4 Computed total volume fraction distributions at cavita-
+             exit pressure was specified at the right 共exit兲 boundary. The flow       tion numberÄ0.91
+             rate was varied to change the flow Reynolds number and the angle
+             of attack was changed by airfoil section rotation. The NCG level
+             was set to f g ⫽1 ppm.
+                1.1 Leading Edge Cavitation. Simulations were performed
+             at Re⫽2⫻106 and an angle of attack of 4 deg; under these con-
+             ditions, the cavitation is confined to the front of the hydrofoil. The
+             exit pressure was varied to yield ⌺ values of 1.76, 1.0, 0.91 and
+             0.84. Calculated Cp values on hydrofoil top surface for two of the
+             four cases are shown in Figs. 2 and 3 together with experimental
+             data, and good correlation is seen. A typical vapor mass fraction
+             distribution is shown in Fig. 4, which shows the cavitation zone
+             on the hydrofoil surface.
+               1.2 Mid-Chord Cavitation. Simulations were performed at
+             Re⫽3⫻106 and an angle of attack of 1 deg. Cavitation inception
+             was seen at ⌺⫽0.415; simulations were performed at ⌺⫽0.43,
+             0.38 and 0.34. Calculated and experimental plots of Cp on the
+             hydrofoil top surface for two of the three cases are shown in Figs.      Fig. 5 Pressure variation on the suction side of a hydrofoil;
+             5 and 6. A cavitation zone exists in the mid-chord region and            ⌺Ä0.43
+
+
+             620 Õ Vol. 124, SEPTEMBER 2002                                                                            Transactions of the ASME
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+                                                                                         Fig. 8 Computational domain and grid, and grid distribution
+                                                                                         near a 45-degree conical fore-body
+
+
+
+             Fig. 6 Pressure variation on the suction side of a hydrofoil;                  3 Cavitating Flow in a Sharp-Edged Orifice. Pressure-
+             ⌺Ä0.34                                                                      driven flow in a sharp-edged orifice is typically encountered in
+                                                                                         fuel-injectors, and has received a lot of attention. This is a very
+                                                                                         challenging flow computation, because the pressure differentials
+                                                                                         involved can be very high 共up to 2500 bar兲, which drive a flow
+                                                                                         through a very small orifice, and the problem tests the robustness
+                                                                                         of the numerical and physical models.
+                                                                                            Nurick 关21兴 has published extensive experimental data for cavi-
+                                                                                         tation in a sharp-edged circular orifice. Geometrical parameters of
+                                                                                         the orifice are D/d⫽2.88 and L/d⫽5, where D, d, and L are inlet
+                                                                                         diameter, orifice diameter, and orifice length, respectively. Experi-
+                                                                                         ments were done with a fixed exit pressure, P b ⫽0.95 bar, and the
+                                                                                         upstream total pressure, P 0 , was varied to generate different flow
+                                                                                         rates. High flow velocities near the orifice entrance generate a
+                                                                                         zone of very low pressure right after the constriction, where the
+                                                                                         flow cavitates. This reduces the flow rate 共choking type phenom-
+             Fig. 7 Volume fractions for ⌺Ä0.34, showing mid-chord                       enon兲 and can lead to surface damage downstream of the orifice.
+             cavitation                                                                     The discharge coefficient for the orifice, C d , is of interest and
+                                                                                         the cavitation number ⌺ characterizes the flow:
+             extends towards the trailing edge with decreasing ⌺. A view of the                        P o⫺ P v            ṁ actual       ṁ actual
+                                                                                                  ⌺⫽            ,   C d⫽             ⫽                         (28)
+             cavitation zone for ⌺⫽0.34 is shown in Fig. 7.                                            P o⫺ P b            ṁ ideal A o 冑2 ␳ 1 共 P o ⫺ P b 兲
+                2 Front Cavitation Over Submerged Cylindrical Bodies                                                 C d ⫽C c 冑⌺                               (29)
+             The present cavitation model was applied and assessed for cavi-
+             tating flows over cylindrical submerged bodies with different               where C c , the contraction coefficient, was evaluated at 0.62.
+             types of head shapes. Extensive experimental data are reported by              The flow is 2-D axisymmetric, and a 2-block structured grid
+             Rouse and McNown 关20兴. The experiments were conducted in a                  with 2800 cells 共20⫻20 cells in the first block and 20⫻120 cells
+             water tunnel with cylindrical test objects 0.025 m in diameter and          in the second兲 was employed to discretize the geometry with grid
+             0.3048 m in length 共1.0 in. and 12 in.兲. The flow was characterized         clustering around the sharp-edged corner 共Fig. 10兲. The other
+             using the parameters defined as:                                            grids used for grid sensitivity check had 1300 and 5400 cells. The
+                                                                                         predicted mass flow rates from the 2800 and 5400 cell grids var-
+                            ␳ 1U ⬁d          P ⬁⫺ P v                P⫺ P ⬁              ied by less than 1%. A large number of cases were computed, with
+                      Re⫽           ,   ⌺⫽               ,   C p⫽                 (27)
+                               ␮1            0.5␳ 1 U ⬁2            0.5␳ 1 U ⬁2          the inlet total pressure ranging from 1.9 to 2500 bars; the inlet
+                                                                                         pressures and the corresponding cavitation numbers are listed in
+                2-D axisymmetric computational grids were built for these                Table 1. NCG level f g was set to 15 ppm.
+             problems. All simulations were performed at a fixed inlet U ⬁                  Figure 11 shows the comparison between the predicted dis-
+             ⫽10 m/s and exit pressure levels were varied to achieve the                 charge coefficients C d with Nurick’s correlation, Eq. 共29兲. The
+             proper inlet pressure P ⬁ . The NCG level was set to f g ⫽1 ppm             calculated values are in very close agreement with the experimen-
+             for the deaerated water used in the experiments. Computations               tal data. The model correctly predicts the inception of cavitation at
+             were performed on bodies with hemispherical, 45 deg conical, and            ⌺⫽1.7. The discharge coefficient Cd is constant in the non-
+             blunt heads. Details of the body with a 45 deg conical head are             cavitating flow (⌺⬎1.7), while it clearly shows a square-root
+             shown here.                                                                 dependence on ⌺ in the cavitation regime. The cavitation easily
+                The computational grid shown in Fig. 8 has two blocks with               handles the flows at very low ⌺ values, where the upstream pres-
+             61⫻39 and 124⫻39 cells 共total of 7200 cells兲. Two other grids               sures are very high, over 2000 bar. Simulation of flows with such
+             with 3375 and 12,700 cells were also used to check grid-                    high pressure-ratios is a difficult task even for single-phase flow;
+             independence of the solutions, and the C p results for the two              but there were no difficulties in treating this flow with the full
+             larger grids again differed by less than 1%. Results were obtained          cavitation model, indicating the robustness of the numerical
+             at ⌺⫽0.3, 0.4, 0.5, 0.7, 1.0 and 1.3. Calculated and experimental           procedure.
+             distributions of Cp for four of the ⌺ values are shown in Fig. 9.
+             Computed results match well with the experimental data. Pressure               Solution and Convergence Characteristics. In all the vali-
+             coefficients along the conical head, inside the cavitation zone and         dation cases presented above, the computed minimum pressures
+             the recovery zone show very good agreement. Results for the                 are fairly close to the saturation pressures, and all error residuals
+             other two cases 共hemispherical and blunt heads兲 also showed                 drop by at least 4 orders of magnitude. Figures 12共a兲 and 12共b兲
+             similar agreements.                                                         show typical convergence plots for the hydrofoil and orifice cases
+
+             Journal of Fluids Engineering                                                                          SEPTEMBER 2002, Vol. 124 Õ 621
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+                             Fig. 9 Comparison between computed and measured Cp over a fore-body with a 45-degree conical head
+
+
+                                                                                        2. Cavitation in rocket turbomachinery, e.g., cavitation in
+                                                                                           rocket inducers and impellers has been analyzed, and results
+                                                                                           validated against experiments. This work is being published
+                                                                                           separately 关22,23兴.
+                                                                                        3. Automotive Vane and Gear pump oil pump design optimiza-
+                                                                                           tion.
+              Fig. 10 Computational grid used for the sharp-edged orifice               4. Cavitation in automotive thermostatic valves.
+                                                                                      In all of these applications, the basic set of equations and con-
+                                                                                      stants described in previous sections have been found to generate
+             respectively. Convergence for the orifice case shows a plateau           accurate solutions with robust convergence characteristics.
+             initially while the initial condition errors in the flow are convected
+             out after which the solution converges rapidly.
+
+
+             Applications of the Full Cavitation Model
+               While the results presented here focused on the validation as-
+             pects of the cavitation model, this model has also been used suc-
+             cessfully on a variety of different problems for research as well as
+             commercial applications. These include:
+                1. Cavitation in diesel fuel injectors with complex multi-port
+                   geometries and time-varying geometries and pressure load-
+                   ing
+
+
+
+                    Table 1 Total inlet pressure and cavitation number
+
+              Po ⫻105 (Pa)        1.9     2.0     2.5      3.0      3.75      5.0
+                   ⌺            1.0004   1.001   1.009    1.019     1.101    1.226
+              Po ⫻105 (Pa)        10      50      100      500      1000     2500
+                   ⌺             1.327   1.446   1.590    1.704     1.871    1.963    Fig. 11 Orifice cavitation: comparison of cavitation model pre-
+                                                                                      dictions with Nurick’s correlation
+
+
+             622 Õ Vol. 124, SEPTEMBER 2002                                                                             Transactions of the ASME
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+                                                                                    Summary and Conclusions
+                                                                                       A comprehensive model for cavitating flows has been devel-
+                                                                                    oped and incorporated into an advanced CFD code for perfor-
+                                                                                    mance predictions of engineering equipment. This CFD code and
+                                                                                    cavitation model was applied to a number of validation and dem-
+                                                                                    onstration problems to verify the accuracy of the model and to
+                                                                                    assess the convergence performance on difficult engineering prob-
+                                                                                    lems. Presented here were validation results for high-speed flow
+                                                                                    cavitation on hydrofoil and submerged cylindrical bodies, and in
+                                                                                    both cases the predictions from the cavitation model were in very
+                                                                                    good agreement with the experimental data. The model was also
+                                                                                    applied to cavitating flow through an orifice and computed results
+                                                                                    compared well with experimental data, even for very severe flow
+                                                                                    conditions involving very high pressure differentials across the
+                                                                                    orifice. The full cavitation model, coupled with CFD-ACE⫹ code,
+                                                                                    can be applied to a wide range of problems, and be a valuable
+                                                                                    prediction tool for design verification and optimization. Collabo-
+                                                                                    rative efforts are encouraged to extend this model, e.g., to include
+                                                                                    thermal effects and the prediction of cavitation damage.
+
+
+                                                                                    Acknowledgments
+                                                                                      This work was funded in part under NSF SBIR Grant No. DMI-
+                                                                                    9801239; this support is gratefully acknowledged. The authors
+                                                                                    would like to thank:
+                                                                                      1. Dr. N. Vaidya and Ram Avva for their contributions in the
+                                                                                         development of two earlier models, which laid the basis for
+                                                                                         the current model; and
+                                                                                      2. Mr. Dennis Gibson of Caterpillar, Inc., for his introduction
+                                                                                         and initial support for the development of cavitation model
+                                                                                         共even though it has taken over eight years to meet the chal-
+                                                                                         lenge of developing a practical capability兲.
+
+
+                                                                                    Nomenclature
+             Fig. 12 Convergence characteristics for two of the validation
+                                                                                                C ⫽ hydrofoil chord length
+             cases presented above; „a… hydrofoil, „b… orifice
+                                                                                        C e , C c ⫽ constants in vapor generation condensation rate
+                                                                                                     expression
+                                                                                            D, d ⫽ diameter
+                                                                                         f v , f g ⫽ vapor, gas mass fraction
+             Potential Extensions and Collaborations                                             k ⫽ turbulence kinetic energy
+                The current limitations in the implementation of Full Cavitation         m actual ⫽ actual orifice mass flow
+             Model in CFD-ACE⫹ include isothermal flow assumption, and a                   m ideal ⫽ ideal orifice mass flow
+             fixed, uniform mass concentration of NCG. Both of these assump-                     n ⫽ bubble number density
+             tions can be easily relaxed by solving appropriate additional trans-               P ⫽ pressure
+             port equation, and modifying corresponding parameters like P sat                 P v ⫽ vapor pressure
+             and f g . The present model provides many useful flow character-                 ⬘ ⫽ turbulence pressure fluctuation
+                                                                                            P turb
+             istics such as local gradients of pressure, density and volume frac-               Q ⫽ flow rate
+             tions, general location and approximate extents of vapor regions,                  R ⫽ universal gas constant
+             and approximate values of turbulence intensity. Approximate                R e , R c ⫽ vapor generation, condensation rates
+             bubble size variations can also be deduced if desired. Since the                 Re ⫽ Reynolds number
+             model seems to be reasonably accurate for predictions of perfor-                 RB ⫽ bubble radius
+             mance parameters over a wide range of conditions, it is very likely                 S ⫽ surface tension
+             that the detailed flow characteristics are also in the realistic                   T ⫽ temperature
+             ranges. Such details can provide a sound foundation for the de-                  U ⬁ ⫽ freestream velocity
+             velopment of correlations for cavitation induced noise levels. A                   V ⫽ fluid velocity vector
+             preliminary module based on integration of Lighthill equation us-                V ch ⫽ flow characteristic velocity
+             ing a Kirchoff-Ffowacs-Williams-Hawking 共KWFH兲 solver has                         W ⫽ molecular weight of non-condensible gas
+             already been developed and used on vane pump noise predictions.                  We ⫽ Weber number
+             Likewise, appropriate additional equations and modules can be
+             incorporated for the predictions of approximate location and mag-      Greek
+             nitude of cavitation induced surface damage.                                        ␣ ⫽ angle of attack
+                Because of the intricate inter-coupling of various physical mod-    ␣ e , ␣ v , ␣ g ⫽ liquid, vapor, gas volume fraction
+             els and numerical solution procedures and computer software data          ␳, ␳ e , ␳ v ⫽ density of mixture, liquid, vapor
+             structures, the model extensions mentioned above will be best                       ␴ ⫽ surface tension
+             performed by universities and/or interested R&D groups working                   ␮, ␯ ⫽ dynamic, kinematic viscosities
+             in close collaboration with the authors of the present paper.                       ⌺ ⫽ cavitation number
+
+             Journal of Fluids Engineering                                                                    SEPTEMBER 2002, Vol. 124 Õ 623
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+             References                                                                                   ASME FED Meeting, Paper No. FEDSM’97-3272, Vancouver, Canada.
+                                                                                                     关12兴 Brennen, C. E., 1995, Cavitation and Bubble Dynamics, Oxford University
+               关1兴 Kubota, A., Kato, H., and Yamaguchi, H., 1992, ‘‘A New Modeling of Cavi-               Press, Oxford.
+                   tating Flows: A Numerical Study of Unsteady Cavitation on a Hydrofoil Sec-        关13兴 Markatos, N. C., and Singhal, A. K., 1982, ‘‘Numerical Analysis of One-
+                   tion,’’ J. Fluid Mech., 240, pp. 59–96.                                                Dimensional, Two-Phase Flow a Vertical Cylindrical Pump,’’ Adv. Eng. Soft-
+               关2兴 Wang, Y-C. and Brennen, C. E., 1994, ‘‘Shock Wave Development in the                   ware, 4„3…, pp. 99–106.
+                   Collapse of a Cloud of Bubbles,’’ ASME FED, Vol. 194, Cavitation and Mul-         关14兴 Stoffel, B., and Schuller, W., 1995, ‘‘Investigations Concerning the Influence
+                   tiphase Flow, pp. 15–19.
+                                                                                                          of Pressure Distribution and Cavity Length on Hydrodynamic Cavitation In-
+               关3兴 Keller, A. P., and Rott, H. K., 1997, ‘‘The Effect of Flow Turbulence on
+                                                                                                          tensity,’’ ASME Fluids Eng. Conf., Hilton Head, SC.
+                   Cavitation Inception,’’ ASME FED Meeting, Vancouver, Canada.
+                                                                                                     关15兴 Hinze, J. O., 1975, Turbulence, 2nd Ed. McGraw Hill, New York.
+               关4兴 Janssens, M. E., Hulshoff, S. J., and Hoejijmakers, H. W. M., ‘‘Calculation of
+                                                                                                     关16兴 Watanabe, M., and Prosperetti, A., 1994, ‘‘The Effect of Gas Diffusion on the
+                   Unsteady Attached Cavitation,’’ 28th AIAA Fluid Dynamics Conference,
+                                                                                                          Nuclei Population Downstream of a Cavitation Zone,’’ ASME FED Vol. 190,
+                   AIAA-97-1936.
+               关5兴 Hsiao, C.-T., and Pauley, L. L., 1997, ‘‘Numerical Study of Tip Vortex Cavi-           Cavitation and Gas Liquid Flow in Fluid Machinery and Devices.
+                   tation Inception Using a Bubble Dynamics Model,’’ ASME FED Meeting,               关17兴 Reisman, G., Duttweiler, and Brennen, C., 1997, ‘‘Effect of Air Injection on
+                   Vancouver, Canada.                                                                     the Cloud Cavitation of a Hydrofoil,’’ ASME FED Meeting, Vancouver,
+               关6兴 Choi, J. K., and Kinnas, S. A., 1997, ‘‘Cavitating Propeller Analysis Inside of        Canada.
+                   a Tunnel,’’ ASME FED Meeting, Vancouver, Canada.                                  关18兴 CFDRC, 2001, ‘‘CFD-ACE⫹ Theory and Users’ Manuals and Tutorials.’’
+               关7兴 Fortes-Patella, R., and Reboud, J. L., 1998, ‘‘A New Approach to Evaluate the     关19兴 Shen, Y. J., and Dimotakis, P. E., 1989, ‘‘The Influence of Surface Cavitation
+                   Cavitation Erosion Power,’’ ASME J. Fluids Eng., 120, pp. 335–388.                     on Hydrodynamic Forces,’’ Proc. 22nd ATTC, St. Johns.
+               关8兴 Kunz, R. F., Boger, D. A., Chyczewski, T. S., Stinebring, D. R., Gibeling, H.     关20兴 Rouse, H., and McNown, J. S., 1948, ‘‘Cavitation and Pressure Distribution,
+                   J., and Govindan, T. R., 1999, ‘‘Multi-Phase CFD Analysis of Natural and               Head Forms at Zero Angle of Yaw,’’ Iowa Institute of Hydraulic Research,
+                   Ventilated Cavitation about Submerged Bodies,’’ FEDSM99-3764, ASME Flu-                Iowa City.
+                   ids Eng. Conf., San Francisco, CA.                                                关21兴 Nurick, W. H., 1976, ‘‘Orifice Cavitation and its Effect on Spray Mixing,’’
+               关9兴 Roth, K. W., and Massah, H., 1999, ‘‘Prediction of Caviation Damage: A                 ASME J. Fluids Eng., 98, pp. 681– 687.
+                   Comparison of Computational Fluid Dynamics and Experimental Results,’’            关22兴 Athavale, M. M., Li, H. Y., Jiang, Y, and Singhal, A. K., 2000, ‘‘Application of
+                   FEDSM99-6760, ASME Fluids Eng. Conf., San Francisco, CA.                               the Full Cavitation Model to Pumps and Inducers,’’ ISROMAC-8, Honolulu,
+              关10兴 Avva, R. K., Singhal, A. K., and Gibson, D. H., 1995, ‘‘An Enthalpy Based              HI.
+                   Model of Cavitation,’’ ASME FED Summer Meeting, Hilton Head Island.               关23兴 Athavale, M. M., Li, H. Y., and Singhal, A. K., 2001, ‘‘Numerical Analysis of
+              关11兴 Singhal, A. K., Vaidya, N., and Leonard, A. D., 1997, ‘‘Multi-Dimensional              Cavitating Flows in Rocket Turbopump Elements,’’ Paper No. AIAA-2001-
+                   Simulation of Cavitating Flows Using a PDF Model for Phase Change,’’                   3400.
+
+
+
+
+             624 Õ Vol. 124, SEPTEMBER 2002                                                                                                      Transactions of the ASME
+
+
+Downloaded From: http://www.asmedl.org/ on 04/21/2013 Terms of Use: http://asme.org/terms
+

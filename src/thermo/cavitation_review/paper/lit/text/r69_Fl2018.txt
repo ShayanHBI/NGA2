@@ -1,0 +1,715 @@
+A Numerical Model for Three-Phase
+Liquid-Vapor-Gas Flows with Relaxation
+Processes
+
+Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+
+
+
+Abstract We are interested in three-phase flows involving the liquid and vapor
+phases of one species and a third inert gaseous phase. We describe these flows by a
+single-velocity multiphase flow model composed of the phasic mass and total energy
+equations, the volume fraction equations, and the mixture momentum equation.
+The model includes stiff mechanical and thermal relaxation source terms for all the
+phases, and chemical relaxation terms to describe mass transfer between the liquid
+and vapor phases of the species that may undergo transition. The homogeneous
+hyperbolic portion of the equations is solved numerically via a finite volume
+wave propagation scheme. Relaxation terms are treated by routines that exploit
+algebraic equilibrium conditions for the relaxed states. We present numerical results
+for a three-phase cavitation tube test, showing that the predicted wave speed for
+different levels of activation of instantaneous relaxation processes agrees with the
+theoretical findings on the sub-characteristic interlacing of the wave speeds of the
+corresponding hierarchy of relaxed models. A two-dimensional simulation of an
+underwater explosion is also presented.
+Keywords: Multiphase compressible flows, relaxation processes, phase transition,
+finite volume schemes, Riemann solvers.
+Mathematics Subject Classification: 65M08, 76T10.
+
+
+
+Marica Pelanti
+IMSIA, UMR 9219 ENSTA ParisTech - EDF - CNRS - CEA, Université Paris-Saclay
+828, Boulevard des Maréchaux, 91762 Palaiseau Cedex, France
+e-mail: marica.pelanti@ensta-paristech.fr
+Keh-Ming Shyue
+Department of Mathematics, National Taiwan University, Taipei 106, Taiwan
+e-mail: shyue@ntu.edu.tw
+Tore Flåtten
+Norwegian University of Science and Technology
+Kolbjørn Hejes vei 2, NO-7491 Trondheim, Norway
+e-mail: toref@math.uio.no
+
+
+                                                                                   1
+2                                            Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+1 Introduction
+
+We are interested in the simulation of three-phase flows involving the liquid
+and vapor phases of one species and a third non-condensable gaseous phase.
+Applications are for instance the simulation of flows around high speed cavitating
+underwater devices [13] and the modelling of underwater explosions [15, 2]. We
+describe these multiphase flows by a hyperbolic single-velocity compressible flow
+model with stiff pressure relaxation, which extends the two-phase formulation that
+we have considered in previous work [11]. The model includes thermal relaxation
+terms to account for heat transfer processes between all the phases, and chemical
+relaxation terms to describe mass transfer between the liquid and vapor phases
+of the species that may undergo transition. Similar multiphase models have been
+for instance presented in [13, 7]. The formulation that we adopt here with phasic
+total energy equations is particularly convenient to develop a mixture-energy-
+consistent numerical model, in the sense defined in [11] for the two-phase case (see
+also Section 3). The homogeneous hyperbolic portion of the equations is solved
+numerically via a finite volume wave propagation scheme that uses a simple HLLC-
+type Riemann solver. Stiff relaxation source terms are handled by efficient numerical
+procedures that exploit algebraic equilibrium conditions for the relaxed states. One
+special focus of this work is the study of the effects of heat and mass transfer on the
+speed of wave propagation. We first derive analytical expressions of the speed of
+sound of the relaxed multiphase models associated to different levels of activation
+of infinitely fast relaxation processes, and we demonstrate that sub-characteristic
+conditions hold. We then show through a one-dimensional three-phase cavitation
+tube experiment that the behaviour of the wave speed predicted numerically is
+consistent with our theoretical findings. This paper is organized as follows. In
+Section 2 we present the multiphase flow model under study. Here we also analyze
+the characteristic speeds of the relaxed models associated to the parent relaxation
+model. In Section 3 we illustrate the numerical method that we have developed
+to solve the three-phase flow equations. Some numerical experiments are finally
+presented in Section 4, including a two-dimensional simulation of an underwater
+explosion.
+
+
+
+2 Single-Velocity Multiphase Compressible Flow Model
+
+We consider an inviscid compressible flow composed of N phases that we assume
+in kinematic equilibrium with velocity u. In this work we are specifically interested
+in three-phase flows, N = 3, nonetheless we shall present here a general multiphase
+flow formulation. The volume fraction, density, internal energy per unit volume, and
+pressure of each phase will be denoted by αk , ρk , Ek , pk , k = 1, . . . N, respectively. We
+                                                                            2
+will denote the total energy for the kth phase with Ek = Ek + ρk |u|2 . The saturation
+                  αk = 1. The mixture density is ρ = k=1        αk ρk , the mixture internal
+             PN                                          PN
+condition is k=1
+A Numerical Model for Three-Phase Flows with Relaxation                                                   3
+                                                                                       2
+energy is E = k=1    αk Ek , and the mixture total energy is E = k=1 αk Ek = E + ρ |u|2 .
+               PN                                               PN
+Mechanical and thermal transfer processes are considered in general for all the
+phases. We assume that one species in the mixture can undergo phase transition, so
+that it can exist as a vapor or a liquid phase, and mass transfer terms are accounted
+for this species only. We will use the subscripts 1 and 2 to denote the liquid and
+vapor phases of this species. We describe the N-phase flow under consideration by
+a compressible flow model that extends the six-equation two-phase flow system that
+we studied in [11]. The model system is composed of the volume fraction equations
+for N − 1 phases, the mass and total energy equations for all the N phases, and d
+mixture momentum equations, where d denotes the spatial dimension:
+
+∂t αk + u · ∇αk =      j=1 Pk j ,   k = 1, 3, . . . , N,
+                    PN
+                                                                                                      (1a)
+∂t (α1 ρ1 ) + ∇ · (α1 ρ1 u) = M ,                                                                     (1b)
+∂t (α2 ρ2 ) + ∇ · (α2 ρ2 u) = −M                                                                      (1c)
+∂t (αk ρk ) + ∇ · (αk ρk u) = 0 , k = 3, . . . , N ,                                                  (1d)
+                          P          
+∂t (ρu) + ∇ · ρu ⊗ u + k=1    N
+                                 αk pk I = 0 ,                                          (1e)
+                                                                                  2
+                                                                                     
+∂t (α1 E1 ) + ∇ · (α1 (E1 + p1 )u) + Υ1 = − Nj=1 pI1 j P1 j + Nj=1 Q1 j + gI + |u|2 M , (1f)
+                                           P                 P
+
+                                                                                  2
+                                                                                     
+∂t (α2 E2 ) + ∇ · (α2 (E2 + p2 )u) + Υ2 = − Nj=1 pI2 j P2 j + Nj=1 Q2 j − gI + |u|2 M , (1g)
+                                           P                 P
+
+∂t (αk Ek ) + ∇ · (αk (Ek + pk )u) + Υk = −         j=1 pIk j Pk j +    j=1 Qk j ,   k = 3, . . . , N . (1h)
+                                                 PN                    PN
+
+The non-conservative terms Υk appearing in the phasic total energy equations (1f)–
+(1h) are given by
+                            P                      
+                Υk = u · Yk ∇ Nj=1 α j p j − ∇(αk pk ) , k = 1, . . . , N ,   (1i)
+
+where Yk = αkρρk denotes the mass fraction of phase k. In the system above Pk j and
+Qk j represent the volume transfer and the heat transfer, respectively, between the
+phases k and j, k, j = 1, . . . N. The term M indicates the mass transfer between the
+liquid and vapor phases indexed with 1 and 2. The transfer terms are defined as
+relaxation terms:
+
+             Pk j = µk j (pk − p j ) ,   Qk j = ϑk j (T j − T k ) ,     M = ν(g2 − g1 ) ,               (2)
+
+where T k denotes the phasic temperature, gk the phasic chemical potential, and
+where we have introduced the mechanical, thermal and chemical relaxation param-
+eters µk j = µ jk ≥ 0, ϑk j = ϑ jk ≥ 0, and ν = ν12 = ν21 ≥ 0, respectively. Note that
+Pk j = −P jk and Qk j = −Q jk . The quantities pIk j = pI jk are interface pressures and gI
+is an interface chemical potential. We shall assume that mechanical equilibrium is
+reached instantaneously for all the phases, µk j = µ jk ≡ µ → +∞, that is, mechanical
+relaxation processes are infinitely fast. Following [14] we then consider that thermal
+4                                              Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+and chemical relaxation processes are either inactive, ϑk j = 0, ν = 0, or they act
+infinitely fast, ϑk j → +∞, ν → +∞. Heat and mass transfer may be activated at
+selected locations, for instance at interfaces for a phase pair (k, j), identified by
+min(αk , α j ) > , where  is a tolerance.
+    The closure of the system (1) is obtained through the specification of an equation
+of state (EOS) for each phase pk = pk (Ek , ρk ), T k = T k (pk , ρk ). Here in particular we
+will adopt the widely used stiffened gas (SG) equation of state:
+                                                                                    pk + $k
+    pk (Ek , ρk ) = (γk −1)Ek −γk $k −(γk −1)ηk ρk    and     T k (pk , ρk ) =                   , (3)
+                                                                                 κvk ρk (γk − 1)
+where γk , $k , ηk and κvk are constant material-dependent parameters. The corre-
+                                                                         γ
+sponding expression for the phasic entropy is sk = κvk log(T k k (pk + $k )−(γk −1) ) + η0k ,
+where ηk = constant, and gk = hk − T k sk . The parameters for the SG EOS for the
+         0
+
+liquid and vapor phases of the species that may undergo transition are determined
+by imposing that the theoretical saturation curve defined by g1 = g2 matches the
+experimental one for the considered material [6]. The mixture pressure law is
+determined by the mixture energy relation E = k=1              αk Ek (p, ρk ), where we have used
+                                                       PN
+the mechanical equilibrium conditions pk = p, ∀k = 1, . . . , N in the phasic energy
+laws Ek (pk , ρk ).
+   Since here we will consider relaxation parameters either = 0 or → ∞, a specifica-
+tion of the expression for the interface quantities pIk j , gI is not needed. Nevertheless,
+let us remark that the definition of these interface quantities must be consistent
+with the second law of thermodynamics, which requires a non-negative entropy
+production for the mixture. By writing the equation for the mixture entropy and
+by following the arguments in [3], one can infer the following sufficient consistency
+conditions: pIk j ∈ [min(pk , p j ), max(pk , p j )], and gI ∈ [min(g1 , g2 ), max(g1 , g2 )].
+   The model (1) is hyperbolic and the associated speed of sound cf (non-
+equilibrium or frozen sound speed) is
+                                            v
+                                            u
+                                            t N
+                                               X
+                                      cf =            Yk c2k ,                                 (4)
+                                                k=1
+
+wherep ck is the speed of sound of phase k, which can be expressed as
+ck = Γk hk + χk , where hk = (Ek + pk )/ρk is the specific enthalpy of phase k,
+Γk = (∂pk /∂Ek )ρk , and χk = (∂pk /∂ρk )Ek .
+
+
+
+2.1 Hierarchy of Multiphase Relaxed Models and Speed of Sound
+
+In the considered limit of instantaneous mechanical relaxation µk j ≡ µ → ∞, the
+model system (1) reduces to a hyperbolic single-velocity single-pressure model
+which is a generalization of the five-equation two-phase flow model of Kapila
+et al. [5]. The reduced pressure equilibrium model can be derived by means of
+A Numerical Model for Three-Phase Flows with Relaxation                                                                          5
+
+asymptotic techniques. Denoting with p the equilibrium pressure, we obtain the
+following relaxed system, composed of 2N + d equations:
+                                                                                !
+                                  Γ1 P N            ρc2p PN          Γj     Γi
+    ∂t α1 + u · ∇α1 = K1 ∇ · u + ρ c2 j=2 Q1 j − α1 ρ c2 j,i=1 Q ji ρ c2 − ρ c2
+                                               1 1                              1 1                         j j      i i
+                                                                                         i> j
+                                                                                                            !
+           ρc2                                             αj                        2 α1
+        + ρ cp2 (Γ1 (gI − h1 ) + c21 )                j=2 ρ j c2 + (Γ2 (gI − h2 ) + c2 ) ρ2 c2                  M,
+                                                   PN
+                                                                                                                               (5a)
+            1 1                                                  j                                      2
+                                                                                                                           !
+                                                                               ρc2 PN           Γj
+    ∂t αk + u · ∇αk = Kk ∇ · u + ρΓck2                   j=1 Qk j − αk ρ c2
+                                                                                                         Γi
+                                                      PN                  p
+                                               k k                              k k
+                                                                                    j,i=1 Q ji ρ j c2 − ρi c2
+                                                                                                    j       i
+                                                         j,k                         i> j
+                            Γ2 (gI −h2 )+c22       Γ1 (gI −h1 )+c21
+                                                                     
+        +ρc2p ραck2              ρ2 c22
+                                               −        ρ1 c21
+                                                                          M,       k = 3, . . . , N ,                          (5b)
+                  k k
+
+    ∂t (α1 ρ1 ) + ∇ · (α1 ρ1 u) = M ,                                                                                          (5c)
+    ∂t (α2 ρ2 ) + ∇ · (α2 ρ2 u) = −M ,                                                                                         (5d)
+    ∂t (αk ρk ) + ∇ · (αk ρk u) = 0 ,                k = 3, . . . , N ,                                                        (5e)
+    ∂t (ρu) + ∇ · (ρu ⊗ u + pI) = 0 ,                                                                                          (5f)
+    ∂t E + ∇ · ((E + p)u) = 0 ,                                                                                                (5g)
+
+where                                                                          !
+                                                                                        ρc
+                                                                                        2       
+                        Kk = ρc2p αk Nj=1 α j ρ 1c2 − ρ 1c2                        = αk ρ cp2 − 1 .
+                                    P
+                                                                                                                                (6)
+                                               k k      j j                                 k k
+                                      j,k
+
+In the relations above we have introduced the pressure equilibrium speed of sound
+c p (a generalization of Wood’s sound speed), defined by
+                                                             N         − 1
+                                                             X αk  2
+                                                   c p = ρ           .                                                   (7)
+                                                                   ρ c2 
+                                                                k=1 k k
+
+Let us note that the source terms in the volume fraction equations (5a), (5b) result
+from the asymptotic limit of instantaneous pressure relaxation.
+    More generally, a hierarchy of hyperbolic multiphase flow models can be estab-
+lished based on the assumptions on equilibria attained by different combinations
+of instantaneous relaxation processes. In particular, we study here the expression
+of the speed of sound for the relaxed models in the hierarchy, similar to [3, 4].
+We can derive the following results, valid for any equation of state, whose full
+demonstration will be detailed elsewhere, together with the derivation of (5). First,
+assuming instantaneous mechanical equilibrium µ jk ≡ µ → +∞ for all the phases
+and thermal equilibrium ϑk j ≡ ϑ → +∞ for M phases, 2 ≤ M ≤ N, we obtain a
+hyperbolic relaxed system of 2N − M + 1 + d equations characterized by the speed
+of sound c pT,M , defined by
+6                                                 Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+                                       M−1        M
+                                                                                2
+                   1     1     ρT      X         X              Γ j     Γ k
+                                                                                 
+                       = 2 + PM            C pk       C p j  2 −                ,            (8)
+              c pT,M 2  cp    k=1 C pk k=1      j=k+1
+                                                                  ρ j c j ρk ck 
+                                                                               2
+
+
+where T denotes the equilibrium temperature, C pk = αk ρk κ pk , κ pk = (∂hk /∂T k ) pk
+(specific heat at constant pressure), and we recall Γk = (∂pk /∂Ek )ρk . If additionally
+we assume instantaneous chemical relaxation between the liquid and vapor phases 1
+and 2, ν → +∞, we obtain a hyperbolic relaxed system of 2(N − M + 1) + d equations
+characterized by a speed of sound c pT g,M , defined by
+                                           M                          M
+                                                                               2
+               1             1           ρTX Γk C pk 1 dT ! X               
+                     =         +                          −              C pk
+                                                                                  ,              (9)
+                                                     ρ
+                                             
+           c pT g,M 2 c pT,M 2
+                                 P M                    c2   T dp
+                                  k=1 C pk       k=1  k  k        sat k=1
+                                                                                   
+
+where we have introduced the derivatives (dT/dp)sat evaluated on the liquid-vapor
+saturation curve. Analogously to the two-phase case [3], it is easy to observe
+that sub-characteristic conditions hold, namely the speed of sound of the N-phase
+mixture is reduced whenever an additional equilibrium assumption is introduced:
+c pT g ≡ c pT g,N ≤ c pT g,M , c pT ≡ c pT,N ≤ c pT,M , and c pT g < c pT < c p < cf .
+Remark. In [11] an additional term of the form M/ρI was written in the volume
+fraction equation of the six-equation two-phase model, with ρI representing an
+interface density. Similar to [3], this term is not included in the present multiphase
+model (1). The purpose of the term M/ρI in [11] was to indicate the influence of
+the mass transfer process on the evolution of the volume fraction. Nonetheless, the
+rigorous derivation of the pressure-relaxed model (5) from the system (1) reveals
+that indeed mass transfer terms affect αk via the pressure relaxation process, as we
+observe from the contribution of M appearing in (5a), (5b). Note that neglecting
+the term M/ρI in the six-equation model of [11] does not affect the numerical
+model and the numerical results presented there, since ν = 0 or ν → ∞, and
+the numerical procedure for treating instantaneous chemical relaxation consists in
+imposing directly algebraic thermodynamic equilibrium conditions.
+
+
+
+3 Numerical Method
+
+We focus now on the numerical approximation of the multiphase system (1), which
+we can write in compact vectorial form as
+
+                       ∂t q + ∇ · F (q) + ς(q, ∇q) = ψµ (q) + ψϑ (q) + ψν (q) ,                   (10)
+
+where q = [α1 , α3 , . . . , αN , α1 ρ1 , . . . , αN ρN , ρu, α1 E1 , . . . , αN E N ]T ∈ R3N−1+d is the
+vector of the unknowns, F (q) represents the conservative portion of the system
+and ς(q, ∇q) is the non-conservative term. The source terms ψµ , ψϑ , and ψν in
+the system above contain mechanical, thermal, and chemical relaxation terms,
+respectively. To numerically solve the system (10) we use the same techniques that
+A Numerical Model for Three-Phase Flows with Relaxation                                7
+
+we have developed for the two-phase model in [11]. A fractional step method is
+employed, where we alternate between the solution of the homogeneous system
+∂t q + ∇ · F (q) + ς(q, ∇q) = 0 and the solution of a sequence of systems of ordinary
+differential equations (ODEs) that take into account the relaxation source terms ψµ ,
+ψϑ , and ψν . As in [11], the resulting method is mixture-energy-consistent, in the
+sense that (i) it guarantees conservation at the discrete level of the mixture total
+energy; (ii) it guarantees consistency by construction of the values of the relaxed
+states with the mixture pressure law. The method has been implemented by using
+the libraries of the clawpack software [10].
+
+
+
+3.1 Solution of the Homogeneous System
+
+To solve the hyperbolic homogeneous portion of (10) we employ the wave-
+propagation algorithms of [9, 8], which are a class of Godunov-type finite volume
+methods to approximate hyperbolic systems of partial differential equations. We
+shall consider here for simplicity the one-dimensional case in the x direction, and
+we refer the reader to [9] for a comprehensive presentation of these numerical
+schemes. We assume a grid with cells of uniform size ∆x, and we denote with Qni
+the approximate solution of the system at the ith cell and at time tn , i ∈ Z, n ∈ N. The
+second-order wave propagation algorithm has the form
+                        ∆t +                          ∆t
+         Qn+1 = Qni −      (A ∆Qi−1/2 + A− ∆Qi+1/2 ) − (F̃i+1/2 − F̃i−1/2 ) .       (11)
+          i
+                        ∆x                            ∆x
+Here A∓ ∆Qi+1/2 are the so-called fluctuations arising from Riemann problems at
+cell interfaces (i + 1/2) between cells i and (i + 1), and F̃i+1/2 are correction terms
+for (formal) second order accuracy. To define the fluctuations, a Riemann solver
+must be provided. For the present work, we have developed a numerical scheme
+in one and two spatial dimensions for the three-phase case, N = 3, by adopting a
+HLLC-type Riemann solver analogous to the one that we have presented in [11]
+for the two-phase case. This solver guarantees conservation of the partial densities
+αk ρk , the mixture momentum ρu, and the mixture total energy E = k=1       αk Ek . This
+                                                                       PN
+simple HLLC-type solver omits the discretization of the non-conservative terms Υk
+in the phasic energy equations. We refer to [11] for a discussion on this point and
+the rationale for this approach. We just remark here that for the two-phase case we
+have done comparisons of this HLLC-type solver with Riemann solvers that take
+into account the non-conservative terms Υk , including a Roe-type solver [11, 12]
+and a new Suliciu-type solver [1], and no relevant differences were observed in the
+results. Details on the Suliciu-type solver will be reported elsewhere.
+8                                               Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+3.2 Relaxation Steps
+
+Similar to [7, 11], the numerical relaxation procedures to handle infinitely fast
+transfer processes are based on the idea of imposing directly equilibrium conditions
+to obtain a simple system of algebraic equations to be solved in each relaxation
+sub-step.
+
+
+3.2.1 Mechanical Relaxation
+
+We consider the solution of the system ∂t q = ψµ (q) in the limit µk j ≡ µ → ∞.
+We denote with superscript 0 the quantities at initial time, which come from the
+solution of the homogeneous system, and with superscript ∗ the quantities at final
+time, which are the quantities at mechanical equilibrium. First, we easily see that
+the exact solution of the system of ODEs gives (αk ρk )∗ = (αk ρk )0 , k = 1, . . . , N, and
+(ρu)∗ = (ρu)0 , E ∗ = E 0 , hence u∗ = u0 and E∗ = E0 . We then integrate the equations
+for the phasic total energies by approximating the interface pressures pIk j with their
+values at equilibrium p∗Ik j = p∗ . This gives N equations of the form
+
+    (αk Ek )∗ − (αk Ek )0 = (αk Ek )∗ − (αk Ek )0 = −p∗ (α∗k − α0k ),   k = 1, 2, . . . , N .   (12)
+
+Imposing the pressure equilibrium conditions pk = p∗ , ∀k = 1, . . . , N, at final time
+the phasic internal energies are then expressed as E∗k = Ek (p∗ , (αk ρk )0 /α∗k ). With
+                                                         αk = 1 give N + 1 equations for
+                                                    PN
+these relations system (12) and the constraint k=1
+the unknowns α∗k , k = 1, . . . , N, and p∗ . For the particular case of the SG EOS the
+problem can be reduced to the solution of a polynomial equation of degree N for the
+equilibrium pressure p∗ . Furthermore, for the case studied here with three phases,
+N = 3, and two gaseous phases governed by a SG EOS with $k = 0 (see eq. (3)),
+the polynomial equation of degree 3 for p∗ reduces to a quadratic equation, whose
+physically admissible solution is easily found.
+
+
+3.2.2 Thermal Relaxation
+
+If thermal relaxation terms are also activated, then we consider the solution of a
+system of the form ∂t q = ψµ (q) + ψϑ (q), with µk j ≡ µ → ∞ for all phase pairs, and
+ϑk j ≡ ϑ → ∞ for some desired pairs (k, j). Let us assume instantaneous thermal
+equilibrium for M phases, 2 ≤ M ≤ N, in addition to mechanical equilibrium
+for all phases. We will denote equilibrium values with the superscript ∗∗. Then,
+similar to the case of pressure relaxation, we can write (αk ρk )∗∗ = (αk ρk )0 , k =
+1, . . . , N, (ρu)∗∗ = (ρu)0 , E ∗∗ = E 0 , and E∗∗ = E0 . Moreover, we write N − M
+equations of the form (12) with (·)0 replaced by (·)∗ and (·)∗ replaced by (·)∗∗ ,
+the mechanical equilibrium conditions p∗∗      k = p , ∀k = 1, . . . , N, and the thermal
+                                                     ∗∗
+
+equilibrium conditions T k = T for M phases. All these relations give a system
+                              ∗∗     ∗∗
+
+of algebraic equations to be solved for the equilibrium values α∗∗           ∗∗
+                                                                        k , p . As for the
+A Numerical Model for Three-Phase Flows with Relaxation                                9
+
+mechanical relaxation step, the solution of this system of algebraic equations can
+be reduced to the solution of a polynomial equation of degree N for the pressure
+p∗∗ when the SG EOS is adopted. The problem reduces further to the solution of
+a quadratic equation for the case N = 3 with two gaseous phases governed by SG
+pressure laws with $k = 0.
+
+
+3.2.3 Thermo-Chemical Relaxation
+
+If thermo-chemical relaxation is activated for the species that may undergo liq-
+uid/vapor transition, then we need to solve a system of ODEs of the form ∂t q =
+ψµ (q) + ψϑ (q) + ψν (q), with µk j ≡ µ → ∞ for all phase pairs, ϑk j ≡ ϑ → ∞ for some
+phase pairs (k, j), and ν → +∞ for the phase pair (1, 2). Let us assume instantaneous
+thermal equilibrium for M phases, including at least the phases 1 and 2. We denote
+the quantities at thermodynamic equilibrium with the superscript ⊕. First, we can
+write ρ⊕ = ρ0 , (ρu)⊕ = (ρu)0 , E ⊕ = E 0 , and E⊕ = E0 . Moreover, we write N − M
+equations of the form (12) with (·)0 replaced by (·)∗∗ and (·)∗ replaced by (·)⊕ , the
+mechanical equilibrium conditions p⊕k = p⊕ , ∀k = 1, . . . , N, the thermal equilibrium
+conditions T k⊕ = T ⊕ for M phases, and the chemical equilibrium condition g⊕1 = g⊕2 .
+This set of algebraic equations can be solved for the values of the equilibrium
+pressure p⊕ , the equilibrium volume fractions α⊕k and the equilibrium densities
+ρ⊕k . For the case of the SG EOS considered here we use a solution procedure
+similar to the two-phase case [11]. First we reduce the set of algebraic conditions
+excluding the chemical equilibrium relation to the solution of a quadratic equation
+for the temperature as a function of the equilibrium pressure, T ⊕ = T ⊕ (p⊕ ). Then
+the expression of T ⊕ (p⊕ ) is introduced into the equilibrium condition g⊕1 = g⊕2 . This
+gives an equation for p⊕ , which is solved by Newton’s iterative method.
+
+
+
+4 Numerical Experiments
+
+We now present some numerical experiments for three phase flows involving the
+liquid and vapor phases of water and a third non-condensable phase. The parameters
+of the SG EOS for water are those used in [11] (we use hereafter the subscripts l and
+v for liquid and vapor, respectively): γl = 2.35, γv = 1.43, ηl = −1167×103 J/kg, ηv =
+2030×103 J/kg, $l = 109 Pa, $v = 0 Pa, κvl = 1816 J/(Kg · K), κvv = 1040 J/(Kg · K),
+η0l = 0 J/(Kg · K), η0v = −23.4 × 103 J/(Kg · K).
+
+
+
+4.1 Three-Phase Water Cavitation Tube
+
+We perform a test that is similar to the two-phase cavitation tube experiment
+presented in [14, 11]. We consider a tube filled initially with liquid water with
+10                                          Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+a uniformly distributed small amount of water vapor αwv = 10−2 and a small
+amount of air (non-condensable gas) αg = 10−1 . Air is modeled as an ideal gas
+with γg = 1.4 (ηg = 0 J/kg, $g = 0 Pa). The initial pressure is p0 = 105 Pa, and the
+initial densities correspond to the temperature T 0 = 354 K. A velocity discontinuity
+is set at initial time at the middle of the tube, with u0 = −20 m/s on the left
+and u0 = 20 m/s on the right. We use 3000 grid cells over the interval [0, 1],
+and CFL = 0.5. We perform the simulation with different levels of activation of
+instantaneous relaxation processes: (i) only mechanical relaxation (p-relaxation);
+(ii) mechanical relaxation for all the three phases and thermal relaxation for the
+liquid-vapor pair only (pT (lv)-relaxation); (iii) mechanical and thermal relaxation
+for all the phases (pT -relaxation); (iv) mechanical relaxation for all the phases and
+thermal and chemical relaxation for the liquid-vapor pair (pT (lv)g-relaxation); (v)
+mechanical and thermal relaxation for all the phases and chemical relaxation for the
+liquid-vapor pair (pT g-relaxation). Second-order results are displayed in Figure 1
+for the pressure, the velocity, the total gaseous volume fraction αwv + αg , and the
+vapor mass fraction. In all the cases we observe two rarefactions propagating in
+opposite directions that produce a pressure decrease in the middle region of the
+tube, and, correspondingly, an increase of the total gaseous component. For the cases
+with activation of mass transfer, i.e. pT (lv)g- and pT g-relaxation, two evaporation
+waves develop, causing an increase of the vapor mass fraction in the middle region.
+Note that in these cases the pressure decreases in the cavitation zone until the
+saturation value is reached, whereas the pressure reaches much lower values here
+if mass transfer is not activated. By inspecting the results we observe that the
+speed of the leading edges of the two rarefactions decreases for any additional
+instantaneous thermal equilibrium process that we activate in the computation,
+consistently with the sub-characteristic property demonstrated theoretically for the
+hierarchy of relaxed models in Section 2.1. Let us note that chemical relaxation
+is not active here around the rarefaction fronts since mass transfer in this test is
+activated under the metastability condition T liquid > T sat (p).
+
+
+
+4.2 Underwater Explosion Close to a Rigid Surface
+
+In this test we simulate a cylindrical underwater explosion (UNDEX) close to a
+rigid surface. Following [15], we consider an initial bubble of highly pressurized
+gas (combustion products) surrounded by liquid water and located near an upper flat
+wall. Three fluid components are involved in this problem: liquid water, water vapor,
+and combustion gases. The domain is [−0.6, 0.6] × [−0.7, 0] m2 , and the bubble
+initially is located at (xb , yb ) = (0, −0.22) m, and it has radius rb = 0.05 m. Inside the
+bubble we set initially a pressure p = 8290 × 105 Pa, a gas density ρg = 1400 kg/m3 ,
+and volume fractions αwl = αwv = 10−8 for the water phases. Outside the bubble we
+set p = 105 Pa, T = 303 K, and the volume fractions αwv = 10−4 and αg = 10−7 ,
+for water vapor and gas, respectively. An ideal gas law is used for the combustion
+gases, with γg = 2. In this test thermal and chemical relaxation are activated for the
+A Numerical Model for Three-Phase Flows with Relaxation                                                                  11
+
+          4              pressure at t = 0.006                                       velocity at t = 0.006
+       x 10
+  10                                                            20
+                                                                       p−relax
+                                                                15     pT(lv)
+                                                                       pT
+   8
+                                                                10     pT(lv)g
+                                                                       pTg
+
+   6                                                             5
+
+                                                                 0
+   4                                                            −5
+              p−relax
+              pT(lv)                                           −10
+   2
+              pT
+              pT(lv)g                                          −15
+              pTg
+   0                                                           −20
+    0             0.2       0.4        0.6       0.8       1      0       0.2          0.4             0.6    0.8    1
+                                  x                                                            x
+              Gaseous phase volume fraction at t = 0.006                        Vapour mass fraction at t = 0.006
+   1                                                            0.01
+              p−relax
+ 0.9          pT(lv)
+              pT
+ 0.8                                                           0.008
+              pT(lv)g
+              pTg
+ 0.7
+                                                               0.006
+ 0.6
+
+ 0.5
+                                                               0.004
+ 0.4
+                                                                        p−relax
+ 0.3                                                                    pT(lv)
+                                                               0.002
+                                                                        pT
+ 0.2                                                                    pT(lv)g
+                                                                        pTg
+ 0.1                                                              0
+    0            0.2       0.4        0.6        0.8       1       0       0.2           0.4            0.6    0.8   1
+                                  x                                                                x
+
+Fig. 1 Numerical results for the pressure, velocity, total gas volume fraction, and vapor mass
+fraction for the water cavitation tube test.
+
+
+
+liquid-vapor water pair only. This explosion problem is characterized by a complex
+pattern of shocks and rarefaction waves [15], and the likely occurrence of creation
+and collapse of vapor cavities in the liquid region close to the wall, due to the strong
+rarefactions and subsequent recompression. We show in Figure 2 pseudo-color plots
+of the pressure at two different times. At t = 0.2 ms (upper left plot) the circular
+shock created by the explosion has reflected from the wall, at time t = 0.35 ms
+(lower left plot) a low pressure cavitation region has developed close to the surface.
+The pressure and water vapor mass fraction histories in time at the point (0, 0) at the
+center of the wall are also displayed in the two plots on the right of Figure 2. We
+clearly observe the pressure peak corresponding to the instant at which the circular
+shock hits the wall, the drop of the pressure and consequent growth of a vapor region
+in this zone, which eventually disappears due to the recompression at later times. In
+the literature these type of UNDEX problems are typically simulated by simpler
+single-fluid models [15], or by two-phase flow models [2] that are only able to
+describe mechanical cavitation processes, that is growth/collapse of gas cavities due
+to pressure variations, with no liquid-vapor transition. In contrast, our three-phase
+flow model allows a more accurate description of the thermodynamics of cavitation
+processes, which involve liquid-vapor phase change.
+12                                              Marica Pelanti, Keh-Ming Shyue and Tore Flåtten
+
+                                                                            8                pressure
+                                                                         x 10
+                                                                     5
+
+
+                                                                     4
+
+
+                                                                     3
+                                                            p [Pa]
+                                                                     2
+
+
+                                                                     1
+
+
+                                                                     0
+                                                                      0              2        4           6    8
+                                                                                                  t [s]               −4
+                                                                                                                   x 10
+                                                                                −6       vapor mass fraction
+                                                                         x 10
+
+                                                                     8
+
+                                                                     7
+
+                                                                     6
+
+                                                                     5
+                                                           Yv
+                                                                     4
+
+                                                                     3
+
+                                                                     2
+
+                                                                     1
+
+                                                                     0
+                                                                      0              2        4           6    8
+                                                                                                  t [s]            x 10
+                                                                                                                          −4
+
+
+
+
+Fig. 2 Numerical results for the UNDEX experiment. Left: pressure field at time t = 0.2 ms (top)
+and t = 0.35 ms (bottom). The thick solid circle line indicates the water/bubble interface. Right:
+Pressure history (top) and vapor mass fraction history (bottom) at the point (0, 0) at the center of
+the wall.
+
+
+
+5 Conclusions
+
+We have presented a numerical model for multiphase compressible flows involving
+the liquid and vapor phases of one species and a third inert gaseous phase. The model
+includes mechanical, thermal and chemical relaxation processes. The multiphase
+equations are solved by a mixture-energy-consistent finite volume wave propagation
+method combined with simple and robust procedures for the stiff relaxation terms.
+Numerical results show the efficiency of the presented method in modelling complex
+wave patterns with thermal and mass transfer processes. An analytical study of the
+characteristic speeds of the hierarchy of relaxed models associated to the parent
+relaxation model has been also presented. The presented model is an extension of
+the two-phase flow model that we have introduced in [11]. This novel extension
+allows us the simulation of problems where the dynamical appearance of vapor
+cavities and evaporation fronts in a liquid is coupled to the dynamics of a third non-
+condensable gaseous component governed by its own equation of state. An example
+of application illustrated in the present work is the simulation of an underwater
+explosion close to a rigid wall, where highly pressurized combustion gases (non-
+condensable phase) trigger cavitation processes in a liquid. Another application
+example can be found in [13].
+A Numerical Model for Three-Phase Flows with Relaxation                                            13
+
+Acknowledgements The authors gratefully acknowledge support from the French DGA Grant
+N. 2012.60.0011.00.470.75.01 for M. Pelanti, the Norwegian RCN Grant N. 234126/E30 for M.
+Pelanti and T. Flåtten, the Taiwanese NSC Grant N. 99-2115-M-002-005-MY2 for K.-M. Shyue.
+
+
+
+
+References
+
+ 1. Bouchut, F.: Nonlinear stability of finite volume methods for hyperbolic conservation laws,
+    and well-balanced schemes for sources. Birkhäuser-Verlag (2004)
+ 2. Daramizadeh, A., Ansari, M.R.: Numerical simulation of underwater explosion near air-water
+    free surface using a five-equation reduced model. Ocean Eng. 110, 25–35 (2015)
+ 3. Flåtten, T., Lund, H.: Relaxation two-phase models and the subcharacteristic condition. Math.
+    Models Methods Appl. Sci. 21, 2379–2407 (2011)
+ 4. Flåtten, T., Morin, A., Munkejord, S.T.: Wave propagation in multicomponent flow models.
+    SIAM J. Appl. Math. 8, 2861–2882 (2010)
+ 5. Kapila, A.K., Menikoff, R., Bdzil, J.B., Son, S.F., Stewart, D.S.: Two-phase modeling of
+    deflagration-to-detonation transition in granular materials: Reduced equations. Physics of
+    Fluids 13, 3002–3024 (2001)
+ 6. Le Métayer, O., Massoni, J., Saurel, R.: Elaborating equations of state of a liquid and its vapor
+    for two-phase flow models, Int. J. Therm. Sci. 43, 265–276 (2004)
+ 7. Le Métayer, O., Massoni, J., Saurel, R.: Dynamic relaxation processes in compressible
+    multiphase flows. Application to evaporation phenomena. ESAIM Proc. 40, 103–123 (2013)
+ 8. LeVeque, R.J.: Wave propagation algorithms for multi-dimensional hyperbolic systems, J.
+    Comput. Phys., 131 (1997), 327–353.
+ 9. LeVeque, R.J.: Finite Volume Methods for Hyperbolic Problems. Cambridge University Press
+    (2002)
+10. LeVeque, R.J.: clawpack, http://www.clawpack.org
+11. Pelanti, M., Shyue, K.-M.: A mixture-energy-consistent six-equation two-phase numerical
+    model for fluids with interfaces, cavitation and evaporation waves. J. Comput. Phys. 259,
+    331–357 (2014)
+12. Pelanti, M., Shyue, K.-M.: A mixture-energy-consistent numerical approximation of a two-
+    phase flow model for fluids with interfaces and cavitation. In: Hyperbolic Problems: Theory,
+    Numerics, Applications, Proc. 14th Intl. Conf. on Hyperbolic Problems, AIMS, 839–846
+    (2014).
+13. Petitpas, F., Massoni, J., Saurel, R., Lapebie, E., Munier L.: Diffuse interface models for high
+    speed cavitating underwater systems. Int. J. Multiphase Flows 35, 747–759 (2009)
+14. Saurel, R., Petitpas, F., Abgrall, R.: Modelling phase transition in metastable liquids:
+    application to cavitating and flashing flows, J. Fluid Mech. 607, 313–350 (2008)
+15. Xie, W.F., Liu, T.G., Khoo, B.C.: Application of a one-fluid model for large scale
+    homogeneous unsteady cavitation: The modified Schmidt model. Computers and Fluids 35,
+    1177–1192 (2006)
+

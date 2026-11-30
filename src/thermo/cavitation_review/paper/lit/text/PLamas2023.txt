@@ -1,0 +1,895 @@
+RESEARCH ARTICLE | MARCH 24 2023
+
+The water cavitation line as predicted by the TIP4P/2005
+model 
+Special Collection: Nucleation: Current Understanding Approaching 150 Years After Gibbs
+
+Cintia P. Lamas      ; Carlos Vega   ; Eva G. Noya     ; Eduardo Sanz 
+
+
+
+J. Chem. Phys. 158, 124504 (2023)
+https://doi.org/10.1063/5.0139470
+
+
+
+                                                                                                      CrossMark
+
+                                                                                  
+                                                                                  View     Export
+                                                                                  Online   Citation
+
+
+
+
+                                                                                                                  06 February 2024 15:32:36
+   The Journal
+                                                                                                    ARTICLE            scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+
+     The water cavitation line as predicted
+     by the TIP4P/2005 model
+     Cite as: J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470
+     Submitted: 20 December 2022 • Accepted: 14 February 2023 •
+     Published Online: 24 March 2023
+
+     Cintia P. Lamas,1 , 2           Carlos Vega,1          Eva G. Noya,2    and Eduardo Sanz1,a)
+
+     AFFILIATIONS
+     1
+      Departamento de Química-Física I (Unidad de I+D+i Asociada al CSIC), Facultad de Ciencias Químicas,
+       Universidad Complutense de Madrid, 28040 Madrid, Spain
+     2
+       Instituto de Química Física Rocasolano, CSIC, C/ Serrano 119, 28006 Madrid, Spain
+
+     Note: This paper is part of the JCP Special Topic on Nucleation: Current Understanding Approaching 150 Years After Gibbs.
+     a)
+        Author to whom correspondence should be addressed: esa01@ucm.es
+
+
+     ABSTRACT
+     The formation of vapor bubbles in a metastable liquid, cavitation, is an activated process due to the free energy cost of having both phases at
+     contact. Such an energetic penalty enables the existence of the liquid beyond its thermodynamic borders. Establishing the stability limits of a
+
+
+
+
+                                                                                                                                                             06 February 2024 15:32:36
+     liquid as ubiquitous as water has important practical implications and has thereby attracted a lot of attention. Different experimental strategies
+     and theoretical analyses have been employed to measure and predict the cavitation line, or the pressure–temperature kinetic stability border of
+     liquid water. Understanding the location of the cavitation line requires knowing the cavitation rate dependence on pressure and temperature.
+     Such dependency is difficult to obtain in experiments, and we use molecular simulations with the TIP4P/2005 model to fill this gap. By deeply
+     overstretching liquid water below the saturation pressure, we are able to observe and quantify spontaneous cavitation. To deal with a lower
+     overstretching regime, we resort to the Seeding technique, which consists of analyzing simulations of a liquid containing a vapor bubble
+     under the theoretical framework of Classical Nucleation Theory. Combining spontaneous cavitation with Seeding, we get a wide overview
+     of the cavitation rate. We study two different temperatures (450 and 550 K) and complement our perspective with the results previously
+     obtained at 296.4 K [Menzl et al., Proc. Natl. Acad. Sci. 113, 13582 (2016)] to establish a broad simulation-experiment comparison. We
+     find a good agreement between simulations and both isobaric heating and isochoric cooling experiments using quartz inclusions. We are,
+     however, unable to reconcile simulations with other experimental techniques. Our results predict a decrease in the solid–liquid interfacial free
+     energy as the liquid becomes increasingly overstretched with a temperature independent Tolman length of 0.1 nm. Therefore, the capillarity
+     approximation underestimates the nucleation rate. Nonetheless, it provides a fair indication of the location of the cavitation line given the
+     steep rate vs pressure dependence. Overall, our work provides a comprehensive view of the water cavitation phenomenon and sets an efficient
+     strategy to investigate it with molecular simulations.
+     Published under an exclusive license by AIP Publishing. https://doi.org/10.1063/5.0139470
+
+
+
+
+     I. INTRODUCTION                                                            the user. Superheating is not the only manner to have metastable
+                                                                                liquid water with respect to the vapor. Metastability can also be
+          Many microwave ovens display a sticker with a symbol rec-             achieved by overstretching the liquid below the vapor saturation
+     ommending placing a spoon in the mug where water is heated.                pressure. This route enables probing negative pressures, which is of
+     The spoon acts as a surface to aid the emergence of vapor bubbles.         great interest for the study of the thermodynamic behavior of liquid
+     When bubbles are formed, a liquid–vapor equilibrium is established,        water and the understanding of its anomalies.1–4 The emergence of
+     and heat transferred by microwaves is employed in increasing the           vapor cavities in the metastable liquid (cavitation) sets the limit for
+     number of molecules in the vapor phase rather than in a further tem-       the superheating or the overstretching that the liquid can sustain.
+     perature raise. In the absence of a spoon, however, bubbles may not        Cavitation plays an important role in many industrial, technologi-
+     form, and the liquid may get superheated beyond the boiling tem-           cal, and geological processes,5–11 which makes the understanding of
+     perature. In such cases, water can boil explosively when handled by        the physics that governs it of paramount importance.
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                    158, 124504-1
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                     ARTICLE            scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+           This interest has prompted numerous experimental studies of           “brute force” molecular simulations in a high overstretching regime
+     water cavitation where vapor bubbles arise upon isobaric heating,12         where bubbles appear spontaneously. Although such a regime is
+     application of acoustic waves,13,14 or isochoric cooling.1,15–18 In these   not attainable in experiments, we use brute force results to validate
+     experiments, the metastability limit of the liquid with respect to the      Seeding simulations that do overlap with experimentally relevant
+     vapor is determined. The boundary between the metastable liquid             conditions.
+     and the vapor is a cavitation line in the pressure–temperature plane              Our simulation results for the location of the homo-
+     below which bubbles readily nucleate.1,19,20 This cavitation line is        geneous cavitation line compare satisfactorily with theoretical
+     analogous to the so-called homogeneous ice nucleation line,21 which         predictions20,25 and experimental measurements.1,15 Simulated bub-
+     sets the temperature boundary (along pressure) for the metastabil-          bles have an interfacial thickness of about 1 nm for 450 K and 2 nm
+     ity of the liquid with respect to ice. In both metastability situations     for 550 K. The equi-density28 definition of the bubble radius gives
+     (liquid vs vapor and liquid vs solid), it is the unfavorable interfa-       a better consistency between Seeding and Brute Force simulations
+     cial free energy between the emerging phase (vapor or ice) and the          than the Gibbs equi-molar surface. We infer from our simulations
+     surrounding liquid that enables the survival of the latter beyond its       that the interfacial free energy decreases as vapor bubbles become
+     thermodynamic stability limits.22,23                                        smaller (or as pressure decreases). We also find that the vapor bub-
+           Experimental investigations on cavitation have been comple-           ble pressure obtained by equating its chemical potential to that of
+     mented by theoretical work in the framework of Classical Nucleation         the surrounding liquid is consistent with that given by the density
+     Theory (CNT)2,24,25 or, more recently, Density Functional Theory,20         in the interior of the bubble. This result, although expected, is not
+     with the aim of predicting and understanding the location of the            verified in liquid-to-solid phase transitions.50–52 Overall, our work
+     cavitation line. The agreement between theoretical predictions and          shows that water cavitation can be studied from a molecular perspec-
+     experiments is quite satisfactory1,19,20 if the interfacial free energy     tive, giving experimentally relevant information in a rather efficient
+     between the liquid and the vapor is allowed to decrease when moving         manner.
+     away from coexistence.2,20
+           An important drawback of both theory and experiments is that
+                                                                                 II. SIMULATION DETAILS
+     they do not have access to detailed information at the molecular
+     scale. For instance, the critical bubble (that has a 50% chance of                We use the TIP4P/2005 force field for water, which is a
+     either growing or redissolving) cannot be visualized experimentally         rigid model consisting of three fixed point charges and one
+     due to its small size and short lifetime. Computer simulations can          Lennard–Jones (LJ) center.34
+
+
+
+
+                                                                                                                                                              06 February 2024 15:32:36
+     bridge this gap, and they have been extensively used to study cavita-             Molecular dynamics simulations are performed with the
+     tion in model systems like the Lennard–Jones fluid.26–33 By contrast,       GROMACS package 2018 (single precision).53 When simulating in
+     simulation work for water cavitation is more scarce, due to the             the NpT ensemble, we use the Parrinhello–Rahman barostat,54 with
+     technical difficulty of studying a rare event like cavitation—which         a relaxation time of 2 ps and a compressibility of 10−5 bar−1 . To con-
+     requires the use of special simulation methods—in a costly system           trol the temperature, we use the Nosé–Hoover thermostat55 with
+     from a computational point of view due to the presence of electro-          a relaxation time of 2 ps. For the Verlet integration of the equa-
+     static interactions. Reference 3 pioneers in the simulation work on         tions of motion, we use a time step of 2 fs. To deal with electrostatic
+     water cavitation. With the use of biased simulations that promoted          interactions, we use particle mesh Ewald summations.56 The cut-off
+     the appearance of bubbles in the overstretched liquid, the authors of       radii for the neighbor list, the dispersive Lennard–Jones interactions,
+     Ref. 3 were able to calculate the nucleation rate vs the liquid pres-       and the real part of the electrostatic interactions are 13 Å. Ewald
+     sure for temperature T = 296.4 K. The nucleation rate—the number            summations have been previously used to deal with heterogeneous
+     of critical bubbles that appear per unit of time and volume—is the          systems,57 including water bubbles.3,58 We have checked for spe-
+     central parameter in nucleation. By knowing the nucleation rate, one        cific cases of bubble simulations that the energy barely changes by
+     can estimate the pressure at which cavitation is going to take place in     increasing the Ewald cutoff to 20 Å. Moreover, we find that even
+     a certain experimental setup, which means that one can predict the          using a plain 20 Å cutoff for the electrostatic interactions does not
+     location of the cavitation line. In fact, the authors of Ref. 3 report a    almost change the average energy. These arguments give us con-
+     cavitation pressure of −126 MPa at the studied temperature and for          fidence in the use of Ewald summations with the selected 13 Å
+     the selected water model (TIP4P/200534 ), which is in line with the         real part cutoff. No tail corrections are added to the Lennard–Jones
+     measurements obtained in isochoric cooling in quartz inclusions,1,15        potential due to the presence of two phases with strongly different
+     although at odds with acoustic cavitation experiments.14,35–38              densities in our simulations. We use a switch radius of 12 Å, mean-
+           In this paper, we revisit the cavitation of overstretched water       ing that the LJ potential is not modified up to this radius, after which
+     with simulations using the TIP4P/2005 water model.34 We focus               it is gradually switched off to reach zero at the cut-off radius. The
+     on two different temperatures as compared to Ref. 3, namely 450             LINCS algorithm is used to fix the geometry of the water molecules,
+     and 550 K, enabling a more direct comparison with the regime                with an order of six and four iterations.59,60
+     where most experimental points of the homogeneous cavitation
+     line are available. Moreover, we use an efficient computational
+     approach based on directly simulating the liquid with a vapor               III. RESULTS
+     bubble already formed at the beginning of the simulations.39–41                 Most results discussed below correspond to a temperature of
+     This strategy, called Seeding,29,42–46 combines average properties          450 K. Only at the end, in Sec. III B 5, we add results corre-
+     obtained in the simulations of the vapor bubbles with the theoret-          sponding to 550 K in order to establish a broader comparison with
+     ical formalism of CNT.47–49 We complement Seeding with unbiased             experiments.
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                     158, 124504-2
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                          ARTICLE               scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+     A. Coexistence properties
+           The liquid–vapor equilibrium for this model has been charac-
+     terized in Ref. 61. We recalculate here the coexistence pressure at
+     T = 450 K to both test our simulation setup and to account for the
+     use of a slightly different cutoff radius. We first equilibrate a liquid of
+     4096 water molecules in a cubic box in the NpT ensemble. After, we
+     introduce some empty space next to the liquid, finishing with a box
+     of 3.917 24 × 3.917 24 × 27.14 nm3 . We run this system (in the NVT
+     ensemble) until equilibrium has been reached and obtain the pres-
+     sure components of the system. The average pressure component
+     normal to the vapor–liquid interface is the vapor (or coexistence)
+     pressure, and it does not depend on the system size; in our case, pz =
+     4.49 bar, in very good agreement with the values reported in Ref.               FIG. 1. Volume of the simulation box vs time starting from ten liquid configura-
+                                                                                     tions containing 20 000 molecules. The thermodynamic state point is 450 K and
+     61 (4.46 bars) and Ref. 62 (4.5 bars). The average tangential compo-            −700 bar.
+     nents of the pressure depend on the system size and in our case are
+     px = −24.38 bars and py = −24.48 bars. The interfacial free energy at
+     coexistence, γc , is obtained using the mechanical route,63                    the pressure, the higher the cavitation rate. With our brute force cal-
+                                                                                    culations, we span three orders of magnitude of the nucleation rate:
+                                                     p̄ +p̄
+                                         Lz [p̄z − x 2 y ]                          from 1033 m−3 s−1 at −750 bar to 1030 m−3 s−1 at −650 bar. Probing
+                                  γc =                        .              (1)    lower nucleation rates with brute force calculation is too demanding
+                                                 2
+                                                                                    computationally. It is important, however, to get estimates of lower
+          We obtain γc = 40(1) mJ m−2 , which is similar to the value               nucleation rates given that in experiments one has access to rates of
+     calculated in Ref. 62, γc = 38.8 mJ m−2 .                                      the order of Ref. 20 1015 m−3 s−1 . To do that, we resort to the Seeding
+                                                                                    technique, which is described in Sec. III B 2.
+     B. Cavitation rate                                                             2. Cavitation rate via NVT Seeding
+
+
+
+
+                                                                                                                                                                         06 February 2024 15:32:36
+     1. Cavitation rate by brute force molecular                                          We shall compute the nucleation rate for higher pressures
+     dynamics simulations                                                           (lower rates) using Seeding.42–46 In this method, instead of wait-
+           By lowering the pressure of the liquid below the coexistence             ing for a bubble to spontaneously appear, the simulation is started
+     value, one should observe the nucleation of vapor cavities (cavita-            from a configuration of a liquid containing a bubble. When equili-
+     tion). Owing to the liquid–vapor interfacial free energy, this process         brated in the NVT ensemble, the bubble turns out to be the critical
+     is activated and can take a long time. At very low pressures, how-             vapor nucleus at the simulation temperature and at the pressure
+     ever, the thermodynamic drive for the emergence of the vapor phase             acquired by the surrounding liquid.29 With such pressure and the
+     is high, and the cavitation process is relatively quick. In fact, it is pos-   bubble radius, one can obtain an estimate of the nucleation rate
+     sible to observe it in brute force molecular dynamics simulations of           using CNT.29
+     the bulk liquid for negative pressures below −650 bar. This is shown                 To prepare the initial configuration, we first equilibrate liquid
+     in Fig. 1, where we plot the volume of the simulation box vs time              water in the NpT ensemble at 450 K and a selected pressure below
+     for ten different trajectories starting from a bulk liquid consisting of       saturation. Next, we remove the molecules inside a sphere in the cen-
+     20 000 water molecules under periodic boundary conditions at 450 K             ter of the box. This system is then simulated in the NVT ensemble
+     and −700 bar. In all runs, the system abruptly increases its volume            and allowed to equilibrate during 1 ns. We repeat this process with
+     after some induction period (which varies stochastically from one              different pressures, box sizes, and cavity radii looking for trajecto-
+     trajectory to another) due to the sudden appearance and growth of a            ries having a stable vapor bubble (stabilizing spherical nuclei in the
+     vapor bubble. The stochastic character of cavitation is a consequence          NVT ensemble is not always viable and depends on a subtle balance
+     of its activated nature. The fact that there is a long induction period        between the size of the box and that of the nucleus29,51 ). In Table II,
+     indicates that a single bubble is formed in the system (an unlikely            we summarize the system sizes employed in our Seeding simulations
+     event does not happen twice or more at the same time). This enables
+     us to estimate the bubble nucleation rate as
+                                                                                    TABLE I. Data leading to the calculation of J via brute force molecular dynamics
+                                                 1
+                                         J=          ,                       (2)    simulations using a system of 20 000 TIP4P/2005 water molecules at 450 K.
+                                              ⟨t⟩⟨V⟩
+                                                                                    p (bar)            ⟨t⟩ (ns)              ⟨V⟩ (nm3 )               J (s−1 m−3 )
+     using 1 in the numerator because one only bubble forms in each run.
+     ⟨t⟩ is the average time that it takes to observe the nucleation of a bub-      −750               0.5(2)               747.8(1)                   3(1) × 1033
+     ble, which is obtained as the arithmetic average between the times at          −725               1.1(2)               743.73(6)                1.2(2) × 1033
+     which the volume sharply shoots up in our ten trajectories. ⟨V⟩ is the         −700                7(3)                739.81(3)                2.0(8) × 1032
+     average volume of the liquid where bubble nucleation takes place. In           −675               40(10)               736.15(1)                3.1(8) × 1031
+     Table I, we report the nucleation rates for different pressures along-         −650              300(100)              732.798(7)                 4(2) × 1030
+     side the variables required to compute them. Obviously, the lower
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                158, 124504-3
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                                           ARTICLE                 scitation.org/journal/jcp
+  of Chemical Physics
+
+
+     TABLE II. Data corresponding to the different NVT Seeding simulations performed in this work. See the main text for the meaning of the different reported parameters.
+
+     T (K)        N        L (nm)       pl (bar)     Δp (bar)         ρl (kg/m3 )    ρv (kg/m3 )     Red (nm)       RG (nm)       log10 [J ed /(s−1 m−3 )]     log10 [J G /(s−1 m−3 )]
+               58 817      13.9305      −135.4         142.2            869.8             3.79          5.43          5.46                 −293                         −299
+               64 085      13.9305      −150.4         156.9            868.6             3.65          4.88          4.92                 −227                         −233
+               47 110      12.3315      −190.8         196.8            865.2             3.34          3.85          3.89                 −124                         −130
+               49 774      12.3315      −225.5         231.2            862.2             3.13          3.24          3.29                  −75                          −80
+               49 774      12.3315      −226.2         231.9            862.2             3.12          3.24          3.29                  −75                          −80
+     450
+               51 785      12.3315      −295.4         300.6            856.0             2.79          2.45          2.50                  −24                          −29
+               17 985       8.8216      −308.7         313.7            854.8             2.73          2.33          2.39                  −17                          −22
+               18 548       8.8056      −391.0         395.6            847.0             2.44          1.80          1.88                    7                            2
+               18 524       8.8023      −391.0         395.6            847.0             2.44          1.80          1.88                    7                            2
+                8 950       6.9651      −435.5         439.8            842.6             2.31          1.58          1.69                   15                            9
+               50 691      13.1049 −73.2               110.9            710.2           20.92           2.93          3.05                     7                            2
+     550       17 064       9.2936 −86.4               123.7            706.6           20.56           2.55          2.70                    16                           11
+               17 737       9.2936 −116.4              152.8            697.8           19.78           1.99          2.18                    26                           21
+
+
+
+
+     alongside the radii of the stabilized bubbles averaged over 19 ns.                            in Ref. 28. In Fig. 2, we show μ(p) − μ(pcoex ) at 450 K for the liquid
+     We report two different radii for each bubble. One is RG , the radius                         (black curve) and the vapor (red curve). The dotted vertical line at
+     corresponding to the equi-molar Gibbs dividing surface, which is                              p = −295.4 bar corresponds to pl for a bubble of 2.5 nm. The chem-
+     computed as follows:                                                                          ical potential of such liquid can be obtained from the intersection
+                                                                                                   between the dotted line and the black curve. Then, we read from the
+                                        3(N − L3 ρl )
+                                                            1/3
+                                                                                                   intersection between the horizontal dashed line and the red curve,
+                                 RG = (               )
+
+
+
+
+                                                                                                                                                                                             06 February 2024 15:32:36
+                                                                  ,                      (3)
+                                        4π(ρv − ρl )
+                                                                                                   the pressure of the vapor that has the same chemical potential as the
+                                                                                                   liquid, pv . Δp, a key parameter in the CNT nucleation formalism, is
+     where N is the total number of molecules, L is the length of the simu-                        the difference between pv and pl . The vapor pressures, pv , and the
+     lation box edge (since we work with a cubic system the volume of the                          corresponding densities, ρv , thus obtained for all simulated bubbles,
+     box is L3 ), and ρl and ρv are the densities of the liquid and the vapor                      are reported in Table II.
+     phases, respectively. The former is obtained via the average virial                                 Alternatively, we compute the bubble radius by means of an
+     pressure, pl , and the bulk liquid equation of state (see Table II). The                      average radial density profile starting from the bubble center, as
+     latter is obtained by looking for the vapor that has the same chemi-                          shown in Fig. 3. Such a density profile is fitted to the following
+     cal potential as the surrounding liquid:64,65 μl (T, pl ) = μv (T, pv ). We                   sigmoid function (dashed orange curve in Fig. 3):
+     search where this condition is satisfied by performing isothermal
+     thermodynamic integration of both the bulk vapor and the bulk liq-                                             ρv,dp + ρl,dp    ρl,dp − ρv,dp
+     uid molar volumes from the coexistence pressure, pcoex , as described                                ρ(r) =                  +(               ) ⋅ tanh[(r − Red )/α],            (4)
+                                                                                                                          2                2
+
+
+
+
+      FIG. 2. Chemical potential difference with respect to the coexistence pressure at             FIG. 3. Radial density profile starting from the bubble center averaged over 19 ns
+      450 K for the bulk liquid (black) and the bulk vapor (red) phases. Dashed and dot-            in the NVT ensemble (black line). The profile corresponds to a bubble surrounded
+      ted horizontal and vertical lines guide the search for the condition of equal chemical        by a liquid of pressure −295.4 bar. The dashed orange line is a fit to the simulation
+      potential in a bubble of radius ∼2.5 nm (see main text for more details).                     data given by Eq. (4).
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                                    158, 124504-4
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                       ARTICLE             scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+     where ρv,dp and ρl,dp are the densities of the vapor and the liquid                                            2π × Δp × R3c
+                                                                                                            ΔGc =                 ,                      (6)
+     phases obtained with the density profile (dp) fit, α is a parameter                                                 3
+     related to the width of the interfacial region, and Red is the critical
+     bubble radius estimated as the distance at which the density is the           where Rc is the critical bubble radius that we identify either with RG
+     average between both phases (“equi-density” criterion).28 The equi-           or with Red . The kinetic pre-factor is computed following Blander
+     density radius, Red , reported in Table II is close to but systematically     and Katz:24
+     lower than RG .                                                                                             √
+                                                                                                                     Δp × Rc
+           Both approaches obtain the radius [Eqs. (3) and (4)] assume                                       A=              ρl ,                      (7)
+     a spherical bubble shape. In order to visually inspect the shape, we                                              πm
+     provide, in Fig. 4, a series of slabs cut through the bubble center at
+                                                                                   where m is the mass of the molecule (18.02 u for water). This theoret-
+     different times along a Seeding simulation containing a 2.5 nm bub-
+                                                                                   ical expression gives consistent results with other routes to estimate
+     ble. The sequence of snapshots clearly shows that the bubble shape
+                                                                                   the kinetic pre-factor.66 One can also obtain from the bubble prop-
+     fluctuates around a sphere, which justifies our approach to obtain
+                                                                                   erties an estimate of the interfacial free energy via the Laplace
+     the bubble radius assuming an average spherical shape.
+                                                                                   equation,
+           The fit parameter in Eq. (4) ρl,dp is fully consistent with the den-
+     sity obtained by means of the overall virial pressure of the system and                                         Δp × Rc
+     the bulk liquid equation of state. However, the vapor density pro-                                         γ=           .                           (8)
+                                                                                                                        2
+     vided by the fit given by Eq. (4), ρv,dp , is not accurate, given the small
+     size of the bubbles (the sigmoid does not reach a true plateau in the              In Table II, we provide the nucleation rates for all simulated
+     interior of the bubble). Nevertheless, by estimating the vapor den-           bubbles alongside all parameters required for their computation.
+     sity as an average of the density profile in a region in the interior of      The kinetic pre-factor A can be obtained with the data reported in
+     the bubble, one does obtain consistent values with the vapor density          the table using Eq. (7) and is of the order of 1040 m−3 s−1 for all pres-
+     resulting by imposing equal chemical potential between the bub-               sures and both choices of radius definition. The rates corresponding
+     ble and the surrounding liquid. This consistency, although expected,          to RG and Red are shown as filled black and red circles, respectively,
+     should not be given for granted. For instance, for hard sphere crys-          in Fig. 5. Our data are consistent with those of Ref. 20, indicated with
+     tallization, the density (and the mechanical pressure) of the crystal         crosses in the figure, which were obtained with Density Functional
+
+
+
+
+                                                                                                                                                                 06 February 2024 15:32:36
+     nucleus is lower than that obtained by imposing chemical poten-               Theory for two different temperatures, namely 423 and 523 K.
+     tial homogeneity (in fact, the nucleus’s mechanical pressure is even
+                                                                                   3. Surface free energy and the capillarity
+     lower than that of the surrounding liquid).50–52
+                                                                                   approximation
+           Knowing the bubble radius and Δp, we can use CNT to estimate
+     the nucleation rate, J,                                                             The surface free energy, γ, between the bubbles equilibrated
+                                                                                   in the NVT Seeding simulations and the surrounding liquid can
+                                                 ΔGc
+                                  J = A exp(−         ),                     (5)   be estimated from Eq. (8). We plot γ in Fig. 6 as a func-
+                                                 kB T                              tion of the liquid pressure for all bubbles. Again, black and red
+                                                                                   symbols correspond to the Gibbs and the equi-density defini-
+     where kB is the Boltzmann constant, A is a kinetic pre-factor, and            tions of the critical bubble radius, respectively. Both sets of data
+     ΔGc is the Gibbs free energy associated with the formation of the             tend to the flat interface value (blue square) obtained from our
+     critical bubble, which is given by                                            liquid–vapor direct coexistence simulations via Eq. (1). This is
+                                                                                   a good consistency test passed by the Seeding approach. Given
+                                                                                   that γ is proportional to the bubble radius [see Eq. (8)] and that
+                                                                                   Red < RG , γ coming from the equi-density radius definition is sys-
+                                                                                   tematically lower. As one approaches coexistence (higher pres-
+                                                                                   sures/larger bubbles), both sets of data get closer to each other
+                                                                                   because the difference between both radii becomes a small fraction
+                                                                                   of the overall radius. The decrease of γ with pressure for the equi-
+                                                                                   density radius definition is about 1 mN m−1 /100 bars pressure drop,
+                                                                                   whereas it is approximately half that for the Gibbs radius. In either
+                                                                                   case, γ goes down by decreasing the pressure away from coexis-
+                                                                                   tence. This is consistent with the results obtained in Ref. 3 at another
+                                                                                   temperature (296.4 K).
+                                                                                         The lowering of γ by moving away from coexistence is a com-
+                                                                                   mon feature with other systems like the Lennard–Jones fluid in
+                                                                                   the cavitation/condensation transition28–30,33 or ice nucleation in
+                                                                                   water.45,67 In our case, both the curvature of the interface and the
+                                                                                   pressure of the surrounding fluid change by moving away from coex-
+                                                                                   istence. Both factors simultaneously contribute to the variation of γ,
+      FIG. 4. Slab cuts of 20 Å thickness through the bubble center in a Seeding
+                                                                                   and their effects cannot be decoupled. Nevertheless, it seems intu-
+      simulation at 450 K containing a ∼2.5 nm radius sphere.
+                                                                                   itive that by lowering the pressure (or the density) of the liquid, the
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                        158, 124504-5
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                                       ARTICLE                scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+
+                                                                                                                                                                                         06 February 2024 15:32:36
+      FIG. 5. (a) Decimal logarithm of the cavitation rate as a function of the liquid pres-
+      sure. Blue squares are obtained by Brute Force simulations at 450 K. Circles are
+      obtained with NVT Seeding {black circles using the Gibbs definition for the criti-
+      cal bubble radius [Eq. (3)] and red ones using the equi-density criterion [Eq. (4)]}.
+      Filled circles correspond to T = 450 K and empty ones to 550 K. The black and red
+      dashed lines are fits to the NVT Seeding data using the CNT expressions given in
+      the main text and the γ(p) dependence shown in Fig. 6. The green (pink) dashed
+      line represents the capillarity approximation for 450 K (550 K). The horizontal dot-
+      ted lines indicate the expected rate range for cavitation in isobaric superheating12
+      and quartz inclusions isochoric cooling experiments.1,15 Crosses correspond to
+      Density Functional Theory for 423 K (brown) and 523 K (purple).20 (b) Enlargement
+      of the high nucleation rate regime.
+
+
+
+     similarity between the vapor and the liquid increases, which is in line
+     with a γ decrease.
+          The decrease of γ with pressure looks rather linear [see
+                                                                                                FIG. 6. (a) and (b) Interfacial free energy as a function of the liquid pressure.
+     Fig. 6(a)]. By fitting γ(p) to a straight line (dashed in Fig. 6) and                      Black and red symbols correspond to estimates of γ from the NVT Seeding sim-
+     using Eqs. (5)–(8), we can fit the rate-pressure dependence29 and                          ulations using Eqs. (3) and (4) to obtain the bubble radius, respectively. The
+     obtain the dashed curves in Fig. 5, which we comment on in more                            blue square corresponds to the coexistence value obtained with simulations of
+     detail in Sec. III B 4.                                                                    a flat vapor–liquid interface via Eq. (1). (a) and (b) correspond to 450 and 550 K,
+          The variation of γ with curvature is often described by the                           respectively. (c) Interfacial free energy vs the inverse equi-density radius for both
+     following expression proposed by Tolman:65                                                 temperatures as indicated in the legend.
+
+                                                     2δ
+                                      γ = γc (1 −       ),                               (9)
+                                                     Rc
+                                                                                               The resulting δ is 0.1 nm. Later on, in Sec. III B 5, we extend our
+     where δ is the Tolman length, which can be obtained from the slope                        study to a temperature of 550 K in order to compare our simu-
+     of a γ vs 1/Rc representation such as that shown in Fig. 6(c) (filled                     lations with experiments. Here, we anticipate the results for this
+     data correspond to 450 K). We use Rc = Red to do such representa-                         temperature regarding the Tolman length. From the representation
+     tion given that, as it will be shown later on, it turns out that Red better               in Fig. 6(c) (empty symbols), we get the same δ as for 450 K, 0.1 nm,
+     predicts the nucleation rate in the spontaneous cavitation regime. A                      suggesting that δ is temperature independent. A very recent simula-
+     positive δ is expected, given that γ diminishes as curvature increases.                   tion estimate of δ at T = 296.4 K (0.091 ± 0.008 nm) using the same
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                                158, 124504-6
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                        ARTICLE                 scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+     model as in this work confirms the non-dependence of the Tolman
+     length with temperature.58
+           Taking into account, the decrease of γ when lowering the liquid
+     pressure is crucial to get accurate estimates of the nucleation rate. To
+     illustrate this, we compute the rate that would be obtained by con-
+     sidering γ constant and equal to its value at coexistence (capillarity
+     approximation). To obtain such a rate, we express Eqs. (7) and (6) as
+     a function of γ via Eq. (8). Thus, one gets
+
+                                              16πγ3
+                                     ΔGc =          ,                   (10)
+                                              3Δp2
+     and
+                                              √                                  FIG. 7. Gibbs free energy as a function of the liquid pressure from Seeding simu-
+                                                  2γ
+                                     A = ρl          .                  (11)     lations considering the equi-density radius definition. 450 K. Black (red) circles are
+                                                  πm                             data obtained using the Gibbs (equi-density) radius definition. Dashed curves are
+                                                                                 fits based on the linear γ(p) dependence shown in Fig. 6.
+     Inserting Eqs. (11) and (10) into Eq. (5) and using the coexistence
+     γ for every pressure gives rise to the green dashed curve in Fig. 5,
+     which lies at lower rates as compared to Seeding or Brute Force data.
+     The capillarity approximation actually underestimates J by 6 orders        demonstrates the match between Brute Force and Seeding extrapo-
+     of magnitude when compared to Brute Force. The conclusion is that          lated via the γ(p) linear dependence of the data obtained with the
+     a theoretical or a simulation treatment (Seeding and Brute Force           equi-density radius definition.
+     in the present case) that takes into consideration the variation of
+     γ with pressure/curvature is indeed needed to obtain accurate cav-         5. Comparison with experiments
+     itation rates in overstretched water (it is not enough the use of the
+     capillarity approximation). It was also concluded that the capillarity           Experimental studies of cavitation, rather than having direct
+                                                                                access to the nucleation rate, detect the thermodynamic state point at
+
+
+
+
+                                                                                                                                                                          06 February 2024 15:32:36
+     approximation fails to provide accurate nucleation rates for water
+     cavitation, in previous simulation and theoretical studies.2,3,20          which a liquid water sample undergoes cavitation. In Fig. 8, the cavi-
+                                                                                tation pressure is plotted against temperature. Empty and solid sym-
+     4. Cavitation rate: Brute force vs Seeding                                 bols correspond to experimental measurements and simulations,
+           In Fig. 5 we plot the rate vs the liquid pressure as obtained from   respectively. Lines correspond to theoretical predictions.
+     Brute Force simulations (blue squares) and Seeding (black and red                We compare first our data against experiments of isobaric
+     circles using RG and Red as definitions for the critical radius, respec-   superheating12 and isochoric cooling, the latter performed with
+     tively). More than 300 orders of magnitude of the nucleation rate          quartz inclusions.1,15 The cavitation rate probed in these experi-
+     are spanned by our data. Brute Force data cover the highly negative        ments, J exp , is determined by the (inverse) product of the employed
+     pressure regime, where cavitation is spontaneous in the simulation         volumes and observation times and ranges from 1010 to 1015
+     time, whereas Seeding is used to obtain rate estimates in a higher         (m−3 s−1 ).1,15,19,69 Therefore, in order to compare our simulations
+     pressure regime, where the rate is much lower and nucleation does          against experiments, we have to find the pressure range that gives
+     not spontaneously occur. As discussed later on, the Seeding regime         the aforementioned rates (indicated with dotted horizontal lines
+     is more relevant to experiments.                                           in Fig. 5). By using this strategy of identifying iso-rate lines we
+           The Gibbs radius systematically gives smaller rates than the         were able to satisfactorily predict with simulations the location of
+     equi-density one (by about 4–5 orders of magnitude), given that            the so-called homogeneous ice nucleation line in studies of ice
+     the nucleation barrier is proportional to the cubed bubble radius          nucleation.70
+     [Eq. (6)] and RG > Red . An extrapolation to low pressures of the fits           Using the J(p) curves in Fig. 5, we can estimate by interpola-
+     to Seeding data [done by linearly extrapolating the γ(p) fits shown        tion that cavitation in the experiments mentioned in the previous
+     in Fig. 6(a)] suggests that by using Red as radius definition, a bet-      paragraph will occur between p(J = 1010 m−3 s−1 ) = −41 MPa and
+     ter consistency with Brute Force is achieved [see the enlargement          p(J = 1015 m−3 s−1 ) = −44 MPa at 450 K (we used the Red radius
+     shown in Fig. 5(b)]. We stress that the Brute Force rate is exempt         definition for this estimate, but the values obtained using RG are very
+     from theoretical approximations. In this respect, Red seems to be a        similar). This pressure range is quite narrow due to the large slope
+     better definition than RG of the critical bubble radius, Rc , in the CNT   of the J(p) curve. Such pressure range is our simulation estimate
+     expressions given by Eqs. (6)–(8).                                         for the occurrence of cavitation in experiments of isobaric super-
+           In Fig. 7, we plot the Gibbs free energy barrier, ΔGc , com-         heating or isochoric cooling (in quartz inclusions) at 450 K and is
+     puted according to Eq. (6), from our Seeding simulations (dots)            indicated with a red dot for Red and with a black dot for RG in Fig. 8
+     fitted via the linear γ(p) dependence found in Fig. 6. The predicted       [the size of the dot includes the values of p(J = 1010 –1015 m−3 s−1 )].
+     free energy barrier height in the spontaneous cavitation pressure          It is worth pointing out that at the pressures where we predict cavi-
+     range (−750 to −650 bars) goes from 15 to 20 kB T according to             tation to occur in experiments (−41 to −44 MPa), we obtain a ΔGc of
+     the Red radius definition. These barrier heights are typical of sponta-    60–70 kB T from the fit to the Red data shown in Fig. 7. These barrier
+     neous nucleation events in simulations.50,68 This consistency further      heights are typical of nucleation experiments.
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                 158, 124504-7
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                                ARTICLE            scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+                                                                                            dependence shown in Fig. 6(b) is used to fit the J(p) data at 550 K
+                                                                                            (dashed lines through empty circles in Fig. 5). By interpolation, we
+                                                                                            estimate that cavitation at 550 K will take place between −7.6 and
+                                                                                            −8.5 MPa (using the Red radius definition). This pressure interval
+                                                                                            is included as a red dot in Fig. 8 and is quite close to the experi-
+                                                                                            mental line, which highlights the ability of the TIP4P/2005 model,
+                                                                                            in combination with the Seeding technique, to predict and justify the
+                                                                                            experimental cavitation behavior. In Fig. 8, we also include two low
+                                                                                            temperature data coming from inclusion experiments (pink empty
+                                                                                            diamond15 ) and simulations (purple solid circle3 ). Again, simula-
+                                                                                            tions and inclusion experiments seem to be fully consistent with each
+                                                                                            other.
+                                                                                                  To summarize, our simulations seem to be in good agreement
+      FIG. 8. Cavitation pressure as a function of temperature obtained with experiments    with superheating12 and with quartz inclusion experiments1 at high
+      (empty symbols), simulations (filled symbols), and theory (dashed lines). Black and
+      red filled dots correspond to our Seeding simulation predictions using RG and Red
+                                                                                            temperatures, and those of Ref. 3 are consistent with more recent
+      as the radius definition, respectively, whereas the purple dot corresponds to tran-   quartz inclusions experiments performed at lower temperatures.15
+      sition sampling simulations.3 The dotted line is a spline fit to simulation data to   We include in Fig. 8 a spline fit (red dotted line) to the three avail-
+      help visualize the trend predicted by TIP4P/2005. Filled green up triangles are       able simulation data (450 and 550 K from this work and 296.4 K
+      predictions combining simulation equations of state with the capillarity approxi-     from Ref. 3) to give a visual idea of the cavitation line predicted by
+      mation (see main text). The pale blue dashed line is a CNT-like prediction from       the TIP4P/2005 model. A direct comparison between the model and
+      Refs. 1 and 25 and the maroon one is a density functional approach.20 Blue1
+      and pink15 empty diamonds correspond to isochoric cooling experiments using
+                                                                                            the experiment is enabled by the fact that TIP4P/2005 predicts quite
+      inclusions. Empty maroon up triangles are data from isobaric superheating exper-      well the critical temperature and the surface tension.61 The model
+      iments.12 Right triangles correspond to Berthelot isochoric cooling experiments,      seems to mildly overestimate the cavitation pressure, which indicates
+      in pale blue16 and in pink.17 Centrifuge experiments are represented with orange      that TIP4P/2005 overestimates the nucleation rate. Such overesti-
+      down triangles,72 shock wave experiments with blue left triangles,73 and acoustic     mation could be due to the model having a smaller γ than real
+      experiments with squares, in black from Ref. 14, in red from Ref. 37, and in green    water.62 Also, it should be taken into account that γ is very sensitive
+      from Ref. 38. The maroon circle is obtained using artificial trees.18
+                                                                                            to the employed cutoff and that using larger cutoff distances could
+
+
+
+
+                                                                                                                                                                         06 February 2024 15:32:36
+                                                                                            improve the agreement between simulation and experiment.62,71 In
+                                                                                            any case, the model predictions shown in Fig. 8 are already very
+           The dot in Fig. 8 obtained from our simulations at 450 K lies                    satisfactory.
+     in the low pressure limit of the rather scattered experimental data                          However, the scenario is not fully clear yet: measurements of
+     cloud (blue empty diamonds) found around 450 K. This is consis-                        the cavitation pressure with other strategies, such as the Berthelot,
+     tent with the hypothesis that, around this temperature, there might                    centrifuge, acoustic cavitation, and artificial tree techniques, indi-
+     be heterogeneous cavitation in the experiments,1 which is a pathway                    cated with empty symbols of different colors forming a cloud located
+     that leads to bubble nucleation at higher pressures than its homoge-                   at around −25 MPa and between 0 and 25 ○ C, do not agree with the
+     neous counterpart. Our simulation point, obviously, corresponds to                     trend set by our simulations and those of Ref. 3. All these exper-
+     homogeneous nucleation, which is why it stands close to the lowest                     iments find cavitation pressures well above those predicted by the
+     attainable experimental pressures.                                                     simulations. In acoustic cavitation experiments, according to Ref. 35,
+           At high temperatures, the experimental data are not scattered                    the accessible rate is of the order of 1020 m−3 s−1 . This is 5 orders of
+     anymore, and they all nicely fall into a neat line. In order to compare                magnitude higher than the highest value we have used in this paper
+     our simulations with experiments in such a temperature regime, we                      (and in Ref. 3) to compare with inclusion experiments. However, if
+     performed extra NVT Seeding simulations at 550 K. The simula-                          we had used the 1020 m−3 s−1 rate, we would have found an even
+     tion details are identical to those described for 450 K except that we                 larger discrepancy because we would have predicted a lower cav-
+     used a lower integration time step, namely 1 fs. At 550 K, we find a                   itation pressure (pressure goes down as the rate goes up). Hence,
+     coexistence pressure of 39(1) bars and an interfacial free energy of                   we are unable to explain the discrepancy with acoustic cavitation
+     17(2) mJ m−2 , both consistent with Ref. 61 (38.01 bars) and Ref. 62                   experiments. What about Berthelot’s experiments? In such experi-
+     (38.3 bars and 17.4 mJ m−2 ).                                                          ments, isochoric cooling is performed as in quartz inclusions but in
+           We run first a bubble of radius about 3 nm. We observe that                      much larger volumes (about 5 orders of magnitude larger, 10−10 vs
+     the interfacial width at 550 K doubles that of 450 K (2 vs 1 nm).                      10−15 m3 ).16 Also, the observation time is longer in Berthelot exper-
+     In equilibrium at 550 K, the bubble is surrounded by a liquid of                       iments (104 vs 10 s). With these time and volume scales, rates as low
+     p = −73.2 bars. Since its corresponding rate, J = 107 m−3 s−1 (with the                as 105 m−3 s−1 could be probed in Berthelot experiments. Inferring
+     Red radius criterion), turned out to lie below the J range relevant to                 the cavitation pressure from J = 105 m−3 s−1 , which is 5 orders of
+     experiments, 1010 –1015 m−3 s−1 , we decided to equilibrate a couple                   magnitude below the lower rate bound here considered, would go in
+     of smaller bubbles in order to enable the interpolation. The rates cal-                the right direction, although it is not enough: both in our work at
+     culated from the three Seeding runs are reported in Table II and are                   450 K and in that of Ref. 3 at 296.4 K, one can see that, in the experi-
+     represented as empty circles in Fig. 5 [the kinetic pre-factor, which                  mentally relevant region (that given by the dotted lines in Fig. 5), the
+     can be obtained with the data of the table using Eq. (7), is of the same               pressure barely changes 3 MPa every 5 orders of magnitude change
+     order of magnitude as that found at 450 K: 1040 m−3 s−1 ]. The γ(p)                    of the rate. This is clearly insufficient to explain the ∼100 MPa
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                158, 124504-8
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                     ARTICLE            scitation.org/journal/jcp
+  of Chemical Physics
+
+
+
+     difference between simulations and Berthelot experiments shown in           obtained is consistent with that inferred from the density profile.
+     Fig. 8. Possibly, the explanation for such a large discrepancy between      This is expected in vapor–liquid transitions but is not generally true
+     simulations and Berthelot or other sorts of experiments is that cavi-       in solid–liquid equilibrium.51,52 We combine the aforementioned
+     tation occurs at large pressures via heterogeneous nucleation in these      simulation information (pressure of both phases, and bubble radius)
+     experiments.                                                                with CNT to obtain estimates of the nucleation rate and the interfa-
+           Finally, in Fig. 8, we also include the capillarity approxima-        cial free energy. We get a huge variation of the nucleation rate (from
+     tion prediction for the cavitation pressure in isobaric superheating        10−300 to 1010 m−3 s−1 ) in the pressure range going from −130 to
+     or quartz inclusion experiments (green upward triangles). These tri-        −430 bar. The interfacial free energy goes down from its coexistence
+     angles lie at lower pressures than circles corresponding to Seeding         value as pressure goes down. The Gibbs radius definition predicts
+     predictions. This is justified as follows: We have already discussed        an interfacial free energy drop of ∼0.5 mN/m/100 bars decrease
+     in Fig. 5 that the rate obtained from the capillarity approxima-            whereas the equi-density definition predicts approximately double
+     tion is lower than that coming from Seeding due to the decrease             that. Both criteria to identify the bubble radius give a similar rate
+     of γ as the bubble radius diminishes (see Fig. 6). Since the cap-           trend although the Gibbs criterion gives lower values because it
+     illarity rate is lower, the pressure at which capillarity predicts a        predicts higher interfacial free energies. By fitting the variation of
+     certain rate is lower too. However, it is perhaps surprising that the       the interfacial free energy with pressure to a straight line, we can
+     capillarity approximation prediction for the cavitation pressure is         fit the rate data obtained with Seeding. We find that the fit to the
+     quite close to that obtained by Seeding despite the fact that capil-        Seeding data obtained with the equi-density radius definition extrap-
+     larity rates lie 5–10 orders of magnitude below Seeding (see Fig. 5).       olates better to the regime where we computed the nucleation rate
+     Again, this is explained by the steep J(p) curve in the experimen-          with unbiased simulations. Thus, the equi-density radius seems to
+     tally relevant region (large rate changes correspond to rather small        be more appropriate to describe water cavitation with CNT. The γ
+     pressure variations). This justifies the proximity between Seeding          variation with curvature obtained with the equi-density radius is fit-
+     and capillarity predictions of the cavitation pressure and between          ted by a 0.1 nm Tolman length. We also compare the Seeding rate
+     different theoretical approaches shown in Fig. 8, disregarding1,25 or       curves with those obtained using the capillarity approximation, i.e.,
+     taking into account20 the variation of the interfacial free energy with     by assuming that the interfacial free energy does not vary with pres-
+     pressure.                                                                   sure. Obviously, the capillarity curve predicts lower rates because
+                                                                                 it does not take into consideration the lowering of the interfacial
+                                                                                 free energy when moving away from coexistence. Finally, we com-
+
+
+
+
+                                                                                                                                                              06 February 2024 15:32:36
+     IV. SUMMARY AND CONCLUSIONS
+                                                                                 pare our results with experiments. The experimental data available
+           We investigate water cavitation with molecular dynamics sim-          at 450 K are rather scattered so we decided to run a few extra Seeding
+     ulations using the TIP4P/2005 model. Our first goal is to establish         simulations at 550 K where there are cleaner data. To compare with
+     the cavitation rate vs pressure curve at 450 K. For that purpose, we        experiments, we need to predict the pressure at which the system
+     first evaluate the coexistence properties by simulating the liquid in       undergoes cavitation at a given temperature. We do this prediction
+     contact with the vapor phase in direct coexistence. We find that the        by interpolating, in our rate vs pressure curves, the rate at which it is
+     coexistence pressure is 4.49 bars and that the interfacial free energy is   expected that cavitation takes place in the experiments. With this
+     40(1) mJ m−2 . We then simulate the liquid at large negative pressures      strategy, we get a successful comparison with both isobaric heat-
+     until we find a regime where vapor bubbles spontaneously form in            ing and isochoric cooling experiments with small volumes (quartz
+     the course of an unbiased simulation. Due to the small size of the          inclusions). However, we find irreconcilable discrepancies with the
+     simulation volumes as compared to experimental ones, this regime            cavitation pressures obtained with other experimental techniques
+     is found at very low pressures: below −650 bar. In such simulations,        like Berthelot or acoustic cavitation. We hypothesize that there could
+     we can estimate the nucleation rate by computing the average time           be heterogeneous bubble nucleation in such experiments, given that
+     required for a bubble to appear in the simulated liquid volume. We          cavitation occurs at much higher pressures than predicted by our
+     find nucleation rates in the range of 1030 −1033 m−3 s−1 when lower-        simulations and those of Ref. 3, performed at 296.4 K. Overall,
+     ing the pressure from −650 to −750 bar. We cannot simulate lower            our work shows an efficient manner to investigate and understand
+     pressures because there is no longer an induction period before the         the factors that control and affect water cavitation using molecular
+     appearance of a bubble. To compute the nucleation rate at larger            simulations.
+     pressures, which are more relevant to experiments, we resort to the
+     Seeding method, which consists in simulating a bubble surrounded
+     by the liquid in the NVT ensemble, in our case at 450 K. In such sim-       ACKNOWLEDGMENTS
+     ulations, we compute the average pressure of the surrounding liquid              This project has been funded by the Ministry of Science
+     with the virial expression and the bubble radius by means of radial         and Innovation under Grant No. PID2019-105898GB-C21. E.G.N.
+     density profiles (equi-density criterion). Alternatively, the radius is     thanks Agencia Estatal de Investigación and Fondo Europeo
+     estimated using the definition of the equi-molar Gibbs dividing sur-        de Desarrollo Regional (FEDER) under Grant No. PID2020-
+     face, which only requires knowing the volume of the simulation box,         115722GB-C21. C.P.L. thanks Ministerio de Universidades for a
+     the total number of molecules, the liquid density, and the vapor            predoctoral Formacion Profesorado Universitario under Grant No.
+     density. To obtain the latter, we use thermodynamic integration             FPU18/03326 and also Ayuntamiento de Madrid for a Residen-
+     of the equation of state of both phases, previously obtained with           cia de Estudiantes grant. The authors acknowledge the computer
+     bulk phase simulations, and impose the condition of homogeneous             resources and technical assistance provided by the Red Española de
+     chemical potential throughout the system. The vapor density thus            Supercomputación (RES).
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                     158, 124504-9
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                                    ARTICLE                scitation.org/journal/jcp
+  of Chemical Physics
+
+
+                                                                                             17
+     AUTHOR DECLARATIONS                                                                        K. Hiro, Y. Ohde, and Y. Tanzawa, “Stagnations of increasing trends in nega-
+                                                                                             tive pressure with repeated cavitation in water/metal Berthelot tubes as a result of
+     Conflict of Interest                                                                    mechanical sealing,” J. Phys. D: Appl. Phys. 36, 592 (2003).
+                                                                                             18
+                                                                                                T. D. Wheeler and A. D. Stroock, “The transpiration of water at negative
+           The authors have no conflicts to disclose.
+                                                                                             pressures in a synthetic tree,” Nature 455, 208–212 (2008).
+                                                                                             19
+                                                                                                F. Caupin and E. Herbert, “Cavitation in water: A review,” C. R. Phys. 7,
+     Author Contributions                                                                    1000–1017 (2006).
+                                                                                             20
+                                                                                                F. Magaletti, M. Gallo, and C. M. Casciola, “Water cavitation from ambient to
+     Cintia P. Lamas: Conceptualization (equal); Data curation (equal);
+                                                                                             high temperatures,” Sci. Rep. 11, 20801 (2021).
+     Formal analysis (equal); Investigation (equal); Methodology (equal);                    21
+                                                                                                H. Kanno, R. J. Speedy, and C. A. Angell, “Supercooling of water to −92 ○ C
+     Writing – original draft (supporting); Writing – review & editing                       under pressure,” Science 189, 880–881 (1975).
+     (equal). Carlos Vega: Conceptualization (equal); Funding acqui-                         22
+                                                                                                P. G. Debenedetti, Metastable Liquids: Concepts and Principles (Princeton
+     sition (equal); Project administration (equal); Supervision (equal);                    University Press, 1996).
+     Writing – review & editing (equal). Eva G. Noya: Conceptualiza-                         23
+                                                                                                K. F. Kelton, Crystal Nucleation in Liquids and Glasses (Academic, Boston,
+     tion (equal); Data curation (equal); Project administration (equal);                    1991).
+                                                                                             24
+     Resources (equal); Supervision (equal); Validation (equal); Writ-                          M. Blander, and J. L. Katz. , “Bubble nucleation in liquids,” AIChE J. 21, 833–848
+     ing – review & editing (equal). Eduardo Sanz: Conceptualization                         (1975).
+                                                                                             25
+     (equal); Data curation (equal); Funding acquisition (equal); Method-                       J. C. Fisher, “The fracture of liquids,” J. Appl. Phys. 19, 1062–1067 (1948).
+                                                                                             26
+     ology (equal); Project administration (equal); Supervision (equal);                        Z.-J. Wang, C. Valeriani, and D. Frenkel, “Homogeneous bubble nucleation
+                                                                                             driven by local hot spots: A molecular dynamics study,” J. Phys. Chem. B 113,
+     Writing – original draft (equal); Writing – review & editing (equal).
+                                                                                             3776–3784 (2008).
+                                                                                             27
+                                                                                                S. L. Meadley and F. A. Escobedo, “Thermodynamics and kinetics of bubble
+     DATA AVAILABILITY                                                                       nucleation: Simulation methodology,” J. Chem. Phys. 137, 074109 (2012).
+                                                                                             28
+                                                                                                P. Rosales-Pelaez, M. I. Garcia-Cid, C. Valeriani, C. Vega, and E. Sanz, “Seeding
+          The data that support the findings of this study are available                     approach to bubble nucleation in superheated Lennard-Jones fluids,” Phys. Rev. E
+     within the article.                                                                     100, 052609 (2019).
+                                                                                             29
+                                                                                                P. Rosales-Pelaez, I. Sanchez-Burgos, C. Valeriani, C. Vega, and E. Sanz,
+     REFERENCES                                                                              “Seeding approach to nucleation in the NVT ensemble: The case of bubble
+                                                                                             cavitation in overstretched Lennard Jones fluids,” Phys. Rev. E 101, 022611 (2020).
+
+
+
+
+                                                                                                                                                                                     06 February 2024 15:32:36
+     1
+       Q. Zheng, D. J. Durben, G. H. Wolf, and C. A. Angell, “Liquids at large nega-         30
+                                                                                                I. Sanchez-Burgos, P. M. de Hijes, P. Rosales-Pelaez, C. Vega, and E. Sanz,
+     tive pressures: Water at the homogeneous nucleation limit,” Science 254, 829–832        “Equivalence between condensation and boiling in a Lennard-Jones fluid,” Phys.
+     (1991).                                                                                 Rev. E 102, 062609 (2020).
+     2                                                                                       31
+       F. Caupin, “Liquid-vapor interface, cavitation, and the phase diagram of water,”         S. Marchio, S. Meloni, A. Giacomello, C. Valeriani, and C. M. Casciola,
+     Phys. Rev. E 71, 051605 (2005).                                                         “Pressure control in interfacial systems: Atomistic simulations of vapor
+     3
+       G. Menzl, M. A. Gonzalez, P. Geiger, F. Caupin, J. L. F. Abascal, C. Valeriani, and   nucleation,” J. Chem. Phys. 148, 064706 (2018).
+                                                                                             32
+     C. Dellago, “Molecular mechanism for cavitation in water under tension,” Proc.             V. G. Baidakov and K. R. Protsenko, “Molecular dynamics simulation of cav-
+     Natl. Acad. Sci. U. S. A. 113, 13582–13587 (2016).                                      itation in a Lennard-Jones liquid at negative pressures,” Chem. Phys. Lett. 760,
+     4                                                                                       138030 (2020).
+       P. G. Debenedetti and H. E. Stanley, “Supercooled and glassy water,” Phys. Today
+                                                                                             33
+     56, 40 (2003).                                                                             C. P. Lamas, E. Sanz, C. Vega, and E. G. Noya, “Estimation of bubble cavita-
+     5                                                                                       tion rates in a symmetrical Lennard-Jones mixture by NVT Seeding simulations,”
+       M. Shusser and D. Weihs, “Explosive boiling of a liquid droplet,”
+     Int. J. Multiphase Flow 25, 1561–1573 (1999).                                           J. Chem. Phys. (unpublished).
+                                                                                             34
+     6
+       M. Shusser, T. Ytrehus, and D. Weihs, “Kinetic theory analysis of explosive              J. L. F. Abascal and C. Vega, “A general purpose model for the condensed phases
+     boiling of a liquid droplet,” Fluid Dyn. Res. 27, 353 (2000).                           of water: TIP4P/2005,” J. Chem. Phys. 123, 234505 (2005).
+                                                                                             35
+     7
+       A. Toramaru, “Vesiculation process and bubble size distributions in ascending            F. Caupin, A. Arvengas, K. Davitt, M. E. M. Azouzi, K. I. Shmulovich,
+     magmas with constant velocities,” J. Geophys. Res.: Solid Earth 94, 17523–17542,        C. Ramboz, D. A. Sessoms, and A. D. Stroock, “Exploring water and other liquids
+     https://doi.org/10.1029/jb094ib12p17523 (1989).                                         at negative pressure,” J. Phys.: Condens. Matter 24, 284110 (2012).
+                                                                                             36
+     8
+       H. Massol and T. Koyaguchi, “The effect of magma flow on nucleation of gas               K. Davitt, E. Rolley, F. Caupin, A. Arvengas, and S. Balibar, “Equation of state
+     bubbles in a volcanic conduit,” J. Volcanol. Geotherm. Res. 143, 69–88 (2005).          of water under negative pressure,” J. Chem. Phys 133, 174507 (2010).
+                                                                                             37
+     9
+       C. E. Brennen, Cavitation and Bubble Dynamics (Cambridge University Press,               M. Greenspan and C. E. Tschiegg, “Radiation-induced acoustic cavitation;
+                                                                                             apparatus and some results,” J. Res. Natl. Bur. Stand., Sect. C 71, 299 (1967).
+     2014).                                                                                  38
+     10                                                                                         K. Davitt, A. Arvengas, and F. Caupin, “Water at the cavitation limit: Density
+        K. S. Suslick, “Sonochemistry,” Science 247, 1439–1445 (1990).
+     11                                                                                      of the metastable liquid and size of the critical bubble,” Europhys. Lett. 90, 16002
+        K. S. Suslick, M. M. Mdleleni, and J. T. Ries, “Chemistry induced by                 (2010).
+     hydrodynamic cavitation,” J. Am. Chem. Soc. 119, 9303–9304 (1997).                      39
+     12
+                                                                                                L. G. MacDowell, V. K. Shen, and J. R. Errington, “Nucleation and cavitation of
+        V. Skripov, in Water and Steam, edited by J. Straub and K. Scheffler (Pergamon,      spherical, cylindrical, and slablike droplets and bubbles in small systems,” J. Chem.
+     Elmsford, 1980).                                                                        Phys. 125, 034705 (2006).
+     13
+        E. Herbert, S. Balibar, and F. Caupin, “Cavitation pressure in water,”               40
+                                                                                                M. Schrader, P. Virnau, and K. Binder, “Simulation of vapor-liquid coexistence
+     Phys. Rev. E 74, 041603 (2006).                                                         in finite volumes: A method to compute the surface free energy of droplets,” Phys.
+     14
+        W. J. Galloway, “An experimental study of acoustically induced cavitation in         Rev. E 79, 061104 (2009).
+     liquids,” J. Acoust. Soc. Am. 26, 849–857 (1954).                                       41
+                                                                                                K. Binder, B. J. Block, P. Virnau, and A. Tröster, “Beyond the van der Waals
+     15
+        M. E. M. Azouzi, C. Ramboz, J.-F. Lenain, and F. Caupin, “A coherent picture         loop: What can be learned from simulating Lennard-Jones fluids inside the region
+     of water at extreme negative pressure,” Nat. Phys. 9, 38–41 (2013).                     of phase coexistence,” Am. J. Phys. 80, 1099–1109 (2012).
+     16                                                                                      42
+        S. J. Henderson and R. J. Speedy, “A Berthelot-Bourdon tube method for                  X.-M. Bai and M. Li, “Calculation of solid-liquid interfacial free energy: A
+     studying water under tension,” J. Phys. E: Sci. Instrum. 13, 778 (1980).                classical nucleation theory based approach,” J. Chem. Phys. 124, 124707 (2006).
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                          158, 124504-10
+Published under an exclusive license by AIP Publishing
+   The Journal
+                                                                                                                     ARTICLE               scitation.org/journal/jcp
+  of Chemical Physics
+
+
+     43                                                                                       59
+        R. G. Pereyra, I. Szleifer, and M. A. Carignano, “Temperature dependence of ice          B. Hess, H. Bekker, H. J. C. Berendsen, and J. G. E. M. Fraaije, “LINCS: A linear
+     critical nucleus size,” J. Chem. Phys. 135, 034508 (2011).                               constraint solver for molecular simulations,” J. Comput. Chem. 18, 1463–1472
+     44                                                                                       (1997).
+        B. C. Knott, V. Molinero, M. F. Doherty, and B. Peters, “Homogeneous nucle-
+                                                                                              60
+     ation of methane hydrates: Unrealistic under realistic conditions,” J. Am. Chem.            B. Hess, “P-LINCS: A parallel linear constraint solver for molecular simulation,”
+     Soc. 134, 19544–19547 (2012).                                                            J. Chem. Theory Comput. 4, 116–122 (2008).
+     45                                                                                       61
+        E. Sanz, C. Vega, J. R. Espinosa, R. Caballero-Bernal, J. L. F. Abascal, and             C. Vega, J. L. F. Abascal, and I. Nezbeda, “Vapor-liquid equilibria from
+     C. Valeriani, “Homogeneous ice nucleation at moderate supercooling from                  the triple point up to the critical point for the new generation of TIP4P-like
+     molecular simulation,” J. Am. Chem. Soc. 135, 15008–15017 (2013).                        models: TIP4P/Ew, TIP4P/2005, and TIP4P/ice,” J. Chem. Phys. 125, 034503
+     46                                                                                       (2006).
+        J. R. Espinosa, C. Vega, C. Valeriani, and E. Sanz, “Seeding approach to crystal
+                                                                                              62
+     nucleation,” J. Chem. Phys. 144, 034501 (2016).                                             C. Vega and E. de Miguel, “Surface tension of the most popular models of water
+     47                                                                                       by using the test-area simulation method,” J. Chem. Phys. 126, 154707 (2007).
+        R. Becker and W. Döring, “Kinetische behandlung der keimbildung in
+                                                                                              63
+     ubersattigten dampfen,” Ann. Phys. 416, 719–752 (1935).                                     J. S. Rowlinson and B. Widom, Molecular Theory of Capillarity (Courier
+     48                                                                                       Corporation, 2013).
+        J. W. Gibbs, “On the equilibrium of heterogeneous substances,” Trans. Connect.
+                                                                                              64
+     Acad. Sci. 3, 108–248 (1876).                                                               J. Gibbs, The collected works, Vol. I, 1928.
+     49                                                                                       65
+        J. W. Gibbs, “On the equilibrium of heterogeneous substances,” Trans. Connect.           R. C. Tolman, “The effect of droplet size on surface tension,” J. Chem. Phys. 17,
+     Acad. Sci. 16, 343–524 (1878).                                                           333–337 (1949).
+     50                                                                                       66
+        P. Montero de Hijes, J. R. Espinosa, E. Sanz, and C. Vega, “Interfacial free energy      I. S. Joung and T. E. Cheatham, “Determination of alkali and halide monovalent
+     of a liquid-solid interface: Its change with curvature,” J. Chem. Phys. 151, 144501      ion parameters for use in explicitly solvated biomolecular simulations,” J. Phys.
+     (2019).                                                                                  Chem. B 112, 9020–9041 (2008).
+     51                                                                                       67
+        P. Montero de Hijes, J. R. Espinosa, V. Bianco, E. Sanz, and C. Vega, “Interfacial       J. R. Espinosa, E. Sanz, C. Valeriani, and C. Vega, “Homogeneous ice
+     free energy and Tolman length of curved liquid–solid interfaces from equilibrium         nucleation evaluated for several water models,” J. Chem. Phys. 141, 18C529
+     studies,” J. Phys. Chem. C 124, 8795–8805 (2020).                                        (2014).
+     52                                                                                       68
+        P. Montero de Hijes, K. Shi, E. G. Noya, E. E. Santiso, K. E. Gubbins, E. Sanz,          L. Filion, M. Hermes, R. Ni, and M. Dijkstra, “Crystal nucleation of hard
+     and C. Vega, “The Young–Laplace equation for a solid–liquid interface,” J. Chem.         spheres using molecular dynamics, umbrella sampling, and forward flux sam-
+     Phys. 153, 191102 (2020).                                                                pling: A comparison of simulation techniques,” J. Chem. Phys. 133, 244115
+     53
+        B. Hess, C. Kutzner, D. van der Spoel, and E. Lindahl, “Algorithms for highly         (2010).
+                                                                                              69
+     efficient, load-balanced, and scalable molecular simulation,” J. Chem. Theory               P. V. Skripov and A. P. Skripov, “The phenomenon of superheat of liq-
+     Comput. 4, 435–447 (2008).                                                               uids: In memory of Vladimir P. Skripov,” Int. J. Thermophys. 31, 816–830
+     54
+        M. Parrinello and A. Rahman, “Polymorphic transitions in single crystals: A           (2010).
+                                                                                              70
+     new molecular dynamics method,” J. Appl. Phys. 52, 7182 (1981).                             J. R. Espinosa, A. Zaragoza, P. Rosales-Pelaez, C. Navarro, C. Valeriani, C.
+
+
+
+
+                                                                                                                                                                                     06 February 2024 15:32:36
+     55
+        G. J. Martyna, M. L. Klein, and M. Tuckerman, “Nosé–Hoover chains: The                Vega, and E. Sanz, “Interfacial free energy as the key to the pressure-induced
+     canonical ensemble via continuous dynamics,” J. Chem. Phys. 97, 2635–2643                deceleration of ice nucleation,” Phys. Rev. Lett. 117, 135702 (2016).
+                                                                                              71
+     (1992).                                                                                     J. Alejandre and G. A. Chapela, “The surface tension of TIP4P/2005 water model
+     56
+        D. R. Wheeler and J. Newman, “A less expensive Ewald lattice sum,” Chem.              using the Ewald sums for the dispersion interactions,” J. Chem. Phys. 132, 014701
+     Phys. Lett. 366, 537 (2002).                                                             (2010).
+     57                                                                                       72
+        S. E. Feller, R. W. Pastor, A. Rojnuckarin, S. Bogusz, and B. R. Brooks, “Effect         L. J. Briggs, “Limiting negative pressure of water,” J. Appl. Phys. 21, 721–722
+     of electrostatic force truncation on interfacial and transport properties of water,”     (1950).
+                                                                                              73
+     J. Phys. Chem. 100, 17011–17020 (1996).                                                     C. Wurster, M. Köhler, R. Pecha, W. Eisenmenger, D. Suhr, U. Irmer, F. Brüm-
+     58
+        I. Sanchez-Burgos, M. C. Muniz, J. R. Espinosa, and A. Z. Panagiotopoulos, “A         mer, and D. Hülser, “Negative pressure measurements of water using the glass
+     deep potential model for liquid-vapor equilibrium and cavitation rates of water,”        fiber optic hydrophone,” in 1st World Congress on Ultrasonics (J. Herbertz, 1995),
+     arXiv:2301.12008 (2023).                                                                 pp. 635–638.
+
+
+
+
+J. Chem. Phys. 158, 124504 (2023); doi: 10.1063/5.0139470                                                                                                           158, 124504-11
+Published under an exclusive license by AIP Publishing
+

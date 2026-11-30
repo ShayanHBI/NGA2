@@ -1,0 +1,1203 @@
+RESEARCH ARTICLE | OCTOBER 29 2026
+
+Simulation of high-speed droplet impact on surfaces
+considering compressibility and cavitation effects
+Yuhang Liu (刘宇航)          ; Feng Xiao (肖锋)     ; Fei Li (李非)  ; Yunfei Xue (薛云飞)         ;
+Baoxin Tian (田保信)          ; Peibo Li (李佩波)  ; Hongbo Wang (汪洪波)
+
+
+
+Physics of Fluids 38, 107429 (2026)
+https://doi.org/10.1063/5.0354886
+
+
+
+
+                                                                                          
+                                                                                          View       Export
+                                                                                          Online     Citation
+
+
+  Articles You May Be Interested In
+
+   Sessile and suspended droplets on a biphilic surface in the presence of natural convection: Experimental
+   studies and modeling
+   Physics of Fluids (March 2025)
+
+   Simulation and analytical modeling of high-speed droplet impact onto a surface
+   Physics of Fluids (January 2024)
+
+
+
+
+                                                                                                                18 November 2026 16:18:53
+   Spreading characteristics of microdroplets on solid surfaces under normal and oblique impact conditions
+   Physics of Fluids (June 2026)
+   Physics of Fluids                                                                         ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    Simulation of high-speed droplet impact
+    on surfaces considering compressibility
+    and cavitation effects
+    Cite as: Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886
+    Submitted: 1 August 2026 . Accepted: 13 October 2026 .
+    Published Online: 29 October 2026
+
+    Yuhang Liu (刘宇航),   Feng Xiao (肖锋),a) Fei Li (李非),a)                        Yunfei Xue (薛云飞),            Baoxin Tian (田保信),
+    Peibo Li (李佩波),  and Hongbo Wang (汪洪波)
+
+    AFFILIATIONS
+    Advanced Propulsion Technology Laboratory, National University of Defense Technology, 410073 Changsha, Hunan,
+    People’s Republic of China
+
+    a)
+         Authors to whom correspondence should be addressed: xiaof03@aliyun.com and lifei14@nudt.edu.cn
+
+
+    ABSTRACT
+    The phenomenon of droplet impact on solid surfaces is prevalent in scramjet combustor environments. Accordingly, this paper conducts
+
+
+
+
+                                                                                                                                                           18 November 2026 16:18:53
+    three-dimensional simulations of spherical water droplets impacting solid surfaces under standard atmospheric pressure in air. The compu­
+    tational model is established based on the finite volume method and the compressible volume of fluid method and is validated against
+    experimental results reported in existing literature. Key phenomena during the impact process including pressure wave propagation, inter­
+    facial rarefaction wave reflection, and internal cavitation are analyzed, and the oblique impact cases are further discussed. Results show that
+    water compressibility effects emerge when the impact velocity reaches 50 m/s, corresponding to a density increment above 5%; the critical
+    impact Mach number (relative to the speed of sound in water) for observable internal cavitation falls between 0.063 and 0.069; and steep
+    water-hammer shock waves can persist and maintain a well-defined shock structure propagating all the way to the droplet top interface
+    beyond 110 m/s. For oblique impact with a fixed normal impact velocity of 500 m/s, the tangential flow barely disturbs the pressure field
+    and the pressure distribution remains approximately axisymmetric at impact angles � 30� (defined as the angle between the total velocity
+    vector and the wall), when the impact angle falls to 20� , tangential momentum dominates asymmetric wave evolution and shifts high-
+    pressure zones tangentially; and the maximum wall shear stress is negatively correlated with the impact angle. This research could offer the­
+    oretical support for anti-erosion design of scramjet combustors and other power equipment.
+    Published under an exclusive license by AIP Publishing. https://doi.org/10.1063/5.0354886
+
+
+
+    I. INTRODUCTION                                                             aerospace propulsion systems is of higher research value and more
+          Droplet impact on solid surfaces, especially that of water droplets   urgent engineering significance.9 Typical examples include the ejector
+    in air, is a multiphase flow problem with both fundamental scientific       operating mode of rocket-based combined cycle (RBCC) engines, the
+    significance and engineering application value. Such physical phe­          ignition process of scramjets, and the stable combustion stage at low
+    nomena exist in many fields including materials, energy, and aero­          incoming Mach numbers. After fuel atomization inside the combus­
+    space engineering. In nature, continuous rainfall impacts the ground        tion chamber, dense fine droplet mist is generated.10 A large number
+    and building envelopes.1 In industrial applications, the spray cooling,2    of tiny droplets are transported by high-speed airflow to the trailing
+    fuel atomization injection,3,4 and deposition forming of functional         edge of the combustor cavity and generate frequent continuous
+    coatings rely on droplet impact to achieve heat transfer and material       impact against the cavity wall. This process produces instantaneous
+    adhesion.5 In power equipment aspects, long-term droplet impact on          ultra-high impact pressure in the near-wall region. Long-term cumu­
+    steam turbine blades leads to water erosion and spalling.6 When high-       lative effect may trigger wall erosion damage, which directly deterio­
+    speed aircraft pass through rain and cloud layers, fuselages and wings      rates the engine’s combustion stability and service life.
+    undergo persistent impact by numerous raindrops,7,8 which easily                  Research on the problem of droplet impact on solid walls can be
+    causes surface abrasion and degradation of aerodynamic profiles.            traced back to 1876, when Worthington11 carried out the first obser­
+    Among these scenarios, the microdroplet-wall impact inside                  vational experiments to record and visualize the dynamic process of
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                      38, 107429-1
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                           ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    droplet-wall impact. After long-term development, research in this          fundamental theoretical framework of high-speed droplet impact was
+    field has evolved from early phenomenological descriptions into a sys­      established by Heymann,17 who proposed a classical peak pressure
+    tematic theoretical framework covering multi-parameter coupling             formula to correct the underestimated prediction of conventional
+    and multi-stage evolution. Dimensionless numbers commonly                   one-dimensional water hammer theories. Fujisawa’s team18–23 sys­
+    adopted for this problem include the Reynolds number (Re), Weber            tematically explored droplet impact characteristics under various
+    number (We), and Ohnesorge number (Oh). Specifically, Re charac­            velocities and dry/wet wall conditions through experiments and simu­
+    terizes the ratio of inertial force to viscous force; We represents the     lations. Their studies revealed that near-wall liquid films mitigate
+    ratio of inertial force to surface tension; Oh denotes the ratio of vis­    material erosion, with the maximum erosion rate exhibiting a seventh-
+    cous force to surface tension. The defining expressions of the three        power correlation with impact velocity and high-speed impact induces
+    dimensionless numbers are given as follows:                                 reciprocating shock wave reflection inside droplets, generating peri­
+                                                                                odic impact force oscillations and invalidating the self-similar force
+                                                     qVD
+                                      Re ¼               ;                (1)   law for low-speed conditions. Further investigations found that
+                                                      l                         increasing liquid film thickness reduces instantaneous impact force
+                                         qV 2 D                                 but elevates the late-stage total load, and the near-wall pressure field
+                                     We ¼                             ;   (2)
+                                              r                                 presents distinct self-similar features sensitive to Mach numbers.
+                                             l                                  Combined with dynamic mode decomposition (DMD), time-varying
+                                    Oh ¼ pffiffiffiffiffiffiffiffiffi :   (3)
+                                          qrD                                   impact loads were decomposed into Mach-independent low-fre­
+                                                                                quency transient components and Mach-dependent high-frequency
+           For droplet impact problems, q stands for liquid density, V
+                                                                                oscillatory components, enabling the establishment of a novel dimen­
+    denotes droplet impact velocity, D represents the initial droplet diam­
+                                                                                sionless frequency prediction model. Tretola and Vogiatzaki24,25
+    eter, l refers to the liquid dynamic viscosity, and r is the surface ten­
+                                                                                adopted a modified compressible volume of fluid (VOF) method with
+    sion coefficient.
+                                                                                composite filtering to eliminate spurious interfacial velocity, clarifying
+           Current research on low-speed droplet impact has reached a rel­
+                                                                                that liquid compressibility remarkably alters lateral jet evolution and
+    atively mature stage. Such problems are characterized by incompress­
+                                                                                cannot be ignored for impact velocities above 250 m/s, while Li et al.26
+    ible liquid phase with constant density, where viscous force and
+    surface tension exert relatively significant influences on droplet          argued that compressibility becomes critical starting from 50 m/s.
+                                                                                Marzbali et al.27,28 studied droplet impact on dry and wet walls via
+
+
+
+
+                                                                                                                                                                18 November 2026 16:18:53
+    motion throughout the impact process. Extensive investigations have
+    been conducted by numerous scholars focusing on core topics includ­         compressible VOF model and verified the cushioning effect of liquid
+    ing spreading scale, energy dissipation, and flow regime classification.    films. Their further research reveals that the coupling of stagnant flow
+    Pasandideh-Fard et al.12 analogized the flow induced by droplet             and internal droplets bubbles produces extreme impact pressure,
+    impact on solid walls to planar stagnation-point flow and derived for­      where bubble parameters govern load amplitude and multiple bubbles
+    mulas for boundary layer thickness and maximum spreading factor             exacerbate wall erosion. For high-precision compressible Euler simula­
+    during droplet spreading via potential flow theory and stream func­         tions, Haller et al.29 adopted the interface-tracking method to repro­
+    tion methods. On this basis, Huang and Chen13 further revealed the          duce shock, rarefaction wave and jet evolution under 500 m/s droplet
+    distinctive energy dissipation mechanism of droplet impact and              impact, correcting theoretical deviations in jet onset time. Sanada
+    spreading under low Weber numbers (We < 40). By solving self-               et al.30 solved multi-component Euler equations by a finite-volume
+    similar solutions satisfying the full Navier–Stokes equations,              weighted essentially non-oscillatory (FV-WENO) scheme with an
+    Roisman14 deduced a universal law governing boundary layer evolu­           HLLC Riemann solver and found edge impact pressure triple the cen­
+    tion and constructed a prediction model for maximum spreading               tral value, while flexible walls mitigate impact loads. Liu et al.31 built a
+    diameter that accounts for the rim curling effect of the liquid film.       compressible VOF framework to clarify cavitation induced by
+    Clanet et al.15 proposed a classification criterion for post-impact drop­   reflected rarefaction waves and proposed analytical models for jet
+    let spreading, distinguishing capillary-force-dominated and viscous-        radius and peak pressure. Wu et al.32 simulated 50–200 m/s two-
+    force-dominated impact regimes via a newly defined impact parame­           dimensional impact with phase-change Euler model and located cavi­
+    ter. Laan et al.16 also introduced a novel dimensionless parameter          tation zones formed by curved reflected shocks. To tackle coupled
+    according to droplet impact conditions, while the innovation of his         cavitation-pressure computation, Kondo and Ando33 put forward a
+    theory lies in unifying the physical laws of the viscous regime and         one-way coupling strategy combining WENO shock capture and
+    inertial regime within a single mathematical expression.                    Rayleigh–Plesset equations to fully resolve bubble growth and
+           Different from low-speed droplet impact dominated by viscous         collapse. Niu and Wang34 developed a compressible two-fluid solver
+    and capillary effects, high-speed droplet impact involves drastic flow      for 200–500 m/s impact, revealing primary cavitation from top rarefac­
+    stagnation and prominent liquid compressibility. Such impact triggers       tion focusing and secondary cavitation triggered by bubble collapse.
+    strongly nonlinear multi-physical behaviors including shock wave            Field et al.35 visualized internal wave systems and explained lower
+    propagation, wave reflection, and internal cavitation collapse. The tra­    practical erosion thresholds against theoretical water-hammer pres­
+    ditional incompressible flow assumption is no longer applicable, as it      sure. Tembely et al.36 used VOF to simulate viscoelastic droplet impact
+    fails to capture the actual pressure response and density variation dur­    on hydrophilic and superhydrophobic substrates. Mahdipoor et al.37
+    ing impact. To reveal the complex mechanisms of impact load forma­          and Kirols et al.38 conducted liquid impingement erosion (LIE) tests
+    tion, wave evolution, cavitation dynamics, and induced material             on titanium alloys to quantify erosion loss. Vozhakov et al.39 systemat­
+    erosion, numerous studies have been conducted via theoretical analy­        ically reviewed mainstream research methods for high-speed droplet
+    sis, experimental observation, and numerical simulation. The                impact. They identified insufficient research on multi-physics coupling
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                           38, 107429-2
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                             ARTICLE                 pubs.aip.org/aip/pof
+
+
+                                                                                                                                      !
+    under high Weber numbers (We > 5000). Meanwhile, they proposed                    @a                              1 Dqg 1 Dql
+    developing superhydrophobic dual-wettability anti-erosion coatings                   þ r � ðauÞ ¼ að1 − aÞ �           −              þ ar � u;    (5)
+                                                                                      @t                              qg Dt ql Dt
+    and advanced high-fidelity compressible multiphase simulation tech­
+    niques as key research priorities for future studies.                          where the subscripts l and g represent the liquid phase and gas phase,
+          Reviewing the current research status of high-speed droplet              respectively. The two terms on the right-hand side quantify the effects
+    impact on solid walls, several deficiencies remain to be addressed. On         of compressibility difference between the two phases and velocity
+    the one hand, most existing numerical studies adopt two-dimensional            divergence on interfacial motion. In this work, Eq. (5) is solved to
+    assumptions, replacing actual spherical droplets with cylindrical ones,        obtain the distribution of the volume fraction a and track the tempo­
+    which deviates from the real physical process. On the other hand,              ral evolution of the gas–liquid interface.
+    most existing studies focus on ideal normal impact, while droplet                    The fluid physical properties, including density q and dynamic
+    impact on solid walls in practical combustor and turbine operating             viscosity l, are determined via volume fraction-weighted averaging,
+    environments is dominated by oblique impact with a certain incident
+    angle. To compensate for the above research limitations, this paper                                    q ¼ aql þ ð1 − aÞqg ;                       (6)
+    conducts systematic three-dimensional numerical simulations. A gas–                                    l ¼ all þ ð1 − aÞlg :                       (7)
+    liquid two-phase compressible VOF method is adopted for full-flow-
+    field simulation of spherical droplet impact on solid walls, and the                The governing equations of the compressible VOF method com­
+    research scope is extended from normal impact to oblique impact                prise the mass, momentum, and energy conservation equations,
+    conditions to systematically investigate the influence of impact angle         which are given, respectively, as
+    on the impact process. In addition, based on simulation results, this                                   @q
+    paper identifies the onset threshold of internal cavitation and the criti­                                 þ r � ðquÞ ¼ 0;                         (8)
+                                                                                                            @t
+    cal impact velocity at which water-hammer shock waves can sustain
+                                                                                      @ðquÞ
+    a complete shock structure and propagate continuously to the gas–                       þ r � ðquuÞ
+    liquid phase interface, and establishes a prediction model for peak                 @t                   �                       �
+    impact pressure.                                                                                                    T    2
+                                                                                         ¼ qg − rp þ r � l ru þ ðruÞ − ðr � uÞ I þ FSF ; (9)
+          The overall structure of this paper is organized as follows.                                                       3
+
+
+
+
+                                                                                                                                                               18 November 2026 16:18:53
+    Section II introduces the numerical methods, conducts model valida­               @ðqTÞ
+    tion and grid independence analysis, and specifies the simulation set­                  þ r � ðquTÞ − r � ðarTÞ
+                                                                                        @t
+    tings. Section III presents a detailed discussion of simulation results,                �             � �                              �
+                                                                                              a     1−a        @ðqKÞ
+    with qualitative and quantitative analysis of pressure wave propaga­                ¼−        þ        �         þ r � ðquKÞ þ r � ðpuÞ : (10)
+                                                                                             cv;l    cv;g        @t
+    tion and reflection, internal droplet cavitation, and near-wall high-
+    pressure characteristics. Section IV summarizes the entire research            In the momentum equation, g is the gravitational acceleration,
+    content and main conclusions of this study.                                    p denotes the static pressure, I is the identity matrix, and FSF stands
+                                                                                   for the surface tension source term. In the energy equation, T repre­
+    II. DETAILS OF NUMERICAL SIMULATION                                            sents thermodynamic temperature, a is the effective thermal diffusiv­
+    A. Governing equations and numerical methods                                   ity, cv is the constant-volume specific heat, and K ¼ 12 juj2 is the
+          In this study, the finite volume method (FVM) is adopted for             specific kinetic energy. The surface tension source term FSF quantifies
+    spatial discretization, and the compressible volume of fluid (VOF)             momentum variation contributed by surface tension at gas–liquid
+    method is employed to capture the gas–liquid interface. The FVM                interfaces within the momentum equation; this term is modeled using
+    discretizes the computational domain into a series of non-overlapping          the Continuum Surface Force (CSF) model, whose expression is given
+    control volumes, and solves the integral form of the conservation              below:
+    equations over each control volume to obtain discrete solutions for
+    the physical quantities at the control volume centers. The VOF                                                  qra
+                                                                                                           FSF ¼ rj           ;                       (11)
+    method tracks the gas–liquid interface by defining a volume fraction                                         1
+                                                                                                                   ðql þ qg Þ
+    function a that represents the proportion of each phase within a com­                                        2
+                                                                                                                   � �
+    putational cell. For air–water two-phase flow, a ¼ 0 indicates that the                                           n
+    cell is entirely filled with the gas phase; a ¼ 1 indicates that the cell is                              j¼r�       ;                            (12)
+                                                                                                                     jnj
+    entirely filled with the water phase; and 0 < a < 1 indicates the pres­
+                                                                                                                 n ¼ ra;                              (13)
+    ence of a two-phase interface within the cell.
+          The volume fraction a is obtained by solving the continuity              where r denotes the gas–liquid surface tension coefficient with a fixed
+    equation for the water phase, which is expressed as                            value of 0.0728 N/m, j is the interfacial curvature, and n represents
+                                                                                   the interfacial unit normal vector. The core concept of the CSF model
+                             @
+                                ðaql Þ þ r � ðaql uÞ ¼ 0;                   (4)    is converting surface tension acting on the gas–liquid interface into
+                             @t                                                    equivalent volumetric forces distributed across the transition region
+    where ql denotes the density of the water phase and u represents the           adjacent to the interface. This formulation can be readily imple­
+    velocity vector. For compressible two-phase flows, Eq. (4) can be rear­        mented within the finite volume framework, and enables accurate
+    ranged into the direct transport equation for the volume fraction a;           simulation of droplet wetting and deformation.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                          38, 107429-3
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                         ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+         In the compressible VOF method, both the gas and liquid phases        experiment conducted by Field et al.41 is adopted as the validation
+    are defined as compressible media. The thermophysical state of air is      benchmark. In this experiment, the droplet diameter is 10 mm and
+    governed by the ideal gas state equation,                                  the impact velocity against the solid wall is 110 m/s. The comparison
+                                                                               between experimental measurements and simulation results is illus­
+                                     pg ¼ qg RTg ;                     (14)    trated in Fig. 1. Figure 1(a) shows the time-resolved Schlieren images
+    where R denotes the specific gas constant; for air, R ¼ 287 J/(kg K).      captured in Field’s experiment. Figure 1(b) presents contour plots of
+         The Tait40 power-law equation is adopted to characterize water        density gradient on the central cross section at identical time instants
+    compressibility. Within this model, water density is defined as a          under matching operating conditions in the simulation, which are
+    single-valued function of pressure, which can accurately describe the      referred to as numerical Schlieren images. Figure 1(c) displays the
+    constitutive relationship between density and pressure for water sub­      pressure contour plots on the central cross section. The time interval
+    jected to drastic pressure variations. The Tait equation is expressed as   separating adjacent frames in Fig. 1 is 1 ls.
+    follows:                                                                         By comparing Figs. 1(a) and 1(b), it can be observed that the
+                                                                               numerical Schlieren results faithfully reproduce the dominant flow
+                                          � �N
+                               pþB          ql                                 features captured in the experimental Schlieren images. At the early
+                                       ¼         ;                      (15)
+                               p0 þ B       ql0                                impact stage, the contact between the droplet bottom and the solid
+                                                                               wall immediately generates a compressive wave propagating upward
+    where p0 ¼ 0.1 MPa and ql0 ¼ 1000 kg/m3 denote the ambient pres­           inside the droplet. Subsequently, the pressure wave continues to travel
+    sure and density of water, respectively. The constant parameters are       toward the free surface and interacts with the gas–liquid interface.
+    set as B ¼ 300 MPa, N ¼ 7.415.                                             The present numerical method accurately reproduces the droplet con­
+          The wall static contact angle model is adopted to describe the       tour, high-gradient flow regions near the wall, internal wave-front
+    wetting characteristics between droplets and solid walls. The core         structures, and complex post-reflection Schlieren patterns. The pre­
+    principle of this model is decomposing the interfacial normal vector       dicted droplet spreading morphology and the spatial distribution of
+    at the wall into wall-normal and wall-tangential components, then          internal wave fronts at different instants agree well with experimental
+    adjusting the weighting of the two components via the contact angle        observations, which demonstrates the accuracy and reliability of the
+    h. This approach enables accurate implementation of wetting bound­         proposed numerical framework. Figure 1(c) further presents the cor­
+    ary conditions in numerical simulations. The mathematical formula­         responding pressure field distributions to reveal the physical mecha­
+
+
+
+
+                                                                                                                                                            18 November 2026 16:18:53
+    tion of the model is presented below                                       nism underlying the wave structures observed in both experimental
+                                                                               and numerical Schlieren results. A high-pressure zone initially forms
+                               n ¼ nw cos h þ nt sin h;                (16)    at the droplet-wall contact region upon impact. The resulting pressure
+                                                                               perturbation propagates inward in the form of a water-hammer pres­
+    where nw and nt denote the unit vectors along the wall normal and
+                                                                               sure wave. When the pressure wave reaches the free surface, pressure
+    wall tangential directions, respectively.
+                                                                               relief occurs at the gas–liquid interface, generating reflected rarefac­
+          The simulations are performed using the compressibleVoF
+                                                                               tion waves and inducing low-pressure regions inside the droplet. The
+    solver in OpenFOAM v13. In terms of discretization schemes, the
+                                                                               overall pressure evolution behavior is consistent with the wave propa­
+    finite-volume discretization employs the first-order Euler scheme for
+                                                                               gation, reflection, and gradient variation characteristics observed in
+    temporal derivatives and the Gauss linear scheme for gradient terms.
+                                                                               Schlieren snapshots, further validating the capability of the numerical
+    The convective flux of momentum r � ðquuÞ is discretized using the
+                                                                               model in resolving shock wave propagation and interfacial reflection
+    Gauss vanLeerV scheme. For the VOF interface compression treat­
+                                                                               during high-speed droplet impact.
+    ment, the algebraic interface-compression scheme “Gauss
+                                                                                     In addition, a grid independence verification is performed under
+    interfaceCompression vanLeer 1” is adopted. Within each global time
+                                                                               the identical operation condition to evaluate the influence of spatial
+    step, three sub-cycles are employed for the phase-fraction equation,
+                                                                               resolution on the resolution of internal wave structures. Three sets of
+    with one phase-fraction corrector per sub-cycle. The time step is
+                                                                               computational meshes with different grid resolutions are adopted,
+    adjusted automatically according to both the global Courant number
+                                                                               with basic grid sizes of D/70, D/80, and D/90, corresponding to total
+    (Co) and the interface Courant number (Coa), with maximum allow­
+                                                                               cell numbers of approximately 13.48 � 106, 21.28 � 106, and
+    able values for Co and Coa both set to 0.1. This adaptive time step
+                                                                               28.96 � 106, respectively. The numerical Schlieren results from 1 to
+    strategy is used to resolve the rapid pressure and interface variations
+                                                                               5 ls and the evolution of the shock-front position ys obtained from
+    during the impact process. The pressure–velocity coupling is handled
+                                                                               the three mesh schemes are presented in Fig. 2, where the shock-front
+    using the PIMPLE algorithm, which combines the PISO (Pressure-
+                                                                               position is monitored based on the variation of the density gradient.
+    Implicit with Splitting of Operators) and SIMPLE (Semi-Implicit
+                                                                                     Comparisons of the numerical results obtained from meshes
+    Method for Pressure-Linked Equations) procedures. Convergence
+                                                                               with different resolutions indicate that the relatively coarse D/70
+    within each time step is achieved when the residuals of all governing
+                                                                               mesh can generally capture the overall droplet morphology and wave
+    equations fall below the specified tolerance levels.
+                                                                               propagation trend, but it exhibits slight deficiencies in resolving local
+                                                                               flow details. Moreover, at the quantitative level, the shock-front posi­
+    B. Model validation and grid independence                                  tions obtained from the D/70 mesh lag behind those obtained from
+    verification                                                               the higher-resolution meshes at multiple time instants. With mesh
+         To validate the reliability of the present compressible two-phase     refinement from D/70 to D/80, the interfacial contours are resolved
+    flow numerical framework, the high-speed droplet impact Schlieren          with significantly improved clarity, while further refinement to D/90
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                       38, 107429-4
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                           ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                       18 November 2026 16:18:53
+     FIG. 1. Comparison of experimental and simulation results: (a) schlieren experiment from Field41 of D ¼ 10 mm, V ¼ 110 m/s, Re ¼ 1.1 � 106, We ¼ 1.66 � 106,
+     Oh ¼ 1.17 � 10−3, where S denotes the initial shock wave, J denotes the lateral jet, R denotes the reflected wave, and F denotes the focused wave region. Reproduced
+     with permission from Field et al., “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65(2) 533–540 (1989). Copyright 1989 AIP Publishing;41 (b) numeri­
+     cal schlieren presented by density gradient magnitude contours; and (c) pressure contours.
+
+
+
+
+                                                                                                                                        FIG. 2. Numerical schlieren results and
+                                                                                                                                        shock-front position evolution for different
+                                                                                                                                        grid resolutions.
+
+
+
+
+    produces negligible discrepancies in the numerical results. In addi­                       numerical simulations in this study. This mesh scheme can accurately
+    tion, the shock-front positions at all time instants obtained with                         reproduce the interfacial evolution and internal wave structures
+    the D/80 and D/90 meshes are in excellent agreement, demonstrating                         during droplet impact at a relatively low computational cost, and
+    that the numerical results become insensitive to additional mesh                           its predictions are in good agreement with those of the higher-
+    refinement. Considering comprehensively computational accuracy                             resolution D/90 mesh, which fully satisfies the grid independence
+    and cost, the D/80 mesh resolution is adopted for all subsequent                           requirement.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                                  38, 107429-5
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                               ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+    C. Numerical setup                                                              surface tension and viscous forces. In addition, the low Ohnesorge
+          This section presents the simulation setup, covering boundary             number suggests that viscous effects are much weaker than the com­
+    conditions, mesh configuration, and flow-field initialization. In this          bined effects of inertia and surface tension, and thus viscous dissipa­
+    study, a regular cuboid computational domain is constructed to simu­            tion plays only a minor role in the droplet impact and interface
+    late the impact process of a single spherical water droplet onto a solid        evolution process.
+    wall. Taking the case of the droplet with a diameter of 0.9 mm as an            III. RESULTS AND DISCUSSION
+    example, the dimensions of the computational domain are illustrated
+                                                                                          This section presents the analysis and discussion of the numeri­
+    in Fig. 3. The domain extends 4.5 mm in both horizontal directions              cal results. The three-dimensional morphological evolution of the
+    and 1.5 mm in the vertical direction. For boundary condition setup,             droplet exhibits high similarity across all computational cases, which
+    the bottom surface of the computational domain is defined as a no-              is presented in Fig. 4, where the time interval between adjacent frames
+    slip smooth solid wall, where a static contact angle of 90� is specified        is 1 � 10−9 s. The typical physical phenomena occurring inside the
+    for the three-phase contact line behavior at the wall. The remaining            droplet during the impact process are systematically discussed in
+    five outer surfaces are uniformly set as pressure outlet boundaries to          Subsections III A–III E.
+    allow free fluid outflow and global pressure equilibrium, with a refer­
+    ence pressure of 101 325 Pa. The entire computational domain is spa­
+                                                                                    A. Propagation of pressure waves
+    tially discretized using fully orthogonal hexahedral structured meshes,
+    which feature favorable geometric orthogonality and numerical stabil­                 The propagation of internal pressure waves within droplets dur­
+    ity. Considering the boundary layer effect in the near-wall region,             ing high-speed impact is strongly correlated with the compressibility
+    local mesh refinement is implemented near the solid wall. The thick­            effect of the liquid phase. This section analyzes the pressure field evo­
+    ness of the first wall mesh layer is set to D/800, and the mesh is              lution and liquid compressibility characteristics under different work­
+    stretched gradually away from the wall with a constant growth ratio             ing conditions. The temporal sequences of pressure contours on the
+    of 1.2, forming refined mesh layers attached to the wall surface.               central cross section for two typical cases are illustrated in Fig. 5.
+    Before the start of numerical calculation, the physical property distri­        Figure 5(a) presents the case with a droplet diameter of 0.9 mm and
+    bution and motion state of the initial flow field are predefined. The           an impact velocity of 500 m/s, while Fig. 5(b) corresponds to a droplet
+    droplet region located at the upper center of the computational                 diameter of 10 lm and an impact velocity of 300 m/s. The time inter­
+                                                                                    vals between adjacent frames for the two cases are 1 � 10−7 and
+
+
+
+
+                                                                                                                                                                         18 November 2026 16:18:53
+    domain is initialized as pure water phase, positioned closely above the
+    solid wall to reproduce the critical state prior to impact. Subsequently,       1 � 10−9 s, respectively. The primary flow phenomena in these two
+    the droplet is assigned an initial vertical downward impact velocity or         typical cases exhibit similar characteristics: at the instant of droplet-
+    an oblique impact velocity with a certain incident angle relative to the        wall impact, the liquid at the contact position undergoes abrupt
+    wall.                                                                           stagnation and severe volumetric compression. The instantaneous
+          The subsequent part of this section describes the computational           high-pressure perturbation propagates spherically inward from the
+    case setup considered in this paper. The simulations mainly consider            solid wall in the form of a water-hammer shock wave, leading to a
+    impacts of water droplets with a diameter of 0.9 mm. For normal                 sharp rise in liquid pressure within the region swept by the shock
+    impact with this droplet size, the investigated cases span the following        wave.
+    ranges of dimensionless numbers: the Reynolds number Re varies
+    from 4.50 � 104 to 6.75 � 105, the Weber number We ranges from
+    3.09 � 104 to 6.94 � 106, and the Ohnesorge number equals
+    3.91 � 10−3. The high Reynolds and Weber numbers of these cases
+    not only generate steep velocity gradients in the near-wall region after
+    droplet impact, which motivates the near-wall mesh refinement strat­
+    egy adopted in this paper, but also indicate that inertial forces are
+    overwhelmingly dominant during droplet spreading compared with
+
+
+
+
+          FIG. 3. Schematic of computational domain and initial droplet geometry.           FIG. 4. Three-dimensional morphological evolution of the droplet.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                    38, 107429-6
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                       ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+
+     FIG. 5. Temporal evolution of pressure contours for (a) D ¼ 0.9 mm, V ¼ 500 m/s, Re ¼ 4.5 � 105, We ¼ 3.09 � 106, and Oh ¼ 3.91 � 10−3 and (b) D ¼ 10 lm, V ¼ 300 m/s,
+     Re ¼ 3.0 � 103, We ¼ 1.24 � 104, and Oh ¼ 3.71 � 10−2.
+
+
+         The upward propagation of pressure waves can be clearly                          Fig. 6. In contrast to the above high-speed impact condition, the
+    observed in the temporal pressure contours of both cases, which                       water-hammer shock inside the droplet lasts for an extremely short
+
+
+
+
+                                                                                                                                                                               18 November 2026 16:18:53
+    serves as a direct manifestation of liquid compressibility during high-               duration under low impact velocity. During propagation, the shock
+    speed droplet impact. In contrast, the speed of sound is infinite in the              rapidly decays into weak pressure disturbances with low intensity and
+    incompressible flow assumption, so that pressure perturbations                        discrete distribution, failing to maintain a continuous, well-defined
+    induced by impact instantly fill the entire droplet domain without                    shock structure that can propagate persistently to the droplet top
+    presenting a staged, layer-by-layer upward wave evolution. The cap­                   interface.
+    tured finite-speed pressure wave propagation in the present work                            The fundamental cause of this phenomenon lies in the weakened
+    demonstrates that the severe compression caused by impact stagna­                     liquid compressibility at lower impact velocities. In the early impact
+    tion leads to visible volumetric deformation of the liquid phase, and                 stage, fluid at the droplet bottom is rapidly stagnated by the solid wall,
+    high-pressure disturbances propagate sequentially within the com­                     generating local pressure rise within the contact region. Nevertheless,
+    pressible medium in the form of pressure waves.                                       owing to lower incoming momentum, the instantaneous compression
+         When the impact velocity decreases to a certain level, the inter­                induced by wall stagnation becomes weaker, and the conversion from
+    nal wave propagation characteristics change significantly. The simula­                fluid kinetic energy to pressure energy is limited. Consequently, the
+    tion results for impact velocities of 99 and 50 m/s are displayed in                  pressure perturbation generated upon impact is insufficient to form
+
+
+
+
+     FIG. 6. Temporal evolution of pressure contours for (a) D ¼ 0.9 mm, V ¼ 99 m/s, Re ¼ 8.91 � 104, We ¼ 1.21 � 105, and Oh ¼ 3.91 � 10−3 and (b) D ¼ 0.9 mm, V ¼ 50 m/s,
+     Re ¼ 4.5 � 104, We ¼ 3.09 � 104, and Oh ¼ 3.91 � 10−3.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                          38, 107429-7
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                           ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    water-hammer shock waves capable of sustaining their typical mor­                         can be seen from the centerline pressure profiles under various impact
+    phology and propagating persistently within the droplet. Instead, it                      velocities in Fig. 7(b) that the two high-speed cases (V ¼ 500 m/s and
+    behaves like low-amplitude acoustic waves or weak compression                             V ¼ 300 m/s) exhibit distinctly different pressure characteristics com­
+    waves. Such weak compression waves feature relatively gentle pres­                        pared with the two relatively low-speed cases (V ¼ 99 m/s and
+    sure gradients and lack the distinct, unified shock fronts observed in                    V ¼ 50 m/s). For high-speed impact conditions, the pressure varia­
+    high-speed impact scenarios.                                                              tions along the droplet centerline show high similarity. The pressure
+          Figure 7 presents the pressure distribution p(y) along the droplet                  remains at a high level before reaching the shock discontinuity, and it
+    centerline after impact, where Fig. 7(a) shows the results at different                   drops abruptly to an extremely low level at the shock discontinuity. In
+    time instants for the case with D ¼ 0.9 mm and V ¼ 500 m/s, while                         contrast, for the relatively low-speed cases, the pressure has already
+    Fig. 7(b) displays results for cases under different impact velocities.                   undergone a substantial drop and fallen directly to a very low value
+    For each case in Fig. 7(b), time instants are selected such that the rela­                before reaching the furthest downstream discontinuity. This compari­
+    tive positions of the shock front inside the droplet are approximately                    son of centerline pressure distributions could help distinguish the
+    identical. As shown in Fig. 7(a), the peak pressure along the centerline                  steep shock characteristics at high impact velocities from the weak
+    gradually decreases over time, and the location of the shock disconti­                    compression wave phenomenon at low velocities.
+    nuity where the abrupt pressure drop occurs moves progressively                                To further investigate the reduced liquid compressibility effects
+    downstream. These observations characterize the propagation process                       under low impact velocities, the maximum liquid density obtained
+    of the water hammer shock wave inside the droplet. Additionally, it                       under various impact conditions is analyzed, with the corresponding
+
+
+
+
+                                                                                                                                                                                       18 November 2026 16:18:53
+
+
+
+
+                  FIG. 7. Pressure profiles along the droplet centerline for (a) the case of D ¼ 0.9 mm, V ¼ 500 m/s and (b) cases under different impact velocities.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                                  38, 107429-8
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                       ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+    results plotted in Fig. 8(a). The vertical axis denotes the ratio between              density is monitored for the case with V ¼ 300 m/s, as presented in
+    the maximum water density qmax and reference density q0 , while the                    Fig. 8(b), where the time coordinate is non-dimensionalized. The
+    horizontal axis represents the impact Mach number Ma used to quan­                     dimensionless time t� is defined as t� ¼ tV/D. The results reveal that
+    tify impact velocity, defined as                                                       obvious liquid compressibility and extremely high maximum density
+                                                                                           only occur at the very early stage of the impact. At the dimensionless
+                                               V                                           time t� ¼ 0.18, the droplet undergoes limited overall deformation and
+                                       Ma ¼       ;                             (17)
+                                               cl                                          its upper region remains nearly spherical, while the maximum liquid
+    where V is the impact velocity, and cl is the speed of sound in water                  density decreases to approximately 1050 kg/m3. Afterward, the maxi­
+    set as 1430 m/s.                                                                       mum density continues to decline, with the density increment persis­
+          In classical fluid dynamics, a Mach number of approximately 0.3                  tently lower than 5%, indicating weakened liquid compressibility. It
+    for air is commonly used as a general criterion to distinguish incom­                  can be concluded that liquid compressibility and density variation
+    pressible and compressible flows, corresponding to a density variation                 should only be considered within the very early stage of high-speed
+    of roughly 5% for air under isentropic conditions. The relative density                droplet impact. For deformation, spreading, and splashing occurring
+    change is related to the pressure change through                                       in the mid and late impact stages, the density increment remains
+                                                                                           below 5%, so the liquid phase can be reasonably treated as
+                                       Dq Dp                                               incompressible.
+                                          �   ;                                 (18)
+                                       q0   K                                                    Combining the cases discussed in this section with the validation
+                                                                                           case in Sec. II B (droplet diameter D ¼ 10 mm and impact velocity
+    where K is the bulk modulus. At ambient conditions, the bulk modu­                     V ¼ 110 m/s), the influences of impact velocity and droplet diameter
+    lus of water is approximately 2.2 GPa, whereas the effective bulk mod­                 on pressure wave propagation can be summarized. For high-speed
+    ulus of air is about 0.1 MPa for isothermal compression and 0.14 MPa                   droplet-wall impact, appreciable liquid compressibility is first trig­
+    for adiabatic compression. Therefore, water undergoes a much                           gered at the impact velocity of approximately 50 m/s. Within the
+    smaller relative density change than air under the same pressure dis­                  velocity range of 50–99 m/s, liquid compressibility remains relatively
+    turbance. In this study, the 5% density variation of water is adopted as               weak and the water-hammer shock wave formed inside the droplet
+    a practical engineering criterion for identifying appreciable compress­                only exists as a transient. As it propagates, the shock wave rapidly
+    ibility effects and for maintaining a consistent quantitative measure in               degenerates into discrete low-intensity pressure perturbations and
+
+
+
+
+                                                                                                                                                                                 18 November 2026 16:18:53
+    the analysis. Weaker compression-induced density variations below                      cannot sustain a continuous, steep shock front reaching the top phase
+    this threshold may still modulate pressure wave propagation charac­                    interface. When the impact velocity increases to 110 m/s, liquid com­
+    teristics, but the 5% criterion is employed here to indicate appreciable,              pressibility becomes fully pronounced. The pressure wave propaga­
+    rather than incipient liquid compressibility effects.                                  tion and pressure field evolution inside impacting droplets exhibit
+          Results in Fig. 8(a) show that the maximum density variation of                  highly consistent physical features, with pressure waves evolving into
+    water reaches 5.08% at an impact velocity of 50 m/s, which indicates                   typical strong water-hammer shock structures. Additionally, for
+    that liquid compressibility begins to manifest under this condition. As                V � 110 m/s, despite substantial differences in droplet size across
+    the impact velocity further rises, the increment of liquid density grows               cases with varying diameters, the pressure wave propagation patterns
+    continuously; the maximum liquid density increment can reach                           remain similar. This finding reveals that compressibility effects in liq­
+    49.59% at an impact velocity of 750 m/s. In addition, to investigate the               uid are significant in high-speed impact flows and independent of
+    duration of strong liquid compressibility during droplet impact under                  droplet characteristic size. Once the impact velocity exceeds the
+    a fixed impact velocity, the temporal evolution of the maximum liquid                  threshold and intense pressure perturbations form in the contact
+
+
+
+
+              FIG. 8. (a) Variation of maximum relative density with impact Mach number and (b) variation of maximum density vs dimensionless time for V ¼ 300 m/s.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                            38, 107429-9
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                             ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+    region, volumetric compression effects in the liquid and upward pres­                                         Pi ¼ Zl vi ;                            (21)
+    sure wave propagation will occur; the size effect does not alter the                                          Pr ¼ Zl vr ;                            (22)
+    core physical mechanisms governing pressure wave generation and
+                                                                                                                  P t ¼ Zg v t ;                          (23)
+    propagation.
+                                                                                   where Zg denotes the acoustic impedance of air, equal to the product
+    B. Reflection and transmission of pressure waves                               of air density and the speed of sound in air, i.e.,
+          When pressure waves reach a spherical gas–liquid interface,              qg cg � 425:3 kg=ðm2 sÞ; Zl is the acoustic impedance of water, calcu­
+    pressure perturbations undergo two concurrent wave behaviors:                  lated as ql cl � 1:43 � 106 kg=ðm2 sÞ. Substituting the expressions of
+    reflection and transmission. This section presents a theoretical analy­        all pressure perturbations into Eq. (20) yields
+    sis on the reflection and transmission characteristics of pressure waves                          Pi         Pr       Pt
+    at phase interfaces.                                                                                 cos hi − cos hi ¼ cos ht :                       (24)
+                                                                                                      Zl         Zl       Zg
+          The spherical interface can be discretized into an infinite number
+    of infinitesimal planar segments, and the pressure reflection coeffi­               The second continuity condition for wave matching at a two-
+    cient Rp for two-dimensional incident pressure waves is introduced to          phase interface is pressure continuity, which requires the instanta­
+    analyze shock wave reflection. This coefficient quantifies the ampli­          neous pressure on both sides of the interface at the same location to
+    tude ratio of the pressure perturbation of the reflected wave to that of       be equal,
+    the incident wave at the phase interface, with its definition given
+                                                                                                                Pi þ Pr ¼ Pt ;                            (25)
+    below:
+                                                                                   where Pt denotes the pressure perturbation amplitude of the transmit­
+                                               Pr
+                                        Rp ¼      ;                        (19)    ted wave. The following expression can be derived from the above
+                                               Pi                                  equation:
+    where Pi denotes the pressure perturbation amplitude of the incident
+                                                                                                               Pt ¼ Pi ð1 þ Rp Þ:                         (26)
+    wave, and Pr denotes the pressure perturbation amplitude of the
+    reflected wave. The sign of the pressure reflection coefficient Rp deter­      Substitute Eq. (26) into Eq. (24) and rearrange to obtain
+    mines the type of reflected wave: when Rp > 0, the incident shock
+
+
+
+
+                                                                                                                                                                   18 November 2026 16:18:53
+    wave produces reflected compression waves; when Rp < 0, the inci­                               cos hi Rp cos hi ð1 þ Rp Þ cos ht
+                                                                                                          −         ¼                 :                   (27)
+    dent shock wave generates reflected rarefaction expansion waves.                                 Zl       Zl           Zg
+          One of the continuity conditions for wave matching at a two-
+    phase interface is normal velocity continuity, which means the veloc­          The explicit expression for Rp can be obtained from Eq. (27),
+    ity components perpendicular to the interface for fluid particles on                                        Zg cos hi − Zl cos ht
+    both sides of the interface are equal. The corresponding mathematical                               Rp ¼                          :                   (28)
+                                                                                                                Zg cos hi þ Zl cos ht
+    expression is given below, and the geometric schematic is illustrated
+    in Fig. 9(a),                                                                  According to Snell’s law,
+                           vi cos hi − vr cos hi ¼ vt cos ht :             (20)                                sin hi   sin ht
+                                                                                                                      ¼        ;                          (29)
+                                                                                                                 cl       cg
+    In this formula, vi , vr , and vt denote the incident, reflected, and trans­
+    mitted wave velocities of the pressure wave, respectively; hi is the inci­     when a pressure wave propagates from water (higher speed of sound)
+    dent angle of the pressure wave, and ht is the transmission angle.             into air (lower speed of sound), the relation ht < hi holds.
+         For plane acoustic waves, the pressure perturbation equals the            Furthermore, the acoustic impedance Zl of water is far larger than the
+    product of acoustic impedance and particle velocity. Therefore, the            acoustic impedance Zg of air. Therefore, it can be derived from
+    following relations hold for the incident, reflected, and transmitted          Eq. (28) that Rp < 0 is satisfied everywhere on the spherical phase
+    waves, respectively,                                                           interface. This indicates that shock waves are always reflected back
+
+
+
+
+                                                                                                                        FIG. 9. (a) Velocity conditions at the
+                                                                                                                        phase interface and (b) geometric sche­
+                                                                                                                        matic of oblique incident wave system.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                             38, 107429-10
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                                                                                                                                ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    into the droplet interior in the form of rarefaction waves at the gas–                                                                                                                            This function reaches its maximum under normal incidence:
+    liquid interface.                                                                                                                                                                                 Tp ð0� Þ ¼ 5:945 � 10−4 . That is, the maximum amplitude of pressure
+          The transmission behavior of shock waves can be characterized                                                                                                                               perturbations transmitting across the phase interface into the gas
+    by the transmission coefficient Tp for oblique incidence of two-                                                                                                                                  phase is less than 0.06% of the incident wave amplitude. Nearly all
+    dimensional pressure waves. In this study, this coefficient defines the                                                                                                                           energy carried by the incident shock wave at the phase interface is
+    amplitude ratio of pressure perturbations transmitted across the phase                                                                                                                            reflected back into the droplet interior in the form of rarefaction
+    interface into the gas phase to that of the incident wave, with the defi­                                                                                                                         waves, while only an extremely tiny fraction of pressure perturbations
+    nition given as                                                                                                                                                                                   transmits into the gas phase as weak compression waves. This theoret­
+                                                                                                   Pt                                                                                                 ical analysis reasonably explains the observation of negligible pressure
+                                                                                   Tp ¼               :                                                                               (30)            perturbations in the gas phase from numerical simulations. The geo­
+                                                                                                   Pi
+                                                                                                                                                                                                      metric schematic of the obliquely incident wave system is presented
+    From Eq. (26), the coefficient satisfies the relation,                                                                                                                                            in Fig. 9(b).
+
+                                                                            Tp ¼ 1 þ Rp :                                                                                             (31)
+                                                                                                                                                                                                      C. Internal cavitation
+    Substitute Eq. (28) into the above expression to obtain the explicit for­                                                                                                                               As clarified in Subsection III B, after the shock wave reaches the
+    mula of Tp ;                                                                                                                                                                                      phase interface, nearly all of its energy is reflected back into the drop­
+                                                                                                                                                                                                      let interior in the form of rarefaction expansion waves. Unlike the
+                                                                               2Zg cos hi                                                                                                             pressure rise induced by water-hammer shock wave, these decom­
+                                                         Tp ¼                                   :                                                                                     (32)
+                                                                          Zg cos hi þ Zl cos ht                                                                                                       pression pressure waves continuously reduce the fluid pressure
+                                                                                                                                                                                                      behind the wave as they propagate inward from the phase interface
+    From Snell’s law, the quantitative relation between the cosines of the                                                                                                                            toward the droplet core. Once the fluid pressure within the region
+    incidence angle and transmission angle is derived,
+                                                                                                                                                                                                      swept by rarefaction waves drops to a certain critical level, the liquid
+                             pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi                                    medium undergoes vaporization phase change and generates cavita­
+                     cos ht ¼ 0:9424 þ 0:0576 cos2 hi :                                                                                                            (33)
+                                                                                                                                                                                                      tion structures inside the droplet. Such cavitation also serves as a
+    Combining this relation with the acoustic impedance values, the                                                                                                                                   direct manifestation of liquid compressibility under high-speed
+
+
+
+
+                                                                                                                                                                                                                                                                                         18 November 2026 16:18:53
+    transmission coefficient Tp can be expressed as a single-valued func­                                                                                                                             impact conditions.
+    tion of the incidence angle hi ;                                                                                                                                                                        Figure 10 presents the temporal evolution contours of water vol­
+                                                                                                                                                                                                      ume fraction and pressure on the droplet central cross section for the
+                                                     850:6 cos hi
+          Tp ðhi Þ ¼                                        pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi :   case with diameter D ¼ 0.9 mm and impact velocity V ¼ 500 m/s. The
+                                 850:6 cos hi þ 1:43 � 106 � 0:9424 þ 0:0576 cos2 hi                                                                                                                  second and third columns of Fig. 10 both display pressure contours,
+                                                                                                                                                                                               (34)   but with different color scaling ranges: the second column marks
+
+
+
+
+                                                                                                                                                                                                                                          FIG. 10. Contours of water volume frac­
+                                                                                                                                                                                                                                          tion, low-pressure regions and pressure
+                                                                                                                                                                                                                                          distribution on the central cross section of
+                                                                                                                                                                                                                                          the droplet for D ¼ 0.9 mm, V ¼ 500 m/s.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                                                                                                                                   38, 107429-11
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                        ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    regions inside the droplet where the pressure is lower than the satura­   stronger shock waves, which further increases the pressure reduction
+    tion vapor pressure psat of water at 300 K; these internal low-pressure   amplitude of subsequent rarefaction waves.
+    regions are adopted to indicate potential cavitation zones, and this            To validate the reliability of cavitation phenomena captured in
+    pressure-based criterion acts as a numerical proxy to identify regions    the numerical simulations, the experimental droplet cavitation image
+    prone to physical cavitation, while the third column illustrates the      from Avila et al.42 is embedded in Fig. 11. The experimental setup
+    pressure wave patterns within the droplet corresponding to various        matches the present case exactly: droplet diameter D ¼ 0.9 mm and
+    time instants. It can be observed that at t ¼ 5 � 10−7 s after impact,    impact velocity V ¼ 227 m/s. Spots in the top region of the droplet in
+    narrow angular regions appear on both sides of the droplet central        this experimental image correspond to bubbles generated by phase
+    cross section, where the water volume fraction decreases to yield         change, demonstrating the occurrence of physical cavitation.
+    a < 1, and the pressure within these regions drops below the satura­      Comparison demonstrates that the numerically predicted three-
+    tion vapor pressure. As time proceeds, the blue regions with a < 1 in     dimensional cavitation regions achieve good agreement with experi­
+    the water volume fraction contours gradually expand, and the water        mental observations in spatial position and overall shape. It proves
+    volume fraction decreases at more locations inside the droplet,           that the adopted numerical simulation can accurately reproduce the
+    accompanied by pressure also falling to such levels, eventually form­     formation process and spatial distribution characteristics of internal
+    ing a distinct low-a, low-pressure region at the droplet top. Regions     cavitation during high-speed droplet impact.
+    with reduced water volume fraction indicate the potential cavitation            It can be concluded that for high-speed droplet impact, the
+    effects, and regions inside the droplet where pressure falls below the    development extent of internal cavitation inside droplets shows a pos­
+    saturation vapor pressure can be regarded as potential zones where        itive correlation with the impact velocity within the regime after cavi­
+    cavitation effects arise. Since low-pressure regions correspond well      tation initiation. The critical impact velocity required to generate
+    with low-a regions in the present results, both are presented here        observable internal cavitation falls in the range of 90–99 m/s; below
+    together. Further discussion regarding low-pressure zones and physi­      this velocity threshold, the pressure drop induced by rarefaction
+    cal cavitation is provided later in the text and in Fig. 11.              waves is insufficient to bring liquid pressure down to the saturated
+          Furthermore, the internal cavitation characteristics of 0.9 mm      vapor pressure, so distinct internal cavitation structures cannot form
+    droplets under various impact velocities are compared and analyzed,       inside droplets.
+    with results illustrated in Fig. 11. To ensure comparable evolution
+    progress of impact events across cases, results of the four working       D. High-pressure region
+
+
+
+
+                                                                                                                                                               18 November 2026 16:18:53
+    groups are extracted at nearly equal dimensionless time t�.                     The instantaneous high pressure generated during droplet
+          The first row of Fig. 11 presents contour plots of water volume     impact on a solid surface is a critical physical quantity for characteriz­
+    fraction on the central cross section, and the second row shows the       ing impact intensity. For high-speed droplet impact, the initiation
+    corresponding three dimensional droplet morphologies. The droplet         timing, spatial position, and distribution morphology of high-
+    structures in three dimensional visualization are rendered with a         pressure regions are closely coupled with the water hammer effect,
+    transparency of 0.5 and the inner blue regions denote low-pressure        internal pressure wave propagation, and near-wall flow stagnation
+    zones extracted using a pressure threshold, covering locations where      process. Analyzing the characteristics of high-pressure zones and
+    internal droplet pressure is lower than 3 kPa. This threshold is set      investigating peak pressure magnitudes helps quantify the impact
+    below the saturated vapor pressure of water at 300 K. According to        load exerted by droplets on solid walls and provides fundamental sup­
+    simulation results, at the impact velocity V ¼ 90 m/s, no distinct        port for the design of protective structures.
+    region with low liquid volume fraction appears on the central cross             According to the simulation results of the present study, the
+    section, and no observable cavitation structure develops inside the       maximum pressure generated after droplet-wall impact arises in the
+    droplet. As the impact velocity increases gradually, prominent strips     very early impact stage, i.e., the instant when the droplet bottom first
+    of low liquid volume fraction emerge near the top interface of the        contacts the wall and undergoes rapid stagnation. At this moment,
+    droplet on the central cross section, which correspond to extensively     the droplet has not experienced remarkable global deformation and
+    distributed low-pressure cavitation regions in 3D views. This trend       largely maintains a spherical shape. However, fluid adjacent to the
+    agrees with the physical mechanism: higher impact velocity generates      bottom contact zone is abruptly constrained by the wall, leading to an
+
+
+
+
+                                                                                                                  FIG. 11. Contours of water volume frac­
+                                                                                                                  tion on central slices and low-pressure
+                                                                                                                  regions inside the three-dimensional
+                                                                                                                  droplet structures across various impact
+                                                                                                                  velocities (with the experimental image
+                                                                                                                  from Avila42). Reproduced with permis­
+                                                                                                                  sion from Avila et al., Int. J. Multiphase
+                                                                                                                  Flow 181, 104981 (2024). Copyright 2024
+                                                                                                                  Elsevier.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                         38, 107429-12
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+    abrupt drop in its normal velocity within an extremely short time                       static pressure, so the impact velocity acts as the dominant factor gov­
+    interval. Fluid momentum is rapidly converted into localized pres­                      erning peak pressure magnitude. To quantitatively characterize the
+    sure, thereby forming an instantaneous high-pressure region, whose                      variation law of peak pressure with impact velocity, this section statis­
+    schematic diagram is displayed in Fig. 12(a).                                           tically processes peak pressure data for droplets of diameter
+          Spatially, the high-pressure region inside the droplet in the early               D ¼ 0.9 mm under various impact velocity conditions. Figure 12(b)
+    impact stage presents an annular structure, which mainly resides near                   presents the results and the corresponding linear fitting of dimension­
+    the wall at the droplet bottom, surrounds the impact center close to                    less peak pressures of three-dimensional droplets obtained from sim­
+    the contact rim, and forms an approximately axisymmetric annular                        ulations across a wide range of impact Mach numbers. The discrete
+    high-pressure band around the impact axis. The formation mecha­                         scatter points denote simulated measured values under individual
+    nism of this annular high-pressure band is analyzed as follows. At the                  working conditions, while straight lines stand for fitted linear correla­
+    initial moment of impact, the central area of the droplet bottom first                  tions. The one-dimensional water-hammer pressure formula qcl V is
+    contacts the solid wall and decelerates rapidly under wall confine­                     adopted as the reference for pressure nondimensionalization. This
+    ment, generating an initial high-pressure zone. As the contact evolves,                 reference represents the ideal water hammer impact pressure gener­
+    the fluid near the central region is fully stagnated, while the surround­               ated when planar fluid stagnates at the normal velocity V. The dimen­
+    ing liquid still maintains a substantial downward velocity and contin­                  sionless peak pressure pmax =qcl V can quantitatively characterize the
+    uously converges toward the wall and contact area. Consequently,                        deviation magnitude and variation trend of actual peak pressure from
+    intense localized compression occurs between the moving outer liquid                    the one-dimensional ideal water-hammer reference pressure for
+    and the stagnated central liquid near the contact rim outside the                       impact scenarios of three-dimensional spherical droplets.
+    impact center. Confined by the rigid wall beneath, blocked by com­                            It can be observed from Fig. 12(b) that the dimensionless peak
+    pressed liquid on the inner side, and constantly supplemented by                        pressure increases linearly as the impact Mach number rises. Linear
+    incoming liquid from the outer side, this location undergoes the                        fitting of the simulation data yields the correlation below:
+    strongest local compression. Given the overall axisymmetry of droplet                       pmax
+    impact, these highly compressed zones are not discrete points but                                 ¼ 5:9Ma þ 2:0;          R2 ¼ 0:99;        for D ¼ 0:9 mm:       (35)
+                                                                                                qcl V
+    continuously distributed around the impact axis, thus forming an
+    annular high-pressure band in three-dimensional space. For this rea­                    The fitting result shows good agreement with simulation data, with a
+                                                                                            coefficient of determination R2 ¼ 0:99. This proves that within the
+
+
+
+
+                                                                                                                                                                                18 November 2026 16:18:53
+    son, the peak pressure generally emerges near the contact rim at the
+    wall-adjacent droplet bottom. This annular high-pressure structure                      velocity range investigated in this work, the fitted relation can accu­
+    reflects that momentum conversion and local compression reach their                     rately describe the positive linear correlation between dimensionless
+    maximum intensity near the contact rim during the transition of fluid                   peak pressure and impact Mach number. The formula can be rear­
+    motion from normal impact to radial spreading in the early impact                       ranged as
+    phase. From a qualitative engineering perspective, the wall area corre­
+                                                                                                          pmax ¼ 5:9qV 2 þ 2:0qcl V; for D ¼ 0:9mm:                   (36)
+    sponding to the annular high pressure bears the severest impact load,
+    and the outer contact rim of the impacted wall suffers a higher risk of                 This expression reveals that peak pressure originates from two inde­
+    erosion failure.                                                                        pendent contributions. The term 2:0qcl V corresponds to the speed-
+          The peak pressure generated by droplet impact essentially origi­                  of-sound-dependent water hammer pressure, while 5:9qV 2 repre­
+    nates from the maximum conversion of incident kinetic energy into                       sents the inertial compression contribution scaling with the square of
+
+
+
+
+                     FIG. 12. (a) Schematic of the annular high-pressure region and (b) variation of the dimensionless peak pressure with impact Mach number.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                          38, 107429-13
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                    ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+                                                                                        practical engineering scenarios, droplet impact on solid surfaces rarely
+                                                                                        occurs at a perfectly normal angle; impacts generally take place at a
+                                                                                        certain oblique angle. Accordingly, this section supplements several
+                                                                                        cases of high-speed droplet impact on solid walls under various
+                                                                                        impact angles. In the present study, the impact angle is defined as the
+                                                                                        angle between the droplet velocity vector and the horizontal wall. The
+                                                                                        schematic for oblique impact cases and the three-dimensional mor­
+                                                                                        phological evolution of the droplet are shown in Fig. 13.
+                                                                                              In this section, the normal velocity component of droplets
+                                                                                        impacting is fixed at 500 m/s, while only the impact angle of the inci­
+                                                                                        dent droplet is adjusted. Six groups of oblique impact conditions are
+                                                                                        set: 75� , 60� , 50� , 40� , 30� , and 20� . Figure 14 presents time-series pres­
+                                                                                        sure contours on the central cross section for each working condition,
+     FIG. 13. Schematic of oblique impact setup and three-dimensional morphological     with a uniform time interval of 1 � 10−7 s between adjacent frames.
+     evolution of the droplet.                                                                From the evolution of pressure fields, it can be found that for all
+                                                                                        cases with an impact angle no less than 30� , the tangential velocity
+    impact velocity. As impact velocity increases, the peak pressure during             component of the droplet exerts no obvious influence on pressure
+    droplet impact grows with the water hammer pressure scale and is                    wave propagation and pressure field distribution. The evolutionary
+    further amplified by enhanced inertial effects.                                     pattern of pressure fields and the morphology of high-pressure zones
+          Note that an additional case of a droplet with a diameter of                  under each condition are highly consistent with those of normal
+    10 lm and an impact velocity of 300 m/s is simulated. The dimension­                impact at the identical normal velocity, and the overall pressure distri­
+    less peak pressure obtained from simulations shows good agreement                   bution still retains an approximately axisymmetric feature. When the
+    with the prediction from Eq. (35), with a relative error of 2.95%, indi­            impact angle decreases to 20� , the tangential velocity component of
+    cating that Eq. (35) possesses a certain degree of generality with                  the droplet rises sharply, and the flow asymmetry effect is greatly
+    respect to droplet diameter.                                                        amplified. Obvious variations emerge in the internal pressure field
+                                                                                        evolution and spatial distribution inside the droplet. The high-
+
+
+
+
+                                                                                                                                                                            18 November 2026 16:18:53
+                                                                                        pressure regions generated during impact no longer distribute
+    E. Oblique impact cases                                                             symmetrically about the central line, but shift integrally toward the
+        All previous analyses in this work focus on the ideal condition                 direction of the droplet’s tangential velocity. This asymmetric pres­
+    where droplets impact vertically onto solid walls. However, in most                 sure distribution feature is particularly evident in the 4th and 5th
+
+
+
+
+     FIG. 14. Temporal evolution of pressure contours on central cross section under various impact angles. All cases shown correspond to D ¼ 0.9 mm with normal impact
+     velocity component Vn ¼ 500 m/s.
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                      38, 107429-14
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                                                                                                                                     ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+    time-series contour plots of this case. Analyzed from the wave system
+    interaction mechanism, the extremely strong tangential flow under
+    the small impact angle condition (20� ) alters the expansion rate of the
+    initial contact line upon impact and breaks the symmetric reflection
+    condition of shock waves at the curved droplet boundary.
+    Discrepancies arise in the convergence position and convergence inten­
+    sity of reflected rarefaction waves on both sides. The originally axisym­
+    metric wave system dominated by normal compression is disrupted by
+    tangential flow, and the high-pressure zones consequently shift toward
+    the tangential motion side. A critical threshold characteristic can be
+    concluded by comparing all working conditions: at a fixed normal
+    velocity of 500 m/s, 20� serves as the approximately critical incident
+    angle above which tangential flow cannot significantly modify the inter­
+    nal pressure field of the droplet. When the impact angle exceeds this
+    threshold, the tangential momentum is insufficient to perturb the sym­
+    metric propagation of shock waves, and the impact pressure field basi­
+    cally coincides with that of normal impact. Once the impact angle
+    drops to this critical value, tangential flow becomes a non-negligible
+    dominant factor, and the internal high-pressure zones inside the drop­
+    let exhibit remarkable asymmetric evolution characteristics.
+          Under oblique impact conditions, the normal velocity compo­                                                                                                                                            FIG. 15. Variation of maximum wall shear stress with impact angle.
+    nent primarily governs the normal impact load exerted by droplets on
+    the solid wall, while the tangential velocity component drives near-
+    wall fluid to flow parallel to the wall and generates considerable shear                                                                                                                                    As illustrated in Fig. 15, the maximum wall shear stress sw;max
+    stress on the solid surface. Accordingly, compared with normal                                                                                                                                        follows a clear monotonic trend within the investigated range of
+    impact, oblique impact affects not only the propagation of pressure                                                                                                                                   impact angles, decreasing continuously with the increase in impact
+
+
+
+
+                                                                                                                                                                                                                                                                                              18 November 2026 16:18:53
+    waves inside the droplet but also the characteristics of wall shear                                                                                                                                   angle. This variation is primarily governed by the tangential compo­
+    stress. Maximum wall shear stress serves as a critical physical quantity                                                                                                                              nent of droplet incident velocity. In the present work, the normal
+    to quantify the magnitude of tangential load during the oblique                                                                                                                                       impact velocity is fixed at Vn ¼ 500 m/s. As the impact angle rises, the
+    impact process. It denotes the peak conversion efficiency from droplet                                                                                                                                overall moving direction of the droplet gradually becomes normal to
+    tangential momentum to wall shear loading, and is essential for evalu­                                                                                                                                the solid surface, accompanied by a reduction in tangential velocity
+    ating material degradation modes including frictional wear, coating
+                                                                                                                                                                                                          component. A larger tangential velocity component enhances the
+    delamination, surface erosion, and localized damage of wall materials
+                                                                                                                                                                                                          spreading and sliding motion of the droplet along the wall after
+    under droplet impact. For Newtonian fluids, wall shear stress can be
+                                                                                                                                                                                                          impact, which produces a higher tangential velocity gradient in the
+    formulated from the velocity gradient near the wall as
+                                                                                                                                                                                                          near-wall region and further elevates wall shear stress. Accordingly,
+                                               �                                                                                                                                                          droplets under small impact angles possess stronger tendency of in-
+                                          @ut ��
+                                   sw ¼ l        ;                        (37)                                                                                                                            plane motion along the wall, leading to larger peak wall shear stress.
+                                          @y �w
+                                                                                                                                                                                                          As the impact angle increases, the input of tangential momentum
+    where ut denotes the tangential velocity component at the wall, and y                                                                                                                                 declines, the near-wall shear effect weakens, and the maximum shear
+    represents the wall normal direction. For the horizontal solid wall and                                                                                                                               stress decreases correspondingly. When the impact angle reaches 90� ,
+    three-dimensional working conditions adopted in this study, the wall                                                                                                                                  corresponding to normal impact, the tangential velocity component
+    tangential velocity has two components along the x and z directions;                                                                                                                                  becomes zero. Nevertheless, a considerable wall shear stress is still
+    accordingly, the wall shear stress can be expressed in the form of a                                                                                                                                  observed. This is because the droplet undergoes radial spreading after
+    vector,                                                                                                                                                                                               impacting the wall, during which the near-wall fluid motion is redir­
+                                      �            � !                                                                                                                                                    ected from the wall-normal direction to the wall-parallel direction.
+                                 @ux ��       @uz ��                                                                                                                                                      This process generates velocity gradients and shear loading on the
+                        sw ¼ l          ;   l         :                (38)
+                                  @y �w        @y �w                                                                                                                                                      solid surface. Therefore, the wall shear stress in oblique droplet impact
+                                                                                                                                                                                                          is not only governed by the initial tangential velocity component, but
+    The magnitude of this vector is equal to                                                                                                                                                              is also influenced by the radial spreading flow induced by wall-
+                                                                                                                                                                                                          induced flow redirection.
+                          vffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi!
+                                                                                    ffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi!
+                                                                                                                                                                              ffiffiffiffiffiffi
+                          u
+                          u @ux �� 2                                                                                                    @u
+                                                                                                                                                                � 2
+                                                                                                                                                                �
+                 jsw j ¼ t l                                          �                                                                                 z�
+                                                  @y �
+                                                                                                      þ l
+                                                                                                                                           @y �
+                                                                                                                                                                                             :     (39)   IV. CONCLUSIONS
+                                                                                                                       w                                                      w
+                                                                                                                                                                                                               This paper conducts systematic numerical simulations on high-
+         In this study, the maximum wall shear stress under varying                                                                                                                                       speed three-dimensional droplet impact on solid surfaces using the
+    impact angles with a normal impact velocity of 500 m/s is monitored                                                                                                                                   compressible VOF method for gas–liquid two-phase flows. The major
+    and analyzed. The results are presented in Fig. 15.                                                                                                                                                   work and conclusions are summarized as follows:
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                                                                                                                                        38, 107429-15
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                       ARTICLE                pubs.aip.org/aip/pof
+
+
+
+    1. The critical velocity range for liquid compressibility effects is    AUTHOR DECLARATIONS
+       determined. At an impact velocity of 50 m/s for the water drop­      Conflict of Interest
+       let with a diameter of 0.9 mm, the density increment of water
+                                                                                 The authors have no conflicts to disclose.
+       reaches 5.08%, indicating the initial emergence of compressible
+       characteristics. At impact velocities ranging from 50 to 99 m/s,
+       water-hammer shock waves exist only transiently and rapidly          Author Contributions
+       decay into weak compressive disturbances during propagation.         Yuhang Liu: Conceptualization (equal); Data curation (equal);
+       Once the impact velocity exceeds 110 m/s, pressure waves can         Formal analysis (equal); Investigation (equal); Methodology (equal);
+       maintain the form of intense water-hammer shock wave all the         Resources (equal); Validation (equal); Writing – original draft (equal).
+       way throughout their propagation toward the phase interface.         Feng Xiao: Conceptualization (equal); Data curation (equal);
+       Significant liquid compressibility only emerges at the very early    Funding acquisition (equal); Project administration (equal);
+       impact stage while the droplet remains mostly spherical. In the      Resources (equal); Software (equal); Validation (equal); Writing –
+       subsequent spreading and splashing processes, the liquid density     review & editing (equal). Fei Li: Conceptualization (equal); Formal
+       increment stays below 5%, so the flow can be reasonably approx­      analysis (equal); Investigation (equal); Project administration (equal);
+       imated as incompressible.                                            Visualization (equal); Writing – review & editing (equal). Yunfei
+    2. The mechanisms of pressure wave reflection at phase interfaces       Xue: Investigation (equal); Software (equal); Visualization (equal);
+       and cavitation phenomenon are clarified. Owing to the enor­          Writing – review & editing (equal). Baoxin Tian: Data curation
+       mous difference in acoustic impedance between water and air,         (equal); Project administration (equal); Supervision (equal); Writing –
+       over 99% of pressure perturbations are reflected inward into         review & editing (equal). Peibo Li: Funding acquisition (equal);
+       the droplet as rarefaction waves when impact-induced water-          Supervision (equal); Writing – review & editing (equal). Hongbo
+       hammer shock waves arrive at the gas–liquid interface, while         Wang: Funding acquisition (equal); Software (equal); Supervision
+       only a tiny fraction of energy transmits into the gas phase.         (equal); Writing – review & editing (equal).
+       Rarefaction waves reflected from the phase interface generate
+       low-pressure regions, and cavitation initiates once the local        DATA AVAILABILITY
+       pressure drops below the saturated vapor pressure of water. The
+                                                                                The data that support the findings of this study are available
+       threshold impact velocity for observable internal cavitation
+
+
+
+
+                                                                                                                                                        18 November 2026 16:18:53
+                                                                            from the corresponding authors upon reasonable request.
+       onset falls between 90 and 99 m/s. Higher impact velocities lead
+       to more pronounced pressure reduction induced by rarefaction         APPENDIX: DERIVATION OF THE VOLUME FRACTION
+       waves, which correspondingly enlarges cavitation regions.            ADVECTION EQUATION
+    3. Features of high-pressure regions under normal impact are
+       revealed. At the initial stage of impact, an annular high-pressure         This section derives Eq. (4) presented in the main text, which
+       region forms at the contact edge between the droplet and solid       is the direct transport equation for a. The continuity equation for
+       wall. This region undergoes the most intense local compression       the liquid phase is written as
+       and corresponds to the highest potential erosive loading. The
+       dimensionless peak pressure follows a linear fitted correlation                            @
+                                                                                                     ðaql Þ þ r � ðaql uÞ ¼ 0:                 (A1)
+       with impact Mach number, enabling fast prediction of maxi­                                 @t
+       mum impact loads at various velocities.
+    4. Extended investigations are carried out on the oblique impact        Expanding each term of the equation yields
+       of high-speed droplets. With fixed normal impact velocity of
+                                                                                     @ql      @a
+       500 m/s, tangential flow exerts negligible disturbance at                 a       þ ql    þ ql ar � u þ ql u � ra þ au � rql ¼ 0:       (A2)
+       impact angles �30� , and the pressure distribution maintains                  @t       @t
+       nearly axisymmetric behaviors consistent with normal impact.         Divide both sides of the equation by liquid phase density,
+       When the impact angle drops to 20� , intense tangential flow
+       breaks the symmetric shock wave reflection condition, causing             �             �       �              �
+                                                                                   @a                a @ql
+       internal high-pressure regions shift integrally along the tan­                 þ u � ra þ            þ u � rql þ ar � u ¼ 0:            (A3)
+                                                                                   @t               ql @t
+       gential flow direction, and the wave systems exhibit pro­
+       nounced asymmetric evolution. Furthermore, the maximum                                                             D
+                                                                            Substitute the material derivative definition Dt ¼ @t@ þ u � r into the
+       wall shear stress exhibits a continuous decreasing trend with
+                                                                            above equation,
+       rising impact angle.
+                                                                                                        �     �
+                                                                                              Da a Dql
+                                                                                                  þ             þ ar � u ¼ 0:                 (A4)
+    ACKNOWLEDGMENTS                                                                           Dt ql Dt
+
+         This research work was financially supported by the National       For the gas phase, its volume fraction is 1 − a. By analogous deriva­
+    Natural Science Foundation of China (Grant Nos. 11872375,               tion, the expanded continuity equation for the gas phase is
+    12502302, 12502274, and T2221002). The computation was                                               �     �
+    performed using the computer facilities provided by the National                    Dð1 − aÞ 1 − a Dql
+                                                                                                  þ              þ ð1 − aÞr � u ¼ 0:        (A5)
+    Supercomputing Changsha Center.                                                       Dt          ql    Dt
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                  38, 107429-16
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                         ARTICLE                      pubs.aip.org/aip/pof
+
+
+                                                                                            19
+    Summing the equations for gas and liquid phases yields                                     K. Fujisawa, “Effect of impact velocity on time-dependent force and droplet
+                                       !                                                       pressure in high-speed liquid droplet impingement,” Ann. Nucl. Energy 166,
+                   a Dql 1 − a Dqg                                                             108814 (2022).
+                                                                                            20
+                          þ              þ r � u ¼ 0:                              (A6)         K. Fujisawa, “Compressible multicomponent flow simulations and data-driven
+                   ql Dt      qg Dt                                                             modeling of high-speed liquid droplet impingement,” Ann. Nucl. Energy 194,
+                                                                                                110073 (2023).
+    Substitute the above relation to obtain the final expression,                           21
+                                                                                              K. Fujisawa, “Time-dependent force in high-speed liquid droplet impacting on
+                                                      !                                       a wet wall,” Ann. Nucl. Energy 183, 109655 (2023).
+                                                                                            22
+      @a                              1 Dqg 1 Dql                                              K. Fujisawa, “Experimental investigation of impact force variations during
+          þ r � ðauÞ ¼ að1 − aÞ �            −           þ ar � u:                 (A7)        high-speed liquid impingement erosion,” Wear 538–539, 205180 (2024).
+      @t                             qg Dt ql Dt                                            23
+                                                                                               K. Fujisawa, “Spectral analysis of time-dependent impact force in high-speed
+                                                                                               liquid droplet impact,” Ann. Nucl. Energy 214, 111216 (2025).
+                                                                                            24
+                                                                                               G. Tretola and K. Vogiatzaki, “Numerical treatment of the interface in two
+    REFERENCES                                                                                 phase flows using a compressible framework in OpenFOAM: Demonstration
+    01
+       M. Marzen and T. Iserloh, “Processes of raindrop splash and effects on soil             on a high velocity droplet impact case,” Fluids 6(2), 78 (2021).
+                                                                                            25
+                                                                                                G. Tretola and K. Vogiatzaki, “Unveiling the dynamics of ultra high velocity
+       erosion,” in Precipitation (Elsevier, 2021), pp. 351–371.
+    02                                                                                          droplet impact on solid surfaces,” Sci. Rep. 12(1), 7416 (2022).
+        J. Yin, S. M. Wang, X. H. Sang et al., “Spray cooling as a high-efficient thermal   26
+                                                                                                N. Li, Q. Zhou, X. Chen et al., “Liquid drop impact on solid surface with appli­
+        management solution: A review,” Energies 15(22), 8547 (2022).
+    03                                                                                          cation to water drop erosion on turbine blades, Part I: Nonlinear wave model
+        C. Zhai, K. C. Li, R. Chen et al., “Experimental investigation of fuel spray and
+                                                                                                and solution of one-dimensional impact,” Int. J. Mech. Sci. 50(10–11), 1526–
+        combustion with wall impingement under premixed conditions: A compara­
+                                                                                                1542 (2008).
+        tive analysis of flat wall and 2-D piston cavity,” Energy 315(15), 134386           27
+                                                                                               M. Marzbali and A. Dolatabadi, “High-speed droplet impingement on dry and
+        (2025).
+    04                                                                                         wetted substrates,” Phys. Fluids 32(11), 112101 (2020).
+        Y. Komuro, Y. Kasuya, Y. Kobayashi et al., “Behavior of fuel film formed by         28
+                                                                                                M. Marzbali and M. Tembely, “Effect of stagnation flow on high-speed droplet
+        wall impingement spray: Effect of roughness and thermal conductivity of the
+                                                                                                impact containing gaseous cavities,” Phys. Fluids 37(4), 042113 (2025).
+        wall,” Trans. Soc. Automot. Eng. Jpn. 51(5), 875–881(2020).                         29
+    05                                                                                          K. K. Haller, Y. Ventikos, D. Poulikakos et al., “Computational study of high-
+        R. C. Dykhuizen, “Review of impact and solidification of molten thermal spray
+                                                                                                speed liquid droplet impact,” J. Appl. Phys. 92(5), 2821–2828 (2002).
+        droplets,” J. Therm. Spray Technol. 3(4), 351–361 (1994).                           30
+                                                                                                T. Sanada, K. Ando, and T. Colonius, “Numerical analysis of high speed drop­
+    06
+        S. S. Fan, J. Wan, H. Y. Fan et al., “Water erosion experiments and protections         let impact,” in 7th International Conference on Multiphase Flow, 2010.
+        for last-stage blades of steam turbine: A review,” Energy Rep. 15, 109095           31
+                                                                                               Y. C. Liu, X. Chu, G. Yang et al., “Simulation and analytical modeling of high-
+        (2026).
+
+
+
+
+                                                                                                                                                                                     18 November 2026 16:18:53
+    07                                                                                         speed droplet impact onto a surface,” Phys. Fluids 36(1), 012137 (2024).
+        M. G. Sha, Y. Sun, Y. T. Li et al., “Dynamic experimental study on damage           32
+                                                                                               W. X. Wu, G. M. Xiang, and B. Wang, “On high-speed impingement of cylin­
+        behaviors of aircraft envelope coating under the impact of high-speed rain­            drical droplets upon solid wall considering cavitation effects,” J. Fluid Mech.
+        drops,” Explos. Shock Waves 43(8), 083304 (2023).                                      857, 851–877 (2018).
+    08
+        M. G. Sha, Y. T. Li, M. Li et al., “Damage behavior of aircraft radome under        33
+                                                                                               T. Kondo and K. Ando, “One-way-coupling simulation of cavitation accompa­
+        high-speed jet impact,” Chin. J. Aeronaut. 39(2), 103703–103233 (2026).                nied by high-speed droplet impact,” Phys. Fluids 28(3), 033303 (2016).
+    09
+        F. Li, Z. G. Wang, P. B. Li et al., “The spray distribution of a liquid jet in      34
+                                                                                               Y. Y. Niu and H. W. Wang, “Simulations of the shock waves and cavitation
+        supersonic crossflow in the near-wall region,” Phys. Fluids 34, 063301 (2022).         bubbles during a three-dimensional high-speed droplet impingement based on
+    10
+       F. Xiao, Z. G. Wang, M. B. Sun et al., “Large eddy simulation of liquid jet pri­        a two-fluid model,” Comput. Fluids 134–135, 196–214 (2016).
+       mary breakup in supersonic air crossflow,” Int. J. Multiphase Flow 87, 229–          35
+                                                                                                J. E. Field, J. J. Camus, M. Tinguely et al., “Cavitation in impacted drops and
+       240 (2016).                                                                              jets and the effect on erosion damage thresholds,” Wear 290–291, 154–160
+    11
+      A. Worthington, “XXVIII. On the forms assumed by drops of liquids falling                 (2012).
+      vertically on a horizontal plate,” Proc. R. Soc. London 25, 261 (1877).               36
+                                                                                                M. Tembely, D. Vadillo, A. Soucemarianadin et al., “Numerical simulations of
+    12
+       M. Pasandideh-Fard, Y. M. Qiao, S. Chandra et al., “Capillary effects during             polymer solution droplet impact on surfaces of different wettabilities,”
+       droplet impact on a solid surface,” Phys. Fluids 8(3), 650–659 (1996).                   Processes 7(11), 798 (2019).
+    13                                                                                      37
+       H. M. Huang and X. P. Chen, “Energetic analysis of drop’s maximum spread­               M. S. Mahdipoor, H. S. Kirols, D. Kevorkov et al., “Influence of impact speed
+       ing on solid surface with low impact speed,” Phys. Fluids 30(2), 022106 (2018).         on water droplet erosion of TiAl compared with Ti6Al4V,” Sci. Rep. 5, 14182
+    14
+       I. Roisman, “Inertia dominated drop collisions. II. An analytical solution of the       (2015).
+       Navier–Stokes equations for a spreading viscous film,” Phys. Fluids 21, 052104       38
+                                                                                                H. S. Kirols, M. S. Mahdipoor, D. Kevorkov et al., “Energy based approach for
+       (2009).                                                                                  understanding water droplet erosion,” Mater. Des. 104, 76–86 (2016).
+    15                                                                                      39
+       C. Clanet, C. Beguin, D. Richard et al., “Maximal deformation of an impacting            I. S. Vozhakov, S. Y. Misyura, V. S. Morozov et al., “High-speed droplet
+       drop,” J. Fluid Mech. 517, 199–208 (2004).                                               impact on solid surfaces: Review on the prospects of modeling fluid flow,”
+    16
+       N. Laan, K. G. de Bruin, D. Bartolo et al., “Maximum diameter of impacting               Exp. Fluids 66(3), 1–23 (2025).
+                                                                                            40
+       liquid droplets,” Phys. Rev. Appl. 2(4), 044018 (2014).                                  P. G. Tait, “Report on some of the physical properties of fresh water and sea
+    17
+       F. J. Heymann, “High-speed impact between a liquid drop and a solid surface,”            water,” Phys. Chem. 2, 1–17 (1888).
+                                                                                            41
+       J. Appl. Phys. 40(13), 5113–5122 (1969).                                                J. E. Field, J. P. Dear, and J. E. Ogren, “The effects of target compliance on liq­
+    18
+       N. Fujisawa, T. Yamagata, K. Hayashi et al., “Experiments on liquid droplet             uid drop impact,” J. Appl. Phys. 65(2), 533–540 (1989).
+                                                                                            42
+       impingement erosion by high-speed spray,” Nucl. Eng. Des. 250, 101–107                  S. R. Avila, Q. Y. Zeng, and C. D. Ohl, “Pressure and wall shear stress from
+       (2012).                                                                                 high-speed droplet impact,” Int. J. Multiphase Flow 181, 104981 (2024).
+
+
+
+
+Phys. Fluids 38, 107429 (2026); doi: 10.1063/5.0354886                                                                                                              38, 107429-17
+Published under an exclusive license by AIP Publishing
+

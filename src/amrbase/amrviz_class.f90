@@ -72,7 +72,7 @@ contains
       character(len=*), intent(in) :: name
       logical, intent(in), optional :: use_hdf5
 
-      character(len=str_medium) :: filename, dirname
+      character(len=str_long) :: filename, dirname
       integer :: ierr, n
       real(WP) :: file_time
 
@@ -208,7 +208,7 @@ contains
       integer :: nlev, lev, nscl_grp, ncomp, icomp, i, n, ngroups
       type(scl), pointer :: my_scl
       real(WP), dimension(:), allocatable :: temp_time
-      character(len=str_medium) :: filename
+      character(len=str_long) :: filename
       character(len=8) :: suffix
 
       ! Centering groups: store unique nodal patterns found

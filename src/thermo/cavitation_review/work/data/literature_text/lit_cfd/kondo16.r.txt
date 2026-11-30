@@ -1,0 +1,734 @@
+PHYSICS OF FLUIDS 28, 033303 (2016)
+
+One-way-coupling simulation of cavitation accompanied
+by high-speed droplet impact
+Tomoki Kondo and Keita Andoa)
+Department of Mechanical Engineering, Keio University, 3-14-1 Hiyoshi, Kohoku-ku,
+Yokohama 223-8522, Japan
+
+(Received 3 September 2015; accepted 8 February 2016; published online 2 March 2016)
+
+I. INTRODUCTION
+
+High-speed droplet impact onto solid surfaces is relevant to a number of applications in industry. One of the classical examples is aircrafts whose wings are exposed to raindrop impact
+under their operation and eventually suffer from erosion due to the water-hammer loading.1,2
+More recently, such erosion becomes a technical issue in ink-jet printing and physical cleaning
+based on liquid jets.3–6 One of the earliest theoretical studies is Heymann’s work that considers
+one-dimensional droplet impact at high speed where liquid compressibility comes into play.7 Extensions to the cases of deformable surfaces8 and spherical droplets9 were performed in the subsequent
+studies.
+It is interesting to note that recent studies suggest the potential role of cavitation in the issue
+of erosion.10,11 Experimentally, cavitation accompanied by high-speed droplet impact was observed
+by Brunton and Camus12 and Field et al.13 The cavitation can be explained by acoustic impedance
+mismatch at droplet interfaces. When a water-hammer shock wave (arising from the impact) reflects
+at the distal interface of the droplet, the resulting tension wave can rupture the droplet, nucleating
+cavitation bubbles as illustrated by Obreschkow et al.11 Haller et al.14,15 simulated the impingement
+
+a) Electronic mail: kando@mech.keio.ac.jp
+
+1070-6631/2016/28(3)/033303/12/$30.00
+
+28, 033303-1
+
+© 2016 AIP Publishing LLC
+
+24 July 2026 15:24:26
+
+Erosion due to high-speed droplet impact is a crucial issue in industrial applications.
+The erosion is caused by the water-hammer loading on material surfaces and possibly
+by the reloading from collapsing cavitation bubbles that appear within the droplet.
+Here, we simulate the dynamics of cavitation bubbles accompanied by high-speed
+droplet impact against a deformable wall in order to see whether the bubble collapse
+is violent enough to give rise to cavitation erosion on the wall. The evolution of
+pressure waves in a single water (or gelatin) droplet to collide with a deformable wall
+at speed up to 110 m/s is inferred from simulations of multicomponent Euler flow
+where phase changes are not permitted. Then, we examine the dynamics of cavitation
+bubbles nucleated from micron/submicron-sized gas bubble nuclei that are supposed
+to exist inside the droplet. For simplicity, we perform Rayleigh–Plesset-type calculations in a one-way-coupling manner, namely, the bubble dynamics are determined
+according to the pressure variation obtained from the Euler flow simulation. In the
+simulation, the preexisting bubble nuclei whose size is either micron or submicron
+show large growth to submillimeters because tension inside the droplet is obtained
+through interaction of the pressure waves and the droplet interface; this supports
+the possibility of having cavitation due to the droplet impact. It is also found, in
+particular, for the case of cavitation arising from very small nuclei such as nanobubbles, that radiated pressure from the cavitation bubble collapse can overwhelm the
+water-hammer pressure directly created by the impact. Hence, cavitation may need
+to be accounted for when it comes to discussing erosion in the droplet impact
+problem. C 2016 AIP Publishing LLC. [http://dx.doi.org/10.1063/1.4942894]
+
+033303-2
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+of compressible droplets against a rigid wall. Their simulation supports the formation of such a
+tension wave within the droplet. Nevertheless, the contribution of such cavitation (and its collapse
+often followed by strong shock emission) to the erosion is not yet clarified.
+In this work, we numerically investigate the possible role of the collapse of cavitation bubbles
+accompanied by high-speed droplet impact as a source of erosion. For simplicity, we study the
+cavitation bubble dynamics in a one-way-coupling manner; the evolution of pressure waves within
+the droplet to collide with a moving wall is obtained from multicomponent Euler flow simulation
+and is then substituted to a Rayleigh–Plesset-type equation to compute the dynamics of cavitation
+arising from small bubble nuclei that are supposed to exist inside the droplet. Particularly, we aim to
+see how large pressure radiation from the cavitation bubble collapse is in comparison to the initial
+water-hammer loading.
+II. PHYSICAL MODEL
+A. Problem description
+
+FIG. 1. Computational setup of a cylindrical droplet and a deformable wall moving at Vi (at time t = 0). Because the problem
+is symmetric about the y axis, the flow is simulated for x ≥ 0 only, imposing the reflecting boundary condition (BC) along
+the y axis. The length scale is normalized by the droplet diameter.
+
+24 July 2026 15:24:26
+
+As a representative example, we numerically reproduce the experiment of Field et al.13 In
+their experiment, a cylindrical, 12 wt. % gelatin droplet fixed between transparent plates whose
+separation is 3 mm (much larger than cavitation bubbles nucleated in between) is set into collision
+with a solid material moving at speed Vi = 110 m/s (see Fig. 1). Their claim is that the gelatin
+viscoelasticity does not play a role in acoustic wave propagation inside the droplet. The diameter
+of the cylindrical droplet is 10 mm so that the Laplace pressure within the droplet is very small
+compared to the water-hammer pressure. The subsequent splash formation (where surface tension
+comes into play) is beyond our scope. Even though air entrapment between impinging droplets and
+a wall is reported for impact velocity up to O (10 m/s),16–18 it is ignored in our simulation with
+impact velocity of 110 m/s. Moreover, to be simple, we treat a deformable wall as a stiff fluid whose
+acoustic impedance is defined as the product of density and (longitudinal) speed of sound in the
+solid.19,20
+After the impingement, the water-hammer shock wave reflects at the droplet interface as
+a tension wave due to acoustic impedance mismatch between the droplet and the ambient air.
+Here, we explore the possibility of cavitation inception from micron/submicron-sized gas bubble nuclei. Micron-sized gas bubbles exist naturally in tap water or sea water,21,22 so that the
+simulation will represent heterogeneous cavitation. On the other hand, unless contaminant gas
+
+033303-3
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+bubbles are present in liquids, cavitation is expected to occur homogeneously from submicron-sized
+voids that randomly appear among thermally fluctuating liquid molecules.23,24 To numerically
+replicate homogeneous-like cavitation, we run Rayleigh–Plesset-type calculations, starting from
+submicron-sized bubble nuclei, based on continuum assumptions.25,26 For simplicity, the volume
+fraction of nuclei and the subsequent cavitation bubbles are assumed to be so low that the pressure
+field inside the droplet is not contaminated by the bubble dynamics; the bubble dynamics are then
+determined according to the pressure evolution (i.e., one-way coupling).
+B. High-speed droplet impact
+
+Acoustic wave interaction in the high-speed droplet impact problem is captured by solving
+multicomponent Euler equations in two dimensions
+ρ
+ρu
+ρv
+*. +/ *.
+*.
++/
+2+
+/
+ρu
+p
++
+ρu
+ρuv
+.. // + ..
+// + ..
+/
+.. ρv // .. ρuv //
+.. p + ρv 2 /// = 0,
+, E -t ,(E + p)u- x ,(E + p)v - y
+
+(1)
+
+
+γP∞
+1
+p
++
+= E − ρ u2 + v 2 ,
+γ−1 γ−1
+2
+
+(2)
+
+where γ and P∞ are thermodynamic constants, the value of γ controls the material compressibility,
+and P∞ corresponds to the tensile strength of liquids or solids due to inter-molecular cohesive force.
+Equation (2) can model perfect gases by setting γ = 1.4 (the ratio of specific heats for air) and
+P∞ = 0 (no cohesion between the gas molecules). Interfaces are captured by solving the advection
+equations of their location represented by numerically diffused discontinuities in the values of γ and
+P∞ according to Ref. 28. Table I summarizes the values of γ and P∞ as well as other thermodynamic
+properties for materials of our concern (at standard temperature and pressure).29–31
+To record the pressure evolution within the droplet, Lagrangian fluid particles are initially set
+along the y axis and labeled as Yϵ . This fluid particle position may represent that of a preexisting
+gas-bubble nucleus whose size is assumed to be small enough to ignore slip with respect to its
+surrounding flow. The no-slip assumption will be more reasonable for gelatin gel droplets whose
+elasticity is expected to hinder the slip of bubble nuclei relative to the surrounding material.32 We set
+the particles at the droplet center (ϵ = 0) and with the eccentricity (normalized by the droplet diameter) from the droplet center selected at 0.1, 0.2, 0.25, and 0.3. During the Euler flow simulation, the
+particle is traced according to the flow and the pressure it experiences is interpolated and recorded.
+The recorded pressure is used to determine the dynamics of a cavitation bubble to be nucleated at Yϵ
+as explained in Sec. II C.
+TABLE I. Thermodynamic properties of air (ambient), water, 12 wt. % gelatin29,30 (droplet), and Uranium/Rhodium alloy31
+(wall). Acoustic impedance is normalized by the value of water.
+
+Material
+
+Density
+ρ (kg/m3)
+
+Sonic speed
+c (m/s)
+
+Specific acoustic
+impedance (–)
+
+γ (–)
+
+P∞ (GPa)
+
+Air
+Water
+12 wt. % gelatin
+Alloy
+
+1.20
+1 000
+1 030
+17 200
+
+343
+1450
+1550
+2740
+
+2.84 × 10−4
+1.00
+1.10
+32.5
+
+1.40
+6.12
+6.72
+3.53
+
+0
+0.343
+0.370
+36.6
+
+24 July 2026 15:24:26
+
+where ρ is density, u and v are velocities, respectively, in x and y coordinates, p is thermodynamic
+pressure, E is total energy (per unit volume), and subscripts mean partial derivatives. Surface tension is neglected since capillary effects are expected to be less important in comparison to inertial
+effects in high-speed droplet impact.27
+The system of Eq. (1) is closed by the stiffened gas equation of state
+
+033303-4
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+C. Single bubble dynamics
+
+The dynamics of a spherical cavitation bubble nucleated at Yϵ are determined by the Gilmore
+equation,33 an extended Rayleigh–Plesset equation that takes liquid compressibility into account
+(
+)
+(
+)
+(
+)
+(
+)
+Ṙ
+3
+Ṙ
+Ṙ
+R Ḣ
+Ṙ
+R R̈ 1 −
++ Ṙ2 1 −
+= H 1+
++
+1−
+.
+(3)
+C
+2
+3C
+C
+C
+C
+The dot denotes time derivative, R is the bubble radius, and C and H are the sonic speed and the
+enthalpy of the droplet, respectively, at the bubble wall
+
+
+(
+) γ−1
+γ(p0 + P∞) pl + P∞ γ
+C=
++ (γ − 1)H,
+(4)
+ρl0
+p0 + P∞
+(
+) γ−1 (
+) γ−1 
+pl + P∞ γ 
+γ p0 + P∞  pbw + P∞ γ
+
+ .
+−
+(5)
+γ − 1 ρl0  p0 + P∞
+p0 + P∞
+
+
+
+Subscripts l and 0 mean quantities attributed to the liquid phase (droplet) and values at the equilibrium state (one atmosphere), respectively. The (far-field) liquid pressure, pl , is given by the pressure
+recorded at Yϵ in the Euler flow simulation (see Sec. II B), and the bubble wall pressure (at the
+droplet side), pbw , is described by
+H=
+
+4µ Ṙ 2S
+−
+,
+(6)
+R
+R
+where pg is the partial pressure of gas contents inside the bubble, pv is the saturated vapor pressure
+(2.3 kPa at the undisturbed liquid temperature 20 ◦C due to the cold liquid assumption34,35), and S is
+the surface tension. In this case, the gas pressure may be modeled by
+(
+) ( ) 3κ
+2S R0
+pg = p0 − pv +
+,
+(7)
+R0
+R
+pbw = pg + pv −
+
+where Ṙ and R̈ are determined from integrating Gilmore equation (3). The radiated acoustic
+pressure pa is to be compared to the water-hammer pressure obtained from the droplet impact
+simulation explained in Sec. II B.
+III. NUMERICAL METHODS
+A. Euler flow simulation
+
+The numerical method we use is based on the shock-interface capturing scheme proposed by
+Johnsen and Colonius, which allows us to stably simulate compressible flow involving both shocks
+
+24 July 2026 15:24:26
+
+where R0 is the (equilibrium) radius of a gas bubble nucleus that is assumed to exist at Yϵ , κ
+is a polytropic index, κ = 1 models isothermal gas behavior, and κ = γ corresponds to adiabatic
+behavior. For nonlinear bubble oscillations, we often rely on more sophisticated models of heat and
+mass transfer at the bubble wall (see, for example, Refs. 34, 37, and 38). In addition to the case
+of polytropic bubbles represented by Eq. (7), we consider dissipative effects of heat transfer inside
+the bubble and phase changes at the bubble wall based on the reduced-order model proposed by
+Preston et al.34 This model will be accurate for small bubbles whose Peclet numbers of heat and
+mass transfer are below or on the order of 10 (for details, see Ref. 34); the model constraint is
+almost satisfied in our problem setup.
+If the distance L from the bubble center to the wall is much larger than the bubble size
+(L(t) ≫ R(t)), the bubble can be considered as a point source so that the radiated pressure is
+approximated by
+
+ρl
+pa =
+2R Ṙ2 + R2 R̈ ,
+(8)
+L
+
+033303-5
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+FIG. 2. Computational grid with the initial configuration of the droplet impact problem at t = 0. Gray line: Computational
+grid (every 10 grid lines is presented).
+
+B. Bubble dynamics simulation
+
+Numerical integration of Gilmore equation (3) is performed by ordinary differential equation
+(ODE) solver ODE15s, which is provided by MATLAB and designed for stiff systems and for
+stable and efficient calculations. As will be presented in Sec. IV C, this method allows for resolving
+(numerically very stiff) violent collapse of cavitation bubbles.
+
+IV. RESULTS AND DISCUSSION
+A. One-dimensional droplet impact
+
+Before discussing the impact of a cylindrical droplet against the solid wall (alloy), we reduce it
+to a one-dimensional problem. That is, we may numerically replicate the initial stage of the droplet
+impact as a one-dimensional water column collision with the wall. To be simple, the ambient air
+between the two materials is excluded from the simulation. The numerical method applied in this
+reduced problem is the same as in simulating the two-dimensional droplet impact with very fine
+grids with sufficiently small CFL number.
+The impact speed of our concern is so high that nonlinearity would play a role in the acoustic
+wave propagation. In other words, it is inappropriate to use the celebrated water-hammer formula
+derived from linearized mass and momentum conservation laws. Heymann7 proposed the empirical
+
+24 July 2026 15:24:26
+
+and material interfaces.27,28 For spatial discretization, a third-order finite volume WENO scheme
+with the HLLC (Harten–Lax–van Leer with built-in Contact discontinuity) approximate Riemann
+solver is adopted. The time integration is handled by a third-order TVD (Total Variation Diminishing) Runge–Kutta scheme. The time step is uniform with maximum CFL (Courant–Friedrichs–
+Lewy) number set below 0.1.
+The computational domain of the droplet impact is shown in Fig. 2. The grid is based on
+Cartesian coordinates. Since the flow is symmetric about the y axis, we solve the problem only
+for x ≥ 0 by imposing the reflecting boundary conditions.39 While coarser grids are adopted away
+from the droplet in order to minimize spurious wave reflection together with nonreflecting boundary conditions,40 finer grids (with 200 grid points used for the initial diameter of the droplet) are
+used to resolve acoustic wave propagation in the droplet. To avoid spurious oscillation at material
+interfaces, we use 8 grid points to diffuse interfaces according to Ref. 28. The nominal position of
+a numerically diffused interface is determined using the mean value of γ between different materials across the interface. We should note that air entrapment, which is reported experimentally in
+low-speed droplet impact,16–18 cannot be observed because of the numerically diffused interfaces.
+
+033303-6
+
+T. Kondo and K. Ando
+
+formula to predict pressure generated from the high-speed impact
+(
+)
+Vi
+p = ρl0cl0Vi 1 + k
+,
+cl0
+
+Phys. Fluids 28, 033303 (2016)
+
+(9)
+
+where ρl0cl0 is the acoustic impedance (i.e., the product of density ρl0 and sonic speed cl0), Vi is
+the impact velocity, and k is a constant empirically determined at 2 for water. Note that Heymann’s
+empirical formula reduces to the water-hammer formula by substituting k = 0. In Eq. (9), the solid
+is assumed to be rigid with infinite acoustic impedance, which may be reasonable from the large
+acoustic impedance of the alloy (see Table I).
+In Fig. 3, the simulated pressure with varying Vi is compared to the empirical formula, Eq. (9).
+Here, the pressure is normalized by the (linear) water-hammer pressure ρl0cl0Vi , so that its deviation
+from unity represents nonlinear effects. It turns out that the simulation is well captured by the empirical formula. This simplified example suggests that nonlinear Euler flow simulations are essential to
+properly capture the dynamics of high-speed droplet impact.
+B. Cylindrical droplet impact
+
+FIG. 3. Water-hammer pressures, simulated from the Euler flow simulation and predicted from Heymann’s extended
+water-hammer equation (9), from one-dimensional impact of water and the solid wall (alloy) with varying the impact velocity
+Vi . The pressure p is normalized by ρ l 0c l 0Vi .
+
+24 July 2026 15:24:26
+
+We numerically reproduce the cylindrical droplet (gelatin) impacted by the solid wall (alloy)
+moving at Vi = 110 m/s. To see the evolution of acoustic waves arising from the impact, numerical
+Schlieren images at different times are presented, together with the experimental observation from
+Field et al.13 (see Fig. 4). It follows that important features reported in the experiment including
+water-hammer shock propagation and the focusing of the reflected wave from the droplet interface
+are well reproduced in the simulation. The water-hammer shock propagates toward the distal side of
+the water-air interface of the droplet (frames a–h). Due to acoustic impedance mismatch, the shock
+is reflected as a tension wave (frame i), which is focused within the droplet (frame j). In the frame
+j of the experiment, it is reported that the gelatin was ruptured by the focused tension wave and a
+cloud of cavitation bubbles appeared in the focal spot.
+To explain the cavitation observed in the experiment, we examine the evolution of the pressure
+field. Figure 5 shows the pressure distribution at selected times. From frames b–d, we observe the
+water-hammer shock propagation toward the distal side of the droplet interface. The reflected wave
+is numerically confirmed as a tension wave (negative pressure) at frame e. Note that the liquid phase
+can support negative pressure (in absolute sense) owing to cohesion (represented by P∞ in Eq. (2))
+between closely populated molecules, unless cavitation occurs.
+
+033303-7
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+It is instructive to make a rough estimate of the cavitation inception pressure in Fig. 4. For
+this purpose, we superimpose the simulated pressure contours onto the experiment at t = 10 µs; see
+Fig. 6. We see that the bubble nucleation can be found roughly within the contour line of −20 MPa.
+That is, the gelatin gel can support its phase without rupturing on the way of approaching such a
+
+FIG. 5. Pressure distributions at different times. Solid lines represent material interfaces. Red and blue regions correspond
+to compression and tension, respectively.
+
+24 July 2026 15:24:26
+
+FIG. 4. (a) High-speed cylindrical droplet impact in the experiment of Field et al.13 A 12 wt. % gelatin droplet (10 mm in
+diameter) is impacted by a metal slider at Vi = 110 m/s. Labels S and J mean shock and jet formation. A reflected tension
+wave (labeled R) is focused (labeled F), rupturing the gelatin (i.e., cavitation). The interframe between snapshots is 1 µs.
+Reprinted with permission from “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65, 533–540 (1989).
+Copyright 1989 AIP Publishing LLC. (b) Numerical Schlieren of the Euler flow simulation displayed at the same times as in
+(a).
+
+033303-8
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+FIG. 6. The experimental result at t = 10 µs (see Fig. 4) superimposed by the simulated pressure contours. Reprinted with
+permission from “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65, 533–540 (1989). Copyright
+1989 AIP Publishing LLC.
+
+C. Cavitation accompanied by the droplet impact
+
+According to the one-way-coupling method (Sec. III B), we show the possibility of having
+cavitation due to the wave interaction within the droplet. As a representative example, we consider
+cavitation bubble nucleation at Lagrangian position Yϵ=0.25 where the most negative pressure is
+recorded (see Fig. 7). Gas bubble nuclei are assumed to behave either isothermally (κ = 1) or
+
+FIG. 7. (a) Pressure evolutions measured at Lagrangian points Yϵ . (b) The minimum pressure obtained from the simulations
+in (a).
+
+24 July 2026 15:24:26
+
+strong tension of about −20 MPa. The tensile strength (or equivalently a cavitation threshold) is
+close to the measurement of Maxwell et al.25 in which cavitation was induced by the interaction
+between preexisting bubbles and focused ultrasound pulses in gelatin phantoms and its threshold
+was measured using a hydrophone. It is also close to the cavitation threshold in distilled water.23
+These observations imply that the cavitation in Fig. 4 might occur homogeneously as contaminant
+bubble nuclei or particles that possibly exist in the medium are not activated under such a short
+tension state.
+Finally, we report on the pressure recorded at Lagrangian markers set at Yϵ inside the droplet
+in Fig. 7. For the range of eccentricity ϵ, every Lagrangian particle is exposed to large tension after
+10 µs (see Fig. 7(a)). It follows that the most negative pressure (−33 MPa) is achieved at ϵ ≈ 0.25
+(see Fig. 7(b)). The recorded tension is far below the Blake threshold pressure, which is determined
+from the quasistatic mechanical balance of gas bubble nuclei under tension36,41,42 and is calculated
+at −5.6 MPa, for example, for R0 = 10 nm. This clearly suggests the possibility of having cavitation,
+even from nanobubble nuclei, whose dynamics will be explored based on Rayleigh–Plesset-type
+calculations as a next step.
+
+033303-9
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+FIG. 8. Evolution of the radius of the cavitation bubble nucleated from a gas bubble nucleus whose equilibrium radius R 0 is
+(a) 10 µm and (b) 10 nm located at Yϵ=0.25. For reference, the far-field pressure that triggers the bubble dynamics is plotted
+by dotted lines scaled at the right vertical axis. Simulating the bubble’s thermal behavior is according to adiabatic/isothermal
+relations and the reduced-order model of Preston et al.34 that accounts for diffusive effects at the bubble wall.
+
+24 July 2026 15:24:26
+
+adiabatically (κ = γ) with their equilibrium size selected at R0 = 10 µm (heterogeneous cavitation)
+or 10 nm (homogeneous-like cavitation). For comparative purposes, we also examine diffusive
+effects on bubble dynamics by the reduced-order model of Preston et al.34 The bubble dynamics
+corresponding to the far-field pressure at Yϵ=0.25 are summarized in Fig. 8(a) for the heterogeneous case (R0 = 10 µm) and (b) for the homogeneous-like case (R0 = 10 nm). It is found that the
+nuclei exhibit rapid growth to submillimeters, supporting the visible observation of cavitation in the
+experiment of Field et al.13 While the collapse dynamics can be controlled by diffusive effects at
+the bubble wall,34 the growth phase is insensitive to the bubble’s thermal behavior as confirmed in
+Fig. 8, for the growth rate is simply determined from the inertia of the liquid surrounding the bubble
+whose pressure is essentially equal to the vapor pressure.36 Also note that the growth dynamics
+are rather insensitive to the equilibrium radius of bubble nuclei. Once the nucleus starts to grow,
+surface tension soon becomes less influential. As a result, the maximum bubble size is expected
+to be insensitive to the value of equilibrium R0.36,43 Under this situation, the maximum size is
+approximated by multiplying the Rayleigh growth velocity36 by a period of the tension state and
+turns out to be 310 µm in this example. This rough estimate leads to reasonable agreement with
+the simulation results in Fig. 8. Meanwhile, it is interesting to note that the rebound after the initial
+collapse is effectively eliminated in the case of the nanobubble nuclei for which the minimum radius
+of the collapsing bubble (about 0.1 nm in Fig. 8(b)) is small enough to produce huge damping from
+viscosity and heat transfer at the bubble wall.
+Finally, we examine pressure radiation from dynamics of the nucleated cavitation bubbles in
+Figs. 9(a) and 9(b), respectively, for the cases of R0 = 10 µm and 10 nm. The pressure radiation
+due to the cavitation dynamics is recorded at the wall, L(t) measured from Y(t)ϵ=0.25 and plotted
+in this figure. For comparison, the water-hammer pressure at the wall obtained from the Euler flow
+simulation is also plotted in Fig. 9(a). It follows from the case of R0 = 10 µm that the pressure
+radiation due to the first collapse (t ≈ 17 µs) produces a large pressure impulse whose amplitude is
+comparable to the water hammer. On the contrary, the cavitation bubble collapse for R0 = 10 nm in
+Fig. 9(b) emits a far larger pressure impulse, but its extreme amplitude would violate the perfect gas
+law within the collapsing bubble that the Preston’s model employs.
+In Fig. 10, the amplitude of the radiated pressure impulse due to the first collapse is plotted
+as a function of R0 (from 1 nm to 10 µm). To see the effect of the bubble’s thermal behavior, the
+results with adiabatic/isothermal bubbles and the Preston’s model are presented for each R0. We
+first note that cavitation does not occur when R0 = 1 nm, which is below the Blake critical radius
+and thus stable against the tension within the droplet. More importantly, the pressure radiation
+from the collapse becomes stronger as the nuclei size decreases. In other words, the cavitation
+bubble collapse becomes more violent as the ratio of the maximum bubble radius to the equilibrium
+nucleus radius increases. Even though the pressure amplitude is unreliable because of violating the
+perfect gas law, this trend gives us an important insight that homogeneous-like cavitation (with
+
+033303-10
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+FIG. 9. The pressure radiated from the cavitation bubble nucleated from a gas bubble nucleus whose equilibrium radius R 0
+is (a) 10 µm and (b) 10 nm located at Yϵ=0.25. For reference, the pressure measured at the wall from the Euler flow simulation
+is also plotted in (a). The bubble’s thermal behavior is evaluated by the reduced-order model of Preston et al.34
+
+FIG. 10. Maximum values in the radiated pressure at the wall as a function of equilibrium nucleus radius R 0. Simulating the
+bubble’s thermal behavior is according to adiabatic and isothermal relations and the reduced-order model of Preston et al.34
+
+24 July 2026 15:24:26
+
+smaller bubble nuclei) is expected to produce more violent collapse that gives rise to more erosive
+impact on target materials. At the end, we should notice from Fig. 10 that the results with Preston’s
+model are close to those with adiabatic bubbles, meaning that violent bubble collapse is fast and
+thus adiabatic even at nanometer scales.
+Based on the simplified, one-way-coupling simulation, we claim the possibility of having cavitation in high-speed droplet impact but do not aim to quantify the magnitude of cavitation-induced
+pressure emission that erodes material surfaces. For quantitative discussion regarding erosion from
+cavitation accompanied by the droplet impact, there is a strong need to use more sophisticated
+models of the dynamics of bubbles34,37 and structures.44–46 In the framework of Rayleigh–Plessettype calculations, spherical bubble collapse can be so violent (as in Fig. 8) that the extreme collapse
+pressure will give rise to plasma formation.47–49 There are another issues of bubble fission50,51 and
+higher-order liquid compressibility corrections52 that tend to damp bubble collapse and will thus
+reduce its pressure radiation. More importantly, cavitation often appears as a cloud of bubbles where
+bubble-bubble interaction will play a key role to control the bubble dynamics and produce more
+violent cavitation collapse.53–56
+
+033303-11
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+V. CONCLUSIONS
+
+In this paper, we numerically investigated the possibility of cavitation occurrence in high-speed
+droplet impact against a deformable wall. We simulated the experiment of Field et al.13 in which
+cavitation was observed within the droplet colliding with a solid wall. The Euler flow simulation
+was able to accurately reproduce important features of the wave propagation within the droplet. The
+subsequent one-way-coupling simulation based on the Rayleigh–Plesset-type calculation (with the
+equilibrium radius of bubble nuclei varied from submicrons to microns) suggested the possibility
+of having cavitation caused by wave interaction within the droplet. More importantly, pressure
+radiation from the cavitation bubble collapse may overwhelm the initial water-hammer shock; this
+trend is emphasized for the case of homogeneous-like cavitation that arises from the growth of
+nanobubble nuclei. Therefore, such cavitation may give rise to additional erosion in the problem of
+high-speed droplet impact.
+ACKNOWLEDGMENTS
+
+We thank Professor Tim Colonius for his suggestions during the first author’s visit at California
+Institute of Technology. This work is supported in part by MEXT Grant-in-Aid for the Program for
+Leading Graduate Schools and by JSPS KAKENHI Grant No. 25709008.
+1 S. Cook, “Erosion by water-hammer,” Proc. R. Soc. London, Ser. A 119, 481–488 (1928).
+2 Y. C. Huang, F. G. Hammitt, and T. M. Mitchell, “Note on shock-wave velocity in high-speed liquid-solid impact,” J. Appl.
+
+Phys. 44, 1868–1869 (1973).
+3 H. F. Okorn-Schmidt, F. Holsteyns, A. Lippert, D. Mui, M. Kawaguchi, C. Lechner, P. E. Frommhold, T. Nowak, F. Reuter,
+
+24 July 2026 15:24:26
+
+M. B. Pique, C. Cairos, and R. Mettin, “Particle cleaning technologies to meet advanced semiconductor device process
+requirements,” ECS J. Solid State Sci. Technol. 3, N3069–N3080 (2013).
+4 T. Sanada, M. Watanabe, M. Shirota, M. Yamase, and T. Saito, “Impact of high-speed steam-droplet spray on solid surface,”
+Fluid Dyn. Res. 40, 627–636 (2008).
+5 T. Sanada and M. Watanabe, “Photoresist and thin metal film removal by steam and water mixed spray,” J. Photopolym.
+Sci. Technol. 28, 289–292 (2015).
+6 Y. Tatekura, T. Fujikawa, Y. Jinbo, T. Sanada, K. Kobayashi, and M. Watanabe, “Observation of water-droplet impacts with
+velocities of O(10 m/s) and subsequent flow field,” ECS J. Solid State Sci. Technol. 4, N117–N123 (2015).
+7 F. J. Heymann, “High-speed impact between a liquid drop and a solid surface,” J. Appl. Phys. 40, 5113–5122 (1969).
+8 J. H. Brunton and M. C. Rochester, “Erosion of solid surfaces by the impact of liquid drops,” in Erosion Treatise on Materials
+Science and Technology, edited by C. M. Preece (Academic Press, New York, 1979), Vol. 16.
+9 O. G. Engel, “Waterdrop collisions with solid surfaces,” J. Res. Natl. Stand. 54, 281–298 (1955).
+10 J. E. Field, J. J. Camus, M. Tinguely, D. Obreschkow, and M. Farhat, “Cavitation in impacted drops and jets and the effect
+on erosion damage thresholds,” Wear 290, 154–160 (2012).
+11 D. Obreschkow, N. Dorsaz, P. Kobel, A. de Bosset, M. Tinguely, J. Field, and M. Farhat, “Confined shocks inside isolated
+liquid volumes: A new path of erosion?,” Phys. Fluids 23, 101702 (2011).
+12 J. H. Brunton and J. J. Camus, “The flow of liquid drop during impact,” in Proceedings of Third International Conference
+on Rain Erosion and Associated Phenomena (Royal Aircraft Establishment, 1970), pp. 327–352.
+13 J. E. Field, J. P. Dear, and J. E. Ogren, “The effects of target compliance on liquid drop impact,” J. Appl. Phys. 65, 533–540
+(1989).
+14 K. K. Haller, Y. Ventikos, D. Poulikakos, and P. Monkewitz, “Computational study of high-speed liquid droplet impact,” J.
+Appl. Phys. 92, 2821–2828 (2002).
+15 K. K. Haller, D. Poulikakos, Y. Ventikos, and P. Monkewitz, “Shock wave formation in droplet impact on a rigid surface:
+Lateral liquid motion and multiple wave structure in the contact line region,” J. Fluid Mech. 490, 1–14 (2003).
+16 D. B. van Dam and C. Le Clerc, “Experimental study of the impact of an ink-jet printed droplet on a solid substrate,” Phys.
+Fluids 16, 3403–3414 (2004).
+17 E. Q. Li and S. T. Thoroddsen, “Time-resolved imaging of a compressible air disc under a drop impacting on a solid surface,”
+J. Fluid Mech. 780, 636–648 (2015).
+18 E. Q. Li, I. U. Vakarelski, and S. T. Thoroddsen, “Probing the nanoscale: The first contact of an impacting drop,” J. Fluid
+Mech. 785, R2 (2015).
+19 P. A. Thompson, Compressible Fluid Dynamics (McGraw-Hill, 1972).
+20 T. Sanada, K. Ando, and T. Colonius, “A computational study of high-speed droplet impact,” Fluid Dyn. Mater. Process.
+7(4), 329–340 (2011).
+21 T. J. O’Hern, L. d’Agostino, and A. J. Acosta, “Comparison of holographic and Coulter Counter measurements of cavitation
+nuclei in the ocean,” J. Fluids Eng. 110, 200 (1988).
+22 K. A. Mørch, “Cavitation inception from bubble nuclei,” Interface Focus 5, 20150006 (2015).
+23 E. Herbert, S. Balibar, and F. Caupin, “Cavitation pressure in water,” Phys. Rev. E 74, 041603 (2006).
+24 F. Caupin and E. Herbert, “Cavitation in water: A review,” C. R. Phys. 7, 1000–1017 (2006).
+25 A. D. Maxwell, C. A. Cain, T. L. Hall, J. B. Fowlkes, and Z. Xu, “Probability of cavitation for single ultrasound pulses
+applied to tissues and tissue-mimicking materials,” Ultrasound Med. Biol. 39, 449 (2013).
+
+033303-12
+
+T. Kondo and K. Ando
+
+Phys. Fluids 28, 033303 (2016)
+
+26 S. Tsuda, H. Hyodo, and S. Watanabe, “Validation of bubble dynamics equation for a nano-scale bubble via molecular
+
+dynamics simulation,” J. Phys.: Conf. Ser. 656, 012039 (2015).
+27 J. C. Meng and T. Colonius, “Numerical simulations of the early stages of high-speed droplet breakup,” Shock Waves 25,
+
+399–414 (2015).
+28 E. Johnsen and T. Colonius, “Implementation of WENO schemes in compressible multicomponent flow problems,” J. Com-
+
+put. Phys. 219, 715–732 (2006).
+29 A. B. Gojani, K. Ohtani, K. Takayama, and S. H. R. Hosseini, “Shock Hugoniot and equations of states of water, castor oil,
+
+and aqueous solutions of sodium chloride, sucrose and gelatin,” Shock Waves 26, 63–68 (2009).
+30 V. Coralic and T. Colonius, “Finite-volume WENO scheme for viscous compressible multicomponent flows,” J. Comput.
+
+Phys. 274, 95–121 (2014).
+31 R. Saurel and R. Abgrall, “A multiphase Godunov method for compressible multifluid and multiphase flows,” J. Comput.
+
+Phys. 150, 425–467 (1999).
+32 E. Shirota and K. Ando, “Estimation of mechanical properties of gelatin using a microbubble under acoustic radiation force,”
+
+J. Phys. Conf. 656, 012001 (2015).
+33 F. R. Gilmore, “The growth or collapse of a spherical bubble in a viscous compressible liquid,” California Institute of
+
+Technology Hydrodynamics Laboratory Report No. 26-4 (1952), http://authors.library.caltech.edu/561/.
+34 A. T. Preston, T. Colonius, and C. E. Brennen, “A reduced-order model of diffusive effects on the dynamics of bubbles,”
+
+Phys. Fluids 19, 123302 (2007).
+35 A. Prosperetti, L. A. Crum, and K. W. Commander, “Nonlinear bubble dynamics,” J. Acoust. Soc. Am. 83, 502–514 (1988).
+36 C. E. Brennen, Cavitation and Bubble Dynamics (Oxford University Press, 1995).
+37 L. Stricker, A. Prosperetti, and D. Lohse, “Validation of an approximate model for the thermal behavior in acoustically
+
+driven bubbles,” J. Acoust. Soc. Am. 130, 3243–3251 (2011).
+38 M. T. Warnez and E. Johnsen, “Numerical modeling of bubble dynamics in viscoelastic media with relaxation,” Phys. Fluids
+
+27, 063103 (2015).
+39 A. Dadone and B. Grossman, “Surface boundary conditions for the numerical solution of the Euler equations,” AIAA J. 32,
+
+285–293 (1994).
+40 K. W. Thompson, “Time dependent boundary conditions for hyperbolic systems,” J. Comput. Phys. 68, 1–24 (1987).
+41 A. Harkin, A. Nadim, and T. J. Kaper, “On acoustic cavitation of slightly subcritical bubbles,” Phys. Fluids 11, 274–287
+
+43 S. L. Ceccio and C. E. Brennen, “Observations of the dynamics and acoustics of travelling bubble cavitation,” J. Fluid Mech.
+
+233, 633–660 (1991).
+44 G. L. Chahine and C.-T. Hsiao, “Modelling cavitation erosion using fluid-material interaction simulations,” Interface Focus
+
+5, 20150016 (2015).
+45 M. Fivel, J.-P. Franc, and S. Chandra Roy, “Towards numerical prediction of cavitation erosion,” Interface Focus 5, 20150013
+
+(2015).
+46 C.-T. Hsiao, A. Jayaprakash, A. Kapahi, J. K. Choi, and G. L. Chahine, “Modelling of material pitting from cavitation bubble
+
+collapse,” J. Fluid Mech. 755, 142–175 (2014).
+47 B. P. Barber, R. A. Hiller, R. Löfstedt, S. J. Putterman, and K. R. Weninger, “Defining the unknowns of sonoluminescence,”
+
+Phys. Rep. 281, 65–143 (1997).
+48 S. Hilgenfeldt, M. P. Brenner, S. Grossmann, and D. Lohse, “Analysis of Rayleigh–Plesset dynamics for sonoluminescing
+
+bubbles,” J. Fluid Mech. 365, 171–204 (1998).
+49 M. Liverts and N. Apazidis, “Limiting temperatures of spherical shock wave implosion,” Phys. Rev. Lett. 116, 014501
+
+(2016).
+50 C. E. Brennen, “Fission of collapsing cavitation bubbles,” J. Fluid Mech. 472, 153–166 (2002).
+51 C. F. Delale and M. Tunc, “A bubble fission model for collapsing cavitation bubbles,” Phys. Fluids 16, 4200–4203 (2004).
+52 A. Lezzi and A. Prosperetti, “Bubble dynamics in a compressible liquid. Part II. Second-order theory,” J. Fluid Mech. 185,
+
+289–321 (1987).
+53 Y.-C. Wang and C. E. Brennen, “Numerical computation of shock waves in a spherical cloud of cavitation bubbles,” J. Fluids
+
+Eng. 121, 872–880 (1999).
+54 K. Ando, T. Colonius, and C. E. Brennen, “Numerical simulation of shock propagation in a polydisperse bubbly liquid,”
+
+Int. J. Multiphase Flow 37, 596–608 (2011).
+55 D. Fuster and T. Colonius, “Modelling bubble clusters in compressible liquids,” J. Fluid Mech. 688, 352–389 (2011).
+56 A. Tiwari, C. Pantano, and J. B. Freund, “Growth-and-collapse dynamics of small bubble clusters near a wall,” J. Fluid
+
+Mech. 775, 1–23 (2015).
+
+24 July 2026 15:24:26
+
+(1999).
+42 M. Ida, “Multibubble cavitation inception,” Phys. Fluids 21, 113302 (2009).
+
+

@@ -1,0 +1,1972 @@
+RESEARCH ARTICLE | JANUARY 21 2025
+
+Relaxation method for detonations in condensed explosives
+with pressure–temperature-equilibrium models and Mie–
+Grüneisen type equations of state 
+Alexandre Chiapolino          ; Richard Saurel
+
+
+
+Physics of Fluids 37, 016135 (2025)
+https://doi.org/10.1063/5.0248890
+
+
+
+
+                                                                                         
+                                                                                        View       Export
+                                                                                        Online     Citation
+
+
+  Articles You May Be Interested In
+
+   Relaxation method for Mie–Grüneisen type equations of state
+   Physics of Fluids (November 2023)
+
+   Thermodynamic relaxation method: Relaxation kernel and predictor equation of state
+   Physics of Fluids (September 2025)
+
+   Existence condition for detonations in condensed explosives with pressure–temperature equilibrium
+
+
+
+
+                                                                                                              13 May 2026 13:21:53
+   models
+   Physics of Fluids (November 2024)
+   Physics of Fluids                                                                         ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+
+    Relaxation method for detonations in condensed
+    explosives with pressure–temperature-equilibrium
+    models and Mie–Gr €uneisen type equations of state
+    Cite as: Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890
+    Submitted: 14 November 2024 . Accepted: 28 December 2024 .
+    Published Online: 21 January 2025
+
+    Alexandre Chiapolino1,a)                 and Richard Saurel1,2,b)
+
+    AFFILIATIONS
+    1
+     RS2N SAS, 371 chemin de Gaumin, Saint-Zacharie 83640, France
+    2
+        CNRS, Centrale Marseille, Aix Marseille University, LMA UMR 7031, Marseille, France
+
+    a)
+        Author to whom correspondence should be addressed: alexandre.chiapolino@rs2n.eu
+    b)
+        Electronic mail: richard.saurel@univ-amu.fr
+
+
+    ABSTRACT
+    This paper deals with detonation waves in condensed explosives in the context of pressure and temperature equilibrium models. Most
+
+
+
+
+                                                                                                                                                             13 May 2026 13:21:53
+    engineering solvers for detonation waves in condensed explosives are based on the reactive Euler equations, which model flows evolving in
+    both temperature and pressure equilibrium conditions. Although the assumption of thermal equilibrium is physically questionable, the
+    reactive Euler equations remain the most popular model because of its convenience. Conventional methods rely on Mie–Gr€     uneisen equations
+    of state (EOS) and are challenged by their limited applicability, high computational complexity, and frequent failure. A previous publication
+    addressed these issues by using the Noble–Abel-stiffened-gas EOS as a predictor, followed by a relaxation step to map the solution to the
+    physical target EOS. This novel thermodynamic relaxation framework was originally introduced in the context of mechanical equilibrium.
+    The present work builds on this novel method to encompass both mechanical and thermal equilibrium, thus enabling the treatment of
+    detonation waves in condensed explosives within the framework of pressure and temperature equilibrium models. The proposed method is
+    capable of treating both interfacial flows through “diffuse interface” formulations, and mixture flows in mechanical and thermal equilibrium.
+    In addition, the proposed method demonstrates improved computational robustness, a significant increase in efficiency, and greater
+    flexibility.
+    Published under an exclusive license by AIP Publishing. https://doi.org/10.1063/5.0248890
+
+
+
+    I. INTRODUCTION                                                                  However, the reactive Euler equations, with a thermodynamic
+           Most engineering computations dealing with condensed energetic      closure based on temperature and pressure equilibrium conditions,
+    materials use the reactive Euler equations with a mixture equation of      continue to be the most popular model in detonation solvers for a
+    state based on temperature and pressure equilibrium among the              number of reasons. The initial rationale is grounded in an analysis of
+    phases. This system includes the three conventional balance equations      the involved physics. The measurement of heat exchanges between the
+    of mass, momentum, and energy for the mixture, as well as mass bal-        solid reactant and the detonation products appears to be impossible
+    ance equations to describe the chemical composition of the mixture.        due to the limitations imposed by the pressure, density, and tempera-
+    The model assumes that the mixture evolves with a single temperature       ture conditions, as well as the timescales involved. This is particularly
+    as it involves a single energy balance equation. This assumption is rem-   the case with respect to the heat exchange coefficient. This issue is cir-
+    iniscent of gas detonation modeling. However, the assumption of tem-       cumvented when thermal equilibrium is assumed, as the exchange
+    perature equilibrium between the phases is questionable for                coefficient is no longer needed. Furthermore, the reactive Euler equa-
+    detonations of condensed explosives. This is because the mixture is not    tions constitute a conservative system of hyperbolic equations, and the
+    molecular. The reaction zone is a mixture of multiple phases where         shock relations are well-defined. The reactive Euler equations are
+    mixing occurs at a scale larger than the molecular one. Therefore,         employed for convenience and represent the most straightforward
+    assuming thermal equilibrium is doubtful (Kapila et al.,1 Petitpas         approach for addressing detonation waves. The rate of creation of the
+    et al.,2 Saurel et al.,3 Chiapolino et al.4).                              detonation products is determined by the kinetics of decomposition,
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                        37, 016135-1
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                             ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    which is adjusted with this specific flow model and associated equa-                 In a recent publication, Neron et al.27 have put forth a methodol-
+    tions of state (EOS) in order to match experimental data. This model           ogy that markedly addresses these shortcomings. The method is
+    assumes that the reactant and the detonation products are always in            founded upon two equations of state. A predictor equation of state
+    pressure and temperature equilibrium. It has been used in numerous             (PEOS), which is much simpler and is convex over a wide range of
+    research contributions.5–15 The reactive Euler equations are also exten-       pressure and density, and a target equation of state (TEOS), which is
+    sively used in commercial codes, such as AUTODYN16 and LS-                     in fact the physical equation of state (e.g., JWL or CC), are employed.
+    DYNA,17 to address detonations of condensed explosives.                        At each time step of the numerical method, which encompasses pro-
+           The reactive Euler equations with temperature and pressure equi-        cesses such as the Riemann solver and pressure relaxation, the predic-
+    librium among the phases are commonly used to address detonations              tor equation of state is employed. However, to maintain computation
+    in condensed explosives due to their convenience. However, their sim-          validity, it is necessary to calculate the parameters of the equation of
+    plicity has limitations and masks a subtle complexity that can lead to         state in a manner that satisfies a number of compatibility conditions.
+    pathological detonations. This issue has recently been examined in             These conditions are ensured by a method referred to as “thermody-
+    Chiapolino et al.4 where a fundamental existence condition, referred to        namic relaxation,” which is employed after each time step. The two
+    as the Global Exothermic Condition (GEC), of the mechanical–ther-              equations of state, “predictor” and “target,” are thus rendered perfectly
+    mal equilibrium model is provided. The aforementioned reference                compatible at every time step of the computation, with the exception
+    shows the necessity of paying special attention to the equations of state      of the time step during which the simulation is conducted with the
+    and their adjustment. The careful selection of the thermodynamic               “predictor” equation of state. This approach offers several advantages:
+    parameters for the EOSs of the reactant and the detonation products            • Simulations are faster. The observed gain ranges from a factor of
+    serves to forestall a pathological detonation, thereby maintaining a
+                                                                                     2 to 10, depending on the conditions and the number of material
+    globally exothermic reaction that is consistent with the Zeldovich–von
+                                                                                     under consideration (Neron et al.27).
+    Neumann–D€oring (ZND)18–20 theory.                                             • Robustness is significantly improved. Indeed, in the event that
+           Another difficulty arises from the equations of state. The use of
+                                                                                     the thermodynamic state falls outside the range of validity of the
+    complex EOSs, such as JWL (Lee et al.21) or CC (Cochran and Chan5) is
+                                                                                     target or real equation of state, the simulation continues with
+    inherently challenging. It is important to note that these EOSs are not
+                                                                                     the last parameters of the predictor equation of state, which are
+    general in the sense that their range of validity is restricted. However, in
+                                                                                     transported with the flow. Neron et al.27 have demonstrated that
+    a numerical simulation, all thermodynamic states can appear, including
+                                                                                     the solutions obtained are valid with this “automatic” extension.
+
+
+
+
+                                                                                                                                                                 13 May 2026 13:21:53
+    those with very high pressure at the von Neumann spike and pressure            • The extension of the “target” equation of state is automatic in the
+    close to zero after gas expansion, as well as those with very high or very
+                                                                                     sense that, when the convexity criteria are no longer satisfied, the
+    low temperature. Extreme values emerge when the range of validity is
+                                                                                     “predictor” equation of state continues the computations with
+    exceeded, leading to a phenomenon known as “loss of convexity” of the
+                                                                                     the last parameters calculated from those of the “target” equation
+    formulation, wherein the speed of sound is no longer defined, the tem-
+                                                                                     of state.
+    perature becomes negative, the thermal expansion and isothermal com-
+    pressibility coefficients become negative, and the simulation ultimately            The goal of the present paper is to extend the thermodynamic
+    fails. Indeed, the convexity of the equation of state implies the positivity   relaxation method to pressure-and-temperature equilibrium multi-
+    of the squared speed of sound, positivity of the temperature, and positiv-     phase mixtures to address detonations of condensed explosives under
+    ity of the thermal expansion and isothermal compressibility coefficients.      the assumption of pressure and temperature equilibrium among the
+    Convexity is essential as it describes a thermodynamically stable equa-        phases. This goal is achieved within the framework of the diffuse inter-
+    tion of state (Menikoff22). When the equation of state is used outside its     face model proposed by Saurel et al.,28 with the objective of facilitating
+    domain of validity, issues related to convexity emerge. Details about con-     both temperature–pressure thermodynamic computations and the
+    vexity and various forms of convexity expressions are available in the         management of material interfaces. Indeed, condensed explosives are
+    study by Godunov et al.,23 Menikoff and Plohr,24 Chiapolino and                always confined by a surrounding material, and the dynamics of the
+    Saurel,25 and Neron and Saurel.26                                              detonation is linked to the motion of the interface.
+           The present paper proposes to address these shortcomings by                  The paper is organized as follows: the target and predictor equa-
+    adopting a novel approach to the thermodynamic aspects. The JWL                tions of state are presented in Secs. II and III, respectively. The flow
+    and CC EOSs, along with other formulations, are limited in their range         model is introduced in Sec. IV. In order to determine the thermody-
+    of validity. The reason for this is that their fit is based on a reference     namic state that corresponds to the specified TEOS, the flow model is
+    curve in the (p, v) plane (p and v being, respectively, the pressure and       modified and additional equations are introduced for each of the ther-
+    specific volume). When the thermodynamic state deviates significantly          modynamic parameters of PEOS. The pressure relaxation process is
+    from the reference curve, the validity of the thermodynamic state is           introduced in Sec. V. These sections present an abridged version of the
+    compromised. Numerical simulations frequently fail as a result of this         original publication by Neron et al.,27 providing a summary of the
+    defect. The scientific community has been grappling with this chal-            essential elements required to extend the method to mechanical and
+    lenge for decades. One approach is to extend the equation of state with        thermal equilibrium. The following sections will address the topic of
+    expressions that maintain the squared speed of sound as a positive             mechanical and thermal equilibrium, which represents the central
+    quantity. However, this extension method is not without limitations            focus of this paper. Section VI is dedicated to the introduction of tem-
+    and involves a degree of arbitrariness. The literature on this subject is      perature relaxation source terms. The extension of the thermodynamic
+    scarce, and the long-term viability of extension methods remains               relaxation method, in order to encompass both mechanical and ther-
+    uncertain.                                                                     mal equilibrium, is subsequently addressed in Sec. VII. A summary of
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                            37, 016135-2
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                   ARTICLE                        pubs.aip.org/aip/pof
+
+
+
+    the proposed method is provided in the same section. Numerical                      associated with the required iterative process. The pressure relax-
+    examples of flows evolving in mechanical and in mechanical–thermal                  ation solver requires the density as a function of pressure.
+    equilibrium are presented in Sec. VIII. They show that the thermody-
+                                                                                           These elements prompted the authors to develop an innovative
+    namic relaxation method enables the solution to be computed in a sig-
+                                                                                     and efficient thermodynamic relaxation method to address the three
+    nificantly more efficient manner. In Sec. IX, mass transfer source
+    terms are introduced and enable the treatment of detonation waves in             difficulties mentioned above. This novel method is fully presented in
+    condensed explosives. Finally, Sec. X presents one-dimensional (1D)              Neron et al.27 in the context of temperature disequilibrium. The main
+    and 2D detonation test cases to illustrate the benefits of the present           ideas are summarized in Secs. III–V, and the method is then extended
+    method. Conclusions are drawn in Sec. XI.                                        to mechanical and thermal equilibrium in Secs. VI and VII.
+
+    II. TARGET EOS (TEOS)                                                            III. PREDICTOR EOS (PEOS)
+         The target equation of state (TEOS) is the equation of state that is              The predictor EOS (PEOS) refers to the simplified thermody-
+    targeted by the thermodynamic relaxation method (Neron et al.27).                namic model that aims to recover the thermodynamic state of the tar-
+    While TEOS in the present context is of the Mie–Gr€     uneisen (MG)             get model, at least locally at a given thermodynamic point. The Noble–
+    form, this is not a limitation.                                                  Abel-stiffened-gas (NASG) equation of state is a combination of sim-
+                                                                                     plicity and richness from a physical point of view (Le Metayer and
+             € neisen EOS for a single material
+    A. Mie–Gru                                                                       Saurel29):
+                                                                                       8                                              
+          The Mie–Gr€    uneisen EOS is a versatile and accurate formulation           >                     ðck  1Þ ek  ek;ref
+                                                                                       >
+                                                                                       >
+    that is widely used in the field of detonations with condensed energetic           >
+                                                                                       >
+                                                                                       >  pk ðvk ; ek Þ ¼                                 ck p1;k ;
+    materials. The commonly used functions of the MG EOS read for a                    >
+                                                                                       >                               vk  bk
+                                                                                       >
+                                                                                       >                                                         !
+    material k as                                                                      >
+                                                                                       >                      Rk ek  ek;ref           Rk
+                                                                                       >
+                                                                                       >                                                                 
+     8                                                                                 >
+                                                                                       >                   ¼                           þ 1 p1;k ;
+                         Ck                                                            >
+                                                                                       >                      Cv;k vk  bk             Cv;k
+     >
+     >                                                                                 >
+                                                                                       <
+     >
+     >  pk ðvk ; ek Þ ¼ ðek  ek;EOS ðvk ÞÞ þ pk;EOS ðvk Þ;
+     >
+     >                   vk                                                                                  ðck  1ÞCv;k 
+                                                                                                                              Tk                R Tk                       (3.1)
+     >
+     >                                                                                 >  pðvk ; Tk Þ ¼                           p1;k ¼ k   p1;k ;
+     >                                                                                 >
+     < pk ðvk ; Tk Þ ¼ Ck Cv;k Tk þ pk;EOS ðvk Þ;
+     >                                                                                 >
+                                                                                       >
+                                                                                       >                          v k   b                    v k    b
+                              vk                                                       >
+                                                                                       >
+                                                                                                                           k
+                                                                                                                                            
+                                                                                                                                                          k
+                                                                             (2.1)     >
+                                                                                       >                                                         
+
+
+
+
+                                                                                                                                                                                    13 May 2026 13:21:53
+     >                                                                                 >
+                                                                                       >  e   ðv   ; T   Þ ¼  C     T   þ  p      v     b     þ  e       ;
+     >
+     >     ð v ;     Þ ¼   v;k Tk þ ek;EOS ðvk Þ;                                      >
+                                                                                            k    k     k        v;k
+                                                                                                                    
+                                                                                                                      k      1;k
+                                                                                                                                  
+                                                                                                                                    k
+                                                                                                                                          
+                                                                                                                                           k        k;ref
+                                                                                       >                                                                             
+     >  e        T       C                                                             >
+     >
+     >
+          k k      k
+                                                                                       >                     ck v2k pk þ p1;k        v2k Rk þ Cv;k        pk þ p1;k
+     >
+     >                                                       dpk;EOS ðvk Þ             >
+                                                                                       >
+     >                                                                                 >    2
+                                                                                                   ; v     ¼                        ¼                                   :
+                                                                                       : kð k kÞ
+                                                                                       >
+     >                                                                                    c    p
+     : c2k ðpk ; vk Þ ¼ vk ðCk þ 1Þðpk  pk;EOS ðvk ÞÞ  v2k               :                                        vk  bk                        v  b
+                                                                                                                                                Cv;k       k    k
+                                                                 dvk
+    The notations are conventional in the two-phase flow literature. The             The NASG equation of state has the following nice properties:
+    variables pk, vk, ek, Tk, and ck represent the pressure, the specific vol-       • It is fully explicit;
+    ume, the specific internal energy, the temperature, and the sound                • It encompasses the three fundamental molecular forces observed
+    speed, respectively. The parameters Ck and Cv;k represent the
+                                                                                       in matter: agitation, short-range repulsion, and long-range attrac-
+    Gr€uneisen coefficient and the specific heat at constant volume, respec-
+                                                                                       tion in a simple formulation;
+    tively. The heat capacity is considered a constant parameter in this             • It is convex convex over a wide range of pressures: pk > p .
+    paper. The Gr€   uneisen coefficient is also a constant, except for the                                                                        1;k
+
+    Noble–Abel-stiffened-gas (NASG) EOS, as will be seen later.                            Furthermore, the NASG EOS can be expressed in the MG form
+    Functions pk;EOS ðvk Þ and ek;EOS ðvk Þ are specific to the MG-type EOS          (2.1) through the use of the following functions:
+    under consideration. Such equations of state include the Cochran–                       8                            
+    Chan (CC) EOS,5 widely used to model the thermodynamics of the                          >
+                                                                                            >                     @pk       c  1
+                                                                                            >
+                                                                                            > C   ¼  C   ð vkÞ ¼ v         ¼ k        ;
+    condensed phase, and the JWL EOS,21 widely used to model the ther-                      <   k      k          k
+                                                                                                                    @ek vk 1  qk bk
+    modynamics of the detonation products. The CC and JWL equations                                                                                   (3.2)
+                                                                                            >
+                                                                                            > ek;EOS ðvk Þ ¼ ek;NASG ðvk Þ ¼ p1;k vk  bk þ ek;ref ;
+    of state are presented in Appendixes A and B along with the various                     >
+                                                                                            >
+                                                                                            :p                               
+    parameters used in this paper. MG-type equations of state (2.1) present                    k;EOS ðvk Þ ¼ pk;NASG ¼ p1;k :
+
+    at least three difficulties:                                                     The Gr€ uneisen coefficient depends on the density (or specific volume)
+     • Both the domain of physical validity and the domain of convexity              for the NASG EOS. The parameter bk represents the covolume and
+       are restricted;                                                               serves to model short-range repulsive effects. The parameter p1;k rep-
+     • Consequently, the robustness of the computations is challenging.              resents attractive forces that are present only in condensed matter.
+       This is especially true in the zones of vanishing phases, which               The term ek;ref denotes the reference (or formation) energy. Finally,
+       often occur in a multiphase computation;                                      ck ¼ Cp;k
+                                                                                                 
+                                                                                                =Cv;k ¼ Rk =Cv;k
+                                                                                                               
+                                                                                                                  þ 1 is the adiabatic coefficient associated
+     • The density qk ¼ 1=vk is not explicit and must be computed                                                                              
+                                                                                     with thermal agitation. In this last relation, Cp;k and Cv;k  denote the
+       using an iterative method, such as Newton–Raphson’s. The rea-                 heat capacity at constant pressure and constant volume, respectively,
+       son for this is the nonlinear dependence of the pk;EOS ðvk Þ and              and Rk is the specific gas constant. Attractive and repulsive effects are
+       ek;EOS ðvk Þ functions on the specific volume. Robustness problems            assumed to be constant in this representation, making the NASG EOS
+       then reappear, in addition to excessive computational time                    a simple formulation. Furthermore, it simply reduces to the ideal-gas
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                              37, 016135-3
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                           ARTICLE                   pubs.aip.org/aip/pof
+
+
+
+    EOS when bk ¼ 0 and p1;k ¼ 0 are set. Details on the NASG EOS              material interfaces, as it is able to match the interface conditions of
+    can be found in Le Metayer and Saurel29 and Chiapolino and Saurel.25        equal pressures and velocities (see Saurel et al.,28 Chiapolino et al.,30
+         As in the original publication (Neron et al.27), superscript  has      Saurel and Pantano31 to cite a few). This flow model is of particular
+    been added to specify the parameters that are to be adapted in order to      interest in the present detonation context as it is capable of addressing
+    match the TEOS formulation. The thermodynamic relaxation method              two-phase mixtures in mechanical equilibrium as well as in mechani-
+    uses the NASG EOS (3.1) as a predictor and as a closure to the flow          cal-and-thermal equilibrium through relaxation source terms, as will
+    model. The flow model is then modified accordingly and is presented          be seen further in Secs. V, VI, and X.
+    in Sec. IV.
+    IV. HYPERBOLIC FORMULATION WITH RELAXATION                                   A. Extended flow model and thermodynamic
+                                         28
+          The system of Saurel et al. is a homo-kinetic model considering        relaxation
+    pressure and temperature disequilibrium. It does consist of a hyper-               As mentioned earlier, system (4.1) is augmented by transport–
+    bolic overdetermined system composed of the following equations:             relaxation equations for each phase k using the predictor equation of
+           8                                                                     state (PEOS). These are expressed in conservative form with the help
+           >
+           > @ak                                                                 of the mixture mass equation:
+           >
+           >       þ u  grad ðak Þ ¼ lðpk  pl Þ with l ! þ1;
+           >
+           >  @t                                                                      8  
+           >
+           >
+           >
+           > @ ðak qk Þ                                                               >
+                                                                                      >  @ qbk                q                    
+           >
+           >            þ divðak qk uÞ ¼ 0;                                           >
+                                                                                      >           þ div qbk u ¼ bk ðvk ; ek Þ  bk ;
+           >
+           >                                                                          >
+                                                                                      >    @t                         s
+           >
+           >     @t                                                                   >
+                                                                                      >            
+           >
+           >                                                                          >
+                                                                                      >  @ qp1;k
+           < @ ðquÞ þ divqu  u þ pI  ¼ 0;
+           >                                                                          >
+                                                                                      >
+                                                                                      >
+                                                                                      >
+                                                                                                               q
+                                                                                                      þ div qp1;k u ¼ p1;k ðvk ; ek Þ  p1;k ;
+                                                                                                                                                    
+                @t                                                                    >
+                                                                                      >     @t                            s
+           >
+                                                                    (4.1)             >
+                                                                                      >
+           >
+           >                                                                          >
+                                                                                      < @ ðqRk Þ               q                     
+           >
+           > @  a  q
+               ð k k kÞ
+                      e                                                                           þ div qRk u ¼ Rk ðvk ; ek Þ  Rk ;
+           >
+           >             þ divðak qk ek uÞ þ ak pk divðuÞ                                  @t                         s                                (4.2)
+           >
+           >      @t                                                                  >
+                                                                                      >     
+           >
+           >                                                                          >
+                                                                                      >  @ qCv;k
+           >
+           >    ¼ lpI ðpk  pl Þ þ #k;l ðTk  Tl Þ;                                  >                       q                          
+           >
+           >                                                                          >
+                                                                                      >              þ div qCv;k  u ¼ Cv;k ðvk ; ek Þ  Cv;k      ;
+           >
+           >                                                                          >
+                                                                                      >     @t                          s
+           >
+           > @ ðqEÞ                                                                   >
+                                                                                      >            
+           :         þ divð½qE þ puÞ ¼ 0:                                            >
+                                                                                      >  @ qek;ref
+                @t                                                                    >
+                                                                                      >                               q                          
+                                                                                      >
+                                                                                      >               þ div qek;ref u ¼ ek;ref ðvk ; ek Þ  ek;ref ;
+
+
+
+
+                                                                                                                                                                13 May 2026 13:21:53
+                                                                                      >
+                                                                                      >     @t                            s
+    A frame of reference X ¼ ðx; y; zÞ is chosen, and the time variable is            :
+    denoted by t. The mathematical notations are as follows: div is the
+    divergence operator, grad is the gradient operator,  is the tensor          with s ! 0þ when the convexity relations (see Sec. IV B) are fulfilled,
+    product, and I is the unit tensor. The variables qk, pk, Tk, and ek denote   otherwise s ! þ1.
+    the density, pressure, temperature, and internal energy of phase k,                As fully detailed in Neron et al.,27 system (4.1) and (4.2) form the
+    respectively. The volume fraction of phase k is denoted by ak. Index         extended flow model with the transport–relaxation equations, which
+    l denotes the conjugate phase to k, i.e., k ¼ 1 implies P   l ¼ 2 and vice   demonstrates enhanced efficiency in numerical resolution. Indeed,
+    versa. The mixture internal energy is defined as e ¼ Yk ek where             from a computational standpoint, this approach is more convenient,
+    Yk ¼ ak qk =q denotes the mass fraction P of phase k. The Pmixture den-
+                                                                                 faster, and the prolongation outside the range of convexity is auto-
+    sity and pressure are defined as q ¼ ak qk and p ¼ ak pk , respec-           matic, thereby maintaining the hyperbolic nature of the formulation.
+    tively. Finally, the mixture total energy reads E ¼ e þ 12 ðu  uÞ where u   In contrast, the conventional two-phase model (4.1) with TEOS loses
+    is the mixture velocity vector and  is the dot product.                     this property when convexity conditions are violated. The hyperbolic
+          The parameter l controls the rate at which pressure equilibrium        equations, describing conservation laws, become ill-posed.
+    is reached. As the present model intends to recover the solution to the            As argued in Neron et al.,27 for the predictions with the NASG
+    mechanical equilibrium model of Kapila et al.,1 stiff pressure relaxation    EOS (PEOS) to be valid, it is necessary to calculate the parameters of
+    is considered: l ! þ1. Similarly, the parameter #k;l represents the          the equation of state in a way that satisfies a number of compatibility
+    rate at which temperature equilibrium is reached between materials k         conditions. These conditions are as follows:
+    and l. The inert materials evolve only in mechanical equilibrium, so                           8
+                                                                                                   >            v ; e ¼ Tk;TEOS ðvk ; ek Þ;
+                                                                                                   < k;PEOS ð k k Þ
+    #k;l ¼ 0. It is, however, assumed that the reactant (R) and detonation                         >   T
+    products (DP) evolve in mechanical and thermal equilibrium. Stiff                                  pk;PEOS ðvk ; ek Þ ¼ pk;TEOS ðvk ; ek Þ;       (4.3)
+    temperature equilibrium is then addressed through #k;l ! þ1 with                               >
+                                                                                                   >
+                                                                                                   : c2       ðvk ; ek Þ ¼ c2      ðvk ; ek Þ:
+                                                                                                       k;PEOS            k;TEOS
+    k ¼ DP and l ¼ R, as will be seen later (Sec. VI). Mass source terms
+    are currently omitted for the sake clarity. Section IX will be devoted to    This choice is motivated by both numerical and physical reasons. The
+    the introduction of mass transfer terms.                                     specific volume vk and internal energy ek are part of the conservative
+          The
+          P interfacial pressure appearing on the right-hand side reads          variables and are provided by the numerical resolution of the flow
+              pk
+
+    pI ¼ PZ1k , where Zk ¼ qk ck is the acoustic impedance. The x-split          model [system (4.1)], regardless of the equation of state (PEOS or
+              Zk                                                                 TEOS). The pressure pk and temperature Tk are among the primitive
+    one-dimensional formulation is hyperbolic with wave speeds u and             variables. In both the PEOS and TEOS, these primitive variables are
+    u6cf with the following definition for the squared sound speed:              equated, as is the sound speed ck. As system (4.1) and (4.2) is a non-
+         P
+    c2f ¼ Yk c2k . System (4.1) of Saurel et al.28 is capable of addressing      equilibrium flow model, the sub-characteristic condition of Liu32 must
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                           37, 016135-4
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                               ARTICLE                   pubs.aip.org/aip/pof
+
+
+
+    be satisfied when PEOS is used instead of TEOS. Here it corresponds                                    Using the method described by Neron et al.27 and Chiapolino
+    to: c2k;PEOS ðvk ; ek Þ  c2k;TEOS ðvk ; ek Þ, which is fulfilled by the last relation           et al.,4 the following convexity criteria are derived for the MG EOS
+    of (4.3). However, system (4.1) and (4.2), corresponding to the                                  (2.1):
+    extended model, includes all five NASG parameters bk ðvk ; ek Þ;                                                8
+    p1;k ðvk ; ek Þ; Rk ðvk ; ek Þ; Cv;k
+                                              ðvk ; ek Þ, and ek;ref ðvk ; ek Þ, while only three                   >
+                                                                                                                     >                        vk dpk;EOS ðvk Þ
+                                                                                                                     >
+                                                                                                                     > pk > pk;EOS ðvk Þ þ                       ;
+                                                                                                                     >
+                                                                                                                     >                     C kþ1          dvk
+    compatibility conditions are provided at this point. It is then necessary                                        <
+    either to include some additional compatibility conditions or to                                                   pk > pk;EOS ðvk Þ;                             (4.5)
+                                                                                                                     >
+                                                                                                                     >
+    remove some NASG parameters.                                                                                     >
+                                                                                                                     >                        dp       ð v   Þ
+                                                                                                                     >
+                                                                                                                     >                           k;EOS     k
+            Covolume effects are absent in the MG formulation (2.1). It                                              : pk > pk;EOS ðvk Þ þ vk      dvk
+                                                                                                                                                               :
+    motivates bk ¼ 0 in the various phases. The first equation of (4.2) is
+    then removed. The predictor equation of state (PEOS) is then                                     These three relations imply the positivity of the squared speed of
+    reduced to the stiffened-gas (SG) equation of state. From a numerical                            sound, positivity of the temperature, and positivity of the thermal
+    standpoint, the SG EOS is beneficial, as it is algebraically simple,                             expansion and isothermal compressibility coefficients respectively.
+    facilitates the construction of exact Riemann solvers (Godunov                                   With the present method, if the convexity criteria (4.5) are violated,
+    et al.,33 Plohr34), and is consistent with physical contact discontinu-                          the thermodynamic reset is switched off and the computations con-
+    ities, as detailed in Ref. 35. However, for the sake of generality, the                          tinue with the last PEOS parameters. These parameters are still trans-
+    term NASG will be used throughout the remainder of the paper to                                  ported by the flow but are not relaxed to the non-convex TEOS state.
+    refer to the PEOS EOS. In addition, the same Gr€                         uneisen coefficient     This means that the relaxation time in (4.2) no longer tends to zero:
+    is used in both PEOS and TEOS: Ck ¼ Ck . The Gr€                        uneisen parameter       s ! 0þ , but now tends to infinity: s ! þ1. Since the convexity
+    quantifies the relation between the thermal and elastic properties of                            domain of the PEOS (NASG) is much larger, the computations
+    a material.36 It can be interpreted as the variation of pressure with                            become very robust. This method automatically extends the MG EOS
+    thermal energy per unit volume of a material held at a constant vol-                             and guarantees the continuity of all thermodynamic variables. At this
+    ume.37,38 As a result of Ck ¼ Ck , the thermodynamic parameters Rk                             point, the thermodynamic relaxation method developed by Neron
+             
+    and Cv;k     are linked through Mayer’s               relation as detailed in Appendix           et al.27 is recovered. The reader is referred to this reference for further
+                                             R
+    A of Neron et al.:27 Cv;k             ¼ Ckk . The fourth equation of (4.2) is then               details. The relaxation processes involved in the present two-phase
+    removed as well.                                                                                 flow model (4.1) and (4.2) are addressed in the following.
+
+
+
+
+                                                                                                                                                                                    13 May 2026 13:21:53
+            Consequently, only three coefficients remain to be determined:
+    Rk ðvk ; ek Þ; p1;k ðvk ; ek Þ, and ek;ref ðvk ; ek Þ. These coefficients are deter-          V. STIFF PRESSURE RELAXATION
+    mined to satisfy the three conditions (4.3). Further details can be found                              The phases (materials) as described by system (4.1) are in pres-
+    in Neron et al.27 Using the PEOS equations (3.1), the solution to sys-                           sure disequilibrium. Upon completion of the pressure relaxation pro-
+    tem (4.3) is as follows:                                                                         cess (Le Metayer et al.39), the phases reach a common pressure (the
+         8                                                                                           temperatures being different at this point). Details of the pressure
+         >
+         >                             c2k;TEOS ðvk ; ek Þ                                           relaxation process are provided in Neron et al.27 in the context of both
+         >
+         >   Rk ðvk ; ek Þ ¼                                     ;
+         >
+         >                     ðCk þ 1ÞTk;TEOS ðvk ; ek Þ                                            TEOS and PEOS. The simplicity and efficiency of the present thermo-
+         >
+         >
+         >
+         <                                                                                           dynamic relaxation method are demonstrated. In fact, TEOS requires
+                                  c2k;TEOS ðvk ; ek Þ
+         >   p1;k ðvk ; ek Þ ¼                           pk;TEOS ðvk ; ek Þ;               (4.4)   two nested Newton loops for pressure relaxation, which significantly
+         >
+         >                           v k ðC k þ 1 Þ                                                  affects robustness and computational cost time, while PEOS requires
+         >
+         >
+         >
+         >                                 c2k;TEOS ðvk ; ek Þ                                       only one loop. Furthermore, in the specific case where only two mate-
+         >
+         >
+         : ek;ref ðvk ; ek Þ ¼ ek                            þ vk pk;TEOS ðvk ; ek Þ:              rials are present, such as the reactant and the detonation products, an
+                                                   Ck
+                                                                                                     explicit solution appears. The reader is referred to Neron et al.27 for
+    Relations (4.4) are used to reset the three thermodynamic parameters                             details on the stiff pressure relaxation process.
+    Rk ðvk ; ek Þ; p1;k ðvk ; ek Þ, and ek;ref ðvk ; ek Þ before the next time step, i.e.,              Section VI addresses the process of temperature relaxation, as the
+    before the next hyperbolic-transport step.                                                       purpose of this paper is to extend the thermodynamic relaxation
+                                                                                                     method to address condensed explosives under the assumption of
+    B. Relaxation switch                                                                             pressure and temperature equilibrium between the phases. The
+                                                                                                     remainder of the paper constitutes the core contribution of this study.
+         Relations (4.3) and (4.4) make the predictor EOS and the target
+    EOS compatible. They consist of the first fundamental element of the                             VI. THERMAL EQUILIBRIUM
+    thermodynamic relaxation method developed by Neron et al.27 When                                      As mentioned in the Introduction, most engineering computa-
+    the thermodynamic relaxation step (4.4) is achieved, asymptotic con-                             tions dealing with condensed energetic materials use the reactive Euler
+    siderations show that the flow model with PEOS tends to the solution                             equations with a mixture equation of state based on temperature and
+    of TEOS. A second fundamental element complements the method. It                                 pressure equilibrium among the phases. This model assumes that the
+    consists of the so-called relaxation switch. In fact, TEOS is sometimes                          reactant and the detonation products evolve in pressure and tempera-
+    inappropriate in the sense that its domain of validity is limited and                            ture equilibrium. As a consequence of this assumption, the reactive
+    issues related to convexity appear. These issues have dramatic conse-                            Euler equations are not suited to address material interfaces. However
+    quences on the computed thermodynamic state. In such cases, the tar-                             as a condensed explosive is invariably confined by external materials,
+    get EOS is no longer physical and cannot be used as such.                                        the treatment of material interfaces is essential. For this reason, the
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                               37, 016135-5
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                            ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    non-equilibrium model (4.1) of Saurel et al.28 is used with a stiff pres-                    Upon computation of the relaxed temperature T ð1Þ ðvk ; eÞ, the internal
+    sure relaxation procedure (Sec. V) to compute the solution to the                            energies are updated using their own equation of state:
+    mechanical equilibrium model due to Kapila et al.1 It is now necessary                       ek ¼ ek ðvk ; T ð1Þ Þ, either with PEOS or TEOS. Note that in the event
+    to compute mechanical and thermal equilibrium between two specific                           where thermal equilibrium is considered between all materials, relation
+    materials. This will be achieved via an additional relaxation process                        (6.4) transforms to
+    that takes into account the temperatures.                                                                                           X
+                                                                                                                         ð1Þ
+                                                                                                                                     e    Yk ek;EOS ðvk Þ
+                                                                                                                       T ðvk ; eÞ ¼     X                  :        (6.5)
+    A. Stiff temperature relaxation                                                                                                         Yk Cv;k
+        In the absence of convective fluxes and pressure relaxation source                       The consecutive pressure and temperature relaxation processes allow
+    terms, system (4.1) reads                                                                    to recover the solution to the multi-component Euler equations, which
+                        8
+                        >
+                        >  @ak                                                                   involve mechanical and thermal equilibrium. Mass transfer can be
+                        >
+                        >        ¼ 0;
+                        >
+                        >   @t                                                                   incorporated between the two relaxation processes, as will be seen in
+                        >
+                        >
+                        >
+                        >  @ ðak qk Þ                                                            Sec. IX. The various relaxation processes involve the equations of state
+                        >
+                        >             ¼ 0;
+                        >
+                        >                                                                        of the materials. As mentioned in the Introduction, the use of complex
+                        >
+                        >      @t
+                        <                                                                        EOSs, such as JWL or CC, is inherently challenging. Such equations of
+                           @ ðquÞ
+                                   ¼ 0;                               (6.1)                      state have a restricted validity range, a restricted convexity range, and
+                        >
+                        >     @t
+                        >
+                        >                                                                        the expression of the density is not explicit leading to time-consuming
+                        >
+                        >  @ ðak qk ek Þ
+                        >
+                        >                ¼ #k;l ðTk  Tl Þ;                                      computations.
+                        >
+                        >       @t
+                        >
+                        >                                                                              Consequently, the various relaxation processes are achieved with
+                        >
+                        >  @ ðqEÞ
+                        >
+                        >                                                                        the NASG predictor equation of state (PEOS). The NASG equation of
+                        :          ¼ 0:
+                              @t                                                                 state is much simpler than general Mie–Gr€      uneisen type EOSs. As a
+                                                                                                 result, computations are markedly faster. Furthermore, the NASG EOS
+    The parameter #k;l represents the rate at which temperature equilib-                         involves a much larger range of convexity that significantly improves
+    rium is reached between materials k and l. The inert materials evolve                        the robustness of computations. Nevertheless, for the NASG predic-
+    only in mechanical equilibrium, so #k;l ¼ 0. It is, however, assumed                         tions to be valid, the associated parameters must be determined to
+    that the reactant (R) and detonation products (DP) evolve in mechani-
+
+
+
+
+                                                                                                                                                                                 13 May 2026 13:21:53
+                                                                                                 meet compatibility conditions. These conditions are ensured by what
+    cal and thermal equilibrium. Stiff temperature relaxation is then                            is referred to as the thermodynamic relaxation (Neron et al.27). In
+    addressed through #k;l ! þ1 with k ¼ DP and l ¼ R.                                           order to take into account thermal equilibrium, it is necessary to
+           System (6.1) reveals that the volume fractions ak and apparent                        extend the thermodynamic relaxation method, particularly with regard
+    masses ak qk remain constant during the temperature relaxation process.                      to the computation of the PEOS parameters.
+    Consequently, the mixture density q, the densities of the materials qk, as
+    well as the mass fractions Yk also remain unchanged. Additionally, the                       VII. EXTENSION OF THE THERMODYNAMIC
+                                                                                                 RELAXATION TO ADDRESS MECHANICAL AND
+    third and fifth relations of (6.1) reveal that the mixture velocity u and
+                                                                                                 THERMAL EQUILIBRIUM
+    mixture total energy E are constant. The mixture internal energy e is
+    consequently unchanged and only the internal energies of the materials                             The thermodynamic relaxation method, which was initially
+    ek are modified through the temperature relaxation process.                                  developed by Neron et al.27 and is presented in Sec. IV A, is designed
+           As the mixture internal energy e is unchanged during the process,                     to address single-phase and diffuse interface models. However, in the
+    it reads                                                                                     present context, the situation is different, as some materials evolve in
+                                                     X                                       mechanical and thermal equilibrium. The situation then involves a
+          e ¼ YR eR vR ; T ð1Þ þ YDP eDP vDP ; T ð1Þ þ         Yk ek :   (6.2)                   mixture of materials and demands a reconsideration of the target equa-
+                                                                   k6¼R;DP                       tion of state: TEOS. The computation of the PEOS parameters remains
+                                ð1Þ                                                              founded on the equality of pressures, temperatures, and squared sound
+    In relation (6.2), T denotes the relaxed temperature, corresponding to
+    the temperature of the mixture made of the reactant (R) and the detona-                      speeds between TEOS and PEOS.27 Therefore, the fundamental princi-
+    tion products (DP). In the present contribution, MG-type equations of                        ples of the relaxation method remain unchanged, but the target equa-
+    state (2.1) are used, either for the target EOS or the predictor EOS. As the                 tion of state, which is in fact the physical equation of state, becomes
+    NASG predictor EOS can be expressed in the generic MG form through                           the equation of state of the mixture evolving in mechanical and ther-
+    relation (3.2), the subsequent derivations thus apply to both the TEOS                       mal equilibrium.
+    and PEOS. Under the MG form, the internal energy of a material k reads                             The target temperature Tk;TEOS , thus, becomes the mixture temper-
+                                                                                                 ature that is given by Eq. (6.4) or (6.5). This temperature depends upon
+                                ek ðvk ; Tk Þ ¼ Cv;k Tk þ ek;EOS ðvk Þ:              (6.3)       the specific volumes of the material vk and the mixture internal energy e,
+    The combination of Eqs. (6.2) and (6.3) yields an explicit formulation                       in contrast to the original thermodynamic relaxation where the target
+    of the relaxed temperature                                                                   equation of state is determined using both vk and ek. The target pressure
+                                                                                                 pk;TEOS shall be determined through the mixture internal energy e as
+                                                                          P                      well. Consequently, pk;TEOS is computed as either pk;TEOS ðvk ; Tk;TEOS Þ or
+        ð1Þ
+                           e  ðYDP eDP;EOS ðvDP Þ þ YR eR;EOS ðvR ÞÞ       k6¼R;DP Yk ek
+    T         ðvk ; eÞ ¼                                                                     :   pk;TEOS ðvk ; e         
+                                                                                                                k Þ where ek ¼ ek;TEOS ðvk ; Tk;TEOS Þ is updated by the tar-
+                                               YDP Cv;DP þ YR Cv;R                               get thermal equation state (6.3). Similarly, the target squared speed of
+                                                                                     (6.4)       sound c2k;TEOS is also computed as either c2k;TEOS ðvk ; Tk;TEOS Þ or
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                            37, 016135-6
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                 ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+    c2k;TEOS ðvk ; e         
+                    k Þ, with ek ¼ ek;TEOS ðvk ; Tk;TEOS Þ. The three compatibility     involvement of a detonation wave, consideration of mass transfer
+    relations (4.3) become                                                              source terms shall involve prior detection of the detonation zone.
+        8                                                                               Details will be provided in Sec. IX. For both the detonation-zone
+        >
+        > Tk;PEOS ðvk ; eÞ                                                              detection step and the mass transfer step, the PEOS (3.1) is used.
+        >
+        >
+        >
+        >     ¼ Tk;TEOS ðvk ; eÞ                                                      • An additional relaxation process, regarding the temperature of
+        >
+        >
+        >
+        >                                                        P                      the reactant and the temperature of the detonation products,
+        >
+        >         e  ðYDP eDP;EOS ðvDP Þ þ YR eR;EOS ðvR ÞÞ  k6¼R;DP Yk ek
+        >
+        >     ¼                                                                   ;     makes the solution tend to that of the reactive (or multi-compo-
+        >
+        <                              YDP Cv;DP þ YR Cv;R                              nent) Euler equations (with or without mass transfer). This tem-
+                                                            
+        >
+        > pk;PEOS ðvk ; eÞ ¼ pk;TEOS vk ; Tk;TEOS ðvk ; eÞ ¼ pk;TEOS ðvk ; e
+                                                                             k Þ;       perature relaxation process is achieved with the method
+        >
+        >                                                  
+        >
+        >                                                                             presented in Sec. VI A and with PEOS (3.1).
+        >
+        > ck;PEOS ðvk ; eÞ ¼ ck;TEOS vk ; Tk;TEOS ðvk ; eÞ ¼ ck;TEOS ðvk ; ek Þ;
+           2                   2                               2
+        >
+        >                                                                           • Thermodynamic relaxation is achieved through relations (4.4)
+        >
+        > with e
+        >
+        >          k ¼ ek;TEOS vk ; Tk;TEOS ðvk ; eÞ                                    that are reminded hereafter as
+        >
+        :
+                       ¼ Cv;k Tk;TEOS ðvk ; eÞ þ ek;EOS ðvk Þ:                                         8
+                                                                                                       >
+                                                                                                       >               c2k;TEOS
+                                                                             (7.1)                     >
+                                                                                                       > Rk ¼                        ;
+                                                                                                       >
+                                                                                                       >         ðCk þ 1ÞTk;TEOS
+                                                                                                       >
+                                                                                                       >
+    Section VII A provides a summary of the overall thermodynamic                                      >
+                                                                                                       <
+                                                                                                           
+                                                                                                                      c2k;TEOS
+    relaxation method.
+                                                                                                       > p 1;k   ¼                  pk;TEOS ;             (7.2)
+                                                                                                       >
+                                                                                                       >           vk ðCk þ 1Þ
+                                                                                                       >
+                                                                                                       >
+                                                                                                       >
+                                                                                                       >                    c2k;TEOS
+    A. Summary of the thermodynamic relaxation method                                                  >
+                                                                                                       >
+                                                                                                       : ek;ref ¼ e
+                                                                                                                    k               þ vk pk;TEOS :
+          The thermodynamic relaxation method is founded upon two                                                              Ck
+    equations of state: a predictor equation of state (PEOS), which is much             This relaxation of the PEOS parameters is only achieved if the
+    simpler and is convex over a wide range of pressure and density, and a              convexity criteria (4.5) are satisfied with TEOS. These are
+    target equation of state (TEOS), which is in fact the physical equation             reminded hereafter as
+    of state (e.g., JWL or CC). At each time step of the numerical method,                        8
+    which encompasses processes such as the Riemann solver and pres-                              >
+                                                                                                  >                        vk dpk;EOS ðvk Þ
+                                                                                                  >
+                                                                                                  >  pk > pk;EOS ðvk Þ þ                      ;
+    sure–temperature relaxation and mass transfer, the predictor equation                         >
+                                                                                                  >                      Ck þ 1        dvk
+                                                                                                  <
+
+
+
+
+                                                                                                                                                                          13 May 2026 13:21:53
+    of state is employed, yielding a faster and more efficient computational                         pk > pk;EOS ðvk Þ;                          (7.3)
+    method. However, for the computations to be valid, it is necessary to                         >
+                                                                                                  >
+                                                                                                  >
+                                                                                                  >                        dp       ð v   Þ
+                                                                                                  >
+                                                                                                  >                           k;EOS     k
+    calculate the parameters of the equation of state in a manner that satis-                     : pk > pk;EOS ðvk Þ þ vk      dvk
+                                                                                                                                            :
+    fies a number of compatibility conditions. These conditions are
+    ensured by the so-called “thermodynamic relaxation” method, which                   In this case, the thermodynamic relaxation is stiff: s ! 0þ .
+    is employed after each time step. The two equations of state, “predic-              Conversely, if the convexity criteria are not satisfied, then no relaxa-
+    tor” and “target,” are thus rendered perfectly compatible at every time             tion occurs: s ! þ1, and consequently, the PEOS parameters are
+    step of the computation, with the exception of the time step during                 not updated. These have only been transported by the flow, and the
+    which the simulation is conducted with the “predictor” equation of                  next time step will be addressed with a convex equation of state
+    state. The associated sequence is used:                                             (PEOS). This final step makes the two equations of state, “predictor”
+     • Initialization of two thermodynamic variables such as ðpk ; qk Þ or              and “target,” perfectly compatible in the event of a convex TEOS.
+       (pk, Tk) and computation of the third variable such as Tk or qk                  Regarding TEOS, two situations are possible:
+                                                                                        • The materials evolve in mechanical equilibrium only. In the
+       with TEOS (2.1). The initial internal energies ek are computed
+       with TEOS as well. Thereafter, the PEOS parameters are com-                          context of detonation, these materials are inert. In that event,
+       puted with relations (4.4) and either Eq. (2.1) or relations (7.1) as                TEOS is given by relations (2.1) that are used under the follow-
+       the target EOS depending on the desired equilibrium (mechanical                      ing form:
+                                                                                       8
+       or mechanical–thermal). The TEOS and PEOS are initially                         >                        ek  ek;EOS ðvk Þ
+                                                                                       >
+                                                                                       >  Tk;TEOS ðvk ; ek Þ ¼                    ;
+       merged in terms of pk, Tk, and ck [relations (4.3)].                            >
+                                                                                       >                               Cv;k
+     • Resolution of the hyperbolic step with PEOS (3.1). This step con-               >
+                                                                                       >
+                                                                                       >
+                                                                                       >
+                                                                                       >
+                                                                                       <p                       Ck
+       sists of the resolution of the two-phase flow system (4.1) and                       k;TEOS ðvk ; ek Þ ¼     ðek  ek;EOS ðvk ÞÞ þ pk;EOS ðvk Þ;
+       (4.2) without source terms.                                                                              vk
+                                                                                       >
+                                                                                       >
+     • Stiff pressure relaxation with PEOS (3.1). The PEOS offers a sig-               >
+                                                                                       >                                                                dpk;EOS ðvk Þ
+                                                                                       >
+                                                                                       >  c2k;TEOS ðvk ; ek Þ ¼ Ck ðCk þ 1Þðek  ek;EOS ðvk ÞÞ  v2k                  ;
+       nificant numerical advantage, as it allows for the computation of               >
+                                                                                       >
+                                                                                       >
+                                                                                       >
+                                                                                                                                                            dvk
+                                                                                       :
+       the relaxed solution with a single iterative method, whereas the                   and ek ¼ ek :
+       TEOS necessitates the use of two embedded iterative methods, as
+                                                                                                                                                                 (7.4)
+       detailed in Neron et al.27 Furthermore, an explicit solution is
+       available with PEOS when only two materials are considered.                      • The materials evolve in mechanical and thermal equilibrium.
+     • The solution at this point corresponds to that of the mechanical equi-              In the context of detonation, these materials are the reactant
+       librium model of Kapila et al.1 Mass transfer may be addressed                      and the donation products. In that event, TEOS is given by
+       according to the method presented in Sec. IX. In the case of                        relations (7.1) that are reminded hereafter as
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                     37, 016135-7
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE                     pubs.aip.org/aip/pof
+
+
+      8
+      >
+      > Tk;TEOS ðvk ; eÞ                                                                    A simple and convex equation of state (PEOS) is then always used dur-
+      >
+      >                                                    P
+      >
+      >                                                                                     ing the entirety of the simulation, with the help of additional trans-
+      >
+      >       e  ðYDP eDP;EOS ðvDP Þ þ YR eR;EOS ðvR ÞÞ  k6¼R;DP Yk ek
+      >
+      >    ¼                                                              ;                 port–relaxation equations. The last step, which is the thermodynamic
+      >
+      >                            YDP Cv;DP þ YR Cv;R
+      >
+      >                                                                                     relaxation step, serves to project the predicted solution onto the target
+      >
+      >                               
+      >
+      > pk;TEOS vk ;Tk;TEOS ðvk ;eÞ                                                         EOS, but only in the event that the target EOS is convex. The overall
+      >
+      >
+      >
+      >                                                                                     thermodynamic relaxation method is depicted with the following flow
+      >
+      >                            Ck                 
+      >
+      >    ¼ pk;TEOS ðvk ; e           e  ek;EOS ðvk Þ þ pk;EOS ðvk Þ;
+                             k Þ¼
+      >                                                                                     chart (Fig. 1).
+      <                            vk k
+                                                                          (7.5)
+      >
+      > c2k;TEOS vk ; Tk;TEOS ðvk ; eÞ                                                      VIII. NUMERICAL EXAMPLES
+      >
+      >                                                      
+      >
+      >
+      >
+      >    ¼ c2k;TEOS ðvk ; e
+                             k Þ ¼ Ck ðCk þ 1Þ ek  ek;EOS ðvk Þ
+                                                                                                  Numerical resolution is addressed using a fractional step method.
+      >
+      >
+      >
+      >                                                                                     System (4.1) and (4.2) is solved in the absence of relaxation terms dur-
+      >
+      >            dpk;EOS ðvk Þ
+      >
+      >      v2k                ;                                                          ing a time step. It consists of what is referred to as the hyperbolic step,
+      >
+      >                dvk
+      >
+      >                                           
+                                                                                            involving the resolution of the Riemann problem and the time evolu-
+      >
+      >
+      >
+      > with e k ¼ ek;TEOS vk ;Tk;TEOS ðvk ; eÞ
+                                                                                            tion stages. In the present contribution, the Riemann problem is solved
+      >
+      >
+      >
+      :                                                                                     with the HLLC-type solver provided in Saurel et al.,28 and the time
+                  ¼ Cv;k Tk;TEOS ðvk ;eÞ þ ek;EOS ðvk Þ:
+                                                                                            evolution is computed with a second-order Godunov40 type method
+
+
+
+
+                                                                                                                                                                                  13 May 2026 13:21:53
+
+
+
+
+     FIG. 1. Flowchart of the overall thermodynamic relaxation numerical method with the extended system (4.1)–(4.2). Both versions of the thermodynamic relaxation method are
+     incorporated, i.e., mechanical equilibrium (Sec. IV) and mechanical–thermal equilibrium (Sec. VI).
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                             37, 016135-8
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                               ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    (see Saurel et al.,28 Chiapolino et al.30). The various source terms (pres-                  qCH3 NO2 ¼ 1134 kg/m3 and qair ¼ 50 kg/m3. The initial volume frac-
+    sure relaxation, mass transfer, temperature relaxation) are then                             tion of nitromethane is set to aCH3 NO2 ¼ 106 in the right chamber
+    addressed. Finally, stiff thermodynamic relaxation is achieved to merge                      and the volume fraction of air is set to aair ¼ 106 in the left chamber.
+    TEOS and PEOS.                                                                                     The air is governed by the ideal-gas EOS, which is a reduction of
+                                                                                                 the NASG EOS (3.1) with bair ¼ 0 and p1;air ¼ 0. The specific heat
+                                                                                                 coefficient is Cv;air ¼ 719 J kg1 K1 and the adiabatic coefficient is
+    A. Mechanical equilibrium                                                                    cair ¼ 1:4, resulting in Rair ¼ ðcair  1ÞCv;air ¼ 287:6 J kg1 K1. The
+         This section presents an illustration of the present thermody-                          reference energy is set to eair;ref ¼ 0. The nithomethane is described by
+    namic relaxation method for computing a situation involving a mate-                          the CC EOS (2.1) and (A1). The corresponding parameters are given
+    rial interface. Pressure relaxation is considered but temperature                            in Table I of Appendix A (Saurel et al.41). The computations are per-
+    relaxation is omitted. The thermodynamic relaxation method is then                           formed with a second-order scheme in space and time on a 2000-cell
+    used as in its original development (Sec. IV). The following test is a 1D                    grid, with both the conventional method [TEOS (2.1)] and the ther-
+    shock tube initially separating liquid nitromethane (CH3NO2) and air.                        modynamic relaxation method based on PEOS (3.1). The results are
+    The tube is one meter long, with the initial membrane located at                             presented in Fig. 2.
+    x ¼ 0.8 m. The left chamber is initially set at a pressure p ¼ 2000 bars,                          The results computed with the thermodynamic relaxation
+    while the right chamber is set at the atmospheric pressure p ¼ 1 bar.                        method using PEOS are merged with those obtained with the conven-
+    The initial densities on both sides of the initial interface are                             tional method using TEOS. Furthermore, the use of the NASG EOS
+
+
+
+
+                                                                                                                                                                                           13 May 2026 13:21:53
+
+
+
+
+     FIG. 2. Shock-tube test case with the non-equilibrium model of Saurel et al.28 The thick black lines represent the results computed with the thermodynamic relaxation method
+     (PEOS), and the dashed gray lines correspond to those computed with the conventional method (TEOS). The thin black lines represent the exact solution computed with the
+     Riemann solver of Saurel et al.42 The dotted lines represent the initial conditions. The results are shown at time 276 ls. Since the temperatures are in disequilibrium, the nitro-
+     methane temperature is shown on the left of the contact (which is represented by the dash-dotted line), while the air temperature is displayed on the right. The present relaxa-
+     tion method perfectly recovers the target EOS results.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                      37, 016135-9
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                           ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    expressions throughout the numerical code is more computationally            equivalent to the mixture law of Dalton when considering a mixture
+    efficient than that of CC EOS. The “PEOS” computation is about 2.5           made of ideal gases (Chiapolino et al.44).
+    times faster than that with TEOS. The present test case was performed               The mixture equation of state is derived from system (8.2) and
+    with a sequential implementation. The computation with TEOS                  provides the mixture pressure pðv; e; Yk Þ and the mixture temperature
+    required 52 s whereas the computation with the thermodynamic relax-          Tðv; e; Yk Þ as a function of the mixture specific volume v, mixture
+    ation method based on PEOS needed only 21 s.                                 internal energy e, and mass fractions Yk. These latter quantities are
+                                                                                 obtained through the resolution of the multi-component Euler equa-
+    B. Mechanical and thermal equilibrium                                        tions (8.1). When dealing with complex MG-type EOSs such as CC
+                                                                                 (A1) or JWL (B1) (Appendixes A and B), it is not possible to express
+          Temperature relaxation is now considered in addition. The ther-
+                                                                                 the mixture equation of state in explicit form. This is due to the non-
+    modynamic relaxation method is then used in its extended version
+                                                                                 linear dependence of the pk;EOS ðvk Þ and ek;EOS ðvk Þ functions upon the
+    (Sec. VI). This section presents an illustration of the present thermody-
+                                                                                 specific volume. Therefore, the mixture pressure p and the mixture
+    namic relaxation method for computing a mixture flow. The following
+                                                                                 temperature T must be computed through the simultaneous resolution
+    test is a 1D shock tube involving liquid nitromethane (CH3NO2) and
+                                                                                 of the mixture mass and mixture internal energy relations (8.2) using
+    gas TNT products (C7H5N3O6). The tube is one meter long, with the
+                                                                                 an iterative method,45 such as Newton–Raphson’s. The numerical res-
+    initial membrane located at x ¼ 0.6 m. The left chamber is initially set
+                                                                                 olution is performed using a 2  2 matrix.
+    at a pressure p ¼ 200 000 bars, while the right chamber is set at the
+                                                                                        Figure 3 compares the solution computed by the three models,
+    atmospheric pressure p ¼ 1 bar. The initial temperatures on both sides
+                                                                                 i.e., the multi-component Euler equations (8.1) where a 2  2 matrix
+    of the initial discontinuity are T ¼ 3000 K and T ¼ 300 K. The initial
+                                                                                 system is solved to compute the mixture pressure and mixture temper-
+    volume fractions of nitromethane and TNT are set to a ¼ 0:5
+                                                                                 ature, the non-equilibrium model (4.1) with TEOS where stiff pressure
+    throughout the whole domain.
+                                                                                 and temperature relaxation solvers are used consecutively, and the
+          The liquid nithomethane is described by the CC EOS (2.1) and
+                                                                                 augmented non-equilibrium model (4.1) and (4.2) with PEOS where
+    (A1). The corresponding parameters remain the same as before and
+                                                                                 stiff pressure and temperature relaxation solvers are simplified and
+    are given in Table I of Appendix A. The gas TNT products are
+                                                                                 accelerated by PEOS. The computations are performed with a second-
+    described by the JWL EOS (2.1) and (B1), with parameters given in
+                                                                                 order scheme in space and time on a 500-cell grid.
+    Table IV of Appendix B (Massoni et al.43). The non-equilibrium model
+                                                                                        The results computed with the thermodynamic relaxation
+    (4.1) of Saurel et al.28 is solved using consecutive pressure and temper-
+
+
+
+
+                                                                                                                                                               13 May 2026 13:21:53
+                                                                                 method using PEOS are merged with those obtained with the conven-
+    ature relaxation processes. These cause the solution to converge toward
+                                                                                 tional method using TEOS. They are also merged with those computed
+    that of the multi-component Euler equations that read as
+                                                                                 with the multi-component Euler equations (8.1). The numerical reso-
+                      8
+                      >   @ ðqYk Þ                                               lution is one more time much more efficient with PEOS. The present
+                      >
+                      >            þ divðquYk Þ ¼ 0;
+                      >
+                      >                                                          test case was performed with a sequential implementation. The con-
+                      >
+                      >       @t
+                      >
+                      >                                                          ventional computation with TEOS required 10 s, whereas the compu-
+                      >
+                      >   @q
+                      >
+                      <        þ divðquÞ ¼ 0;                                    tation with the thermodynamic relaxation method based on PEOS
+                          @t                                                     needed only 2 s, making the computation 5 times faster.
+                                                                       (8.1)
+                      >
+                      >   @ ðquÞ                                                        Both the conventional (TEOS) computation and the computation
+                      >
+                      >           þ  div   qu  u þ pI   ¼ 0;
+                      >
+                      >      @t                                                  with the thermodynamic relaxation method based on PEOS are signifi-
+                      >
+                      >
+                      >
+                      >   @ ð qEÞ                                                cantly faster than that with the multi-component Euler equations (8.1)
+                      >
+                      >
+                      :           þ divðqE þ pÞu ¼ 0:                            that needed 93 s. The reason is the complex mixture equation of
+                             @t
+                                                                                 state that must be extracted from the mixture rules (8.2). When
+    System (8.1) is closed by an appropriate mixture equation of state.          dealing with MG-type EOSs (2.1), such as CC (A1) or JWL (B1)
+    This mixture EOS is derived from the equality of pressures pk between        (Appendixes A and B), the mixture equation of state is not expressed
+    the phases, the equality of temperatures Tk, and the definitions of mix-     explicitly, due to the non-linear dependence of the pk;EOS ðvk Þ and
+    ture internal energy e, and mixture specific volume v ¼ 1=q:                 ek;EOS ðvk Þ functions upon the specific volume. Consequently, the mix-
+                             8                                                   ture pressure p and the mixture temperature T must be computed
+                             >
+                             >  T ¼ Tk ; 8k;
+                             >
+                             >                                                   through the simultaneous resolution of the mixture mass and mixture
+                             >
+                             >
+                             >
+                             >  p ¼ pk ; 8k;                                     internal energy relations (8.2) using an iterative method. This iterative
+                             >
+                             >
+                             >
+                             <      XN                                           resolution process is a time-consuming computational procedure.
+                                v¼      Yk vk ð p; T Þ;                 (8.2)    However, this difficulty is eliminated with the use of the non-
+                             >
+                             >                                                   equilibrium model (4.1), which incorporates consecutive pressure and
+                             >
+                             >
+                                    k¼1
+                             >
+                             >      X                                            temperature relaxation processes.
+                             >
+                             >
+                                     N
+                             >
+                             >  e¼      Yk ek ð p; T Þ:
+                             >
+                             :                                                   IX. MASS TRANSFER
+                                         k¼1
+                                                                                        In order to address detonations, mass transfer source terms are
+    The specific volume vk ¼ 1=qk and internal energy ek of species k are        considered in the flow model. These source terms describe the decom-
+    provided by the EOS of each species. In relations (8.2), T denotes the       position of the reactant (R) and the creation of the detonation products
+    mixture temperature. The thermodynamic closure (8.2) assumes that            (DP). The rate at which these products are created is described by the
+    all species evolve in mechanical and thermal equilibrium in their own        kinetics of decomposition. For ideal explosives, the detonation zone,
+    separate volume. It is interesting to note that relations (8.2) are          i.e., the zone where the mass transfer source terms are activated, is
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                         37, 016135-10
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                             ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                         13 May 2026 13:21:53
+
+
+
+
+     FIG. 3. Mixture shock-tube test case. The thick black lines represent the results computed with the thermodynamic relaxation method (PEOS), and the dashed gray lines corre-
+     spond to those computed with the conventional method (TEOS). The dotted lines represent the initial conditions. The present relaxation method perfectly recovers the target
+     EOS results. In addition, the solution to the multi-component Euler equations is plotted in symbols. Only 50 symbols out of 500 are plotted for the sake of clarity. The results
+     are shown at time 80 ls.
+
+    located between the shock corresponding to the von Neumann spike
+    and the Chapman–Jouguet (CJ) point where sonic conditions appear
+    as illustrated in Fig. 4.
+
+
+    A. Detonation detection
+          It is important to highlight that care must be taken to ensure that
+    the mass transfer source term is activated only in the reaction zone.
+    Indeed, in the present context, mixture cells are present due to the
+    numerical dissipation, inherent in all capturing numerical methods.
+    This artificial diffusion tends to spread the shock over several numeri-
+    cal cells and consequently can activate a premature computation of the
+    source term. In this case, the numerical results are considerably cor-
+    rupted. The von Neumann spike (see Fig. 4) must then be correctly
+    detected so that the reaction starts behind the numerical diffusion                         FIG. 4. Schematic representation of a 1D detonation of an ideal explosive described
+    zone of the shock. A detonation indicator consisting of the following                       by the ZND model. Mass transfer must be present only between the von Neumann
+    three numerical filters is then used (Chiapolino et al.4):                                  spike and the CJ point when dealing with ideal explosives.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                   37, 016135-11
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                            ARTICLE                  pubs.aip.org/aip/pof
+
+
+             8                                                                                          8
+             >
+             > pnþ1                                                                                     >
+                                                                                                        > @ak qY_ k         _
+                                                                                                                           mk
+             >
+             >       < 1 þ p ;                                                                         >
+                                                                                                        >       ¼       ¼       ;
+             >
+             >  pn                                                                                      >
+                                                                                                        >  @t        q      q
+             >
+             >                                                                                          >
+                                                                                                        >             I       I
+             >
+             < nþ1                                                                                      >
+                                                                                                        >
+               q                                                                                        >
+                                                                                                        > @ ðak qk Þ
+                     < 1 þ q ;                                           (9.1)                         <            ¼ qY_ k ¼ _  mk;
+             >
+             >  qn                                                                                            @t                                      (9.3)
+             >
+             >                                                                                          >
+             >
+             >                                                                                          >
+                                                                                                        > @ ðquÞ
+             >
+             >              1                                                                         >
+                                                                                                        >         ¼ 0;
+             >
+             : jenþ1  en þ pnþ1 þ pn ðvnþ1  vn Þj > RH :                                             >
+                                                                                                        >    @t
+                                                                                                        >
+                                                                                                        >
+                            2                                                                           >
+                                                                                                        > @ ðqEÞ
+                                                                                                        >
+                                                                                                        :         ¼ 0:
+                                                                                                             @t
+    Computation of the source term is activated for the current numerical
+    cell if these conditions are met. The first condition compares the mix-       The rate at which the detonation products are created is denoted by
+    ture pressure between two consecutive time steps, denoted by n þ 1            Y_ DP ¼ Y_ R , which is determined from a given kinetics model.
+    and n. The second condition compares the mixture density. The last            Obviously Y_ k ¼ 0 for inert materials: k 6¼ ðR; DPÞ. In system (9.3), qI
+    condition corresponds to the Hugoniot adiabatic, which is zero only           denotes the “interfacial” density. This density is expressed in order to
+    for shocks (Menikoff and Shaw46). When these conditions are satisfied,        ensure that the flow model satisfies the second law of thermodynamics.
+    the current cell does not carry the (diffused) shock. The parameters          Following Saurel et al.,47 the “interfacial” density qI reads
+    p ¼ q ¼ 102 and RH ¼ 104 J/kg are used. In addition, the com-
+                                                                                                                q1 c21 q2 c22
+    putation of the source term is only initiated in the presence of combus-                                          þ
+    tible material, through aR > a ¼ 106 and YR > Y ¼ 106 , and                                              a      a2
+                                                                                                            qI ¼ 12           :                       (9.4)
+    if the mixture pressure in the current numerical cell is high enough:                                         c1 c22
+                                                                                                                      þ
+    p > 108 Pa.                                                                                                   a1 a2
+                                                                                  Knowledge of the kinetics law enables the computation of the mass
+    B. Thermo-chemical solver                                                     source term m  _ k . The volume fractions ak and apparent masses ak qk
+                                                                                  are updated with a simple first-order integration method.
+         Upon completion of the hyperbolic step [resolution of the two-                 Nevertheless, the two-phase model used in the numerical method
+    phase flow system (4.1) without source terms], and upon completion            remains the non-equilibrium model (4.1) of Saurel et al.28
+
+
+
+
+                                                                                                                                                                13 May 2026 13:21:53
+    of the stiff pressure relaxation process (Sec. V), the solution tends to      Consequently, upon computing the volume fractions ak and apparent
+    that of the mechanical equilibrium model due to Kapila et al.1 Indeed,        masses ak qk through the kinetics source terms, the internal energies ek
+    the hyperbolic and pressure relaxation steps of system (4.1) provide a        are updated using the mixture pressure and the associated EOS:
+    numerical method for solving the model proposed by Kapila et al.1 in          ek ¼ ek ðp; qk Þ, similarly to the energy re-initialization step required
+    a simple and efficient manner. Let us then analyze the introduction of        during the stiff pressure relaxation process (see Saurel et al.,28
+    mass transfer source terms in the mechanical equilibrium model, fol-          Chiapolino et al.44 for details). This task does not pose any particular
+    lowing Petitpas et al.2 The model of Kapila et al.1 with mass transfer        difficulty for either TEOS or PEOS. The reader is then referred to the
+    terms reads                                                                   aforementioned references. The solution at this point corresponds to
+           8                                                   !                  that of the mechanical equilibrium model of Kapila et al.1 with mass
+           >
+           > @ak                            ql c2l  qk c2k                       transfer, but in the absence of heat transfer between the reactant and
+           >
+           >       þ           a   
+           >
+           >         u    grad ð kÞ                              divðuÞ           the detonation products. Mechanical and thermal equilibrium is com-
+           >
+           >  @t                       qk c2k =ak þ ql c2l =al
+           >
+           >                                                                      puted through an additional relaxation process regarding the tempera-
+           >
+           >
+           >
+           >
+           >
+           >        qY_ k    _
+                             mk                                                   tures, as seen in Sec. VI.
+           >
+           >    ¼         ¼      ;
+           >
+           >         qI      qI                                                   X. NUMERICAL EXAMPLES OF DETONATION WITH
+           >
+           >
+           <                                                                      MECHANICAL AND THERMAL EQUILIBRIUM
+             @ ðak qk Þ                                                   (9.2)
+           >
+           >            þ divðak qk uÞ ¼ qY_ k ¼ m  _ k;                                The extended thermodynamic relaxation method is now applied
+           >
+           >     @t
+           >
+           >                                                                      to illustrative detonation test cases. As mentioned in the Introduction,
+           >
+           >
+           >
+           > @ ðquÞ         h               i                                   the reactive Euler equations with temperature and pressure equilib-
+           >
+           >         þ div qu  u þ pI ¼ 0;
+           >
+           >    @t                                                                rium among the phases are commonly used in engineering computa-
+           >
+           >
+           >
+           >                                                                      tions to address detonations in condensed explosives. However, their
+           >
+           >
+           >
+           > @ ðqEÞ                                                               apparent simplicity has limitations and masks a subtle complexity that
+           :         þ divð½qE þ puÞ ¼ 0:
+                @t                                                                can lead to pathological and nonphysical solutions. This issue has been
+                                                                                  investigated in Chiapolino et al.4 and a fundamental existence condi-
+    System (9.2) evolves in mechanical equilibrium. However, system (9.2)         tion, referred to as Global Exothermic Condition (GEC), of the
+    involves numerical difficulties due to the non-conservative term in the       mechanical–thermal equilibrium model has been provided in order to
+    volume-fraction equation. The disequilibrium model (4.1) of Saurel            preserve exothermic detonations in the frame of temperature-pressure
+    et al.28 is consequently used with stiff pressure relaxation to circum-       equilibrium flow models. Numerical results show that disregarding the
+    vented these numerical difficulties.                                          GEC (in the reaction zone) leads to pathological solutions. The general
+          In the absence of hydrodynamic terms and in the presence of             expression of the GEC, in the context of mechanical and thermal equi-
+    mass source terms, system (9.2) reads                                         librium, reads4
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                          37, 016135-12
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                       ARTICLE                    pubs.aip.org/aip/pof
+
+
+                                                  
+                               @e            @e                                        Appendix A. These parameters lead to an excellent agreement with the
+                                            <              ;                  (10.1)
+                              @YDP p;q;Y 0   @YR p;q;Y 0                                 experimental Hugoniot data, as seen in Fig. 5. Among the CC parame-
+                                           k              k
+                                                                                           ters, the constant Ek;2 is of particular interest. The fact that Ek;2 ¼ 0
+    with Y 0k 6¼ Yk . In order for the mathematical model to provide a non-                guarantees convexity of the CC formulation, under conditions that
+    pathological, and therefore existing detonation, it is necessary that the              Tk > 0 and vk > 0, as shown in Chiapolino et al.4 However, the com-
+    reaction remains globally exothermic. This condition is expressed                      bination of an accurate Hugoniot adiabatic and convexity may not be
+    through the GEC (10.1), specifically through the careful selection of                  found for every material. For example, copper will be used in Sec. X B
+    the parameters of the equations of state4 that are involved in the for-                and requires Ek;2 > 0 to match the associated experimental Hugoniot
+    mulation of the mixture internal energy e.                                             data (Fig. 5). It should also be noted that the reference energy eR;ref is
+          In the present contribution the PBXN-109 explosive is used.                      computed so the initial ð0Þ internal energy of the solid reactant is zero:
+    PBXN-109 is a weakly non-ideal explosive. It is a composite explosive                  eR;0 ðp0 ; T0 Þ ¼ 0. The combination of relations (2.1) and (A1) leads to
+    made of 64% hexogen (RDX), 20% of aluminum particles (Al), and                         eR;ref ¼ 0. The energy released by the combustion is then transferred
+    16% of a bounding non-reacting material (PBHT). The solid reactant                     to the reference energy of the detonation products eDP;ref [third rela-
+    (R) is described by the CC EOS (2.1) and (A1) and the associated deto-                 tion of (B2), see Appendix B].
+    nation products (DP) parameters are described by the JWL EOS (2.1)                            The JWL parameters used to describe the detonation products
+    and (B1). The corresponding parameters satisfy the GEC (10.1) as                       are also provided in Chiapolino et al.4 They are determined using the
+    shown in Chiapolino et al.4 The CC parameters are given in Table II of                 thermochemical code Cheetah (Fried,48 Lu49), which provides the CJ
+
+
+
+
+                                                                                                                                                                                13 May 2026 13:21:53
+
+
+
+
+     FIG. 5. Comparison of the CC EOS for the solid PBXN 109 (top plots) and copper (bottom plots) with the Hugoniot data. For the solid PBXN-109, the CC EOS is fitted with
+     cR;0 ¼ 2231 m/s and aR ¼ 1:845 from experiment.4 For copper, the CC EOS is fitted with ccopper;0 ¼ 3350 m/s and acopper ¼ 1:2536 from the “Shock Wave DataBase.”51
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                          37, 016135-13
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                            ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    state for a given material density. Yet, the heat capacity is modified in                  Cv;DP ¼ 1960 J/kg/K, provided by Cheetah, is used. As the present
+    order to maintain a convex formulation, also under condition                               contribution is solely intended to extend the thermodynamic relaxa-
+    that Tk > 0 and vk > 0. The demonstration is provided in                                   tion method, this temperature error is not a significant issue.
+    Chiapolino et al.4 as well. The JWL parameters are given in Table V of                          In Neron et al.,27 the same detonation products of PBXN-109 are
+    Appendix B. The present JWL description of the detonation products                         used in an underwater explosion test, wherein the materials are in ther-
+    of the PBXN-109 involves a reasonable inaccuracy on the pressure at                        mal disequilibrium. It is shown that the conventional computation
+    the CJ point: 2%, but a larger error on the temperature at the CJ point:                   (TEOS) and the computation with the thermodynamic relaxation
+    17%. This is due to the heat capacity of the detonation products                           method based on PEOS provide the same results up to a specific point
+    that was deliberately lowered at Cv;DP ¼ 1000 J/kg/K to ensure                             where TEOS becomes non-convex due to its Cv;DP value of 1960 J/kg/K,
+    convexity of the JWL EOS.4 This inaccuracy is reduced to 8.6% when                         which ultimately leads to computational failure. Nevertheless, the
+
+
+
+
+                                                                                                                                                                                       13 May 2026 13:21:53
+
+
+
+
+     FIG. 6. One-dimensional detonation of PBXN-109. The thick black lines represent the results computed with the thermodynamic relaxation method (PEOS), and the dashed
+     gray lines correspond to those computed with the conventional method (TEOS). The thin gray lines represent the detonation zone (plotted only for the “PEOS” computation for
+     the sake of clarity) where the mass-transfer source terms are activated. The prescribed CJ state (Table V) is represented by the horizontal dotted lines. The solution is shown
+     at time intervals of 4 ls, with the first and final time being 2 and 42 ls. The present relaxation method perfectly recovers the target EOS results.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                 37, 016135-14
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                           ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    computation with the thermodynamic relaxation method based on                              initial ð0Þ conditions are as follows: p0 ¼ 105 Pa, T0 ¼ 298 K, and
+    PEOS is able to proceed and yields consistent results. When the                            YR;0 ¼ 1  106 . These conditions, as prescribed by the associated
+    Cv;DP value is modified to 1000 J/kg/K to ensure convexity of the                          EOS, result in an initial solid density of qR;0 ¼ 1=vR;0 ¼ 1666 kg/m3,
+    JWL EOS, the conventional computation with TEOS and the com-                               in agreement with experimental data. The detonation is initiated with
+    putation with the thermodynamic relaxation method based on                                 the help of a piston impacting the left side of the tube at 200 m/s. For
+    PEOS yield identical results throughout the simulation.27                                  the sake of simplicity, the kinetics   of decomposition given in Fickett
+                                                                                                                               pﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+                                                                                               and Davis50 is used: Y_ DP ¼ n ð1  YDP Þ with n ¼ 2  106 s1. The
+                                                                                               results computed with both the conventional computation (TEOS)
+    A. One-dimensional illustration                                                            and the computation with the thermodynamic relaxation method
+          First, a 1D detonation test is performed. The 1D numerical test                      based on PEOS are compared in Fig. 6.
+    consists of a 30-cm long tube with a fine mesh of 3000 cells. It is ini-                         The results computed with the thermodynamic relaxation
+    tially filled with PBXN-109, which serves as the solid reactant. The                       method using PEOS are merged with those obtained with the
+
+
+
+
+                                                                                                                                                                                       13 May 2026 13:21:53
+
+
+
+
+     FIG. 7. Close-up view of the “PEOS-with-thermodynamic-relaxation” solution of Fig. 6 in the reaction zone. The results are compared with the ZND solution at the final time 42
+     ls.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                 37, 016135-15
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                           ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+    conventional method using TEOS. Moreover, the “PEOS” computa-               determined experimentally in Ref. 4 and are cR;0 ¼ 2231 m/s and
+    tion is about 4.3 times faster than that with TEOS. The present test        aR ¼ 1:845. For copper, they have been determined using the experi-
+    case was performed with a sequential implementation. The conven-            mental data provided by the “Shock Wave DataBase”51 and the
+    tional computation with TEOS required 15 min and 18 s whereas the           least squares method, resulting in ccopper;0 ¼ 3350 m/s and
+    computation with the thermodynamic relaxation method based on               acopper ¼ 1:2536. The copper is described by the CC EOS as well. The
+    PEOS needed only 3 min and 32 s.                                            corresponding parameters have been determined using the ccopper;0
+          The CJ state is correctly computed, except for the temperature as     and acopper coefficients to math the experimental dynamic adiabatic,
+    mentioned previously, and a stationary detonation appears. The reac-        and are given in Table III of Appendix A. Figure 5 presents a compari-
+    tive expansion occurs from the von Neumann spike to the CJ point,           son between the CC EOS with associated parameters for the solid
+    where the combustion is complete, and a conventional isentropic
+    expansion takes place. The computed detonation speed is 7109 m/s,
+    which is close to the prescribed one (7108.23 m/s, Table V). A close-up
+    view of the solution in the reaction zone is shown in Fig. 7. The results
+    are compared with the ZND solution as well, which is computed from
+    the stationary reactive Euler equations (8.1) (with qY_ DP as a source
+    term on the right-hand side of the first equation), providing the sta-
+    tionary solution within the reaction zone. The ZND system reads
+    (Chiapolino et al.4)
+         8                                       !          
+         >
+         >                @e           @e        _    @p 
+         >
+         >                                         Y
+         >              @YDP p;q;Y 0 @YR p;q;Y 0        @e q;Yk
+                                                       DP
+         >
+         >  @
+         >
+         >
+              u
+                ¼
+                                    k            k
+                                                                   ;
+         >
+         >
+         >
+         >  @x                        qðc2  u
+                                             2Þ
+         >
+         >
+         < @q        q @ u
+                ¼          ;                                         (10.2)
+         >
+         >  @x       
+                     u  @x
+         >
+         >
+         >
+         >  @p           @u
+         >
+         >      ¼ q u       ;
+
+
+
+
+                                                                                                                                                                    13 May 2026 13:21:53
+         >
+         >  @x           @x
+         >
+         >
+         >
+         >            _
+         : @YDP ¼ Y DP ;
+         >
+              @x        
+                        u
+    where u ¼ D  u is the relative speed, which is the difference between
+    the speed of the detonation D and the mixture velocity u. The mixture
+    sound speed is denoted by c. Excellent agreement with the ZND solu-
+    tion in the reaction zone is obtained.
+
+    B. Two-dimensional illustration
+          A 2D illustrative test case is now performed. Mechanical and
+    thermal equilibrium is considered between the PBXN-109 reactant
+    and its associated products. Furthermore, the present test case involves
+    inert materials and consequently material interfaces. Both versions of
+    the thermodynamic relaxation method are then used, i.e., mechanical
+    equilibrium (Sec. IV) and mechanical–thermal equilibrium (Sec. VI).
+    The test consists of a copper (Cu) projectile impacting at 1000 m/s an
+    envelope made of copper as well, and containing the solid PBXN-109
+    explosive. Air is present in the surroundings, and is described by the
+    ideal-gas equation of state (Sec. VIII A).
+          The PBXN-109 remains described by the CC EOS (2.1) and (A1)
+    with parameters given in Table II. These parameters have been deter-
+    mined in Chiapolino et al.4 to match the experimental dynamic adia-
+    batic. The behavior of a solid material under shock loading is indeed
+    described by the Hugoniot adiabatic related to
+                                    D ¼ ck;0 þ ak u;                  (10.3)
+    where ck;0 is the speed of sound of the unshocked ð0Þ solid and ak is a
+    dimensionless constant specific to the solid under consideration.           FIG. 8. Two-dimensional detonation of PBXN-109 computed with the thermody-
+    Relation (10.3) is supported by experimental data providing the ck;0        namic relaxation method based on PEOS. The figure depicts the temporal evolution
+    and ak parameters. For the solid PBXN-109, these parameters were            of the mixture density q, showing the propagation of a detonation wave.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                              37, 016135-16
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                            ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    PBXN-109 and copper, with the corresponding Hugoniot data.                                 Godunov40 type method.28,30,52 Moreover, the numerical capture of
+    Excellent agreement is found for both solids.                                              the material interfaces is improved using the sharpening method
+          As the numerical test is only intended to be illustrative, the                       developed by Chiapolino et al.30 Figure 8 displays the 2D results com-
+    numerical domain is a square with a surface area of 1  1 m2. The solid                    puted with the thermodynamic relaxation method based on PEOS.
+    PBXN-109 is a square with dimensions 0:6  0:6 m2. The copper                                    Figure 8 depicts the evolution of the detonation front, which
+    envelop is also a square with dimensions 0:7  0:7 m2. Its thickness                       propagates in the explosive in a direction toward the right. The final
+    is 0.05 m. The copper projectile is a rectangle with dimensions of                         two images show the propagation of the shock wave following its
+    0:3  0:1 m2. It is initially separated from the copper envelope. The                      reflection on the right side of the envelope. The solid PBXN-109 is fully
+    initial velocity in the longitudinal direction is 1000 m/s. The mesh is                    burnt. A comparison between the conventional computation (TEOS)
+    composed of 421 950 unstructured triangles. Non-reflective boundary                        and the computation with the thermodynamic relaxation method
+    conditions are considered.                                                                 based on PEOS is presented in Fig. 9, which plots the 2D results on the
+          For the sake of simplicity,
+                                   pthe      kinetics of decomposition given in
+                                      ﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ                                      x-axis along the centerline.
+    Fickett and Davis:50 Y_ DP ¼ n ð1  YDP Þ is used one more time with                             The results computed with the thermodynamic relaxation
+    n ¼ 0:8  106 s1. The solution is computed with a second-order                            method using PEOS are in excellent agreement with those obtained
+
+
+
+
+                                                                                                                                                                                       13 May 2026 13:21:53
+
+
+
+
+     FIG. 9. 2D results of Fig. 8 plotted on the x-axis along the centerline. Comparison between the conventional computation (TEOS) and the computation with the thermodynamic
+     relaxation method based on PEOS. The results are presented at a time of 0.130 ms. The thick black lines represent the results computed with the thermodynamic relaxation
+     method (PEOS), and the dashed gray lines correspond to those computed with the conventional method (TEOS). The thin gray lines represent the detonation zone (plotted
+     only for the “PEOS” computation for the sake of clarity) where the mass-transfer source terms are activated. The prescribed CJ state (Table V) is represented by the horizontal
+     dotted lines.
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                 37, 016135-17
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                    ARTICLE                   pubs.aip.org/aip/pof
+
+
+
+    with the conventional method using TEOS. Moreover, the “PEOS”                         AUTHOR DECLARATIONS
+    computation is more than 5 times faster than the “TEOS” computa-                      Conflict of Interest
+    tion. The present test case was performed with a parallel implementa-
+                                                                                               The authors have no conflicts to disclose.
+    tion using MPI architecture and 60 CPU cores. The conventional
+    computation with TEOS required 5 h and 18 min whereas the compu-
+                                                                                          Author Contributions
+    tation with the thermodynamic relaxation method based on PEOS
+    needed only 1 h.                                                                      Alexandre Chiapolino: Investigation (equal). Richard Saurel:
+                                                                                          Investigation (equal).
+    XI. CONCLUSION
+          The present paper has built upon the thermodynamic relaxation
+    method recently developed in Neron et al.27 to encompass both                         DATA AVAILABILITY
+    mechanical and thermal equilibrium, thus enabling the treatment of                         The data that support the findings of this study are available
+    detonation waves in condensed explosives in the frame of pressure and                 within the article.
+    temperature equilibrium models. Most engineering tools dealing with
+    detonation waves in condensed explosives are indeed based on the
+                                                                                          APPENDIX A: CC FUNCTIONS
+    reactive Euler equations, which involve a thermodynamic closure
+    based on temperature and pressure equilibrium conditions. An exten-                        The Cochran–Chan (CC) EOS is widely used to model the
+    sion of the thermodynamic relaxation is then necessary and has been                   thermodynamics of the condensed phase. The various functions
+    developed in the present contribution.                                                used in (2.1) are denoted by the subscript “CC” and read as4
+          A condensed explosive is always confined by an external material.
+                                                                                           8                                                        
+    The treatment of material interfaces is then essential. Detonation com-                >
+                                                                                           >                                       vk Ek;1             vk Ek;2
+                                                                                           >
+                                                                                           > pk;EOS ðvk Þ ¼ pk;CC ðvk Þ ¼ Ak;1                 Ak;2             ;
+    putations have then been addressed with the non-equilibrium model of                   >
+                                                                                           >                                      vk;0                 vk;0
+    Saurel et al.28 This model is able to address material interfaces as its solu-         >
+                                                                                           >
+                                                                                           >
+                                                                                           >                                                                !
+                                                                                           >
+                                                                                           >                                             
+    tion tends, through stiff pressure relaxation processes, to that of the                >
+                                                                                           >                                Ak;1 vk;0       vk 1Ek;1
+    mechanical equilibrium model of Kapila et al.1 Mass transfer and tem-                  >
+                                                                                           > ek;EOS ðvk Þ ¼ ek;CC ðvk Þ ¼                             1
+                                                                                           >
+                                                                                           >                                1  Ek;1       vk;0
+                                                                                           >
+                                                                                           >
+    perature relaxation terms are added to the multiphase model to recover                 >
+                                                                                           >
+                                                                                           >
+
+
+
+
+                                                                                                                                                                           13 May 2026 13:21:53
+    the solution to the reactive Euler equations in the detonation zone.                   >
+                                                                                           >                                                  !
+                                                                                           >
+                                                                                           >                   Ak;2 vk;0     vk 1Ek;2
+          The thermodynamic relaxation method is then used in both its                     <                þ                             1
+    original version to address material interfaces, and its extended version                                  1  Ek;2     vk;0                                   (A1)
+                                                                                           >
+                                                                                           >
+    to cope with mechanical and thermal equilibrium. This thermody-                        >
+                                                                                           >
+                                                                                           >
+                                                                                           >                 Cv;k T0 þ ek;ref ;
+    namic relaxation method allows to compute interfacial flows and mix-                   >
+                                                                                           >
+                                                                                           >
+                                                                                           >
+                                                                                           >
+                                                                                           > dpk;EOS ðvk Þ dpk;CC ðvk Þ                   
+    ture flows with sophisticated equations of state such as MG                            >
+                                                                                           >                                     Ak;1 Ek;1 vk 1Ek;1
+                                                                                           >
+                                                                                           >               ¼               ¼
+    formulations, which include the CC and JWL EOSs. The present                           >
+                                                                                           >     dvk              dvk              vk;0      vk;0
+                                                                                           >
+                                                                                           >
+    method has several key features:                                                       >
+                                                                                           >                               
+                                                                                           >
+                                                                                           >                      Ak;2 Ek;2 vk 1Ek;2
+                                                                                           >
+                                                                                           >
+     • It automatically achieves the prolongation of the EOS, which sig-                   >
+                                                                                           :                   þ                            ;
+       nificantly improves the robustness of the computations, as most                                              vk;0     vk;0
+       considered EOSs have a limited range of validity.                                  where Ak;1 ; Ak;2 ; Ek;1 , and Ek;2 are parameters determined from the
+     • It is about 5 times faster than the computations achieved with the
+                                                                                          reference Hugoniot curve of the tested material k. Subscript “0”
+       original EOS, in the mechanical–thermal equilibrium multiphase                     indicates the reference state data used to calibrate these parameters,
+       flow examples considered herein.                                                   i.e., the standard unreacted state. The term ek;ref represents the ref-
+     • It is versatile, in the sense that various flow models can be consid-
+                                                                                          erence energy. The CC EOS is commonly used to describe the solid
+       ered with this method.                                                             reactant. The various CC thermodynamic parameters used in this
+          In the present contribution, JWL and CC EOSs have been consid-                  paper are listed in Tables I–III.
+    ered in the context of detonation computations of ideal explosives.
+    However, the method may be adapted to other complex equations of
+                                                                                          APPENDIX B: JWL FUNCTIONS
+    state such as the Becker–Kistiakowsky–Wilson (BKW) EOS53–55 follow-
+    ing Neron and Saurel.56 Other future work includes extensions to extra                     The JWL EOS is widely used to model the thermodynamics of
+    physics, such as cubic EOSs, as well as virial ones, each one having                  the detonation products. The various functions denoted by the sub-
+    important interest and difficulties in different technical areas.                     script “JWL” read as4
+
+    TABLE I. Parameters of the CC EOS for liquid nitromethane ðk ¼ CH3 NO2 Þ.41
+
+    T0 (K)           vk;0 (m3/kg)           ek;ref (J/kg)       Ck           Ak;1 (GPa)          Ak;2 (GPa)             Ek;1             Ek;2           Cv;k (J/kg/K)
+
+    300                 1/1134                    0             1.19          0.819 181           1.508 35           4.529 69          1.421 44              2000
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                     37, 016135-18
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                                  ARTICLE                          pubs.aip.org/aip/pof
+
+
+
+    TABLE II. Parameters of the CC EOS for the solid unreacted PBXN-109 ðk ¼ RÞ.4
+
+    T0 (K)           vk;0 (m3/kg)            ek;ref (J/kg)            Ck            Ak;1 (GPa)                Ak;2 (GPa)                     Ek;1                Ek;2           Cv;k (J/kg/K)
+
+    298                 1/1666                      0                 1.2                 1.0                1.792 262 9               6.733 333 3                0                  1330
+
+
+
+    TABLE III. Parameters of the CC EOS for copper ðk ¼ CuÞ.
+
+    T0 (K)            vk;0 (m3/kg)            ek;ref (J/kg)                 Ck              Ak;1 (GPa)                Ak;2 (GPa)                Ek;1            Ek;2            Cv;k (J/kg/K)
+
+    298                  1/8930                     0                  0.7965               503.5075                   504.3235                 2.1             1.9                   385
+
+
+
+
+    TABLE IV. Parameters of the JWL EOS for the detonation products of TNT ðk ¼ C7 H5 N3 O6 Þ.43
+
+    vR;0 (m3/kg)           Ck        Cv;k (J/kg/K)           Ak (GPa)            Bk (GPa)        Ck (GPa)              Rk;1          Rk;2           D (m/s)        pCJ (GPa)              TCJ (K)
+
+    1/1605               0.290            2399                492.6               5.950            0.924              4.730         1.060            6737               18.18              3712
+
+
+
+      8                                                                                                 8                                                               
+      >
+      >                                       R
+                                                   vk
+                                                              R
+                                                                      vk
+                                                                                                        >
+                                                                                                        >                                         CDP Cv;DP TCJ              vCJ CDP þ1
+      >
+      > pk;EOS ðvk Þ ¼ pk;JWL ðvk Þ ¼ Ak e k;1 vR;0 þ Bk e k;2 vR;0                                     >
+                                                                                                        > k    ¼       p     p        v
+                                                                                                                                DP;1 ð CJ Þ   
+      >
+      >                                                                                                 >
+                                                                                                        >
+                                                                                                           DP            CJ
+                                                                                                                                                         vCJ                vR;0
+      >
+      >                                                                                                >
+                                                                                                        >
+      >                                                                                                 >
+
+
+
+
+                                                                                                                                                                                                    13 May 2026 13:21:53
+      >
+      >                                         vR;0 Ck þ1                                              >
+                                                                                                        >                                                 C    þ1
+      >
+      >                                 þ kk                ;                                           >
+                                                                                                        >                    CDP Cv;DP TCJ vCJ               DP
+      >
+      >                                          vk                                                     >
+                                                                                                        >      ¼ CDP                                              ;
+      >
+      >                                                                                                 >
+                                                                                                        >                           vCJ           vR;0
+      >
+      >                                                                                                 >
+                                                                                                        >
+      >
+      >                                 Ak vR;0 Rk;1 vR;0     Bk vR;0 Rk;2 vR;0                       >
+                                                                                                        >                                  v                        v
+      >
+      >
+                                                        vk                    vk
+                                                                                                        >
+                                                                                                        >        ð v    Þ ¼
+                                                                                                                                    RDP;1 v DP
+                                                                                                                                            R;0 þ B
+                                                                                                                                                           RDP;2 v DP
+                                                                                                                                                                     R;0 ;
+      >
+      > ek;EOS ðvk Þ ¼ ek;JWL ðvk Þ ¼            e         þ             e                              >
+                                                                                                        > p DP;1    DP       A DP  e                   DP e
+      >
+      >                                  R                       R                                      >
+                                                                                                        <
+      >
+      >
+                                            k;1                    k;2
+                                                                                                                               ADP vR;0 RDP;1 vR;0 BDP vR;0 RDP;2 vvR;0
+                                                                                                                                                     vCJ                          CJ
+      >
+      >                                                                                                  eDP;ref ¼ eCJ                 e                                e                (B2)
+      >
+      <                                     kk vR;0 vR;0     C                                          >                        RDP;1                        RDP;2
+                                                                                                        >
+                                                               k
+                                        þ                        þ ek;ref ;                             >
+                                                                                                        >
+                                              Ck      vk                          (B1)                  >
+                                                                                                        >                     p      p       ð v   Þ
+      >
+      >                                                                                                 >
+                                                                                                        >              vCJ
+                                                                                                                                CJ      DP;1     CJ
+                                                                                                                                                      ;
+      >
+      >                                                                                                 >
+                                                                                                        >
+      >
+      >                                                                                                 >
+                                                                                                        >                             CDP
+      >
+      > dpk;EOS ðvk Þ dpk;JWL ðvk Þ                                                                     >
+                                                                                                        >                       
+      >
+      >               ¼                                                                                 >
+                                                                                                        >                          vR;0 2
+      >
+      >     dvk               dvk                                                                       >
+                                                                                                        > vCJ ¼ vR;0  pCJ                  ;
+      >
+      >                                                                                                 >
+                                                                                                        >
+      >
+      >                                                                                                 >
+                                                                                                        >                            D
+      >
+      >                                      vk
+                            Ak Rk;1 Rk;1 vR;0                      vk
+                                                   Bk Rk;2 Rk;2 vR;0                                   >
+                                                                                                        >
+      >
+      >               ¼            e                     e                                            >
+                                                                                                        >          p
+      >
+      >                       vR;0                   vR;0                                               : eCJ ¼ CJ ðvR;0  vCJ Þ þ eR;0 :
+      >
+      >                                                                                                              2
+      >
+      >
+      >
+      >                                         
+      >
+      >                                 kk vR;0 vR;0 Ck                                           The last two relations of (B2) result from the CJ theory, which was
+      >
+      >                   ð 1 þ  C   Þ                    ;
+      :                             k
+                                          v2k      vk                                             developed for an infinitesimally thin detonation (see, for instance,
+                                                                                                  Fickett and Davis50). They correspond to the shock relations
+                                                                                                  between the initial state (0), which is the unreacted solid (R), and
+    where Ak, Bk, Rk;1 ; Rk;2 , and kk are fitted parameters depending on                         the CJ state, wherein the gases reach sonic velocity (in the frame of
+    the considered material k. In these relations, vR;0 is the specific vol-                      the leading shock wave) as the reaction ceases. The detonation
+    ume of the solid reactant (R) in the reference state (0). The term                            speed is denoted by D. The term eR;0 denotes the internal energy of
+    ek;ref denotes the reference energy. For the detonation products                              the solid reactant in the standard unreacted state. It should be noted
+    (k ¼ DP), the kDP and eDP;ref parameters are determined using the                             that the last relation supposes that the pressure in the CJ state is sig-
+    CJ state as                                                                                   nificantly greater than that in the initial state: pCJ    p0 . The term
+
+
+    TABLE V. Parameters of the JWL EOS for the detonation products of PBXN-109 ðk ¼ DPÞ.4
+
+    Ak (GPa)           Bk (GPa)           Ck (GPa)             Rk;1              Rk;2            Ck             Cv;k (J/kg/K)               pCJ (GPa)            TCJ (K)            D (m s–1)
+
+    1235.851             18.289              1.76             6.104              1.434          0.226                1000                    19.842              4824.79              7108.23
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                                             37, 016135-19
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    CDP , present in the first relation of (B2), is an additional parameter                 24
+                                                                                               R. Menikoff and B. Plohr, “The Riemann problem for fluid flow of real materi-
+    depending on the considered detonation products. The JWL EOS is                            als,” Rev. Mod. Phys. 61(1), 75 (1989).
+                                                                                            25
+                                                                                               A. Chiapolino and R. Saurel, “Extended Noble-Abel stiffened-gas equation of
+    indeed commonly used to describe detonation products (DP). The
+                                                                                               state for sub-and-supercritical liquid-gas systems far from the critical point,”
+    various JWL thermodynamic parameters used in this paper are                                Fluids 3(48), 48 (2018).
+    listed in Tables IV and V.                                                              26
+                                                                                               L. Neron and R. Saurel, “Noble–Abel/first-order virial equations of state for gas
+                                                                                               mixtures resulting from multiple condensed reactive materials combustion,”
+    REFERENCES                                                                                 Phys. Fluids 34(1), 016107 (2022).
+                                                                                            27
+                                                                                               L. Neron, R. Saurel, A. Chiapolino, and F. Fraysse, “Relaxation method for
+      1
+       A. Kapila, R. Menikoff, J. Bdzil, S. Son, and D. Stewart, “Two-phase modeling           Mie-Gr€ uneisen type equations of state,” Phys. Fluids 35(11), 116112 (2023).
+       of deflagration-to-detonation transition in granular materials: Reduced equa-        28
+                                                                                               R. Saurel, F. Petitpas, and R. Berry, “Simple and efficient relaxation methods
+       tions,” Phys. Fluids 13(10), 3002–3024 (2001).                                          for interfaces separating compressible fluids, cavitating flows and shocks in
+      2
+        F. Petitpas, R. Saurel, E. Franquet, and A. Chinnayya, “Modelling detonation           multiphase mixtures,” J. Comput. Phys. 228(5), 1678–1712 (2009).
+        waves in condensed energetic materials: Multiphase CJ conditions and multidi-       29
+                                                                                               O. Le Metayer and R. Saurel, “The Noble-Abel stiffened-gas equation of state,”
+        mensional computations,” Shock Waves 19(5), 377–401 (2009).                            Phys. Fluids 28(4), 046102 (2016).
+      3
+        R. Saurel, F. Fraysse, D. Furfaro, and E. Lapebie, “Multiscale multiphase model-   30
+                                                                                               A. Chiapolino, R. Saurel, and B. Nkonga, “Sharpening diffuse interfaces with
+        ing of detonations in condensed energetic materials,” Comput. Fluids 159, 95–          compressible fluids on unstructured meshes,” J. Comput. Phys. 340, 389–417
+        111 (2017).                                                                            (2017).
+      4
+        A. Chiapolino, R. Saurel, and S. Bodard, “Existence condition for detonations       31
+                                                                                               R. Saurel and C. Pantano“Diffuse interfaces and capturing methods in com-
+        in condensed explosives with pressure–temperature equilibrium models,” Phys.           pressible two-phase flows,” Annu. Rev. Fluid Mech. 50(2018), 105–130 (2018).
+        Fluids 36(11), 116124 (2024).                                                       32
+                                                                                               T. Liu, “Hyperbolic conservation laws with relaxation,” Commun. Math. Phys.
+      5
+        S. Cochran and J. Chan, “Shock initiation and detonation models in one and             108, 153–175 (1987).
+        two dimensions,” Tech. Rep. 197915 (1979).                                          33
+                                                                                               S. Godunov, A. Zabrodine, M. Ivanov, A. Kraïko, and G. Prokopov, Numerical
+      6
+        E. Lee and C. Tarver, “Phenomenological model of shock initiation in hetero-           Solution of Multidimensional Problems of Gas Dynamics (Moscow Izdatel
+        geneous explosives,” Phys. Fluids 23(12), 2362–2372 (1980).                            Nauka, 1976).
+      7
+        A. Sileem, D. Kassoy, and A. Hayashi, “Thermally initiated detonation through       34
+                                                                                               B. Plohr, “Shockless acceleration of thin plates modeled by a tracked random
+        deflagration to detonation transition,” Proc. R. Soc. London Ser. A: Math. Phys.       choice method,” AIAA J. 26(4), 470–478 (1988).
+        Sci. 435(1895), 459–482 (1991).                                                     35
+                                                                                               R. Saurel and R. Abgrall, “A simple method for compressible multifluid flows,”
+      8
+        D. Jones, G. Kemister, and R. Borg, “Numerical simulation of detonation in             SIAM J. Sci. Comput. 21(3), 1115–1145 (1999).
+        condensed phase explosives,” Tech. Rep. DSTO-TR-0705 (1999).                        36
+                                                                                               O. Anderson, Equations of State of Solids for Geophysics and Ceramic Science
+      9
+        M. Arienti, E. Morano, and J. Shepherd, “Shock and detonation modeling with
+
+
+
+
+                                                                                                                                                                                   13 May 2026 13:21:53
+                                                                                               (Oxford University Press, 1995).
+        the Mie-Gr€ uneisen equation of state,” Tech. Rep. FM99-8 (2004).                   37
+                                                                                               E. Lozano, M. Cawkwell, and T. Aslam, “An analytic and complete equation of
+    10
+       C. Tarver, “Ignition and growth modeling of LX-17 Hockey Puck experiments,”             state for condensed phase materials,” J. Appl. Phys. 134(12), 125102 (2023).
+       Propell. Explos. Pyrotech. 30(2), 109–117 (2005).                                    38
+                                                                                               F. Stacey and J. Hodgkinson, “Thermodynamics with the Gr€      uneisen parameter:
+    11
+      D. Schwendeman, A. Kapila, and W. Henshaw, “A comparative study of two                   Fundamentals and applications to high pressure physics and geophysics,” Phys.
+      macro-scale models of condensed-phase explosives,” IMA J. Appl. Math. 77, 2              Earth Planet. Inter. 286, 42–68 (2019).
+      (2012).                                                                               39
+                                                                                               O. Le Metayer, J. Massoni, and R. Saurel, “Dynamic relaxation processes in
+    12
+       G. DeOliveira, A. Kapila, D. Schwendeman, J. Bdzil, W. Henshaw, and C.                  compressible multiphase flows. Application to evaporation phenomena,”
+       Tarver, “Detonation diffraction, dead zones, and the ignition-and-growth                ESAIM: Proc. 40, 103–123 (2013)..
+       model,” in The Thirteenth Symposium (International) on Detonation (Office of         40
+                                                                                               S. Godunov, “A finite difference scheme for numerical computation of the dis-
+       Naval Research, 2006).                                                                  continuous wave solutions of equations of fluid dynamics,” Math. Sb 47, 271–
+    13
+       A. Kapila, D. Schwendeman, J. Bdzil, and W. Henshaw, “A study of detonation             306 (1959).
+       diffraction in the ignition-and-growth model,” Combust. Theor. Model. 11(5),         41
+                                                                                               R. Saurel, E. Franquet, E. Daniel, and O. L. Metayer, “A relaxation-projection
+       781–822 (2007).                                                                         method for compressible flows. Part I: The numerical equation of state for the
+    14
+       D. Kassoy, J. Kuehn, M. Nabity, and J. Clarke, “Detonation initiation on the            Euler equations,” J. Comput. Phys. 223(2), 822–845 (2007).
+       microsecond time scale: DDTs,” Combust. Theor. Model. 12(6), 1009–1047               42
+                                                                                               R. Saurel, M. Larini, and J. Loraud, “Exact and approximate Riemann solvers
+       (2008).                                                                                 for real gases,” J. Comput. Phys. 112(1), 126–137 (1994).
+    15
+       J. Regele, D. Kassoy, M. Aslani, and O. Vasilyev, “Evolution of detonation for-      43
+                                                                                               J. Massoni, R. Saurel, A. Lefrançois, and G. Baudin, “Modeling spherical
+       mation initiated by a spatially distributed, transient energy source,” J. Fluid         explosions with aluminized energetic materials,” Shock Waves 16(1), 75–92
+       Mech. 802, 305–332 (2016).                                                              (2006).
+    16
+       A. Autodyn, Theory Manual Revision 4.3., Century Dynamics (Livermore                 44
+                                                                                               A. Chiapolino, P. Boivin, and R. Saurel, “A simple and fast phase transition
+       Software Technology Corporation, Concord, CA, 2005).                                    relaxation solver for compressible multicomponent two-phase flows,” Comput.
+    17
+       A. A. C. Livermore Software Technology (LST), LS-DYNA Keyword Users’s                   Fluids 150, 31–45 (2017).
+       Manual Volume I LS-DYNA R13 (Livermore Software Technology Corporation,              45
+                                                                                               J. Johnson, P. Tang, and C. Forest, “Shock-wave initiation of heterogeneous
+       Livermore, CA, 2021).                                                                   reactive solids,” J. Appl. Phys. 57(9), 4323–4334 (1985).
+    18
+       Y. Zeldovich, “On the theory of the propagation of detonation in gaseous sys-        46
+                                                                                               R. Menikoff and M. Shaw, “Reactive burn models and ignition & growth con-
+       tem,” J. Exp. Theor. Phys. U. S. S. R. 10, 542–568 (1940).                              cept,” in EPJ Web of Conferences (2010), Vol. 10.
+    19
+       J. V. Neumann, “Theory of detonation waves,” Report No. 549 (1942).                  47
+                                                                                               R. Saurel, F. Petitpas, and R. Abgrall, “Modelling phase transition in metastable
+    20
+        W. Doering, “Beitrage zur Theorie der Detonation,” Ann. Phys. 43, 421–428              liquids: Application to cavitating and flashing flows,” J. Fluid Mech. 607, 313–
+        (1943).                                                                                350 (2008).
+    21
+       E. Lee, H. Hornig, and J. Kury, “Adiabatic expansion of high explosive detona-       48
+                                                                                               L. Fried, W. Howard, and P. Souers, “Kinetic modeling of non-ideal explosives
+       tion products,” Tech. Rep. UCRL-50422 (1968).                                           with CHEETAH,” Tech. Rep. UCRL-JC-127965 (1998).
+    22
+        R. Menikoff, “JWL equation of state,” Rep. No. LA-UR-15-29536                       49
+                                                                                               J. Lu, Evaluation of the Thermochemical Code-CHEETAH 2.0 for Modelling
+        (2015).                                                                                Explosives Performance (DSTO Aeronautical and Maritime Research
+    23
+        S. Godunov, A. Zabrodine, M. Ivanov, A. Kraïko, G. Prokopov, and V.                    Laboratory Edinburgh, 2001).
+                                                                                            50
+        Platonov, Resolution numerique des problemes multidimensionnels de la dyna-         W. Fickett and W. Davis, Detonation: Theory and Experiment (University of
+                        
+        mique des gaz (Editions   Mir, 1979).                                                  California Press, Berkeley, CA, 1979).
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                                             37, 016135-20
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                              ARTICLE                   pubs.aip.org/aip/pof
+
+
+    51                                                                             54
+      V. Kogan, P. Levashov, I. Lomov, A. Bushman, I. Lomonosov, K. Khishchenko,     G. Kistiakowsky and E. Wilson, The Hydrodynamic Theory of Detonation and
+      V. Kopyshev, and E. Kuzmenkov, “Shock wave database,” www.ihed.ras.ru/rus-     Shock Waves (Office of the Publication Board, 1941).
+      bank/.                                                                       55
+                                                                                     R. Cowan and W. Fickett, “Calculation of the detonation properties of solid
+    52
+      A. Chiapolino, F. Fraysse, and R. Saurel, “A method to solve Hamilton-         explosives with the Kistiakowsky-Wilson equation of state,” J. Chem. Phys.
+      Jacobi type equation on unstructured meshes,” J. Sci. Comput. 88(1), 1–43      24(5), 932–939 (1956).
+      (2021).                                                                      56
+                                                                                      L. Neron and R. Saurel, “Revisiting the Becker-Kistiakowsky-Wilson equation
+    53
+      R. Becker, “Stosswelle und detonation,” Z. Phys. 8(1), 321–362 (1922).          of state,” J. Comput. Phys. 513, 113165 (2024).
+
+
+
+
+                                                                                                                                                                     13 May 2026 13:21:53
+
+
+
+
+Phys. Fluids 37, 016135 (2025); doi: 10.1063/5.0248890                                                                                               37, 016135-21
+Published under an exclusive license by AIP Publishing
+

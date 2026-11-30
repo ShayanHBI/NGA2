@@ -1,0 +1,1663 @@
+         A simple phase transition relaxation solver for
+                      liquid-vapor flows
+                 Alexandre Chiapolino, Pierre Boivin, Richard Saurel
+
+
+
+  To cite this version:
+ Alexandre Chiapolino, Pierre Boivin, Richard Saurel. A simple phase transition relaxation
+ solver for liquid-vapor flows. International Journal for Numerical Methods in Fluids, Wiley,
+ 2016, <10.1002/fld.4282>. <hal-01359203>
+
+
+
+
+                                   HAL Id: hal-01359203
+                 https://hal.archives-ouvertes.fr/hal-01359203
+                                       Submitted on 2 Sep 2016
+
+
+
+
+    HAL is a multi-disciplinary open access               L’archive ouverte pluridisciplinaire HAL, est
+archive for the deposit and dissemination of sci-     destinée au dépôt et à la diffusion de documents
+entific research documents, whether they are pub-     scientifiques de niveau recherche, publiés ou non,
+lished or not. The documents may come from            émanant des établissements d’enseignement et de
+teaching and research institutions in France or       recherche français ou étrangers, des laboratoires
+abroad, or from public or private research centers.   publics ou privés.
+       A simple phase transition relaxation solver for liquid-vapor flows
+                       Alexandre Chiapolinoa,b , Pierre Boivin1a , Richard Saurela,b,c
+                   a
+                       Aix Marseille Univ, CNRS, Centrale Marseille, M2P2, Marseille, France
+                            b
+                              RS2N, Chemin de Gaumin, 83640 Saint-Zacharie, France
+                                           c
+                                             University Institute of France
+
+
+
+
+Abstract
+
+       Determining liquid-vapor phase equilibrium is often required in multiphase flow computa-
+tions. Existing equilibrium solvers are either accurate but computationally expensive, or cheap
+but inaccurate. The present paper aims at building a fast and accurate specific phase equilibrium
+solver, specifically devoted to unsteady multiphase flow computations. Moreover, the solver is
+efficient at phase diagram bounds, where non-equilibrium pure liquid and pure gas are present.
+It is systematically validated against solutions based on an accurate (but expensive) solver. Its
+capability to deal with cavitating, evaporating and condensing two-phase flows is highlighted on
+severe test problems both 1D and 2D.
+Keywords: multiphase flows, interfaces, hyperbolic systems, relaxation, phase transition.
+
+
+Introduction
+
+       Most multiphase flow computations face phase transition modelling and one of the difficulties
+is to adopt the correct mass transfer model, appropriate to a given situation. Some approaches
+deal with mixtures out of thermal and velocity equilibrium. When it is possible to determine
+the specific interfacial area separating the liquid and gas phases, determination of the mass
+transfer rate may be done on the basis of Nusselt and Sherwood correlations. Such a method
+was derived for spray evaporation by Ambramzon and Sirignano (1989) [1] and atmospheric flows
+by Jacobson (2005) [2]. Generalization to flashing and condensing sprays was done in Furfaro
+and Saurel (2016) [3].
+
+   1
+       Corresponding author: pierre.boivin@univ-amu.fr
+
+
+
+Preprint submitted to Int. J. for Numerical Methods in Fluids                                  September 1, 2016
+   However, determination of the specific interfacial area in two-phase mixtures is possible only
+for droplets and bubbly flows. When the topology is arbitrary, only limit case computations
+are possible, assuming the absence of mass transfer if the interfacial area is supposed to be
+very small, or assuming infinitely fast mass transfer (local thermodynamic equilibrium) if the
+interfacial area is supposed to be very large. When such an assumption is made, an appropriate
+equilibrium solver is needed.
+   The present paper deals with the building of such an equilibrium solver when non-equilibrium
+hyperbolic models, such as Baer and Nunziato’s (1986) [4] are considered. However, the present
+method is not restricted to such a model, but is also valid for its reduced versions such as the
+5-equation model of Kapila et al. (2001) [5] and its extension for cavitating flows, Saurel et
+al. (2008) [6], Le Martelot et al. (2013) [7]. The Homogeneous Relaxation Model (HRM) and
+Homogeneous Equilibrium Model (HEM) (Downar-Zapolski et al. (1996) [8], Barret et al. (2002)
+[9]) being also reduced versions of these models with respectively 4 and 3 equations, the present
+phase transition solver similarly applies to them.
+   The theoretical link between these models was derived on the basis of asymptotic analysis
+in Saurel et al. (2008) [6], and more systematically by Lund (2012) [10]. Basically the present
+phase transition solver may be used each time both liquid and gas compressibility are considered,
+as all formerly cited models consider this effect, and this effect is responsible for their hyperbolic
+nature.
+   The 5-4-3-equation models are able to consider mixtures of fluids evolving respectively in
+mechanical, mechanical and thermal, and thermodynamic equilibrium. As they involve a single
+velocity (velocity disequilibrium is indeed absent), they are restricted mainly to specific appli-
+cations such as:
+
+   – Cavitating flows, as it appears impossible in practice to address specific interfacial area
+      determination and consequently model velocity slip. Computational examples of such flows
+      are given for instance in Singhal et al. (2002) [11], Petitpas et al. (2009) [12], Le Martelot
+      et al. (2013) [7] and Saurel et al. (2016) [13].
+
+   – Flashing and condensing flows, as they are high-speed flows and subject to stiff thermo-
+
+                                                  2
+      dynamic relaxation.
+
+   – Interfacial flows, as the same equations deal with the direct numerical simulation of boiling
+      flows at sub-bubble scale (Le Martelot et al. (2014) [14], Saurel et al. (2016) [13]).
+
+Therefore the equilibrium solver addressed in the present work is a key point of the 7-5-4-3-
+equation hyperbolic two phase flow models as it computes local thermodynamic equilibrium,
+this feature being important in many situations. The building of such an equilibrium solver has
+been addressed in Orbey et al. (1998) [15], Allaire et al. (2007) [16], Faccanoni et al. (2012)
+[17] and Le Metayer et al. (2013) [18] on the basis of a highly non-linear-algebraic model made
+from the saturation conditions, mixture mass and mixture energy definitions. This system may
+cause difficulties as a result of non-linearities and single phase bounds of pure liquid and pure
+vapor, where it becomes ill posed.
+   In the present paper a novel approach is promoted where the solution relaxes weakly (smoothly
+during time evolution) to the correct solution, on the basis of some estimates. After providing
+the background and context of the model in Sections 1 and 2 , the two main ideas constituting
+the present model are successively detailed in Sections 3 and 4:
+
+   – Limitation of the relaxation term, following a Minmod-type procedure, reminiscent of slope
+      limiters in high-order hyperbolic solvers (Van Leer et al. (1979) [19]).
+
+   – Approximate analytical estimation of the pressure at thermodynamic equilibrium.
+
+These two treatments lead to a faster procedure than the usual iterative process: reported
+computation times can be halved with the new algorithm. In addition, the algorithm described
+hereafter presents a very simple implementation, which is also a significant improvement over
+iterative procedures. Indeed, the method properly deals with limit cases, when only liquid or
+vapor is present, free to evolve out of the saturation conditions. The last Sections (5, 6 and
+7) are dedicated to illustrating the capabilities of the method, with several computational 1D
+and 2D examples of flows with evaporation, condensation, cavitation in the bulk fluid and at
+liquid-vapor interfaces.
+
+
+                                                3
+1. Flow model
+
+   The phase transition relaxation solver may be used with models mentioned previously (with
+7, 5, 4 and 3 partial differential equations) but its presentation is simplified in the context of
+the 4-equation model (often called HRM) as the solver directly connects the 4 and 3-equation
+models. When dealing with more sophisticated formulations, for instance the 7-equation model,
+extra ingredients have to be presented, such as velocity and pressure relaxation solvers (see for
+example [20]). Here, there is a single step that makes the connection from the 4-equation model
+(modeling mixtures out of thermodynamic equilibrium) and the 3-equation model (mixtures in
+full equilibrium). Therefore, for the sake of simplicity the 4-equation model (HRM) is considered
+in the present paper as starting point. The corresponding flow model reads,
+                               
+                                    ∂ρ
+                               
+                                      + div(ρu)              = 0,
+                                    ∂t
+                               
+                               
+                               
+                                  ∂ρu
+                               
+                                                        
+                                       + div ρu ⊗ u + pI      = 0,
+                               
+                               
+                               
+                                   ∂t                                                           (1)
+                                  ∂ρE
+                                       + div ((ρE + p)u)      = 0,
+                               
+                               
+                                   ∂t
+                               
+                               
+                               
+                               
+                                ∂ρYl + div(ρYl u)
+                               
+                               
+                                                              = 0,
+                               
+                                   ∂t
+alternatively, the last equation can be written as,
+
+
+                                     ∂ρl αl
+                                            + div(ρl αl u) = 0,
+                                      ∂t
+where Yl,g , αl,g , ρl,g denote respectively the mass fraction, the volume fraction and the material
+density of the liquid (l subscript) and gas (g subscript) phases. ρ represents the mixture density,
+u represents the mixture centre of mass velocity, p denotes the mixture pressure and E the
+mixture total energy (E = e + u2 /2). The mixture internal energy is defined as e = Yl el + Yg eg .
+Mass transfer has been omitted in System (1) as it is addressed later.
+   System (1) is clearly reminiscent of the reactive (or multicomponent) Euler equations widely
+used in chemically reacting flows. However, the thermodynamic closure differs significantly from
+the one used in gas mixtures since each phase is assumed to occupy its own volume. Indeed the
+
+
+
+
+                                                 4
+mixture equation of state (EOS) is a consequence of the following algebraic system:
+
+                                    
+                                    
+                                    
+                                    
+                                    Tl = Tg = T,
+                                    
+                                    
+                                    
+                                    e = Yl el (T, p) + Yg eg (T, p),
+                                    
+                                                                                                          (2)
+                                     pl = pg = p,
+                                    
+                                    
+                                    
+                                    
+                                    
+                                    
+                                    
+                                    
+                                    v = Y v (T, p) + Y v (T, p),
+                                             l l           g g
+
+where vl , vg and v are respectively the specific volumes of the liquid, gas, and mixture.
+   In this frame, both liquid and gas require their own equation of state (EOS), with parameters
+carefully chosen to fit the phase diagram. The building of such EOS has been addressed in Le
+Métayer et al. (2004) [21], on the basis of the stiffened gas (SG) EOS, an improved formulation
+(NASG) being available as well [22]. The main formulas for the SG EOS read for a given phase
+k = l, g,
+              
+              
+              
+               pk (ρk , ek ) = ρk (γk − 1)(ek − qk ) − γk p∞,k ,
+              
+                                      pk + p∞,k
+              
+              
+                T (p , ρ ) =                           ,
+              
+              
+               k k k             ρk Cv,k (γk − 1)
+              
+              
+                                                                       h       Tkγk        i        (3)
+                                                 ′
+               g k (p k , Tk ) = (γ k C v,k − qk  )Tk   − C v,k Tk ln                       + qk ,
+                                                                         (pk + p∞,k )γk −1
+              
+              
+              
+              
+                                 r
+                                         pk + p∞,k
+              
+              
+               ck (pk , ρk ) = γk                    ,
+              
+              
+                                             ρk
+where the following parameters are needed for each phase: γk , p∞,k , Cv,k , qk , and qk′ . From Eqs.
+(3), two other equations are found,
+                               
+                                                 (γk − 1)Cv,k Tk
+                                vk (pk , Tk ) =
+                               
+                               
+                                                     pk + p∞,k
+                                                                                                          (4)
+                                                 p k + γk p∞,k
+                                ek (pk , Tk ) =               Cv,k Tk + qk
+                               
+                               
+                                                  pk + p∞,k
+   As shown in [21] there is no difficulty to obtain these parameters once the saturation curves
+(psat (T ), vg,sat (T ), vl,sat (T ), hg,sat (T ), hl,sat (T )) are known. Saturation pressure and temperature
+obeying formulation (3) are linked through the saturation curve,
+
+                                               B
+                    ln(psat + p∞,g ) = A +         + C ln (Tsat ) + D ln (psat + p∞,l ) ,                 (5)
+                                              Tsat
+
+                                                      5
+with,
+
+
+            Cp,l − Cp,g + qg′ − ql′        ql − qg        Cp,g − Cp,l      Cp,l − Cv,l
+         A=                         , B=             , C=             , D=             .                   (6)
+                 Cp,g − Cv,g             Cp,g − Cv,g      Cp,g − Cv,g      Cp,g − Cv,g
+
+which is equivalent to equaling the Gibbs free energies gl and gg from the Stiffened gas EOS (3)
+(see [21] for details).
+For liquid water and steam, the fluid parameters, optimized in the [298 − 473 K] temperature
+range are given in Table 1.
+
+                               Coefficients      Liquid phase      Vapor phase
+                               Cp (J/kg/K)           4267              1487
+                               Cv (J/kg/K)           1816              1040
+                               γ                     2.35              1.43
+                               P∞ (Pa)                109               0
+                               q (J/kg)           −1167 103          2030 103
+                               q ′ (J/kg/K)            0             −23 103
+         Table 1: Stiffened gas coefficients for water determined in the temperature range [298 − 473 K]
+
+
+   These parameters are used in the computational examples of the present paper. With the
+mixture thermodynamic closure (2), it is straightforward to derive the following analytical rela-
+tions for the mixture temperature, energy and pressure, that correspond to the mixture EOS:
+                                            
+                                              T = T (v, p, Yl),
+                                            
+                                            
+                                            
+                                            
+                                            
+                                            
+                                              e = e(T, p, Yl ),                                            (7)
+                                            
+                                            
+                                            
+                                            
+                                            p = p(v, e, Yl ).
+                                            
+
+The thermodynamic closure presented in [21] or its improved formulation [22] is very convenient,
+as the above relations (7) are fully explicit for the mixture [13, 14]. The mixture temperature
+reads,
+
+                                                                                −1
+                                           (γl − 1)Yl Cv,l (γg − 1)Yg Cv,g
+                          T (v, p, Yl) = v                +                            ,                   (8)
+                                              p + p∞,l        p + p∞,g
+
+
+
+                                                       6
+the mixture internal energy reads,
+
+                                                                                   
+                                         p + γl p∞,l                  p + γg p∞,g
+                e(T, p, Yl ) = Yl Cv,l T             + ql + Yg Cv,g T             + qg ,                     (9)
+                                          p + p∞,l                     p + p∞,g
+and the pressure reads,
+                                                        r
+                     1                                      1                         2
+        p(v, e, Yl) = Al + Ag − (p∞,l + p∞,g ) +               Ag − Al − (p∞,g − p∞,l ) + Al Ag ,        (10)
+                     2                                       4
+
+with,                                                                             
+                              Yk (γk − 1)Cv,k           e − (Yl ql + Yg qg )
+                        Ak =                                                 − p∞,k ,                    (11)
+                             (Yl Cv,l + Yg Cv,g )                v
+where the subscript k denotes liquid (l) and gas (g) phases (see [14] for details).
+   Albeit the apparent simplicity of the thermodynamic closure chosen, the phase transition
+model presented here may be extended to other thermodynamic closures given each phase EOS
+is convex. Such extension is immediate with NASG [22].
+   The reactive Euler equations govern the propagation of three waves throughout space (Fig.
+1). The middle wave (traveling along u) is a contact discontinuity, while the left and right waves
+(traveling along u ± c, c being the speed of sound) are non-linear acoustic waves and can be
+either shocks or rarefactions.
+
+                                                         t
+                            u−c                                     u
+
+
+
+                                                                               u+c
+
+
+
+
+                                                                                        x
+   Figure 1: Schematic representation in a (x,t) diagram of the three waves present in the flow model (1).
+
+
+   With the thermodynamic closure (2), System (1) is hyperbolic with wave speeds u, u + c and
+
+
+
+
+                                                        7
+u − c. The sound speed for this system is given in Le Martelot et al. (2014) [14],
+                                                                                                              
+                                                                          1       ∂R1                      ∂R2
+                                                                                                R1 +
+                               (
+                           1                                              2        ∂ρ                       ∂ρ
+                    c2 =           [e − (Yl ql + Yg qg )] (a1 + a2 ) +            q         e                    e
+                           2                                                            1
+                                                                                          R R + R2
+                                                                                        4 1 1
+                                                                                        )                         (12)
+                                                        1   ∂R1                ∂R2
+                                                                
+                               p                       2
+                                                                 R +
+                                                             ∂e ρ 1             ∂e ρ
+                           +      ρ (a1 + a2 ) +                                     
+                               ρ2
+                                                            q
+                                                                1
+                                                                  R R + R2
+                                                                4 1 1
+
+where,
+
+
+        Yl (γl − 1) Cv,l
+ 
+ 
+  a1 =                   ,
+        Yl Cv,l + Yg Cv,g
+ 
+ 
+ 
+ 
+  a = Yg (γg − 1) Cv,g ,
+ 
+ 
+ 
+    2
+        Yl Cv,l + Yg Cv,g                                                                                            (13)
+ 
+ 
+ 
+ 
+ 
+  R1 = a2 ρ [e − (Yl ql + Yg qg )] − a2 p∞,g − a1 ρ [e − (Yl ql + Yg qg )] + a1 p∞,l − p∞,g + p∞,l ,
+ 
+ 
+ 
+  R = a a {ρ [e − (Y q + Y q )] − p }{ρ [e − (Y q + Y q )] − p } .
+     2     1 2             l l         g g       ∞,l                l l       g g                ∞,g
+
+This sound speed can then be compared with a simpler approximation of the sound speed given
+by Wood [23]:
+
+                                                   1      αl      αg
+                                                     2
+                                                       =     2
+                                                               +                                                     (14)
+                                                  ρc     ρl cl   ρg c2g
+   As shown in Fig. 2, Wood’s expression for the sound speed (Eq. (14)) is always slightly
+greater than the sound speed given by Eq. (12). It is thus more convenient (and simpler) for
+computational purposes related to the hyperbolic solver.
+
+2. Phase transition model
+
+   When phase transition is addressed in System (1), the equations for the mixture mass,
+momentum and energy are unaffected, and only the mass fraction equation is modified through
+Gibbs free energy relaxation terms,
+                                             ∂ρYl ∂ρuYl
+                                                 +      = ρν(gg − gl )                                               (15)
+                                              ∂t   ∂x
+where gk denotes the phase k Gibbs free energy. ν(AI , T, p) represents a relaxation parameter
+that controls the rate at which thermodynamic equilibrium is reached. It is a function of the
+
+                                                            8
+                                                                                                            200
+         1400
+                c (m.s )   −1
+                                                                       c (m.s ) −1
+                                                                                                            180
+         1200
+                                                                                                            160
+
+         1000                                                                                               140
+
+                                                                                                            120
+          800
+                                                                                                            100
+
+          600                                                                                               80
+
+                                                                                                            60
+          400
+                                                                                                            40
+          200
+                                                                                                            20
+
+                                                                                                             0
+            0        0.2        0.4        0.6    0.8      1       0      0.2        0.4        0.6   0.8   1
+                                      αl                                                   αl
+Figure 2: The speed of sound of System (1) given by Eq. (12) is compared with Wood’s sound speed (Eq. (14)).
+Full view and close up. The thick lines represent Wood’s sound speed. The dashed lines represent the augmented
+Euler’s sound speed. The two-phase mixture is made of liquid water and air at atmospheric conditions.
+
+
+interfacial area AI , temperature and pressure. Its determination is possible only when the
+interfacial area AI is available, as with droplets and bubbly flows. In the present paper work, ν
+is considered very big, so that relaxation to thermodynamic equilibrium is immediate.
+   Using a fractional step method, phase transition is decoupled of transport and wave propa-
+gation. At each time-step of the flow solver, the following equation has to be resolved for the
+mass fraction Yl ,
+
+                                                 ∂ (ρYl )   ρ (Yl∗ − Yl )
+                                                          =               ,                                       (16)
+                                                    ∂t            τ
+where Yl∗ is the liquid mass fraction at thermodynamic equilibrium. This equation trivially
+solves to a solution exponentially tending to Yl∗ , with a characteristic time τ . In this work, τ is
+assumed to be smaller than the other characteristic times of the flow model: stiff relaxation is
+considered. As a consequence, solving Eq. (15) at every time-step reduces to setting Yl = Yl∗
+after each hyperbolic step.
+   Although the specific volume v = 1/ρ and energy e do not vary in the mixture during
+thermodynamic relaxation, the pressure and temperature do, also reaching their equilibrium
+
+
+                                                               9
+values (p∗ , T ∗ ) on the saturation curve, since gl = gg is equivalent to the saturation condition: Eq.
+(5). The phase transition model thus reduces to computing the equilibrium state (p∗ , T ∗ , v, e, Yl∗ ),
+at every time step, from the state described by (p, T, v, e, Yl), as represented schematically in
+Fig. 3.
+
+                     Yl                                                Yl∗
+                             Tl = Tg                                            Tl∗ = Tg∗
+                                             phase transition
+                          pl = pg                                           p∗l = p∗g
+                                              peq = psat (T ∗ )         gl∗ = gg∗
+                     gl 6= gg
+                                   Yg                                                 Yg∗
+
+       Figure 3: Representation of a control volume in the flow model during the phase transition step.
+
+
+   With the thermodynamic closure (2) presented above, the equilibrium state satisfies,
+                       
+                                                                 
+                         p∗ (v, e, Yl∗ ) = psat T ∗ (v, e, Yl,∗ ) ,
+                       
+                       
+                       
+                       
+                       
+                       
+                         v = Yl∗ vl (T ∗ , p∗ ) + (1 − Yl∗ )vg (T ∗ , p∗ ),                               (17)
+                       
+                       
+                       
+                       
+                       e = Yl∗ el (T ∗ , p∗ ) + (1 − Yl∗ )eg (T ∗ , p∗ ),
+                       
+
+
+unless there is a solution in which the mixture is a pure phase (resp. Yl∗ = 0 or Yl∗ = 1), with
+a temperature respectively above or below the saturation temperature. The above non-linear
+system can be solved following an iterative algorithm such as Le Metayer et al.’s (2013) [18],
+summarized in Appendix, but the aim of this paper is to offer a simpler and faster alternative.
+
+3. Thermochemical relaxation algorithm
+
+   Let us remind that with an iterative approach, the goal of the thermochemical relaxation is
+to compute accurately Yl∗ , the liquid mass fraction at equilibrium (or alternatively Yg∗ ), while
+with the present method, the aim is to reach the same solution but gradually (typically 2 or 3
+time steps).
+   The first step is to check with pure fluids existence. For numerical reasons, pure fluid
+conditions are considered via ǫ → 0, typically on the order of 10−8. To do this, Yl∗ = ǫ and
+Yl∗ = 1 − ǫ are successively assumed. Under these assumptions, the pressures are computed by
+
+
+                                                     10
+use of the equation of state for the mixture (7),
+
+                                                 p = p(v, e, Yl ),
+
+since v and e are invariant through phase transition. The associated temperatures are then
+computed through Eq. (8),
+                                                 T = T (v, p, Yl ).
+
+The corresponding temperatures are compared to the saturation one at the current pressure
+(Tsat (p)),
+
+                
+                 if (Yl = ǫ        and T > Tsat ) then Yl∗ = ǫ             (overheated vapor) ,
+                                                                                                   (18)
+                 if (Y = 1 − ǫ
+                       l            and T < Tsat ) then Yl∗ = 1 − ǫ         (subcooled liquid) .
+If one of the two inequalities is fulfilled the equilibrium liquid mass fraction Yl∗ is fully determined
+and no further computation is required. If none of the above statements is true, then necessarily,
+
+
+                                      ǫ < Yl∗ < 1 − ǫ, p∗ is unknown,                              (19)
+
+and System (17) has to be resolved. The difficulty resides in the non-trivial relationship between
+the saturation pressure and saturation temperature arising from Eq. (5):
+
+                                                               B
+                                 Tsat (p) = −                                        ,           (20)
+                                                        BeA/C p−1/C (p+p   ∞,l )
+                                                                                D/C
+                                                C.W −                 C
+
+
+where W is the Lambert W function2 , which cannot be expressed analytically, calling for an
+iterative method such as Newton’s.
+       The idea of the algorithm is to start from a rough estimate of the equilibrium pressure p∗ = p,
+and the associated equilibrium temperature T ∗ = Tsat (p) and reach gradually the solution. Since
+the pressure and temperature are related at saturation, the liquid internal energy el (p, T ) and
+specific volume vl (p, T ) become two functions depending of p only, and two values for Yl∗ as
+
+   2
+       The Lambert W function is defined as z = W (zez ).
+
+
+
+
+                                                        11
+functions of the initial pressure p are obtained from System (17), by either using the mixture
+mass definition,
+
+                                                       v − vg (p)
+                                       Ylm (p) =                    ,                                  (21)
+                                                    vl (p) − vg (p)
+or the mixture internal energy definition,
+
+                                                       e − eg (p)
+                                        Yle (p) =                   .                                  (22)
+                                                    el (p) − eg (p)
+
+Indeed, these two formulas are equal only if p is exactly the equilibrium pressure p∗ , which is
+not the case a priori since the process is not isobaric.
+   Based on these two guesses, a strategy inspired by flux limiters used in high-order schemes
+[19] is adopted. Let us introduce the ratio of the liquid mass fractions variation induced by the
+mass (Y m − Y ) and internal energy (Y e − Y ) guesses for the equilibrium mass fraction,
+
+                                               Ylm (p) − Yl
+                                             r= e           .
+                                               Yl (p) − Yl
+
+An estimate of the equilibrium mass fraction is then obtained as,
+                                
+                                  if r < 0,      Yl∗ = Yl
+                                
+                                
+                                
+                                
+                                
+                                
+                                 if 0 < r < 1, Yl∗ = Ylmass
+                                
+                                
+                                                 Yl∗ = Ylenergy .
+                                
+                                if r > 1,
+                                
+
+Alternatively, it also expresses as,
+
+
+                                   r = (Ylm (p) − Yl ) (Yle (p) − Yl ) ,                               (23)
+
+         
+         if r < 0,
+         
+                        Yl∗ = Yl
+                                         h                i        h                              i    (24)
+                                                                                       e
+         otherwise     Yl∗ = Yl + sgn Ylm (p) − Yl                    m
+                                                              × Min |Yl (p) − Yl |, |Yl (p) − Yl | .
+         
+
+In the first case, the evolutions indicated by the two equilibrium guesses are discordant: one
+tends to evaporate whereas the other tends to condensate. The four quantities (Yl , Yl∗ , Ylm , Yle )
+are then likely to be very close from one another, and no mass transfer is to be considered.
+
+                                                     12
+In the other case, among (Ylm , Yle ), the closest to the initial value Yl is to be chosen. In that
+sense, the algorithm ensures equality of Eqs. (21) and (22) in the weak sense, rather than in
+the strong sense. Negative mass fractions are impossible to obtain with this algorithm. This
+can be seen from Figs. 4, 5, 7: slopes of Yge and Ygm are of different sign. Since the crossing
+of the two lines occurs at a positive mass fraction (which is the exact solution), only one of Yge
+and Ygm can be negative at a time. Following the algorithm, there are then two possibilities: if
+the initial Yg (from the hyperbolic step) is between Yge and Ygm , then nothing happens thanks
+to the Minmod-like limitation. If Yg is not between Yge and Ygm , then it is necessarily above
+the maximum of the two (since Yg > 0), and the algorithm will automatically pick the closest
+estimation (which is then positive).
+    The reason for this algorithm efficiency is illustrated in Fig. 4, which presents the evolution
+of Ylm and Yle as functions of the initial guess for the pressure, for a mixture initially away from
+thermodynamic equilibrium. It is seen that following the above algorithm, which in the depicted
+case returns Yl∗ = Yle , gives a result within half a percent of the exact value, even though the
+initial state is quite far from equilibrium: 30K below the saturation temperature at the initial
+pressure of 1atm.
+
+                                                 0.27
+
+                                                 0.26
+
+
+
+
+                          liquid mass fraction
+                                                 0.25
+
+                                                 0.24
+
+                                                 0.23
+                                                                        < 1%
+                                                 0.22
+
+                                                 0.21
+
+                                                  0.2
+
+                                                 0.19
+                                                    0.9   1       1.1   1.2    1.3
+                                                              p (atm)
+
+Figure 4: Evolution of Ylm and Yle with p (thick dashed and dashed-dotted lines resp.) corresponding to Eqs.
+(21) and (22). The exact values of Yl∗ and p∗ are found at the crossing of the two lines (). Initial state (•):
+p = 1atm, Yl = 0.2, T = Tsat − 30K= 343K. The triangles represent the value of Ylm (N) and Yle (H) evaluated by
+the algorithm. Relative error between the exact solution Yl∗ and that obtained with the algorithm is indicated.
+
+
+
+                                                                 13
+4. Further improvement: Estimate of the equilibrium pressure p∗
+
+                 When the initial conditions are such that p is far from the equilibrium pressure p∗ , or equiv-
+alently, that a small change in Yl creates an important pressure variation, the above algorithm
+may fail. Since the liquid has a low compressibility, this will be typically the case when Yl is
+close to 1 (or, equivalently Yg ≪ 1). A small variation of the liquid mass fraction Yl when close
+to unity involves large variations of pressure. Figure 5.a shows such a behavior: starting from
+a small gas mass fraction Yg = 1 − Yl = 10−3 , and far from equilibrium (T = Tsat + 30K),
+the algorithm previously described would compute Ygm = 1 − Ylm as the equilibrium mass frac-
+tion. Although the mass transfer obtained has the proper sign, which is essential to the method
+convergence, it is seen in Figure 5.a that Yg∗ is underestimated by 77%. This section aims at
+improving this estimate, while keeping a low computational cost.
+                      −1
+                     10                                                                   −1
+                                                                                         10
+
+
+
+
+ gas mass fraction                                                   gas mass fraction
+                      −2                                                                  −2
+                     10                                                                  10
+
+
+
+                                                                                                                                < 1%
+                                                            77%
+                      −3                                                                  −3
+                     10                                                                  10
+
+
+
+
+                      −4                                                                  −4
+                     10                                                                  10
+                          0   0.5   1       1.5   2   2.5   3                                 0   0.5   1      1.5    2   2.5   3
+  a                                     p (atm)                      b                                      p (atm)
+Figure 5: Evolution of Ygm and Yge from Eqs. (21) and (22) near the pure liquid bound with p (thick dashed and
+dashed-dotted lines resp). The exact values of Yg∗ and p∗ are found at the crossing of the two lines (). Initial
+state (•): p = 1atm, Yg = 0.001, T = Tsat + 30K= 403K. The triangles represent the value of Ylm (N) and Yle
+(H) evaluated by the algorithm. a) p is directly used for the initial guess of p∗ . b) Based on the improved guess
+for p∗ . Relative error between the exact solution Yg∗ and that obtained with the algorithm is indicated.
+
+
+                 As it is usually the case when looking for an approximate solution, it is convenient to identify
+the bounds for the equilibrium pressure p∗ . Let us study the variations of the equilibrium pressure
+p∗ as a function of an initial set of conditions (p, T, v, e, Yg ), where T 6= Tsat (p). The variation
+of the equilibrium pressure with the initial gas mass fraction Yg is shown in Fig. 6, for an
+initial pressure of 1atm, and a temperature 30K over the corresponding saturation temperature
+
+                                                                14
+(T = 403K). As expected, the equilibrium pressure variation is monotonic. The extrema of p∗
+correspond necessarily to its value in the limits Yg → 0 and Yg → 1.
+                                                5
+                                             x 10
+                                        3                                                6
+
+                                                             psat (T )
+                                                                                         5
+                                       2.5
+
+
+
+
+                                                                                              Relative error (%)
+                                                                                         4
+                                        2
+
+
+                            p∗ (atm)
+                                                                                         3
+                                       1.5
+                                                                                         2
+
+                                        1
+                                                                  p.Tsat (p)/T           1
+
+
+                                       0.5 −4        −3             −2            −1
+                                                                                         00
+                                        10          10            10             10    10
+                                                     gas mass fraction
+Figure 6: Evolution of p∗ as a function of an initial set of conditions (p, T, v, e, Yg ), where T = Tsat (p) + 30K and
+p = 1atm. Thick line: exact solution for p∗ . Dashed line: approximate solution, according to Eq. (27). The two
+bounds for the equilibrium pressure p∗ are indicated. The dotted curve corresponds to the relative error between
+the exact and approximate solution, showing a maximum error close to 5%.
+
+
+     In the limit Yl → 1, the mixture is mostly liquid. Mass transfer between the two phases
+does not modify the temperature significantly, as the energy is mainly the one of the liquid that
+has the highest internal heat capacity. However, a small change in Yg will lead to a significant
+pressure change. Saturation conditions lead to T ∗ = T and
+
+
+                                                           p∗1 = psat (T ).                                        (25)
+
+     In the other limit, the mixture is mostly gas. The pressure change is then related to the
+temperature change as would a constant volume gas. In our case: p/T is constant at constant
+density. The second pressure limit is then solution to p∗ /Tsat (p∗ ) = p/T , which is approximated
+as
+                                               p.Tsat (p)
+                                                          p∗2 =
+                                                          .                                  (26)
+                                                  T
+     The following step is to estimate Ylm (p) and Yle (p) at the two equilibrium pressure limits
+(p∗1 , p∗2 ) defined by Eqs. (25) and (26), according to Eqs. (21) and (22). The corresponding
+points are shown in the Fig. 7.
+
+                                                                  15
+                                              0.14
+
+                                              0.12
+
+                                               0.1
+
+
+
+
+                          gas mass fraction
+                                              0.08                                   ≈ 2%
+
+                                              0.06
+
+                                              0.04
+
+                                              0.02
+                                                               p∗1                                p∗2
+
+                                                0
+                                                0.5           1          1.5         2         2.5             3
+
+                                                                        p (atm)
+Figure 7: Evolution of Ygm and Yge from Eqs. (21) and (22) with p (thick dashed and dashed-dotted lines resp.).
+The exact values of Yg∗ and p∗ are found at the crossing of the two lines (). The approximated value of p∗ is
+found at the crossing of the two straight lines. Initial state (•): p = 1atm, Yg = 0.05, T = Tsat + 30K= 403K.
+The triangles represent the value of Ylm (N) and Yle (H) evaluated by the algorithm.
+
+
+   Assuming Ylm (p) and Yle (p) to be linear functions of p between p∗1 , p∗2 , it is straightforward
+to obtain an approximate expression for the equilibrium pressure found at the intersection of
+Ylm (p) and Yle (p),
+
+
+                                                               p∗ = (1 − θ)p∗1 + θp∗2 ,                            (27)
+
+where,
+                                                                    Ylm (p∗1 ) − Yle (p∗1 )
+                                              θ=                                                           .       (28)
+                                                     (Yle (p∗2 ) − Ylm (p∗2 )) − (Yle (p∗1 ) − Ylm (p∗1 ))
+   Fig. 6 compares the approximate equilibrium pressure with its exact value, showing that the
+maximum error is of the order of 5%. Note that these results are obtained for a mixture far
+from equilibrium initially: T = Tsat (p) + 30K. In practice, the algorithm does not have to deal
+with mixture that far from equilibrium, as it is used at each time-step of the computation.
+   Following the algorithm presented in the previous section, but based on the initial guess for
+the pressure given by Eq. (27), the estimated value for the equilibrium mass fraction Yg∗ is seen
+in Fig. 5.b to be considerably improved, down to an error of about 0.5%. The resulting final
+algorithm is summarized hereafter.
+
+
+
+                                                                           16
+ Summary of the procedure:
+   Input : p, ρ, T , Yl or Yg from the hyperbolic step.
+   Output : Yl∗ or Yg∗ the equilibrium mass fractions.
+   1) Search of pure fluid thermodynamic conditions
+
+       – Limit cases Yl∗ → ǫ and Yg∗ → ǫ are considered with computation of the pressure and
+         temperature according to the mixture equation of state (8) and (10).
+
+       – If either subcooled liquid or superheated thermodynamic conditions are found according to Eq.
+         (18), then Yl∗ or alternately Yg∗ is either ǫ or 1 − ǫ.
+
+   2) Otherwise, the thermodynamic equilibrium must be found
+   a) Estimation of the equilibrium pressure
+
+       – Calculation of p∗1 according to Eq. (25) using the temperature from the hyperbolic step.
+
+       – Calculation of p∗2 according to Eq. (26) using the temperature and pressure from the hyperbolic
+         step.
+
+       – Prediction of the equilibrium pressure p∗ according to Eq. (27) using Eqs. (4), (21), (22) and
+         (28). The mixture internal energy and specific volume come from the hyperbolic step.
+
+   b) Equilibrium computation
+
+       – Computation of the liquid mass fraction at equilibrium Yl∗ according to the Minmod-like
+         procedure (Eqs. (23) and (24)) presented in Sec. 3 using Eqs. (4), (21) and (22) estimated at
+         p∗ and T ∗ = Tsat (p∗ ).
+
+
+
+5. Results
+
+   In order to illustrate the robustness and the accuracy of the relaxation algorithm, a shock
+tube containing liquid water and its own vapor is considered, with variable initial conditions.
+Shock tube tests appear as excellent benchmarks as the flow contains shock waves, contact
+discontinuities and rarefaction fans that create some arduous conditions. In this section, the
+tube is 1 meter long and the initial discontinuity is located at 0.5 meter. Boundary conditions
+are considered as non-reflecting. The computations that follow are addressed with the first-order
+Godunov method and the HLLC Riemann solver (see Toro (1997) [24], Saurel et al. (2016) [13],
+for details). Obviously, higher order extensions can be considered, but this is not the scope of
+the present work.
+   The initial conditions correspond to both saturated liquid and vapor each time a mixture
+
+                                                  17
+is present initially. Given initial pressures and mass fractions, the initial temperatures are
+computed with Eq. (5), initial mixture energy and specific volumes are deduced from the
+definitions given by Eqs. (2).
+    This section presents the results obtained with the present relaxation solver and a classic
+root-finding procedure method such as Newton’s.
+
+5.1. Shock tube test with a mixture containing mainly water vapor
+
+    A two-phase mixture with an initial vapor mass fraction of 0.8 is considered throughout the
+entire tube with an initial pressure ratio of 2, resulting in the presence of initial density and
+temperature discontinuities. The results are shown at time t ≈ 0.8ms in Fig. 8.
+
+                                                                                             0.25
+                    1.6    ρ (kg.m−3 )                          p (MPa)
+                    1.4                                                                      0.2
+
+                    1.2
+                                                                                             0.15
+                      1
+
+                    0.8
+                                                                                             0.1
+                    150
+                           u (m.s−1 )                           T (K)                        400
+                                                                                             395
+                    100
+                                                                                             390
+                                                                                             385
+                     50
+                                                                                             380
+                                                                                             375
+                      0                                                                            −4
+                                                                                             x 10
+                  0.215
+                           Yl                                   αl
+                   0.21                                                                      3.5
+
+                  0.205                                                                      3
+                    0.2
+                                                                                             2.5
+                  0.195
+                                                                                             2
+                   0.19
+                       0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                      x (m)                                x (m)
+Figure 8: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Shock tube test with a two-phase mixture mainly made of water vapor. The dotted lines represent the
+solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 · 105 Pa, pr = 105 Pa,
+ul = ur = 0m.s−1 , Ylliq = Yrliq = 0.2. Final time: t ≈ 0.8ms. Mesh: 100 cells. For the sake of visualization, only
+50 symbols out of 100 are plotted for the non-linear Newton’s method.
+
+
+                                                        18
+   Perfect agreement is obtained between the present relaxation solver and the non-linear iter-
+ative method recalled in Appendix. Clearly the shock compression yields evaporation and the
+rarefaction results into condensation. Note that the initial left and right sides are now connected
+with the same temperature in the central area of the tube. This temperature being the satu-
+ration temperature at the current pressure T ∗ = Tsat (p∗ ). Obviously without phase transition,
+two different temperatures evolve at the central region, separated by a contact wave.
+
+5.2. Shock tube test with a vanishing liquid phase
+
+   We now address a similar test as the previous one but with a vanishing phase. The initial
+liquid mass fraction is 0.01 throughout the entire tube. The results are shown at time t ≈ 0.5ms
+in Fig. 9.
+   Perfect agreement between the two solvers is again obtained. Here the shock compression of
+the liquid-gas mixture yields total evaporation. Oppositely, the expansion wave yields conden-
+sation. Appearance of pure gas is computed without oscillations by the two methods.
+
+5.3. Shock tube test with a mixture containing mainly liquid water
+
+   A two-phase flow with an initial liquid mass fraction of 0.8 throughout the entire tube is now
+considered with the same pressure ratio as previously. The results are shown at time t ≈ 1.5ms
+in Fig. 10.
+   A condensation process is now observed at the shock while evaporation (cavitation) appears
+through the rarefaction fan. The agreement between the two methods is again excellent.
+
+5.4. Shock tube test with a vanishing gas phase
+
+   The behavior of the same methods is now examined with a vanishing vapor phase. The same
+two-phase flow shock tube is addressed with an initial liquid mass fraction of 0.999 throughout
+the entire tube. The results are shown at time t ≈8ms in Fig. 11.
+   Condensation again appears towards the shock and evaporation through expansion waves.
+Perfect agreement between the two methods is again observed. Pure liquid appearance is ob-
+tained without oscillations.
+
+
+
+
+                                                19
+                    1.4                                                                     0.25
+                          ρ (kg.m−3 )                          p (MPa)
+                    1.2
+                                                                                            0.2
+
+                     1
+                                                                                            0.15
+                    0.8
+
+                    0.6                                                                     0.1
+                                                                                            410
+                   150    u (m.s−1 )                           T (K)
+                                                                                            400
+
+                   100                                                                      390
+
+                                                                                            380
+                    50
+                                                                                            370
+
+                     0                                                                      360
+                                                                                                −5
+                                                                                            x 10
+                   0.03
+                          Yl                                   αl                           3
+                  0.025                                                                     2.5
+                   0.02                                                                     2
+                  0.015                                                                     1.5
+                   0.01                                                                     1
+                  0.005                                                                     0.5
+
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 9: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Shock tube test with a two-phase mixture involving a vanishing liquid phase. The dotted lines
+represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 · 105
+Pa, pr = 105 Pa, ul = ur = 0m.s−1 , Ylliq = Yrliq = 0.01. Final time: t ≈ 0.5ms. Mesh: 100 cells. For the sake of
+visualization, only 50 symbols out of 100 are plotted for the non-linear Newton’s method.
+
+
+
+
+                                                       20
+                                                                                            0.25
+                          ρ (kg.m−3 )                          p (MPa)
+                     6
+                                                                                            0.2
+                     5
+
+                                                                                            0.15
+                     4
+
+                     3                                                                      0.1
+                    80
+                          u (m.s−1 )                           T (K)                        400
+                    60                                                                      395
+                                                                                            390
+                    40
+                                                                                            385
+                    20                                                                      380
+                                                                                            375
+                     0                                                                          −3
+                                                                                            x 10
+
+                  0.815   Yl                                   αl                           5.5
+                   0.81                                                                     5
+
+                  0.805                                                                     4.5
+                                                                                            4
+                    0.8
+                                                                                            3.5
+                  0.795
+                                                                                            3
+                   0.79
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 10: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Shock tube test with a two-phase mixture mainly composed of liquid water. The dotted lines
+represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 · 105
+Pa, pr = 105 Pa, ul = ur = 0m.s−1 , Ylliq = Yrliq = 0.8. Final time: t ≈ 1.5ms. Mesh: 100 cells. For the sake of
+visualization, only 50 symbols out of 100 are plotted for the non-linear Newton’s method.
+
+
+
+
+                                                       21
+                                                                                            0.25
+                  1000    ρ (kg.m−3 )                          p (MPa)
+                   800                                                                      0.2
+
+                   600
+                                                                                            0.15
+                   400
+
+                   200
+                                                                                            0.1
+
+                    20    u (m.s−1 )                           T (K)                        400
+
+                                                                                            395
+                    15
+                                                                                            390
+                    10                                                                      385
+
+                     5                                                                      380
+
+                                                                                            375
+                     0
+                     1                                                                      1
+                                                               αl
+                  0.998   Yl                                                                0.8
+
+                  0.996                                                                     0.6
+
+                  0.994                                                                     0.4
+
+
+                  0.992                                                                     0.2
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 11: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Shock tube test with a two-phase mixture involving a vanishing vapor phase. The dotted lines
+represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 · 105
+Pa, pr = 105 Pa, ul = ur = 0m.s−1 , Ylliq = Yrliq = 0.999. Final time: t ≈ 8ms. Mesh: 100 cells. For the sake of
+visualization, only 50 symbols out of 100 are plotted for the non-linear Newton’s method.
+
+
+
+
+                                                       22
+5.5. Superheated vapor
+
+   Considering pure fluids at initial states, it is interesting to set initial conditions away from
+the thermodynamic equilibrium. Superheated pure vapor is considered throughout the tube.
+The temperature is therefore above the saturation temperature and is set at 450K. The pressure
+is set at 105 Pa. The initial velocity is set at −200m.s−1 at left and +200m.s−1 at right. The
+results are given at time of t ≈ 0.3ms in Fig. 12. The vapor expends and gets colder but remains
+vapor, as expected.
+
+                  0.55
+                          ρ (kg.m−3 )                          p (MPa)                      0.11
+
+                   0.5                                                                      0.1
+
+                  0.45                                                                      0.09
+
+                                                                                            0.08
+                   0.4
+                                                                                            0.07
+                  0.35
+                                                                                            0.06
+
+
+                   200    u (m.s−1 )                           T (K)                        460
+
+                   100
+                                                                                            440
+                     0
+                                                                                            420
+                  −100
+                                                                                            400
+                  −200
+                     1                                                                      1
+                          Yl                                   αl
+                   0.8                                                                      0.8
+
+                   0.6                                                                      0.6
+
+                   0.4                                                                      0.4
+
+                   0.2                                                                      0.2
+
+                     0                                                                      0
+
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 12: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Double expansion test with superheated vapor. The dotted lines represent the solutions without phase
+transition. The dashed lines represent the initial conditions: pl = 105 Pa, pr = 105 Pa, ul = −200m.s−1,ur =
+200m.s−1, Ylliq = Yrliq ≈ 0. Final time: t ≈ 0.3ms. Mesh: 100 cells. For the sake of visualization, only 50
+symbols out of 100 are plotted for the non-linear Newton’s method. The vapor expands but remains vapor.
+
+
+
+
+                                                       23
+5.6. Subcooled liquid
+    Let us now mirror the previous test and consider a pure liquid initially at 350K corresponding
+to a subcooled liquid. The pressure is still initially set at 105 Pa and the initial velocities are
+unchanged (double expansion). The results are given at two different times, t ≈ 0.165ms in Fig.
+13 and t ≈ 0.65ms in Fig. 14, exhibiting an interesting behavior.
+
+
+                  1200    ρ (kg.m−3 )                          p (MPa)                      0.12
+                  1000                                                                      0.1
+
+                   800                                                                      0.08
+
+                   600                                                                      0.06
+
+                   400                                                                      0.04
+                                                                                            0.02
+                   200
+
+
+                   200    u (m.s−1 )                           T (K)                        351.5
+
+
+                   100                                                                      351
+
+                     0                                                                      350.5
+
+                  −100                                                                      350
+
+                  −200                                                                      349.5
+                     1                                                                      1
+                          Yl                                   αl
+                                                                                            0.8
+                  0.999
+                                                                                            0.6
+                  0.998
+                                                                                            0.4
+
+                  0.997                                                                     0.2
+
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 13: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Double expansion test with subcooled liquid. Results are shown at early times (t ≈ 0.165ms) showing
+two fast expansion waves emitted into the pure liquid, and propagating at the liquid sound speed (u ± cliq ). The
+next Figure shows the evolution at longer times, where two additional waves (evaporation fronts) are emitted. The
+dotted lines represent the solutions without phase transition. The dashed lines represent the initial conditions:
+pl = 105 Pa, pr = 105 Pa, ul = −200m.s−1,ur = 200m.s−1, Ylliq = Yrliq ≈ 1. Mesh: 100 cells. For the sake of
+visualization, only 50 symbols out of 100 are plotted for the non-linear Newton’s method.
+
+
+    In Fig. 13 fast expansion waves are emitted and propagate into the pure liquid at the sound
+speed of this phase. They induce pressure drop from 0.1MPa to 0.04MPa, corresponding to
+the saturation pressure at the current temperature. This temperature is shown in the same
+
+                                                       24
+                  1200    ρ (kg.m−3 )                          p (MPa)                      0.12
+                  1000                                                                      0.1
+                   800                                                                      0.08
+                   600                                                                      0.06
+                   400                                                                      0.04
+                   200                                                                      0.02
+
+
+
+                   200    u (m.s−1 )                           T (K)                        355
+
+                   100                                                                      350
+
+                                                                                            345
+                     0
+                                                                                            340
+                  −100
+                                                                                            335
+                  −200
+                     1                                                                      1
+                          Yl                                   αl
+                                                                                            0.8
+                   0.99
+                                                                                            0.6
+                   0.98
+                                                                                            0.4
+
+                   0.97                                                                     0.2
+
+
+                      0        0.2   0.4   0.6   0.8   1   0        0.2   0.4   0.6   0.8   1
+                                     x (m)                                x (m)
+Figure 14: Evolution of the test case of Fig. 13 at longer times (here t ≈ 0.65ms). In addition to the first two
+expansion waves propagating with the liquid sound speed (u ± cliq ); two evaporation fronts appear, propagating
+with the liquid/gas mixture sound speed at equilibrium (u ± ceq ).
+
+
+
+
+                                                       25
+figure and is nearly constant in the domain, except at the center. This unphysical (but small)
+temperature increase is well known with all conservative methods and is related to the kinetic
+energy computation, that is badly computed from the momentum equation (see for example
+Cocchi et al. (1998) [25]). Due to this slight temperature increase and pressure drop, a slight
+variation of the liquid mass fraction appears.
+   From the expanded liquid at saturation pressure (0.04MPa) expansion continues as the right
+and left states still have expansion motion. Two new expansion waves now appear and are
+clearly visible in Fig. 14. They induce a pressure jump from 0.04MPa to 0.02MPa. These waves
+are evaporation fronts (Saurel et al. (2008) [6]) that propagate at u ± ceq , ceq being the mixture
+sound speed at equilibrium, lower than the sound speed given by Eq. (12). Now evaporation is
+significant, as about 4% of the liquid mass evaporates.
+   From these initial conditions of subcooled liquid in expansion, five different waves are emitted
+as shown in Fig. 15.
+
+                                                          t
+                        (u − c)eq                                             (u + c)eq
+                                                          u
+
+
+
+            u−c                                                                               u+c
+
+
+
+
+                                                                                          x
+     Figure 15: Schematic representation in a (x,t) diagram of the five waves present in Figs. 13 and 14.
+
+
+   Four of these waves are clearly visible in Fig. 13 and Fig. 14 as they correspond to the
+expansion waves already discussed. The contact wave propagating at the velocity u = 0m.s−1 is
+not visible for symmetry reasons. These results confirm the observations of Saurel et al. (2008)
+[6] regarding evaporation front dynamics in flashing flows. They also explain the kinetic relation
+of Chaves (1984) [26] which considers evaporation fronts as CJ deflagration waves. They just
+correspond to expansion waves of the equilibrium model.
+
+
+                                                     26
+6. Computational time, efficiency and simplicity
+
+   In most computational examples considered previously the computational times of the re-
+laxation solver and the non-linear Newton’s method are comparable. When dealing with test
+problems where a pure (or nearly pure) liquid is present, the relaxation algorithm is much faster.
+For example, Table 2 displays the different runtime gains for the tests shown in Figs 8 and 13 .
+                                      Relaxation solver runtime
+                            Test      Newton’s method runtime
+                                                                  Runtime gain
+                            Fig 8              0.95                    5%
+                            Fig 13             0.50                   50%
+Table 2: Comparison of the average computational time and gain for the tests shown in Figs 8 and 13. Meshes
+of 500, 1000, 1500 and 2000 cells were used and yielded the same conclusions.
+
+
+   The main argument with the present method is consequently more related to its simplicity:
+the relaxation solver presents a straight-forward implementation whereas an iterative method
+requires solving a non-linear-algebraic model that may cause difficulties as a result of non-
+linearities and single phase bounds of pure liquid and pure vapor, where it becomes ill posed.
+Besides, the root-finding Newton’s method requires the calculation of the saturation pressure
+via Eq. (5) at each iterative step, which itself requires an iterative method.
+   The reliability of the present method is quite independent of the mesh resolution or the order
+of accuracy of the numerical scheme. For instance, Fig 16 repeats the test case already presented
+in Fig 9, with a 10-cell mesh and first order Godunov numerical scheme. These results are very
+reasonable, proving robustness of the method. Results for the same test case are also given
+in Fig 16 for a higher-order solver (MUSCL-Hancock scheme with the Superbee limiter), on a
+1000-cell mesh. Again, perfect agreement is found between the present relaxation solver and the
+non-linear Newton’s method.
+   Moreover, the present method easily extends to more than one gas constituent, for example
+when a non-condensable gas is present in addition to the vapor. Such extension is possible with
+the iterative Newton’s method, but difficult.
+
+
+
+
+                                                      27
+                     0.03                                                                            0.03
+
+                            Yl                                        Yl
+                    0.025                                                                            0.025
+
+
+                     0.02                                                                            0.02
+
+
+                    0.015                                                                            0.015
+
+
+                     0.01                                                                            0.01
+
+
+                    0.005                                                                            0.005
+
+
+                                                                                                      0
+                        0        0.2      0.4   0.6    0.8    1   0        0.2    0.4   0.6    0.8   1
+
+                                          x (m)                                    x (m)
+Figure 16: Comparison of the present relaxation algorithm (thick lines) versus the non-linear Newton’s method
+(symbols). Shock tube test case with a two-phase mixture involving a vanishing liquid phase, computed on coarse
+(left figure) and fine (right figure) meshes for assessing method robustness. The dashed lines represent the initial
+conditions: pl = 2 · 105 Pa, pr = 105 Pa, ul = ur = 0m.s−1 , Ylliq = Yrliq = 0.01. Final time: t ≈ 0.5ms. The
+figure on the left represents the solutions with a 10-cell mesh and first order Godunov numerical scheme. The
+figure on the right represents the solutions with a 1000-cell mesh and MUSCL-Hancock scheme with Superbee
+limiter. Only 50 symbols out of 1000 are plotted for the non-linear Newton’s method in the figure on the right.
+The dotted lines represent the solution given in Fig 9 with a 100-cell mesh and first order Godunov numerical
+scheme. The relaxation method and iterative one tend to the same solution even with the coarse mesh.
+
+
+7. Multi-dimensional illustrations
+
+    In this section, the capabilities of the flow model are illustrated on an evaporating liquid
+jet configuration, reminiscent of coaxial liquid jets, in conditions typical of cryotechnic rocket
+engines at ignition. The flow contains liquid oxygen and vapor oxygen at cryogenic temperatures.
+The stiffened gas parameters for oxygen are given in Table 3.
+
+                                       Coefficients      Liquid phase            Vapor phase
+                                       Cp (J/kg/K)           1702                   780
+                                       Cv (J/kg/K)            695                   531
+                                       γ                     2.45                   1.47
+                                       P∞ (bar)              1062                     0
+                                       q (J/kg)            −258000                  6900
+                                       q ′ (J/kg/K)            0                   −9280
+                                         Table 3: Stiffened gas coefficients for oxygen.
+
+
+    The 2D computations are carried out on a simplified geometry given in Fig. 17.
+    The inlet boundary conditions correspond to two subsonic inflows:
+
+
+                                                               28
+                                           G                                             H
+
+
+             E                             F
+
+             D
+                                       C
+             A          B                                                                I
+
+                     X (abscissa) (mm)     Y (mm)          X(abscissa) (mm)     Y (mm)
+                 A          -20             1.75       E          -20              8
+                 B          -12             1.75       F           0               8
+                 C           -2              2.5       G           0              40
+                 D          -20              2.5       H         100              40
+
+
+                     Figure 17: Geometrical data for half the computational domain.
+
+
+    – central flow made of pure liquid oxygen, at 100K and 30m.s−1 , pressure 1MPa along
+      segment AB of Fig. 17,
+
+    – peripheral flow made of pure gaseous oxygen, at 150K and 200m.s−1 , with the pressure of
+      1MPa along segment DE of Fig. 17.
+
+    At the outlet, along segment IH, a non-reflecting subsonic boundary condition is imposed at
+1MPa. The remaining walls are treated as symmetric boundary conditions. The mesh consists
+of 360 000 triangles, with a spatial discretization varying from 0.1mm in the jet to 0.6mm in the
+far field.
+    The small scale destabilization of the liquid jet requires to extend the numerical solver pre-
+sented in Saurel et al. (2016) [13] to second order. This was achieved following the MUSCL-
+Hancock scheme with the Superbee limiter, as detailed for exemple in Toro (1997) [24].
+    Two computations have been carried out on the same mesh, with the aim of studying the
+effect of the thermochemical relaxation on the jet destabilization. The contours of mixture
+density as obtained with and without evaporation effects are compared in Fig. 18.
+    The filaments separating the main liquid core and the gas gradually vanish as a consequence
+of evaporation. Fig 19 compares the corresponding temperature contours. The thermochemical
+relaxation solver has the expected behavior: pure liquid oxygen and pure gas oxygen are free to
+
+
+                                                  29
+Figure 18: Mixture density without (top view) and with (bottom view) evaporation.
+
+
+
+
+                                       30
+Figure 19: Temperature without (top view) and with (bottom view) evaporation.
+
+
+
+
+                                     31
+evolve out of the saturation conditions (resp. at 100K and 150K), whereas T = Tsat (p) where
+the flow consists of a two-phase mixture.
+   For the configuration tested here, the CPU saving of the present algorithm over the iterative
+method is of the order of 18%, with no noticeable change in the results.
+   In future works, the thermochemical relaxation solver will be extended to take into account
+a multicomponent gas mixture (H2 , He, H2 O, etc.) which is present in many applications. Also,
+capillary effects are not included in these simulations, as the intense velocity gradients make
+them negligible in the present jet destabilization conditions. However, capillary effects may be
+of importance when the filaments start separating from the jet, and our future work will include
+them, following the strategy presented in Le Martelot et al. (2014) [14].
+
+8. Conclusions
+
+   A simple relaxation solver has been built to compute phase equilibrium in multiphase com-
+pressible flows. Computational examples have shown that the method converges to the same
+solution as methods based on iterative (and exact) equilibrium solvers. The new method uses
+two main ingredients to estimate the liquid (or vapor) equilibrium mass fraction:
+
+   – Minmod-type treatment of the source term.
+
+   – An accurate estimate of the equilibrium pressure based on some linearization of the equi-
+     librium mass fraction sources as functions of the pressure.
+
+   The method also considers single phase limits made of pure liquid and pure vapor. The
+next step will be to address gas mixtures in conjunction with a liquid phase, in the direction of
+two-phase combustion.
+
+Acknowledgements
+
+   Part of this work has been carried out in the framework of the Labex MEC (ANR-10-
+LABX-0092) and of the A*MIDEX project (ANR-11-IDEX-0001-02), funded by the Investisse-
+ments d’Avenir French Government program managed by the French National Research Agency
+(ANR). We also acknowledge funding from ANR through project ANR-14-CE22-0014.
+
+                                               32
+References
+
+ [1] B. Abramzon, W. Sirignano, Droplet vaporization model for spray combustion calculations,
+    International Journal of Heat and Mass Transfer 32 (9) (1989) 1605–1618.
+
+ [2] M. Jacobson, Fundamentals of atmospheric modeling, Cambridge University Press, 2005.
+
+ [3] D. Furfaro, R. Saurel, Modeling droplet phase change in the presence of a multi-component
+    gas mixture, Applied Mathematics and Computation 272 (2016) 518–541.
+
+ [4] M. Baer, J. Nunziato, A two-phase mixture theory for the deflagration-to-detonation transi-
+    tion (DDT) in reactive granular materials, International Journal of Multiphase Flow 12 (6)
+    (1986) 861–889.
+
+ [5] A. Kapila, R. Menikoff, J. Bdzil, S. Son, D. Stewart, Two-phase modeling of deflagration-
+    to-detonation transition in granular materials: Reduced equations, Physics of Fluids 13 (10)
+    (2001) 3002–3024.
+
+ [6] R. Saurel, F. Petitpas, R. Abgrall, Modelling phase transition in metastable liquids: appli-
+    cation to cavitating and flashing flows, Journal of Fluid Mechanics 607 (2008) 313–350.
+
+ [7] S. LeMartelot, B. Nkonga, R. Saurel, Liquid and liquid-gas flows at all speeds, Journal of
+    Computational Physics 255 (2013) 53–82.
+
+ [8] P. Downar-Zapolski, Z. Bilicki, L. Bolle, J. Franco, The non-equilibrium relaxation model
+    for one-dimensional flashing liquid flow, International Journal of Multiphase Flow 22 (3)
+    (1996) 473–483.
+
+ [9] M. Barret, E. Faucher, J. Hérard, Schemes to compute unsteady flashing flows, AIAA
+    Journal 40 (5) (2002) 905–913.
+
+[10] H. Lund, A hierarchy of relaxation models for two-phase flow, SIAM Journal on Applied
+    Mathematics 72 (6) (2012) 1713–1741.
+
+
+
+
+                                               33
+[11] A. Singhal, M. Athavale, H. Li, Y. Jiang, Mathematical basis and validation of the full
+    cavitation model, Journal of Fluids Engineering 124 (3) (2002) 617–624.
+
+[12] F. Petitpas, J. Massoni, R. Saurel, E. Lapebie, L. Munier, Diffuse interface model for
+    high speed cavitating underwater systems, International Journal of Multiphase Flow 35 (8)
+    (2009) 747–759.
+
+[13] R. Saurel, P. Boivin, O. Le Métayer, A general formulation for cavitating, boiling and
+    evaporating flows, Computers and Fluids 128 (2016) 53–64.
+
+[14] S. Le Martelot, R. Saurel, B. Nkonga, Towards the direct numerical simulation of nucleate
+    boiling flows, International Journal of Multiphase Flow 66 (2014) 62–78.
+
+[15] H. Orbey, S. Sandler, Modeling vapor-liquid equilibria: Cubic equations of state and their
+    mixing rules, Vol. 1, Cambridge University Press, 1998.
+
+[16] G. Allaire, G. Faccanoni, S. Kokh, A strictly hyperbolic equilibrium phase transition model,
+    Comptes Rendus Mathematique 344 (2) (2007) 135–140.
+
+[17] G. Faccanoni, S. Kokh, G. Allaire, Modelling and simulation of liquid-vapor phase transi-
+    tion in compressible flows based on thermodynamical equilibrium, ESAIM : Mathematical
+    Modelling and Numerical Analysis 46 (05) (2012) 1029–1054.
+
+[18] O. Le Métayer, J. Massoni, R. Saurel, Dynamic relaxation processes in compressible multi-
+    phase flows. Application to evaporation phenomena, in: ESAIM: Proceedings, Vol. 40, EDP
+    Sciences, 2013, pp. 103–123.
+
+[19] B. Van Leer, Towards the ultimate conservative difference scheme. V. A second-order sequel
+    to Godunov’s method, Journal of Computational Physics 32 (1) (1979) 101–136.
+
+[20] M. Lallemand, R. Saurel, Pressure relaxation procedures for multiphase compressible flows,
+    INRIA Report 403 (8).
+
+[21] O. Le Métayer, J. Massoni, R. Saurel, Elaborating equations of state of a liquid and its vapor
+    for two-phase flow models; élaboration des lois d’état d’un liquide et de sa vapeur pour les
+
+                                                34
+      modèles d’écoulements diphasiques, International Journal of Thermal Sciences 43 (3) (2004)
+      265–276.
+
+[22] O. Le Métayer, R. Saurel, The Noble-Abel Stiffened-Gas equation of state, Physics of Fluids
+      28 (4) (2016) 046102.
+
+[23] A. Wood, A textbook of sound, G. Bell and Sons Ltd., London, 1930.
+
+[24] E. F. Toro, Riemann solvers and numerical methods for fluid dynamics: A practical intro-
+      duction, Springer Science & Business Media, 1997.
+
+[25] J. Cocchi, R. Saurel, J. Loraud, Some remarks about the resolution of high velocity flows
+      near low densities, Shock Waves 8 (2) (1998) 119–125.
+
+[26] H. Chaves, Changes of phase and waves on depressurization of liquids with high specific
+      heat, Mittl Maz Planck Institut Strmungsforschung 77.
+
+AppendixA. Analytical expressions for the iterative algorithm
+
+   Based on the expressions of Ylm (p∗ ) and Yle (p∗ ) from Eqs. (21) and (22), let us introduce the
+following function:
+
+                   f (p) = [el (p) − eg (p)] [v − vg (p)] − [e − eg (p)] [vl (p) − vg (p)] ,   (A.1)
+
+whose solution is the exact equilibrium pressure obtained with Newton’s iteration,
+
+                                                             f (p)
+                                              pn+1 = pn −            .                         (A.2)
+                                                             f ′ (p)
+The derivative of f with respect to the pressure is given by,
+                                                          
+                                ′       df   ∂f         ∂f    dT
+                               f (p) =     =         +           .                             (A.3)
+                                        dp    ∂p T ∂T p dp
+∂f       ∂f
+             
+∂p T
+     and ∂T p
+              are straightforward to derive analytically. In the case p ≪ p∞,l , they reduce to,
+
+                                   
+                              ∂f            (γg − 1) Cv,g T (γl Cv,l T − e + ql )
+                                        =                                                      (A.4)
+                              ∂p    T                       p2
+
+                                                       35
+                
+           ∂f           Cv,g (−2γl (γg − 1) Cv,l T + (γg − 1) (e − ql )) + (γl Cv,l − Cv,g )pv
+                    =                                                                                   (A.5)
+           ∂T   p                                        p
+To compute dT
+           dp
+              let us recall the saturation temperature.
+
+                                                           B
+                            T = Tsat (p) = −                                                          (A.6)
+                                                    BeA/C p−1/C (p+p∞,l )D/C
+                                               CW −            C
+
+where W is the Lambert W function. Differentiating the above function and making use of the
+Lambert W function leads to,
+
+
+  dTsat                                       B((D − 1)p − p∞,l )
+        =                                                                                     ,   (A.7)
+   dp     C 2 p(p + p       )W  −
+                                  Be A/C p −1/C (p+p∞,l )D/C
+                                                               W  −
+                                                                    BeA/C p−1/C (p+p∞,l )D/C
+                                                                                               + 1
+                        ∞,l                    C                               C
+
+
+which can be conveniently expressed as
+
+                                    dTsat   T 2 ((D − 1)p − p∞,l )
+                                          = sat                     .                                   (A.8)
+                                     dp    p(p + p∞,l )(B − CTsat )
+
+
+
+
+                                                     36
+

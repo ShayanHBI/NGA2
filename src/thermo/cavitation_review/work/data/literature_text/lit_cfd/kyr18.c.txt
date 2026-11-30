@@ -1,0 +1,1165 @@
+Advances in Colloid and Interface Science 260 (2018) 46–64
+Contents lists available at ScienceDirect
+Advances in Colloid and Interface Science
+journal homepage: www.elsevier.com/locate/cis
+Modelling cavitation during drop impact on solid surfaces
+Nikolaos Kyriazis ⁎, Phoevos Koukouvinis, Manolis Gavaises
+School of Mathematics, Computer Science & Engineering, Department of Mechanical Engineering & Aeronautics, City University London, Northampton Square EC1V 0HB, United Kingdom
+Available online 25 August 2018
+The impact of liquid droplets on solid surfaces at conditions inducing cavitation inside their volume has rarely
+been addressed in the literature. A review is conducted on relevant studies, aiming to highlight the differences
+from non-cavitating impact cases. Focus is placed on the numerical models suitable for the simulation of droplet
+impact at such conditions. Further insight is given from the development of a purpose-built compressible twophase ﬂow solver that incorporates a phase-change model suitable for cavitation formation and collapse; thermodynamic closure is based on a barotropic Equation of State (EoS) representing the density and speed of
+sound of the co-existing liquid, gas and vapour phases as well as liquid-vapour mixture. To overcome the
+known problem of spurious oscillations occurring at the phase boundaries due to the rapid change in the acoustic
+impedance, a new hybrid numerical ﬂux discretization scheme is proposed, based on approximate Riemann
+solvers; this is found to offer numerical stability and has allowed for simulations of cavitation formation during
+drop impact to be presented for the ﬁrst time. Following a thorough justiﬁcation of the validity of the model assumptions adopted for the cases of interest, numerical simulations are ﬁrstly compared against the Riemann
+problem, for which the exact solution has been derived for two materials with the same velocity and pressure
+ﬁelds. The model is validated against the single experimental data set available in the literature for a 2-D planar
+drop impact case. The results are found in good agreement against these data that depict the evolution of both the
+shock wave generated upon impact and the rarefaction waves, which are also captured reasonably well. Moreover, the location of cavitation formation inside the drop and the areas of possible erosion sites that may develop
+on the solid surface, are also well captured by the model. Following model validation, numerical experiments
+have examined the effect of impact conditions on the process, utilizing both planar and 2-D axisymmetric simulations. It is found that the absence of air between the drop and the wall at the initial conﬁguration can generate
+cavitation regimes closer to the wall surface, which signiﬁcantly increase the pressures induced on the solid wall
+surface, even for much lower impact velocities. A summary highlighting the open questions still remaining on the
+© 2018 Elsevier B.V. All rights reserved.
+Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Literature review . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Summary of methodologies applied to droplet impact assuming incompressible liquids .
+Models for cavitation and interaction with surfaces . . . . . . . . . . . . . . . . .
+Models suitable for single-bubbles (microscales) . . . . . . . . . . . . . .
+Cavitation models suitable for engineering scales . . . . . . . . . . . . . .
+Thermodynamic closure . . . . . . . . . . . . . . . . . . . . . . . . .
+Droplet impact and compressibility effects . . . . . . . . . . . . . . . . . . . . .
+The present contribution . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Numerical method . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Model assumptions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Governing equations . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Thermodynamic model . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Discretization . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+E-mail address: nikolaos.kyriazis@city.ac.uk (N. Kyriazis).
+https://doi.org/10.1016/j.cis.2018.08.004
+0001-8686/© 2018 Elsevier B.V. All rights reserved.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Results . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Riemann problem . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Planar drop impact . . . . . . . . . . . . . . . . . . . . . . . . . . .
+2-D axisymmetric drop impact . . . . . . . . . . . . . . . . . . . . .
+Conclusions . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Acknowledgements . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Exact Riemann problem for multi-material problems . . . . . . . . . .
+Pressure is only a function of density and mass fraction . . . . . .
+Pressure is a function of density, internal energy and mass fraction .
+Exact solver derivation . . . . . . . . . . . . . . . . . . . . .
+Isentropic compression . . . . . . . . . . . . . . . . . . . . . . .
+References . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+Droplets impacting onto solid or liquid surfaces are of signiﬁcant importance in many engineering applications, oceanography, food science
+and even forensics; see selectively [1–6] among many others. For isothermal conditions, the Weber We, Reynolds Re, Ohnesorge Oh and
+Froude Fr numbers are frequently utilized to characterise the droplet
+impact outcome; these are deﬁned as We ¼ σimp , Re ¼ l μimp , Oh ¼
+locity normal to the wall surface, D is the droplet diameter, μl and ρl are
+the dynamic viscosity and density of the liquid droplet respectively, σ is
+the surface tension and g is the gravitational acceleration. A number of
+post-impact outcomes are known for the normal/inclined impact of
+spherical droplets onto ﬂat and smooth surfaces [7,8]. In the vast majority among the cases of practical interest, the ﬂow conditions and the
+evolution of the droplet shape upon impact can be described assuming
+that the liquid and the surrounding media behave as incompressible
+media. Still, out of the very broad literature on the subject, or interest
+to the present paper are the cases of impact at velocities of the order
+of 200m/s (M ≈ 0.6 for air at room temperature and atmospheric pressure) which are high enough for compressibility effects to become important. Moreover, at such conditions pressure waves developing
+within the liquid during impact may induce cavitation formation within
+the droplet volume. Cavitation as a phenomenon involves the formation
+of vaporous/gaseous cavities in the bulk of liquid, due to localized static
+pressure drop. This can happen due to strong accelerations, high velocities or pressure waves. In the ﬁrst case, cavitation is termed as ‘hydrodynamic’ and may occur in any device operating with liquids, e.g.
+propellers, turbines, pumps, valves etc. In the second case, cavitation is
+termed as ‘acoustic’, since it is induced by the presence or interaction
+of acoustic waves. Phase-change during cavitation is inertial driven [3]
+as opposed to phase-change processes driven by the temperature difference between the liquid, air and the solid surface. Moreover, for the high
+impact velocity conditions leading to cavitation formation, the impact
+outcome is expected to be in the splashing regime, where a corona is initially formed and gradually disintegrates into a number of droplet fragments. Such impact velocities can be realised, for example, in steam
+turbines and aircraft components. The steam in the turbine engine operating at low pressure conditions is prone to condensation and thus,
+water droplets are formed. These droplets travel with the ﬂow and
+can impact the turbine blades with high speeds [2,9]. The problem is
+further complicated by the subsequent cavitation formation and collapse induced by the pressure waves developing within the droplet's
+volume. At such conditions, surface erosion and damage may occur,
+not only because of the impact pressure, but also due to the pressure increase occurring during the collapse of the cavitation bubbles. The early
+experimental work of Field et al. [10] documented that the edge pressures depend on the impact velocity and the angle between the liquid
+and the solid surfaces (see also [11]). More recently, Field et al. [12] presented high-speed images of impacted liquids using several different
+techniques. By adding gelatine in the water, they produced 2-D planar
+‘droplets' between two transparent plates while impact was achieved
+by a projected third plate. The shock waves produced and the resulting
+vapour formation due to cavitation within the bulk of liquid has been
+observed qualitatively. So far, no other studies are known in this ﬁeld.
+The present paper aims to contribute to this area by conducting initially
+a literature review on the subject, followed by numerical simulations
+from a purpose-built computational model. The literature review starts
+with a summary of relevant numerical works for droplet impact of incompressible liquids. Then a short review on phase-change models
+and numerical methodologies for cavitation, relevant to the current
+study is included, followed by a review of the studies that have addressed the role of compressibility during droplet impact. As already
+mentioned, in the absence of computational studies in the literature
+for droplet impact in the presence of cavitation formation and subsequent collapse, the paper presents results from a newly developed computational ﬂuid dynamics ﬂow solver suitable for such conditions.
+Following validation against the experiments of [12], parametric studies
+aim to provide further inside on the problem physics.
+2.1. Summary of methodologies applied to droplet impact assuming incompressible liquids
+Both experiments and complex numerical simulations based on the
+solution of the Navier-Stokes equations have been utilized to characterise the impact process of liquid droplet onto solid or liquid surfaces.
+Within the context of incompressibility and at conditions that surface
+tension (i.e. sufﬁciently small We numbers) dominates the temporal
+development of the phenomenon, Lagrangian (interface tracking) and
+Eulerian (interface capturing) approaches, or even a combination of
+the two have been utilized to simulate the process. For example, Harlow
+and Shannon [13] where the ﬁrst to employ the Lagrangian approach
+using a marker-and-cell (MAC) ﬁnite difference algorithm ignoring surface tension and viscosity, while the volume of ﬂuid (VOF) model was
+introduced by Hirt and Nichols [14]; later Youngs [15] proposed a 3-D
+volume tracking algorithm (see also [16]). Aniszewski et al. [17] made
+a comparative study among different VOF methodologies. Numerous
+follow-up studies have addressed the problem under various impact
+conditions [18–20], different ﬂuids [21], elevated wall temperatures
+[22], impact on non-ﬂat [23,24] or complex [6,25] surfaces and impact
+of stream of droplets [26,27]. Apart from the VOF method, the Piecewise linear Interface Calculation (PLIC) approach [28,29], the Weighted
+Linear Interface Calculation (WLIC) method, which was introduced by
+Yokoi [30] and independently by Marek et al. [31] and the Tangent of
+Hyperbola for Interface Capturing (THINC) interface reconstruction
+scheme, which was described by [32]; the more recent works of
+[33,34] are an extension of THINC scheme. Fukai et al. [7] developed a
+ﬁnite element model (FEM) for the incompressible ﬂow equations but
+the hyperbolic character of the equations was obtained by the artiﬁcial
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+compressibility method. Although the VOF method was originally developed and has been mainly used for incompressible ﬂows, it has
+been also extended to compressible ﬂuids, see for example [33,35–39].
+Nowadays, VOF methods with arbitrary unstructured meshes have become popular and have been implemented in the open source CFD toolbox OpenFOAM [40,41]. Along these lines, Gerris, an open source
+incompressible VOF solver with adaptive mesh reﬁnement capabilities,
+originally developed by Popinet [42], has been used for two-phase ﬂows
+where surface tension is prevalent but without modelling phase-change
+phenomena (see also [43]). Overall, such methods are in principle applicable to cases with cavitation developing during the droplet impact;
+however, as it is demonstrated later, accurate modelling of the liquidgas interface becomes important at time scales much longer than the
+cavitation formation and collapse, and thus these methods are less important or can be even not accounted for such problems.
+2.2. Models for cavitation and interaction with surfaces
+As the physics and relevant models for cavitation are the primary
+focus of the present work, an extended summary of models is provided.
+The review considers models applicable both to microscales (single
+bubble collapses) or cavitation clouds comprising a large population of
+bubbles and thus more suitable for problems of engineering interest.
+The thermodynamic closure of such models is also brieﬂy addressed.
+2.2.1. Models suitable for single-bubbles (microscales)
+From a historical perspective, interaction of cavitation bubble collapse with a nearby solid surface has been studied since 1970 [44]
+(see also the experimental works of Launterborn et al. [45–47]). Along
+similar lines are the investigations of [48,49] on bubble deformation
+and collapse near a wall, employing the Boundary Element Method
+(BEM). This method is still being used for high ﬁdelity bubble simulations [50] and interactions with deformable bodies [51,52]. Despite its
+relative simplicity and accuracy, BEM is susceptible to instabilities and
+it is difﬁcult to handle topological changes of the bubble interface [53],
+which require regularization and smoothing. Moreover, the potential
+solver, at the core of BEM, lacks small scale dissipative mechanisms
+leading to singularities [54]. Extensions of BEM involve Euler/NavierStokes ﬂow solvers, which may include compressibility effects as well
+and sharp interface/ interface capturing/tracking techniques [55].
+More recent work employs multiphase ﬂow techniques for handling
+of the gas/liquid interface [56,57] using a Homogeneous Equilibrium
+Model. Apart from single ﬂuid approaches, various interface tracking
+methodologies have been employed for the prediction of pressure due
+to bubble collapse. A notable example of high-end simulations of bubble
+cloud collapse is [58]; the authors performed simulation of a resolved
+bubble cloud, consisting of 15,000 bubbles in the vicinity of a wall,
+using a supercomputer. Representative studies using the Volume Of
+Fluid (VOF) approach to predict bubble collapses and jetting phenomena include [59–61]. Instead of VOF, other authors [62,63] used the
+Level Set (LS) technique for analyzing the effect of different bubbles at
+different distances from nearby walls. Both techniques have their advantages and disadvantages; VOF ensures conservation, whereas LS offers high accuracy calculation of the interface curvature and surface
+tension. An alternative to interface tracking methodologies is the front
+tracking method [54], such as the one used in [64] for the simulation
+of gas bubbles collapsing in ﬁnite/inﬁnite liquid domains. This method
+differs from VOF or LS, in the sense that the interface is explicitly tracked
+by a set of Lagrangian marker points that deﬁne the interface topology,
+enabling high ﬁdelity simulations and predictions to be made, without
+smearing of the interface. Assessing current methodologies, the treatment of the vapour/gas and liquid mixture, both Homogeneous Equilibrium [57] or non-equilibrium interface tracking immiscible ﬂuid
+methodologies are applicable. While both methodologies have been
+successfully employed for studying the pressure ﬁeld generated on the
+wall due to the collapse of nearby bubbles for various conﬁgurations,
+the methodology of interface capturing is deﬁnitely less restricting,
+allowing one to simulate gaseous/vaporous mixtures within the bubble,
+while also prescribing ﬁnite rate of mass transfer and giving the opportunity of imposing surface tension, which is important in the case of
+bubble nucleation. The front tracking method has the advantage of
+being capable of incorporating the capabilities of the interface tracking
+and the two ﬂuid approach, without interface diffusion; however, it is
+somewhat problematic in complicated interface topologies [65]. With
+regards to simultaneous simulations of pressures resulting from the collapse of cavitating bubbles and material response to induced load, very
+few studies have been published [66–68].
+2.2.2. Cavitation models suitable for engineering scales
+Cavitation models applied to length/time scales of practical or engineering interest, can be classiﬁed into three categories. The ﬁrst approach invokes the thermodynamic equilibrium assumption, leading
+to an effective mixture equation of state that returns the vapour volume
+fraction directly from the cell-averaged ﬂuid state [56]. As this mixture
+model constitutes a natural sub-grid scale model for the thermodynamic ﬂuid state, recovering the limit of individual bubbles for sufﬁcient
+resolution, it can be employed within a physically motivated implicit
+LES approach [69]. Whereas all practical applications in engineering relevant cases at high ambient pressures indicate that the equilibrium
+model gives the correct prediction in terms of cavitation and wave dynamics, detailed investigations of incipient cavitation or wall-bubble interactions may depend on other processes, for example, gas content,
+wall crevices and local heating effects. For such phenomena at single
+bubbles, interfacial effects are potentially important and can be treated
+by sharp-interface methods [56,70]. The second approach is based on
+the introduction of a rate equation for the generation of vapour that employs explicit source/sink terms. Both Eulerian-Eulerian and EulerianLagrangian formulations can be used to track the vapour production
+and its interaction with the liquid. For example, Eulerian-Eulerian
+models use a bubble-cloud model applied to Reynolds-averaged turbulence modelling [71,72] and LES. In the model of [73] instead of treating
+cavitation as a single mixture, the two-ﬂuid method was employed; two
+sets of conservation equations are solved, one for the liquid and one for
+the vapour phase. With this approach the two phases can have different
+velocities. Another variant of the bubble model is the approach of
+[74,75] in which the classical interface capturing Volume of Fluid
+(VOF) method was utilized for simulating the scalar volume fraction
+of a bubble cloud. Similar models are currently available in commercial
+CFD models [76–78]. Typically, these models utilize the asymptotic form
+of the Rayleigh-Plesset equation of bubble dynamics. They all require information on the bubble number density and population present in the
+liquid prior to the onset of cavitation, while, depending on their complexity and sophistication, they may include or ignore mass transfer between the liquid and the vapour phases and may consider or not gas
+content in the liquid. It is clear that at their current state such models require case-by-case tuning of the involved parameters in order to predict
+The Eulerian-Lagrangian formulation also aims to provide a coupling
+between the interaction between the liquid (Eulerian) and vapour (Lagrangian) states. One of the most important models in this category is
+the Lagrangian cavitation model of [79,80] that uses the RayleighPlesset equation of bubble dynamics for estimating the cavitation volume fraction. More recent advances (selectively [81–83]) have proposed models that account for collective compressibility and shock
+wave interaction effects in polydispersed cavitating ﬂows. Some models
+do exist for predicting the collapse process of individual vapour/air bubbles or bubble clouds within the bulk of the liquid or even near a wall
+surface (selectively [84–87]) but most of them have not been applied
+to ﬂows of industrial interest while effects such as chemical composition change, heat transfer and liquid heating are ignored. It is also
+worth mentioning that effects of dissolved gas, multi-component ﬂuids
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+(such as fuels) and pre-existing nucleation sites in the ﬂuid have not
+The third approach for describing cavitation effects is by employing
+Probability Density Functions (PDF) and related transport models. In
+[88] a PDF transport model is used for the vapour fraction, based on
+the Boltzmann transport equation, in order to model the highly dynamic
+and stochastic interaction of the turbulent ﬂow ﬁeld with the cavitation
+structures. An additional novelty of [88] is the fact that the solution of
+the PDF is done entirely in an Eulerian framework, avoiding the expensive cost and the inaccuracies induced by coupling an Eulerian and Lagrangian solver. The authors have shown that by coupling the PDF
+method with a compressible LES framework, they obtained good results
+for a variety of Venturi-like tubes and shapes. The applicability of such
+models to engineering-scale problems has not been tested yet. Finally,
+apart from the aforementioned models, which are based on the ﬁnite
+volume framework, there have been efforts for describing cavitation
+using alternative frameworks. Examples of such works may include
+(a) simulation of cavities due to the entry of high speed objects, using
+the mesh-less Smoothed Particle Hydrodynamics (SPH) [89] and the Finite Element method (FEM) [90], (b) simulation of cavities at the wake
+of submerged bodies in liquid [91], using Distributed Particle Methods
+and focusing on the SPH method in particular, (c) simulations of forward step geometries, resembling the oriﬁce of injectors, using Lattice
+Boltzmann methodologies [92]. These examples are, of course, non-exhaustive. There are many different approaches, most of them at an infancy stage, for attacking the phenomenon of cavitation, each having
+speciﬁc advantages and disadvantages on speciﬁc ﬂow types. On the
+other hand, the Finite Volume framework is mature enough and offers
+better handling of the underlying ﬂow phenomena with less uncertainties over the physics for general ﬂow types.
+A common issue that is found in bubble dynamics simulations in the
+recent literature is the EoS of the materials involved and, more generally, material properties and their variation in respect to pressure and
+temperature. It is well known that gas/vapour bubbles may be at sub-atmospheric conditions when at maximum size, but during the last stages
+of the collapse pressures may reach the order of GPa and temperatures
+the magnitude of several thousand Kelvin. In the literature, however, it
+is commonly assumed that liquids behave according to the stiffened gas
+EoS and the gas/vapour as an ideal gas [58,93,94] despite the strong evidence that the stiffened gas EoS may not be adequate, since it cannot
+replicate at the same time both the correct density and the speed of
+sound of the liquid [95]. For this reason, many researchers have recently
+turned towards more accurate relationships for describing the materials
+involved [57,96] developed by the authors. Such accurate EoS have been
+formulated by NASA [97,98] or in other investigations [99].
+The value of the calculated pressures on the wall can be indicative of
+the loading expected. However, these are subject to grid resolution, as
+mentioned earlier. Moreover, erosion is observed after long operation
+time, which is something that is not addressed here.
+2.3. Droplet impact and compressibility effects
+The aforementioned studies regarding cavitation have never been
+applied so far to cases of droplet impact. There are some studies addressing compressibility effects but they have been considered only in
+a small part of the relevant literature. The analytic solutions of Heymann
+[100] and Lesser [101] were the ﬁrst to consider compressibility.
+Heymann [100] performed a quasi-steady state 2-D analysis of the dynamics of impact between a compressible liquid droplet and a rigid surface. However, this analysis is only valid for the initial stages of the
+impact, during which the shock is attached to the solid surface, so the
+jetting in the contact edge could not be predicted. Later on, Lesser
+[101] expanded this work and took into account the elasticity of the surface while he also gave an analytic solution of the 3-D droplet impact
+problem (see also [6]). Numerical simulations have been also employed.
+For example, a front tracking solution procedure was proposed by Haller
+et al. [102] for high-speed impact of small size droplets. A rectangular ﬁnite difference Eulerian grid and a moving lower dimension Lagrangian
+one to track the location of the wave fronts have been utilized (see also
+[103]). In another compressible approach, Sanada et al. [104] used the
+multicomponent Euler equations to model high-speed droplet impact.
+They developed a third-order WENO scheme with an HLLC Riemann
+solver and the time advancement was achieved by a third-order TVD
+Runge-Kutta. More recently, Niu and Wang [105] developed a compressible two-ﬂuid model for the Euler equations and they proposed
+an approximated linearized Riemann solver for the liquid-gas interface.
+Surface tension was neglected due to high We number, as well as in the
+above high-speed droplet impacts. Furthermore, they showed that
+higher impact speed results in higher impact pressure and possible
+damage in the solid surface. Algorithms able to handle liquid-gas interface have been also developed by Lacaze et al. [106], Örley et al. [107]
+and Gnanaskandan and Mahesh [108] but droplet impacts have not
+been simulated so far. More recently, Shukla et al. [35] solved the
+multi-component compressible ﬂow equations with an interface compression technique aiming to capture the thickness of the interface
+within a few cells. Summarising, it can be said that although vast number of studies are available for compressible ﬂows, these have not been
+applied so far to cases of droplet impact at conditions inducing cavitation within its volume.
+With the exception of the observations of Field et al. [12], to the
+author's best knowledge, there is no other experiment and no numerical
+study published in which the formation and development and cavitation within the bulk of the impacting droplet is considered; the only relevant numerical study is the work of Niu et al. [105], where cavitation
+zones have been identiﬁed but without actually simulating the phasechange process. The aforementioned experimental data of Field et al.
+[12] have not been so far simulated by any of the studies available in
+This problem is addressed here for the ﬁrst time using a newly developed numerical algorithm implemented in OpenFOAM. For modelling cavitation, the thermodynamic closure is achieved by a barotropic
+approach for the three phases [107]. In order to keep the conservative
+form of the solved equations, the gas phase is modelled by a VOF-like
+method. Moreover, a hybrid numerical ﬂux, which is free of numerical
+dispersion in the phase boundaries and suitable for a wide range of
+Mach number ﬂows, is also proposed. The numerical model is utilized
+to demonstrate and quantify the effect of pressure-driven phase change
+taking within the drop's volume during the initial stages of impact. The
+pressures induced on the solid wall during the collapse of cavitation are
+computed as function of the impact conditions and are compared to
+those resulting from the impact itself. Moreover, the inﬂuence they
+have of the temporal development of the splashing liquid during the initial stages of impact are explained.
+The paper is organized as follows. In the following section, the numerical method is described, including the EoS for the three phases
+and the time/space discretization employed. Then the results are presented and discussed; veriﬁcation and validation of the numerical
+method is performed against the the exact Riemann problem and the
+2-D drop impact experiment [12], respectively. Then a parametric
+study utilizing 2-D axisymmetric drop impacts is performed for different impact velocities; the most important conclusions are summarised
+at the end. Finally, in Appendix A, the methodology for deriving the
+exact solution to the Riemann problem for the multi-material Euler
+equations is discussed; this methodology was used to obtain the exact
+solution for the benchmark Riemann problem. In Appendix B, the temperature difference in an isentropic compression process is calculated,
+justifying that way the choice of the barotropic EoS.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+In this section, the developed numerical methodology
+(2phaseFoam), able to predict liquid, vapour and gaseous phases co-existence under equilibrium conditions has been developed in OpenFOAM
+[109]; this has been based on the single-phase solver rhoCentralFoam.
+Initially, the main assumptions adopted for the application of the
+model to drop impact cases inducing cavitation are justiﬁed, followed
+by the mathematical description of the model itself.
+The three dimensional compressible Euler equations in conservative
+For the cases of drop impact investigated here, the ﬂow can be considered inertia driven since the Reynolds number Re is 106; typically
+this is calculated for impact velocity 110 m/s, D = 10 mm, ρl =
+998.207kg/m3 and thus, the viscous effects can be neglected. Moreover,
+interest is focused primarily during the initial stages of impact when
+cavitation formation and its subsequent collapse take place; these
+occur during the early stages of splashing which is also inertia driven,
+so the solution of the Euler equations instead of the full Navier-Stokes
+are rendered suitable for capturing the relevant physics. Furthermore,
+the minimum Weber number We in the present drop impact simulations is calculated to be around 105 and thus, surface tension is negligible; the minimum Froude number Fr is 88 and therefore the
+gravitational forces are insigniﬁcant compared to inertia. Due to the
+high impact velocities which result in high We and therefore neglecting
+the surface tension, contact angle boundary conditions are not explicitly
+deﬁned. Zero gradient boundary condition in the transport equation for
+the gas mass fraction is used at the wall instead (equivalent to a contact
+angle of 180∘). Surface wettability plays an important role only when a
+low velocity ﬁeld is noticed in the lamella and therefore adhesion forces
+become signiﬁcant [25]. However, in the present study the lamella velocity is approximately 10 times higher than the uimp = 110 m/s and
+therefore such effects are ignored.
+In the HEM approach which is followed in the present work, inﬁnite nucleation points and inﬁnite mass transfer rate are assumed, so
+thermodynamic equilibrium is achieved instantaneously. In order to
+add nucleation sites in the Eulerian framework, a mass transfer
+model is necessary, such as the Singhal model [75], the ZwartGerber-Belamri Model [110] or similar. However, such models are
+empirical and case dependent and thus, tuning is necessary. Alternatively, an Eulerian approach for the liquid and a Lagrangian method
+for the discrete bubbles based on the modiﬁed Rayleigh-Plesset
+equation has been employed in [111–113]. Apart from having a restricted validity for spherical bubbles, which is a strong assumption,
+such models signiﬁcantly increase the computational cost. All things
+considered, the Eulerian diffuse interface approach, which is not possible to capture discrete nucleation sites has been utilized here as a
+compromise between model complexity and numerical efﬁciency
+and due to lack of information for the composition and the character
+of the nuclei [114]. This methodology has been demonstrated to accurately predict the Rayleigh collapse of vaporous structures (see
+[107,115,116]). Given the original conﬁguration and the ﬁnal simulation time, which corresponds to the early stages of drop splashing,
+sharp interface algorithms have not been used in the present study.
+The drop is initially placed next to the wall impinging with velocity
+uimp into stagnant air and as a consequence, there is no drop motion
+in the air before the impact. The latter would necessitate sharp interface schemes in order to avoid having a diffusive interface while the
+drop is travelling in the air. In addition, at later stages of splashing,
+which are not simulated in the present study, sharp interface algorithms are necessary in order to provide a smear-free interface. Finally, temperature effects are not taken into account in the present
+study, since they are negligible. The interested reader is addressed
+to Appendix B, where this assumption is justiﬁed.
+where k = 1,2,3 denotes the x, y, z directions. The following initial and
+boundary conditions are used for the PDE system:
+is the conservative solution vector, ρ is the mixture density, ρYg is the
+gas mass fraction and ρu is the mixture momentum. Here the absence
+of the energy equation is due to the barotropic approach (see section
+3.3), whereas a transport equation for modelling the non-condensable
+gas phase is used. The ﬂux tensor F is the convective term and can be
+analysed into x, y and z components: F ¼ ½F1
+A homogeneous-mixture approach is used for describing the liquid,
+liquid-vapour regime (referred as mixture from now on) and gas
+phases, which means that the three phases are in mechanical and thermal equilibrium. The mixture density ρ is:
+ρ ¼ β lm ½ ð1−α v Þρl þ α v ρv  þ βg ρg ;
+In the above relation, the subscripts l, m, g represent the liquid, mixture and gas regimes respectively, whereas lm refers to the liquid-vapour mixture which is governed by a single EoS and it is treated as a
+single ﬂuid. The volume fraction is denoted by β and α is the local volume fraction. The density of the component i = l, m, g can be found
+where the volume fraction β of the i component is:
+the mass fraction Yi of the i component is:
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+and the local volume fraction can be calculated from the formula:
+where ρl, sat is the density of the liquid at saturation condition and c is
+the speed of sound of the liquid or the mixture, depending on the saturation pressure psat. The gas phase, has been modelled by an isothermal
+ideal gas EoS and thus, the gas density is given by:
+the liquid or mixture regions. Therefore, Eq. (16) is solved iteratively,
+in case the computed pressure does not fulﬁl the original assumption.
+In practice, the algorithm is repeated for no more than three iterations.
+The single ﬂuid model for the liquid and mixture is extended by a
+transport equation for the non-condensable gas. A linear barotropic
+model has been utilized for the pure liquid and mixture (lm). The density ρlm of the latter is:
+ρlm ¼ ρl;sat þ 2 ðp−psat Þ;
+where the reference temperature is Tref = 293.15K and the speciﬁc gas
+constant is Rg = 287.06 J/(kg K). The barotropic approach is followed
+since the temperature difference in the following simulations is negligible (the interested reader is referred to Appendix B, where the temperature difference in an isentropic compression process is calculated).
+Differentiating isentropically Eq. (11) with respect to density, constant speed of sound for the liquid and mixture is found for water: cl
+= 1482.35 m/s and cm = 1 m/s, following Brennen [114] and Örley et
+al. [107]. For the ideal gas, the speed of sound is calculated from:
+qﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+where the speciﬁc heat ratio γ ¼ Cpv is unity (isothermal approach). In
+the three phase mixture, the speed of sound between lm and g phases
+is determined by the Wallis speed of sound [114,117]:
+¼ ρL=R u⋆k 6 u1 7 þ p⋆ 6
+where the interface velocity u⋆k is approximated by:
+C L uLk þ C R uRk þ pL −pR ;
+and C is the acoustic impedance C = ρc. The interface pressure p⋆ is:
+p⋆ ¼ ð1−βÞp⋆;incr þ βp⋆;comp :
+replacing the volume fraction βg from Eq. (7) and eliminating βlm by
+using Eq. (9) and Eq. (12), a quadratic equation for the pressure is derived:
+In order to calculate the pressure of the mixture, a closed form equation of state describing the co-existence of three phases is employed
+ρ ¼ βlm ρl;sat þ 2 ðp−psat Þ þ βg
+Due to the large variation in the speed of sound, the Mach number in
+three phase ﬂows can range from 10−2 up to 102 or even higher [118].
+As it can be seen in the previous sub-section from Eq. (13) and (11),
+the speed of sound can vary from 1 m/s in the mixture regime, up to
+1482.35 m/s in the liquid region, whereas in the gaseous phase the
+speed of sound is 290m/s. This is an obstacle in density-based solvers,
+since they are prone to slow convergence and dispersion in low Mach
+number ﬂows [119–121]. In order to handle the low Mach number
+problem, a hybrid ﬂux, suitable for multiphase ﬂows, is proposed here
+The aforementioned ﬂux is based on the Primitive Variable Riemann
+Solver (PVRS) [122] and the Mach consistent numerical ﬂux of Schmidt
+et al. [123]. That way, an efﬁcient and robust solver is developed, by utilizing an approximated Riemann solver, instead of the exact one. At the
+same time, the numerical scheme is suitable for subsonic up to supersonic ﬂow conditions. The numerical inviscid ﬂux in the k direction at
+the i + 1/2 interface takes the following form:
+In Eq. (22), the interface pressure is the sum of the incompressible
+and the compressible parts, where the incompressible contribution is:
+and the compressible contribution is:
+C L pR þ C R pL þ C R C L uLk −uRk
+Depending on the Mach number, the contribution of the incompressible or the compressible part in Eq. (22) is more dominant and
+B ¼ ρ Y g −1 þ ρl;sat − 2 −
+The blending coefﬁcient is α ∼ (10,100). For incompressible single
+phase ﬂow, Eq. (23) is taking the form of 12 ðpL þ pR Þ since CL = CR. However, for two-phase ﬂows, Eq. (23) is much closer to the exact solution.
+Linear interpolation (2nd order spatial accuracy) with van Leer ﬂux
+limiter has been used [124]. A four stage Runge-Kutta (RK), 4th order
+In the case of two real solutions p1, p2 ∈ ℝ, the largest root of Eq. (16)
+is kept. The speed of sound in Eqs. (17), (18) and (19) is set to either cl or
+cm, depending on the pressure at the previous time step for identifying
+where the Mach number M is deﬁned as:
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+accurate in time has been implemented for time advancement [122], in
+order to capture the waves which are propagating in the domain.
+that is Un+1(x = L) = Un(x = L) and Un+1(x = 0) = Un(x = 0). A CFL
+number of 0.5 was chosen for the time step selection in the explicit algorithm. Comparison between the exact and the numerical solution is
+shown in Fig. 1 at time t = 0.1μs, where second order of spatial accuracy
+with 500 equally spaced cells in the x direction was used for obtaining
+the numerical solution. A close-up view in order to compare ﬁrst and
+second order in space schemes with resolution either 500 or 1000
+equally spaced cells in the x direction is shown in Fig. 2. In Fig. 1, the
+exact solution of the Riemann problem and the computed one are in satisfactory agreement and the wave pattern has been correctly captured.
+As it was expected in Fig. 2, the 2nd order solutions in space have minimal numerical diffusion, which is dominant in the 1st order schemes. In
+addition, the computed solution is getting closer to the exact by increasing the mesh resolution and the numerical diffusion is eliminated. No
+dispersion is noticed at the boundary interface (between the gas and
+the liquid), which is the case when using conventional schemes such
+as HLLC or similar. The exact solution of the Riemann problem is not
+trivial for multi-material cases and it has been derived following the
+Appendix A of the present paper.
+In this section, veriﬁcation and validation of the numerical method is
+performed; then, the effect of various impact velocities on a 2-D axisymmetric drop impact is investigated. The Riemann problem is chosen for
+verifying the algorithm accuracy and demonstrating its ability to resolve
+wave dynamics. Possible difﬁculties of the numerical scheme, which is
+prone to numerical diffusion and dispersion, especially at the phase
+boundaries are also investigated. The 2-D planar drop impact case is
+then selected for qualitative validation of the propagating shock and
+the reﬂected expansion waves against available experimental data. Finally, the 2-D axisymmetric drop impingement on a solid wall is
+modelled for different impact velocities, in order to investigate the extent of the cavitation zone and how bubble collapse can possibly lead
+to material erosion. The drop impact simulations are summarised in
+Table 1, where the Reynolds, Weber and Froude numbers are calculated.
+The second test case examined is a planar ‘drop’ impact on a solid
+wall for which experimental data are available [12]. A 2-D simulation,
+with second order discretization in space has been performed in order
+to validate the algorithm against the 2-D experimental data of Field et
+al. [12]. In the experimental apparatus of [12], a small quantity of liquid
+was placed between two transparent plates, separated by a small distance. Due to surface tension, the liquid formed a circular area of diameter D = 10 mm; the distance between the two plates is negligible
+compared to the diameter D. The impact was modelled by a third
+plate which was projected with velocity 110m/s among the two plates.
+In the numerical simulation, the water drop (Y = 0) and the surrounding air (Y = 1) were set as initial conditions in the transport equation
+for the gas mass fraction. Therefore, the centre of the drop was placed
+at (x0, y0) = (0,0.00505)m in the computational domain (−0.2,0.2) ×
+(0,0.2) m; 150 cells have been placed along the initial drop radius R
+(grid size ∼33 μm). The same cell size as in the drop radius has been
+kept until distance 2R in the positive and negative x-direction and
+until 1.5R in the positive y-direction. After that, a stretching ratio of
+1.05 has been applied, resulting in a total amount of 380 k cells (see
+the left image of Fig. 3). A CFL number of 0.5 was chosen for the time
+step selection (Δt ∼ 5 ⋅ 10−9 s) in the explicit algorithm. Initially,
+the pressure of the surrounding air and the water drop is atmospheric,
+Numbering, description, impact velocity, Reynolds, Weber and Froude numbers of the
+drop impact cases which have been simulated. As wedge are denoted the 2-D axisymmetric simulations and no air means that in the initial condition the drop is attached to the
+wall, in comparison to the rest of the simulations where the drop is 3 cells above the wall
+in the beginning of the simulation.
+The ﬁrst benchmark case is the Riemann problem in the computational domain x ∈ [−0.5,0.5] with initial conditions for the left state:
+ρL = 998.2 kg/m3, uL = 0 m/s, Yg = 0 and for the right state: ρR =
+0.017 kg/m3, uR = 0 m/s, Yg = 1. Wave transmissive boundary conditions have been used for the left and the right sides of the shock tube,
+Fig. 1. Veriﬁcation of the two-phase solver in the Riemann problem. Comparison of the x-velocity (left), pressure (middle) and density (right) between the exact and the numerical
+solution at time t = 0.1 μs. Second order accuracy in space with 500 cells has been used.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 2. Close-up view of the Riemann problem. Comparison of the x-velocity (left) and pressure (right) between the exact and the numerical solution at time t = 0.1μs. First and second
+order spatial accuracy schemes with resolution of 500 and 1000 cells have been used.
+p(t = 0) = 101326Pa. In this way, the initial density for the two phases
+is calculated from the barotropic EoS: ρl(t = 0) = 998.207kg/m3 and ρg
+(t = 0) = 1.204kg/m3. Zero gradient boundary conditions have been
+selected for the right, left and upper faces, whereas the lower face is
+set as wall. In Fig. 4 the experiment [12] (left) and the numerical solution (right) for the drop impact are compared.
+The main mechanisms noticed both in the experimental work
+[10,12] and past numerical simulations [102,104,105] are jetting, as
+well as shock and expansion waves; these are also identiﬁed in the present study. In the aforementioned compressible numerical studies, cavitation was not modelled and different impact conditions were
+simulated compared to the present work. In frame (a) the drop impacts
+the wall, whereas in the next frame, a shock wave is forming, as a result
+of the impact. While the liquid close to the impact point is compressed,
+the information of the impact has not travelled in the rest of the drop,
+which is still moving with the impact velocity [100]. Those two regions
+are separated by the shock front (frame (b)), which is created by individual wavelets emanating from the contact edge [10,101]. In the preliminary stages of the impact, the edge velocity is higher than the
+speed of sound and there is a tendency to decrease. As long as the
+edge velocity is higher than the shock speed, the shock is attached to
+the contact edge. When the edge velocity reaches the critical value of
+the shock speed, the shock wave is detached from the contact line
+(frame (c)) and it is propagating in the rest of the liquid (until frame
+(g)). This mechanism is responsible for the expansion of the liquid
+and the jetting, which is created in the contact edge (frame (d), denoted
+as J in the experimental results). In frames (e), (f) and (g), the shock
+wave is reﬂected normal to the free surface as an expansion wave
+which focuses in the inner region of the drop. These low pressure
+areas are potential cavitation regimes and their extent, as well as the
+volume of the vapour depend on the impact velocity [105]. In frames
+(g), (h), the shock wave reaches the highest point of the drop and it is
+then reﬂected downwards. In the last frames, the jetting is more advanced and the reﬂected shock is shown in the upper middle of the
+drop at frames (i) and (j) (denoted as R in frame (i) and focused to
+point F in frame (j) of the experiment).
+Comparing the present simulation with previous experimental studies of Field et al. [12], similar wave structures at the same time scale are
+noticed. The edge pressure in the contact edge is around 0.22GPa and it
+exceeds the water hammer pressure [10], which is estimated about
+0.16GPa, where the water hammer pressure is deﬁned as pwh = ρlcluimp.
+The shock wave moving upwards and its reﬂection have been recognized at similar time frames between the experiment and the simulation. Furthermore, the jetting (starting from frame (d)) is around ten
+times the impact speed, or even higher, as it has been mentioned in
+[10]. Rarefaction waves have been also identiﬁed in the later stages of
+the drop impact and they follow the same pattern as in the experimental study. The production of vapour in the ﬁnal stages is evident due to
+the pressure drop and the areas where vapour is generated are in accordance to the experiment. However, in the experimental study the maximum volume of vapour is in the centre of the drop, whereas in the
+present work, vapour is more dominant on the upper sides,
+Fig. 3. Computational grids for the planer drop impact (left) and for the 2-D axisymmetric drop impact (right).
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 4. Validation of the numerical solution (right) against experiment (left) for a 2-D drop impact on a solid wall with impact velocity 110m/s. The interframe time is t = 1μs. The left ﬁgure
+is taken from Field et al. [12].
+perimetrically of the drop. This is because the bulk liquid tension cannot
+be captured with the present methodology.
+4.3. 2-D axisymmetric drop impact
+The previous simulation is now performed in a 2-D axisymmetric
+computational domain, in order to model the impact of spherical
+drops. A 3-D simulation would generally capture the 3-D interfacial instabilities due to surface tension, but since the We number is above 105
+and in order to reduce the computational cost, a 2-D axisymmetric simulation is performed instead. The drop impact time scale is timpact = D/
+uimp and in the present conﬁguration for impact velocity uimp =
+110 m/s is calculated to be timpact ≈ 9 ⋅ 10−5 s, whereas the cavitation
+collapse time is approximated from the characteristic Rayleigh time t cav
+qﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+and it is calculated to be tcav ≈ 2.2 ⋅ 10−5 s.
+Starting from the half of the 2-D meshes of 4.2, a wedge of 5 degrees
+has been simulated by taking advantage of the axial symmetry (see
+the right image of Fig. 3). The same initial and boundary conditions
+are kept, apart from the wedge faces and the axis of symmetry. At the
+beginning, a grid independence analysis is performed and then, the effect of the impact velocity magnitude is investigated for the intermediate grid. Second order accurate spatial discretization schemes have been
+used for this simulation and a CFL number of 0.5 was chosen for the time
+step selection (Δt ∼ 3 ⋅ 10−10 s) in the explicit algorithm. In the following ﬁgures, pressure has been non-dimensionalized with the water
+hammer pressure pwh, velocity with the impact velocity uimp and the dimensionless time is calculated from: t ¼
+uimp is the time of the impact, based on the initial conﬁguration (in cases
+where the drop is not attached to the wall, but there is air between
+them). This way, the shock wave will be at the same y-position at a
+given non-dimensional time for all impact velocities.
+In Fig. 5 the results of the grid independence study are shown, for an
+impact velocity of 110m/s. Three different grids have been utilized, with
+117k, 380k and 1.5M cells. In the ﬁne area: (0,2R) × (0,1.5R) the resolution of 330 × 225, 660 × 450 and 1320 × 900 cells has been used for the
+three different grids. On the left-hand side of Fig. 5, the maximum wall
+pressure with respect to time is shown and on the right-hand side the
+generated volume of vapour at a line parallel to the y axis (x =
+0.6mm) at time t = 1.19 is plotted. The maximum wall pressures are
+similar for all grids and the peak noticed in the vapour volume fraction
+after y = 0.8 is almost identical for all resolutions. It can be concluded
+from the above study that there is convergence of the solution for the
+selected grid resolutions. The intermediate grid (380 k cells), referred
+as case 2 from now on, is considered to be accurate enough and it is selected for the rest of the simulations.
+In Figs. 6 and 7 the evolution of the drop impact is shown for case 2.
+More speciﬁcally, in Fig. 6 the pressure ﬁeld (left half) and the velocity
+magnitude (right half) are shown in conjunction with the isosurface
+of 0.5 gas mass fraction on the left ﬁgures; whereas on the right ﬁgures,
+the numerical Schlieren is depicted by utilizing different scales for the
+inner and the outer computational domain of the drop in order to capture the different waves, which are propagating in the liquid water
+and in the air. In Fig. 7 the wall pressure (lower part) and the vapour
+volume fraction (upper part) combined with the isosurface of 0.5 gas
+mass fraction are demonstrated for case 2. The main mechanisms and
+the ﬂow pattern in the 2-D axisymmetric simulation (case 2) are similar
+to the planar one (case 1) for the same impact velocity (110 m/s). At
+time t = 0.44 the drop has already impacted the wall and the shock
+wave is visible in the Schlieren ﬁgure. The jetting has started, however
+it is more evident at time t = 0.89 and it is responsible for the non-
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 5. Grid independence study for three different grids (coarse, intermediate, ﬁne). Maximum wall pressure with respect to time is shown on the left. The values of the vapour volume
+fraction on the right ﬁgure are exported at a line parallel to the y axis starting from x = 0.6mm, z = 0 at time T = 0.083. Wall pressure is divided by pwh, time is measured from the moment
+of the impact and it is non-dimensionalized with τ = D/cl, whereas distance y has been divided by the drop diameter D.
+spherical shape of the drop. As the shock moves to the upper half of the
+drop, it is reﬂected on the drop surface and expansion waves, which are
+moving downwards, are noticed in the Schlieren ﬁgures, starting from
+time t = 0.89. Those rarefaction waves create low pressure areas and
+thus, cavitation is noticed at times t = 1.19 and t = 1.48 (see also Fig.
+7). The maximum wall pressure is realised at the moment of the impact
+and it decreases afterwards (see Fig. 12).
+The planar and the axisymmetric solutions exhibit many similarities; nevertheless, there is a discrepancy in the pressure ﬁeld between
+case 1 and case 2. The maximum wall pressure is higher in case 1, as it
+can be seen in Fig. 8 and has been also noticed in previous studies
+[10]. In case 1 the shock wave propagates in a cylindrical pattern and
+it is reﬂected on the upper half surface of the cylinder, whereas in case
+2 the shock wave travels in a spherical pattern and it is reﬂected on
+the upper surface of the spherical drop. The three-dimensionality of
+the latter results in a shock wave of the half pressure strength
+(∼10MPa), compared to the planar case (∼20MPa).
+In Fig. 9, the above results are compared to lower impact velocities,
+55 m/s and 27.5 m/s at the same dimensionless time t = 1.48. The
+same conﬁguration as in the left image of Fig. 6 is followed here as
+well. The drop spreading at lower impact speeds is less dominant and
+the drop is closer to the spherical shape, as it can be seen from the
+drop isosurface plots. On the other hand, in case 2 the transition to
+splashing is evident, as the jetting area is split to two different regions.
+Furthermore, the high pressure area and the lamella are larger in case
+2 but the ratio ∣umax ∣ /uimp in all cases (case 2–4) is between 7.2 and
+11, whereas the ratio pmax/pwh is around 0.13. Although the above indicate similar non-dimensional maximum pressures and jetting velocities
+regardless the impact velocity, it is worth pointing out that the maximum pressure and velocity ﬁelds are signiﬁcantly lower in case 3 and
+4. For example, the jetting velocity is reduced by even one order of magnitude (∼1400m/s in case 2 and ∼190m/s in case 4).
+In order to compare the vapour generated for each impact velocity at
+the same non dimensional time t = 1.48, slices with the vapour volume
+contour (upper) combined with the same isosurface are shown in Fig.
+10 for case 2, 3 and 4. For the highest impact velocity (case 2) the vapour
+volume is increased even one order of magnitude compared to the
+values of lower velocities. It can be concluded that the amount of the vapour and the extent of the cavitation area, which is generated at later
+stages, monotonically depends on the impact velocity (this is also evident in Fig. 12 where 6 different impact velocities are examined). The
+wall pressure (bottom) is also depicted in Fig. 10; although the
+maximum is approximately the same for all cases, it extends to a larger
+area for higher impact velocities.
+At a later stage of the drop impact (Fig. 11), the splashing is more evident than at time t = 1.48. In Fig. 11 the pressure ﬁeld (left slice) and
+the velocity magnitude (right slice) are shown in conjunction with the
+isosurface of 0.5 gas mass fraction on the left ﬁgures, whereas on the
+right ﬁgures the wall pressure (lower slice) and the vapour volume fraction (upper slice) combined with the isosurface of 0.5 gas mass fraction
+are demonstrated for case 2. Several vaporous regions have been created
+from the rarefaction waves and they start collapsing consecutively. At
+times t = 3.19 and t = 3.56 the third and second vaporous regions
+have just collapsed respectively. A peak in the pressure due to the
+shock wave created by the collapse is noticed at times t = 3.56 and t
+= 3.64, however the location (far away from the wall) and the strength
+(maximum pressure is 0.09pwh) cannot denote erosion.
+In Fig. 12 a parametric study for six different impact velocities (case
+2–7) is performed for the intermediate grid resolution, where the maximum wall pressure (left) and the generated volume of vapour (right)
+with respect to time are plotted. As it has been already discussed in
+the previous paragraph and in previous studies [7,105], it is straightforward that higher impact velocities result in higher wall pressures (al;wall
+is almost constant regardless of the impact
+velocity). More production of vapour due to the reﬂection of a stronger
+shock developing during the liquid-solid contact is calculated. The cavitation inside the drop may also contribute to pressure increase on the
+solid surface at the bubble collapse stage. This is shown on the wall pressure ﬁgure, where at higher impact velocities there are small peaks occurring at later times (case 7).
+It is remarkable that the initial conﬁguration can affect the existence
+or not of cavitation and material erosion close to the wall, even for low
+impact velocities. As initial condition in case 8 is now selected the drop
+to be attached to the wall (in contrast to case 1–7), so there is no air between them. To demonstrate that the impact velocity is not the determining factor here, uimp = 27.5m/s was selected. Surprisingly enough,
+in Fig. 13 vapour is created at the impact point and a vaporous region
+is formed above it due to a rarefaction wave at an early stage of the impact. The maximum vapour volume fraction created is even three times
+higher than case 2 at time t = 1.48, where the impact velocity is four
+times larger. Consequently, there is a signiﬁcant increase in the pressure
+ﬁeld due to the collapse, as it can be observed in Fig. 14, which results in
+around 60% higher wall pressure, compared to case 3. In practice, the
+above case can be realised at steam turbine blades, where the rareﬁed
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+vapour phases has been developed and implemented in OpenFOAM.
+Moreover, a Mach number consistent numerical ﬂux, capable of handling
+a wide range of Mach number ﬂows and producing smooth solutions at
+the phase boundaries has been proposed. The main model assumptions
+and simpliﬁcations have been justiﬁed for the ﬂow conditions of interest
+to the present study. The developed algorithm was then validated against
+the Riemann problem, followed by the comparison against the 2-D planar
+‘drop’ impact experiment, showing satisfactory agreement, as similar
+ﬂow patterns have been identiﬁed. Following, simulation of the impact
+of spherical drops on a solid surface have been performed, including for
+the ﬁrst time the simulation of cavitation formation and collapse. These
+cavitation regimes are formed by the reﬂection of the shock wave on
+the outer surface of the drop as an expansion wave.
+The drop impact time scale is timpact = D/uimp and in the present conﬁguration for impact velocity uimp = 110m/s is calculated to be timpact
+≈ 9 ⋅ 10−5 s, whereas the cavitation collapse time is approximated
+qﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+from the characteristic Rayleigh time t cav ¼ 0:915R0;vap p −p
+is calculated to be tcav ≈ 2.2 ⋅ 10−5 s. The signiﬁcantly larger time scale
+(timpact ≈ 9 ⋅ 10−5 s) of the drop impact phenomenon in comparison to
+the characteristic time of the cavitation collapse (tcav ≈ 2.2 ⋅ 10−5 s) justiﬁes why the collapse of the vaporous regions inside the drop don't affect the shape of the drop and its splashing. Increased impact velocity
+may result in more damage and possibly material erosion not only because of higher impact pressure, but also due to the collapse of the vaporous bubbles inside the drop. It is found that the initial location of
+the drop with respect to the solid surface, which actually means the absence or not of gas around the drop, can inﬂuence the volume of cavitation generated at the initial stages of the impact. If there is no gas
+between the drop and the solid surface, pressure can get close to its
+maximum value, which is at the moment of the impact (pwh) and material erosion may take place (pwh = 160MPa for uimp = 110m/s and the
+yield strength of steel is 200 − 300 MPa). It should be clariﬁed here
+that the above phenomenon can even occur at low impact velocities,
+for instance at impact velocity uimp = 27.5m/s.
+Fig. 6. Drop impact at velocity 110m/s. Left ﬁgure: Iso-surface of liquid mass fraction for Yg
+= 0.5 combined with pressure (left half) and velocity magnitude (right half). Right ﬁgure:
+Density gradient magnitude, different scale for the interior and the exterior of the drop.
+Pressure and velocity are divided by pwh and uimp respectively, whereas time is
+measured from the moment of the impact and it has been non-dimensionalized with D/cl.
+environment implies very low steam density, consequently there is little drop/vapour interaction.
+In the present work, the impact of drops onto solid surfaces at conditions inducing cavitation within its volume have been addressed. Initially,
+a literature review on the subject has been given, focusing primarily on
+computational studies. It is apparent that the vast majority of them assume incompressible liquids and aim to resolve the temporal development of the drop/gas interface. Studies that consider the heat transfer
+and phase-change phenomena induced during impact at elevated wall
+temperature as well as wettability effects have not been addressed
+here. However, more relevant to the present study are the conditions at
+high impact velocities where liquid compressibility becomes important.
+For conditions inducing cavitation within the drop's volume, only one
+set of experiments is reported in the literature while no computational
+study has been performed so far. Aiming to provide further inside to
+this problem, an explicit density-based solver of the Euler equations,
+able to model the co-existence of non-condensable gases, liquid and
+The research leading to these results has received funding from the
+MSCA-ITN-ETN of the European Union's H2020 programme, under
+REA grant agreement n. 642536. The authors would also like to acknowledge the contribution of The Lloyd's Register Foundation. Lloyd's
+Register Foundation helps to protect life and property by supporting engineering-related education, public engagement and the application of
+Appendix A. Exact Riemann problem for multi-material problems
+In this section, the methodology for ﬁnding the exact solution to the
+Riemann problem for the multi-material Euler equations is derived. In
+the literature there are limited works discussing exact Riemann solvers
+for multi-material applications. Mainly, these focus on multiple velocities, pressures and temperature ﬁelds, see e.g. [125,126]. The discussion
+here will be limited to just two different materials sharing the same velocity, pressure and temperature ﬁelds. The materials will be referred to
+as material-1 and material-2, however the methodology may be extended to any number of materials. For the sake of generality, the discussion will not be limited to an explicit form of equation of state.
+Instead, the equations of state for the two distinct materials will be assumed to depend on density and internal energy only, i.e. have a form
+p = p(ρ) or p = p(ρ, e), which may have an explicit formula or be in tabular form as in [96,127]. Material variation will be tracked using a mass
+fraction transport equation which will affect the mixture equation of
+state. Thus, the mixture equation of state that will be examined is of
+the form p = p(ρ, Y) or p = p(ρ,e,Y), where Y is the mass fraction of material-2, deﬁned in Eq. (9). Following Toro [122], the form of the
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+The same nomenclature as in the rest of the paper is used.
+A.1. Pressure is only a function of density and mass fraction
+In case the mixture pressure is only a function of density and mass
+fraction, p = p(ρ, Y) the conservative variables and the ﬂux vector are:
+To derive the Jacobian matrix, it is convenient to recast the U and F
+(U) vectors and equation of state p = p(ρ, Y), as:
+The Jacobian matrix is calculated as:
+Fig. 7. Drop impact at velocity 110m/s. Iso-surface of liquid mass fraction for Yg = 0.5
+combined with wall pressure (lower part) and vapour volume fraction (upper part).
+Pressure is divided by pwh and time is measured from the moment of the impact and it
+has been non-dimensionalized with D/cl.
+After calculating all terms and replacing back the conservative variables:
+The eigenvalue analysis of the Jacobian matrix results to:
+where c is the speed of sound equal to
+λ1, λ3 eigenvalues are non-linear waves (shock waves or rarefaction
+waves) and the λ2 eigenvalue is a linearly degenerate wave associated
+Fig. 8. Comparison of the maximum wall pressure between a planar 2-D and a 2-D
+axisymmetric simulation at impact velocity 110 m/s. Wall pressure is nondimensionalized with pwh and time is measured from the moment of the impact and it
+has been non-dimensionalized with τ = D/cl.
+A.2. Pressure is a function of density, internal energy and mass fraction
+In case the mixture pressure is only a function of density, internal energy and mass fraction, p = p(ρ,e, Y) the conservative variables and the
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 9. Comparison of the pressure (left slice) and the velocity magnitude (right slice) for uimp = 22.5m/s (left), uimp = 55m/s (middle) and uimp = 110m/s (right) at non dimensional time
+t = 1.48. The iso-surface of liquid mass fraction for Yg = 0.5 is also shown. Pressure and velocity are divided by pwh and uimp respectively, whereas time is measured from the moment of the
+impact and it has been non-dimensionalized with D/cl.
+where E = 1/2u2 + e, with e the internal energy. To derive the Jacobian
+matrix, it is convenient to recast the U and F(U) vectors and EoS p = p
+6 u − u þ ρu þ 2 e þ 2p−2ρ ∂p þ 2eρ þ 2Y ∂p
+The Jacobian eigenvalues [λ1, λ2, λ3, λ4] are:
+Fig. 10. Comparison of the vapour volume fraction (upper) and wall pressure (bottom) for uimp = 22.5m/s (left), uimp = 55m/s (middle) and uimp = 110m/s (right) at non dimensional
+time t = 1.48. The iso-surface of liquid mass fraction for Yg = 0.5 is also shown. Pressure is divided by pwh and time is measured from the moment of the impact and it has been nondimensionalized with D/cl.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 11. Later stage of drop impact at velocity 110m/s. Left ﬁgure: Iso-surface of liquid mass fraction for Yg = 0.5 combined with pressure (left slice) and velocity magnitude (right slice).
+Right ﬁgure: Iso-surface of liquid mass fraction for Yg = 0.5 combined with wall pressure (bottom slice) and vapour volume fraction (upper slice). Pressure and velocity are divided by pwh
+and uimp respectively, whereas time is measured from the moment of the impact and it has been non-dimensionalized with D/cl.
+where c is the speed of sound, deﬁned as: c ¼
+qﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃﬃ
+The waves associated with λ1, λ4 eigenvalues are non-linear waves
+(shock waves or rarefaction waves) and the λ2, λ3 eigenvalues are linearly degenerate waves associated with a contact discontinuity.
+Despite the difference in the Jacobian matrix structure with respect
+to the single material, ideal gas Euler equations [122], the eigenstructure
+is very similar. In both cases (pressure is function of ρ, Y or pressure is a
+function of ρ, e, Y), the eigenvalues correspond to two non-linear waves
+and one contract discontinuity wave. In fact, since the material interface
+will travel at the contact discontinuity, allows to split the original multimaterial Riemann problem, to two coupled single-material Riemann
+problems, as shown in Fig. A.15 and A.16.
+Consequently, to solve the multi-material Riemann problem exactly,
+one has to do the following procedure:
+- Assume an initial star region velocity, u⋆.
+- Based on this assumed u⋆, solve each material separately, with a single material Riemann solver, assuming that the contact discontinuity
+is a moving wall at velocity uwall = u⋆. General Riemann solvers for
+arbitrary equations of state in the form of p = p(ρ) or p = p(ρ, e)
+may be found in [96]. The solution of each single-material problem
+is done assuming wall boundary conditions, i.e. pR = pL, ρR = ρL,
+but uR = − uL + 2uwall. For example, in Fig. A.16, when solving for
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Fig. 12. Maximum wall pressure (left) and generated vapour volume (right) with respect to time for different impact velocities. Wall pressure is divided by pwh, time is measured from the
+moment of the impact and it has been non-dimensionalized with τ = D/cl, whereas vapour volume is divided by the initial drop volume.
+Fig. 13. Close-up view of case 8 at non-dimensional times t = 0.15 (left), t = 0.18 (medium) and t = 0.25 (right). Slices of vapour volume fraction combined with isoline of liquid mass
+fraction for Yg = 0.5 are shown. Time has been non-dimensionalized with D/cl.
+ρL ð2uwall −uL Þ eL T . Similarly for material-2, the left state con-
+ditions are U ¼ ½ ρR ρR ð2uwall −uR Þ eR T .
+- After solving the two individual Riemann problems for material-1
+and material-2, the calculated star region pressure for the two materials p⋆1 and p⋆2 is not necessarily the same. Thus, the u∗ velocity must
+be corrected iteratively, until p⋆1 = p⋆2.
+- Once p⋆1 = p⋆2 up to a prescribed tolerance, the exact solution of
+the Riemann problem is the superposition of the two individual problems, i.e. the L and L ∗ states from material-1 and R
+and R∗ states from material-2. Note that in cases of large disparities in the acoustic impedance of the materials (e.g. liquid/gas interfaces), p ⋆ will be very sensitive to small
+variations of u ⋆ for the stiff phase, thus under-relaxation of
+Fig. 14. Close-up view of case 8 at non-dimensional times t = 0.15 (left), t = 0.18 (medium) and t = 0.25 (right). Slices of pressure combined with isoline of liquid mass fraction for Yg =
+0.5 are shown. Time has been non-dimensionalized with D/cl and pressure with pwh.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+Initial conﬁguration for the Riemann problem of Appendix A.3.1.
+Initial conﬁguration for the Riemann problem of Appendix A.3.2.
+Initial conﬁguration for the Riemann problem of Appendix A.3.3.
+Initial conﬁguration for the Riemann problem of Appendix A.3.3.
+Temperature difference for isentropic compression of liquid water. Properties are derived
+As a demonstration of the aforementioned solver, the following
+cases will be examined and compared with PVRS solvers in literature
+[122]. The material properties are as follows:
+material-1: Liquid EoS, p = c2L (ρ − ρl, sat) + psat, cL = 1482.35 m/s,
+psat = 2340Pa, ρl, sat = 998.16kg/m3.
+material-2: Gas EoS, p = ρRgTref, Rg = 287.06J/(kgK), Tref = 293K.
+The initial conﬁguration of the Riemann problem is shown in Table
+A.2. The exact solution is p⋆ = 1430.9 Pa and u⋆ = 0.067 m/s. The
+PVRS-solver, using average states between L, R fails to properly predict
+the star region; in fact, it predicts p⋆ = 50666.7Pa (3440.9% deviation
+from exact) and u⋆ = 0.11 m/s (66.9% deviation from exact). On the
+other hand, the PVRS-solver outlined in Section 3.4, predicts p⋆ =
+1430.9 Pa (practically identical to exact solution) and u⋆ = 0.066 m/s
+(0.2% deviation from exact). Note that this is the same case used for validation in section 4.1.
+The second Riemann problem is a much more demanding case, since
+there is a huge pressure and density variation between the L, R states.
+The initial conﬁguration of this Riemann problem is shown in Table
+A.3. The exact solution is p⋆ = 144.4 Pa and u⋆ = 2.73 m/s. The PVRSsolver, using average states between L, R again fails to properly predict
+the star region, due to the averaging; in fact, it predicts p⋆ = 20.2 ⋅
+105 Pa (1,400,000% deviation from exact) and u⋆ = 4.56m/s (66.7% deviation from exact). On the other hand, the PVRS-solver outlined in
+section 3.4, predicts p⋆ = 144.4Pa (practically identical to exact solution) and u⋆ = 2.72m/s (0.32% deviation from exact).
+In this case, although the pressure and density ratios are much lower
+than the case in section Appendix A.3.2, the challenge is to predict the
+induced depressurization due to the high gas velocity. The initial conﬁguration of this Riemann problem is shown in Table A.4. The exact solution is p⋆ = 81548 Pa and u⋆ = 2.68 m/s. The PVRS-solver, using
+average states between L, R again fails catastrophically, predicting a negative p⋆; it predicts p⋆ = − 154923Pa (290% deviation from exact) and
+u⋆ = 9.46 m/s (250% deviation from exact). On the other hand, the
+PVRS-solver outlined in section 3.4, predicts p⋆ = 82025Pa (0.59% deviation from exact solution) and u⋆ = 2.67 m/s (0.33% deviation from
+Also, in order to demonstrate the capability in predicting temperature effects and taking into account energy equation, a case examined
+by Saurel et al. [126] will be discussed. This case involves interaction
+Fig. A.16. Equivalent splitting of the multi-material Riemann problem to two coupled single-material Riemann problems.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+of vapour and liquid dodecane, modelled as ideal gas and stiffened gas
+respectively. The properties of the materials are:
+material-1: Liquid, stiffened gas EoS, p = e(γL − 1)ρ − γLp∞, e ¼ cv;L
+T þ pρ∞ , cv, L = 1077J/(kgK), p∞ = 4 ⋅ 108 Pa, γL = 2.35.
+material-2: Ideal gas EoS, p = ρRgTref, e = cv, GT, Rg = 48.9J/(kgK), cv,
+The initial discontinuity in this case is described in Table A.5. The
+exact solution with the described solver is p⋆ = 186835.8kg/m3, u⋆ =
+140.7 m/s, ρ⋆, L = 454.9 kg/m3, ρ⋆, R = 3.68 kg/m3 which is identical
+Appendix B. Isentropic compression
+In Table B.6, isentropic compression of liquid water starting from
+saturation conditions (T = 293 K, p = 2317Pa) is calculated based on
+the properties of [128,129]. The temperature increase is negligible for
+pressure 2500bar (∼6K) and even for higher pressures, temperature increase is not signiﬁcant in comparison to the other phenomena which
+take place. For example, in the previous drop simulations for impact velocity 110 m/s, the maximum pressure is 1460bar resulting in temperature increase less than 3.5K. The above justify the barotropic EoS which
+was selected and the omission of thermal effects.
+Fig. A.15. Wave structure of the Riemann problem for the multi-material Euler equations
+for a general equation of state p = f(ρ,e,Y).
+[1] Rein M. Phenomena of liquid drop impact on solid and liquid surfaces. Fluid Dyn
+Res 1993;12:61–93 doi:10.1016/0169-5983(93)90106-K.
+[2] Crane RI. Droplet deposition in steam turbines. Proceed Inst Mech Eng Part C 2004;
+218(8):859–70 arXiv:http://dx.doi.org/10.1243/0954406041474200, doi:10.1243/
+0954406041474200. URL http://dx.doi.org/10.1243/0954406041474200.
+[3] Yarin AL. Drop impact dynamics: splashing, spreading, receding. bouncing, Ann Rev
+Fluid Mech 2006;38(1):159–92 arXiv:http://dx.doi.org/10.1146/annurev.ﬂuid.38.
+050304.092144, doi:doi:10.1146/annurev.ﬂuid.38.050304.092144. URL http://dx.
+doi.org/10.1146/annurev.ﬂuid.38.050304.092144.
+[4] Martin GD, Hoath SD, Hutchings IM. Inkjet printing - the physics of manipulating
+liquid jets and drops. J Phys Conf Ser 2008;105(1):012001 URL http://stacks.iop.
+org/1742-6596/105/i=1/a=012001.
+[5] Andrade R, Skurtys O, Osorio F. Drop impact behavior on food using spray coating:
+Fundamentals and applications. Food Res Int 2013;54(1):397–405. https://doi.org/
+10.1016/j.foodres.2013.07.042 URL http://www.sciencedirect.com/science/article/
+[6] Yarin AL, Roisman IV, Tropea C. Collision Phenomena in Liquids and Solids. Cambridge University Press; 2017. https://doi.org/10.1017/9781316556580.
+[7] Fukai J, Zhao Z, Poulikakos D, Megaridis CM, Miyatake O. Modeling of the deformation of a liquid droplet impinging upon a ﬂat surface. Phys Fluids A 1993;5(11):
+2588–99 arXiv:https://doi.org/10.1063/1.858724, doi:https://doi.org/10.1063/1.
+858724. URL https://doi.org/10.1063/1.858724.
+[8] Guo Y, Lian Y, Sussman M. Investigation of drop impact on dry and wet surfaces
+with consideration of surrounding air. Phys Fluids 2016;28(7):073303 arXiv:
+[9] Zhou Q, Li N, Chen X, Yonezu A, Xu T, Hui S, et al. Water drop erosion on turbine
+blades: Numerical framework and applications. Mater Trans 2008;49(7):
+1606–15. https://doi.org/10.2320/matertrans.MRA2008025.
+[10] Field JE, Lesser MB, Dear JP. Studies of two-dimensional liquid-wedge impact and
+their relevance to liquid-drop impact problems. Proceed R Soc Lond A 1985;401
+royalsocietypublishing.org/content/401/1821/225.
+[11] Field JE, Dear JP, Ogren JE. The effects of target compliance on liquid drop impact. J
+Appl Phys 1989;65(2):533–40 arXiv:http://dx.doi.org/10.1063/U343136,
+doi:10.1063/1.343136. URL http://dx.doi.org/10.1063/U343136.
+[12] Field J, Camus J-J, Tinguely M, Obreschkow D, Farhat M. Cavitation in impacted
+drops and jets and the effect on erosion damage thresholds. Wear 2012;290291:
+154–60 doi:http://doi.org/10.1016/j.wear.2012.03.006. URL http://www.
+sciencedirect.com/science/article/pii/S0043164812000968.
+[13] Harlow FH, Shannon JP. The splash of a liquid drop. J Appl Phys 1967;38(10):
+3855–66 arXiv:http://dx.doi.org/10.1063/1.1709031, doi:10.1063/1.1709031. URL
+http://dx.doi.Org/10.1063/1.1709031.
+[14] Hirt C, Nichols B. Volume of ﬂuid (VOF) method for the dynamics of free boundaries. J Comput Phys 1981;39(1):201–25 doi:http://dx.doi.org/10.1016/00219991(81)90145-5. URL http://www.sciencedirect.com/science/article/pii/
+[15] Youngs DL. An interface tracking method for a 3D Eulerian hydrodynamics code.
+Technical Report 44/92/35. AWRE; 1984.
+[16] Rudman M. Volume-tracking methods for interfacial ﬂow calculations. Int J Num
+Meth Fluids 1997;24(7):671–91 doi:10.1002/(SICI)1097-0363(19970415)
+24:7b671::AID-FLD508N3.0.CO;2-9 URL http://dx.doi.org/10.1002/(SICI)10970363(19970415)24:7b671::AID-FLD508N3.0.CO;2-9.
+[17] Aniszewski W, Ménard T, Marek M. Volume of ﬂuid (VOF) type advection methods
+in two-phase ﬂow: a comparative study. Comput Fluids 2014;97:52–73. https://
+doi.org/10.1016/j.compﬂuid.2014.03.027.
+[18] Fukai J, Shiiba Y, Yamamoto T, Miyatake O, Poulikakos D, Megaridis CM, et al. Wetting effects on the spreading of a liquid droplet colliding with a ﬂat surface: Experiment and modeling. Phys Fluids 1995;7(2):236–47 arXiv:https://doi.org/10.1063/
+1.868622, doi:https://doi.org/10.1063/1.868622. URL https://doi.org/10.1063Z1.
+[19] Francois M, Shyy W. Computations of drop dynamics with the immersed boundary
+method, part 2: drop impact and heat transfer. Numeric Heat Transf Part B 2003;44
+(2):119–43 arXiv:https://doi.org/10.1080/713836348, doi:https://doi.org/10.1080/
+713836348. URL https://doi.org/10.1080/713836348.
+[20] Šikalo Š, Wilhelm H-D, Roisman IV, Jakirlić S, Tropea C. Dynamic contact angle of
+spreading droplets: Experiments and simulations. Phys Fluids 2005;17(6):
+062103 arXiv:https://doi.org/10.1063/1.1928828, doi:https://doi.org/10.1063/1.
+1928828. URL https://doi.org/10.1063Z1.1928828.
+[21] Mitra S, Sathe MJ, Doroodchi E, Utikar R, Shah MK, Pareek V, et al. Droplet impact
+dynamics on a spherical particle. Chemical Engineering Science, 100. 11th International Conference on Gas-Liquid and Gas-Liquid-Solid Reactor Engineering; 2013.
+p. 105–19 doi:https://doi.org/10.1016/j.ces.2013.01.037. URL http://www.
+sciencedirect.com/science/article/pii/S000925091300050X.
+[22] Pasandideh-Fard M, Aziz S, Chandra S, Mostaghimi J. Cooling effectiveness of a
+water drop impinging on a hot surface. Int J Heat Fluid Flow 2001;22(2):201–10
+doi:https://doi.org/10.1016/S0142-727X(00)00086-2.
+sciencedirect.com/science/article/pii/S0142727X00000862.
+[23] Bussmann M, Mostaghimi J, Chandra S. On a three-dimensional volume tracking
+model of droplet impact. Phys Fluids 1999;11(6):1406–17 arXiv:https://doi.org/
+10.1063/1.870005, doi:https://doi.org/10.1063/1.870005. URL https://doi.org/10.
+[24] Roisman I, Opfer L, Tropea C, Raessi M, Mostaghimi J, Chandra S. Drop impact onto
+a dry surface: Role of the dynamic contact angle. Colloids Surf A Physicochem Eng
+Asp 2008;322(1):183–91 doi:https://doi.org/10.1016/j.colsurfa.2008.03.005. URL
+http://www.sciencedirect.com/science/article/pii/S0927775708001738.
+[25] Marengo M, Antonini C, Roisman IV, Tropea C. Drop collisions with simple and
+complex surfaces. Curr Opin Colloid Interface Sci 2011;16(4):292–302 doi:
+https://doi.org/10.1016/j.cocis.2011.06.009. URL http://www.sciencedirect.com/
+science/article/pii/S1359029411000859.
+[26] Ardekani AM, Dabiri S, Rangel RH. Deformation of a droplet in a particulate
+shear ﬂow. Phys Fluids 2009;21(9):093302 arXiv:https://doi.org/10.1063Z1.
+3205446, doi:https://doi.org/10.1063/1.3205446. URL https://doi.org/10.1063/
+[27] Malgarinos I, Nikolopoulos N, Gavaises M. Numerical investigation of heavy fuel
+droplet-particle collisions in the injection zone of a ﬂuid catalytic cracking reactor,
+part ii: 3d simulations. Fuel Process Technol 2017;156:43–53 doi:https://doi.org/
+10.1016/j.fuproc.2016.09.012. URL http://www.sciencedirect.com/science/article/
+[28] Parker BJ, Youngs DL. Two and three dimensional Eulerian simulation of ﬂuid ﬂow
+with material interfaces. Technical ReportUK Atomic Weapons Establishment,
+Aldermaston, Berkshire (01/1992); 1992.
+[29] Scardovelli R, Zaleski S. Direct numerical simulation of free-surface and interfacial
+ﬂow. Annu Rev Fluid Mech 1999;31(1):567–603 arXiv:https://doi.org/10.1146/
+annurev.ﬂuid.31.1.567, doi:https://doi.org/10.1146/annurev.ﬂuid.31.1.567. URL
+https://doi.org/10.1146/annurev.ﬂuid.31.1.567.
+[30] Yokoi K. Efﬁcient implementation of {THINC} scheme: a simple and practical
+smoothed {VOF} algorithm. J Comput Phys 2007;226(2):1985–2002 https://doi.
+org/10.1016/j.jcp.2007.06.020. URL http://www.sciencedirect.com/science/article/
+[31] Marek M, Aniszewski W, Boguslawski A. Simpliﬁed volume of ﬂuid method (svof)
+for two-phase ﬂows. TASK Q 2008;12:25565.
+[32] Xiao F, Honma Y, Kono T. A simple algebraic interface capturing scheme using hyperbolic tangent function. Int J Num Meth Fluids 2005;48(9):1023–40 doi:10.1002/
+ﬂd.975. URL http://dx.doi.org/10.1002/ﬂd.975.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+[33] D. P. Garrick, W. A. Hagen, J. D. Regele, An interface capturing scheme for
+modeling atomization in compressible ﬂows, J Comput Phys doi:https://doi.
+org/10.1016/j.jcp.2017.04.079. URL http://www.sciencedirect.com/science/
+[34] Xiao F, Ii S, Chen C. Revisit to the {THINC} scheme: a simple algebraic {VOF} algorithm. J Comput Phys 2011;230(19):7086–92 doi:https://doi.org/10.1016/j.
+jcp.2011.06.012. URL http://www.sciencedirect.com/science/article/pii/
+[35] Shukla RK, Pantano C, Freund JB. An interface capturing method for the simulation
+of multi-phase compressible ﬂows. J Comput Phys 2010;229(19):7411–39 doi:
+https://doi.org/10.1016/j.jcp.2010.06.025. URL http://www.sciencedirect.com/
+science/article/pii/S0021999110003402.
+[36] Norman ML, Winkler K-HA. 2-D Eulerian Hydrodynamics with Fluid Interfaces,
+Self-Gravity and Rotation, Springer Netherlands, Dordrecht; 1986; 187–221 doi:
+https://doi.org/10.1007/978-94-009-4754-2_6. URL https://doi.org/10.1007/97894-009-4754-2_6.
+[37] Puckett E, Saltzman J. A 3d adaptive mesh reﬁnement algorithm for multimaterial gas
+dynamics. Phys D 1992;60(1):84–93 doi: https://doi.org/10.1016/0167-2789(92)
+90228-F. URL http://www.sciencedirect.com/science/article/pii/016727899290228F.
+[38] Miller GH, Puckett EG. A high-order godunov method for multiple condensed
+phases. J Comput Phys 1996;128(1):134–64 doi: https://doi.org/10.1006/
+jcph.1996.0200. URL http://www.sciencedirect.com/science/article/pii/
+[39] Saurel R, Abgrall R. A simple method for compressible multiﬂuid ﬂows. SIAM J Sci
+[40] J. Roenby, H. Bredmose, H. Jasak, A computational method for sharp interface advection, R Soc Open Sci 3 (11). doi:https://doi.org/10.1098/rsos.160405. URL
+http://rsos.royalsocietypublishing.org/content/3/11/160405
+[41] T. Marić, H. Marschall, D. Bothe, vofoam - a geometrical volume of ﬂuid algorithm
+on arbitrary unstructured meshes with local dynamic adaptive mesh reﬁnement
+using openfoam (arXiv:1305.3417). arXiv:1305.3417v1.
+[42] Popinet S. Gerris: a tree-based adaptive solver for the incompressible euler equations in complex geometries. J Comput Phys 2003;190(2):572–600 doi:https://
+doi.org/10.1016/S0021-9991(03)00298-5. URL http://www.sciencedirect.com/
+science/article/pii/S0021999103002985.
+[43] D. Fuster, G. Agbaglah, C. Josserand, S. Popinet, S. Zaleski, Numerical simulation of
+droplets, bubbles and waves: state of the art, Fluid Dyn Res 41 (6). URL http://
+stacks.iop.org/1873-7005/41/i=6/a=065001
+[44] Plesset MS, Chapman RB. Collapse of an initially spherical vapour cavity in the
+neighbourhood of a solid boundary. J Fluid Mech 1971;47:283–90.
+[45] Lauterborn W, Bolle H. Experimental investigations of cavitation-bubble collapse in
+the neighbourhood of a solid boundary. J Fluid Mech 1975;72(2):391–9. https://
+doi.org/10.1017/S0022112075003448.
+[46] Philipp A, Lauterborn W. Cavitation erosion by single laser-produced bubbles. J
+Fluid Mech 1998;361:75–116. https://doi.org/10.1017/S0022112098008738.
+[47] Akhatov I, Lindau O, Topolnikov A, Mettin R, Vakhitova N, Lauterborn W. Collapse
+and rebound of a laser-induced cavitation bubble. Phys Fluids 2001;13(10):
+2805–19 arXiv:https://doi.org/10.1063/1.1401810, doi:https://doi.org/10.1063/1.
+1401810. URL https://doi.org/10.1063Z1.1401810.
+[48] Zhang S, Duncan J, Chahine G. The ﬁnal stage of the collapse of a cavitation bubble
+near a rigid wall. J Fluid Mech 1993;257:147–81.
+[49] Zhang S, Duncan JH, Chahine GL. The behavior of a cavitation bubble near a rigid
+wall. In: Blake JR, Boulton-Stone JM, Thomas NH, editors. Bubble Dynamics and Interface Phenomena. Netherlands, Dordrecht: Springer; 1994. p. 429–36.
+[50] Zhang AM, Yao XL, Feng LH. The dynamic behavior of a gas bubble near a wall.
+Ocean Eng., 36; 2009; 295–305.
+[51] Zhangrui L, Sun L, Zong Z. Numerical analysis of gas bubbles in close proximity to a
+movable or deformable body. Arch. Appl. Mech., 83; 2013; 1715–37.
+[52] Curtiss GA, Leppinen DM, Wang Q, Blake J. Ultrasonic cavitation near a tissue layer.
+J. Fluid Mech., 730; 2013; 245–72. https://doi.org/10.1017/jfm.2013.341.
+[53] Li Z-R, Sun L, Zhi Z, Dong J. A boundary element method for the simulation of nonspherical bubbles and the interactions near a free surface. Acta Mech. Sinica, 28;
+[54] Tryggvason G, Scardovelli R, Zaleski S. Direct Numerical Simulations of Gas-Liquid
+Multiphase Flows. Cambridge University Press; 2011.
+[55] Chahine G. Modeling of cavitation dynamics and interaction with material. In: Kim
+K-H, Chahine G, Franc J-P, Karimi A, editors. Advanced Experimental and Numerical
+Techniques for Cavitation Erosion Prediction. the Netherlands: Springer; 2014.
+[56] Adams NA, Schmidt SJ. Shocks in cavitating ﬂows. In: Delale FC, editor. Bubble Dynamics and Shock Waves. Berlin, Heidelberg: Springer Berlin Heidelberg; 2013.
+[57] Pöhl F, Mottyll S, Skoda R, Huth S. Evaluation of cavitation-induced pressure loads
+applied to material surfaces by ﬁnite-element-assisted pit analysis and numerical
+investigation of the elasto-plastic deformation of metalic materials. Wear, 330–
+331; 2014; 618–28. https://doi.org/10.1016/j.wear.2014.12.048.
+[58] Rossinelli D, Hejazialhosseini B, Hadjidoukas P, Bekas C, Curioni A, Bertsch A, et al.
+11pﬂop/s simulations of cloud cavitation collapse. SC '13 Proceedings of the International Conference on High Performance Computing, Networking, Storage and
+Analysis, no. 3. New York, Denver, CO, USA: ACM; 2013.
+[59] Li BB, Jia W, Zhang HC, Lu J. Investigation on the collapse behavior of a cavitation
+bubble near a conical rigid boundary. Shock Waves 2014;24:317–24. https://doi.
+[60] Shin BR. Numerical simulation of cavitation bubble collapse near wall. In: Kuzmin
+A, editor. Computational Fluid Dynamics 2010. Berlin Heidelberg: Springer-Verlag;
+[61] Johnsen E, Colonius T. Numerical simulations of non-spherical bubble collapse. J.
+Fluid Mech., 629; 2009; 231–62. https://doi.org/10.1017/S0022112009006351.
+[62] Nagrath S, Jansen K, Lahey R, Akhatov I. Hydrodynamic simulation of air bubble implosion using a level set approach. J. Comput. Phys, 215; 2006; 98–132. https://doi.
+[63] Lauer E, Hu XY, Hickel S, Adams NA. Numerical modelling and investigation of symmetric and asymmetric cavitation bubble dynamics. Comput Fluids 2012;69:1–19.
+https://doi.org/10.1016/j.compﬂuid.2012.07.020.
+[64] Hawker NA, Ventikos Y. Shock/gas bubble interactions in inﬁnite and ﬁnite volumes of liquid, in: 2nd Micro and Nano Flows Conference, West London, UK; 2009.
+[65] Maitre E. Review of the numerical methods for free interfaces. Tech. rep.,
+Laboratoire mixte de l’ Ecole Polytechnique et du CNRS; 2006.
+[66] Umemura S, Kawabata K, Fau Sasaki K, Sasaki K. In vivo acceleration of ultrasonic
+tissue heating by microbubble agent. IEEE Trans Ultrason Ferroelectr Freq Control
+2005;52(10):1690–8. https://doi.org/10.1109/TUFFC.2005.1561623.
+[67] Franc J-P, Riondet M, Karimi A, Chahine GL. Material and velocity effects on cavitation erosion pitting. Wear 2012;274-275:248–59 doi:https://doi.org/10.1016/j.
+http://www.sciencedirect.com/science/article/pii/
+[68] Chahine G, Kapahi A, Choi J-K, Hsiao C-T. Modeling of surface cleaning by cavitation
+bubble dynamics and collapse. Ultrason Sonochem 2016;29:528–49 doi:https://
+doi.org/10.1016/j.ultsonch.2015.04.026. URL http://www.sciencedirect.com/
+science/article/pii/S1350417715001194.
+[69] Hickel S, Mihatsch M, Schmidt S. Implicit large eddy simulation of cavitation in
+micro channel ﬂows, WIMRC 3rd International Cavitation Forum 2011. UK: University of Warwick; 2011.
+[70] Berchiche N, Franc J-P, Michel J-M. A cavitation erosion model for ductile materials.
+[71] Kunz RF, Boger DA, Stinebring DR, Chyczewski TS, Lindau JW, Gibeling HJ, et al. A
+preconditioned navier-stokes method for two-phase ﬂows with application to cavitation prediction. Comput Fluids 2000;29:849–75. https://doi.org/10.1016/S00457930(99)00039-0.
+[72] Senocak WS. A pressure-based method for turbulent cavitating ﬂow computations.
+J Comput Phys 2002;176(2):363–83.
+[73] Alajbegovic A, Grogger HA, Philipp H. Calculation of transient cavitation in nozzle
+using the two-ﬂuid model. 12th ILASS-America, USA; 1999.
+[74] G. H. Schnerr, J. Sauer, Physical and numerical modeling of unsteady cavitation dynamics, in: ICMF 2001, 4th Int. Conf. on Multiphase Flows, New Orleans, USA, 2001.
+[75] Singhal AK, Athavale MM, Li H, Jiang Y. Mathematical basis and validation of the full
+cavitation model. J Fluids Eng 2002;124(3):617–24 doi:https://doi.org/10.1115/1.
+1486223. URL https://doi.org/10.1115/1.1486223.
+[76] Matsumoto Y, Kanbara T, Sugiyama K, Tamura Y. Numerical study of cavitating
+ﬂow structure on a hydrofoil. 4th KSME-JSME Fluids Eng Conf., Pusan, Korea; 1998.
+[77] W. Yuan, G. Schnerr, Cavitation in injection nozzles - effect of injection pressure
+ﬂuctuations, in: CAV2001, 4th Int. Symposium on Cavitation, Pasadena, USA, 2001.
+[78] Tamura Y, Sugiyama K, Matsumoto Y. Cavitating ﬂow simulations based on the
+bubble dynamics. CAV2001, USA; 2001.
+[79] Kubota A, Kato H, Yamaguchi H. A new modelling of cavitating ﬂows: a numerical
+study of unsteady cavitation on a hydrofoil section. J Fluid Mech 1992;240:59–96.
+[80] Giannadakis E, Gavaises M, Arcoumanis C. Modelling of cavitation in diesel injector
+nozzles. J Fluid Mech 2008;616:153–93.
+[81] Jamaluddin A, Ball G, Thrangan C, Leighton T. The collapse of single bubbles and approximation of the far-ﬁeld acoustic emissions for cavitation induced by shock
+wave lithotripsy. J Fluid Mech 2011;677:305–41.
+[82] Ando K, Colonius T, Brennen CE. Numerical simulation of shock propagation in a
+polydisperse bubbly liquid. Int J Multiphase Flow 2011;37:596–608.
+[83] Fuster D, T. C. Modelling bubble clusters in compressible liquids. J Fluid Mech 2011;
+[84] Yuan L. Sonochemical effects on single-bubble sonoluminescence. Phys Rev E 2005;
+[85] Moss W, Levantin J, Szeri A. A new damping mechanism in strongly collapsing bubbles. Proc R Soc Lond A 2000;456:2983–94.
+[86] Buttenbender J, Pelz P. The inﬂuence of imposed strain rate and circulation on bubble and cloud dynamics. CAV2012, Singapore; 2012.
+[87] Lu Y, Katz J, Prosperetti A. Generation and transport of bubble clouds in high-intensity focused ultrasonic ﬁelds. CAV2012, Singapore; 2012.
+[88] J. Dumond, F. Magagnato, A. Class, Stochastic-ﬁeld cavitation model, Phys Fluids 25
+(7). doi:https://doi.org/10.1063/1.4813813.
+[89] Liu MB, Shao JR, Shang Z. SPH modeling of supercavity induced by underwater high
+speed objects. 8th International Symposium on Cavitation, Singapore, 13th–16th
+[90] Varas D, Zaera R, López-Puente J. Numerical modelling of the hydrodynamic ram
+phenomenon. Int J Impact Eng 2009;36(3):363–74.
+[91] Bourg DM. Development of the distributed points method with application to cavitating ﬂow. Ph.D. thesis University of New Orleans; 2008 URL http://www.scopus.
+com/inward/record.url?eid=2-s2.0-57649187929&partnerID=40&md5=
+1fa1b75a20208151633b0b72e5af663f.
+[92] Falcucci G, Ubertini S, Bella G, Succi S. Lattice boltzmann simulation of cavitating
+ﬂows. Commun Comput Phys 2013;13:685–95 URL http://www.scopus.com/
+inward/record.url?eid=2-s2.0-84866306497&partnerID=40&md5=
+b7acba40be3fecf3aeeb938ee1dbac39.
+[93] Coralic V, Colonius T. Shock-induced collapse of a bubble inside a deformable vessel. Eur J Mech B Fluids 2013;40:64–74.
+[94] S. Adami, J. Kaiser, N. Adams, I. Bermejo-Moreno, Numerical modeling of shock
+waves in biomedicine, Proceedings of the Summer Program, Center for Turbulence
+Research, Stanford University, pp. 15–24.
+N. Kyriazis et al. / Advances in Colloid and Interface Science 260 (2018) 46–64
+[95] Koop AH. Numerical simulation of unsteady three-dimensional sheet cavitation.
+Ph.D. thesis the Netherlands: University of Twente; 2008.
+[96] Kyriazis N, Koukouvinis P, Gavaises M. Numerical investigation of bubble dynamics
+using tabulated data. Int J Multiphase Flow 2017;93:158–77 doi:10.1016/j.
+ijmultiphaseﬂow.2017.04.004. URL http://www.sciencedirect.com/science/article/
+[97] Thompson RA, Lee K-P, Gupta RN. Computer codes for the evaluation of thermodynamic and transport properties for equilibrium air to 30000k, Tech. rep. Hampton
+Virginia: Langley Research Center; 1991.
+[98] McBride BJ, Sanford G. Computer program for calculating and ﬁtting thermodynamic functions, Tech. rep., United States; 1992.
+[99] W. C. Moss, D. B. Clarke, J. W. White, D. A. Young, Hydrodynamic simulations of
+bubble collapse and picosecond sonoluminescence, Phys Fluids 6.
+[100] Heymann FJ. High speed impact between a liquid drop and a solid surface. J Appl
+Phys 1969;40(13):5113–22 arXiv:http://dx.doi.org/10.1063Z1.1657361, doi:
+https://doi.org/10.1063/1.1657361. URL https://doi.org/10.1063/U1657361.
+[101] Lesser MB. Analytic solutions of liquid-drop impact problems. Proceed R Soc Lond A
+1981;377(1770):289–308. https://doi.org/10.1098/rspa.1981.0125.
+[102] Haller KK, Ventikos Y, Poulikakos D, Monkewitz P. Computational study of highspeed liquid droplet impact. J Appl Phys 2002;92(5):2821–8 arXiv:https://doi.
+org/10.1063/1.1495533, doi:https://doi.org/10.1063/1.1495533. URL http://dx.doi.
+[103] Chizhov AV, Takayama K. The impact of compressible liquid droplet on hot rigid
+surface. Int J Heat Mass Transf 2004;47(67):1391–401 doi:https://doi.org/10.
+1016/j.ijheatmasstransfer.2003.05.001. URL http://www.sciencedirect.com/
+science/article/pii/S0017931003005659.
+[104] Sanada T, Ando K, Colonius T. A computational study of high-speed droplet impact.
+Fluid Dyn Mater Process 2011;7(4):329–40. https://doi.org/10.3970/fdmp.2011.
+[105] Niu Y-Y, Wang H-W. Simulations of the shock waves and cavitation bubbles
+during a three-dimensional high-speed droplet impingement based on a twoﬂuid model. Comput Fluids 2016;134135:196–214 doi:https://doi.org/10.
+1016/j.compﬂuid.2016.05.018. URL http://www.sciencedirect.com/science/
+[106] Lacaze G, Misdariis A, Ruiz A, Oefelein JC. Analysis of high-pressure diesel fuel injection processes using les with real-ﬂuid thermodynamics and transport. Proc Combust Inst 2015;35(2):1603–11 URL http://www.sciencedirect.com/science/article/
+[107] Örley F, Trummler T, Hickel S, Mihatsch MS, Schmidt SJ, Adams NA.
+Large-eddy simulation of cavitating nozzle ﬂow and primary jet break-up.
+[108] Gnanaskandan A, Mahesh K. A numerical method to simulate turbulent cavitating
+ﬂows. Int J Multiphase Flow 2015;70:22–34 doi:https://doi.org/10.1016/j.
+ijmultiphaseﬂow.2014.11.009. URL http://www.sciencedirect.com/science/article/
+[109] Greenshields C. OpenFOAM - The Open Source CFD Toolbox - User Guide,
+OpenFOAM Foundation Ltd2nd Edition. ; 21 May 2015.
+[110] Zwart PJ, Gerber AG, Belamri T. A two-phase ﬂow model for predicting cavitation
+dynamics. ICMF 2004 International Conference on Multiphase Flow; 2004.
+[111] Hsiao C-T, Chahine GL, Liu H-L. Scaling effect on prediction of cavitation inception
+in a line vortex ﬂow. J Fluids Eng 2003;125(1):53–60 doi:https://doi.org/10.1115/
+1.1521956. URL https://doi.org/10.1115/1.1521956.
+[112] Ma J, Hsiao C-T, Chahine GL. Modelling cavitating ﬂows using an Eulerian-Lagrangian approach and a nucleation model. J Phys Conf Ser 2015;656(1):012160 URL
+http://stacks.iop.org/1742-6596/656/i=1/a=012160.
+[113] Ma J, Chahine GL, Hsiao C-T. Spherical bubble dynamics in a bubbly medium using
+an eulerlagrange model. Chem Eng Sci 2015;128:64–81 doi:https://doi.org/10.
+1016/j.ces.2015.01.056. URL http://www.sciencedirect.com/science/article/pii/
+[114] Brennen E. Cavitation and Bubble Dynamics; 1995.
+[115] G. H. Schnerr, I. H. Sezal, S. J. Schmidt, Numerical investigation of three-dimensional
+cloud cavitation with special emphasis on collapse induced shock dynamics, Phys
+Fluids 20 (4) (2008) 040703. arXiv:https://doi.org/10.1063/1.2911039, doi:
+https://doi.org/10.1063/1.2911039. URL https://doi.org/10.1063Z1.2911039
+[116] Koukouvinis P, Naseri H, Gavaises M. Performance of turbulence and cavitation
+models in prediction of incipient and developed cavitation. Int J Engine Res
+2017;18(4):333350 arXiv:https://doi.org/10.1177/1468087416658604, doi:
+https://doi.org/10.1177/1468087416658604. URL https://doi.org/10.1177/
+[117] Franc J-P, Michel J-M. Fundamentals of Cavitation. Kluwer Academic Publishers;
+[118] van der Heul DR, Vuik C, Wesseling P. Efﬁcient computation of ﬂow with cavitation
+by compressible pressure correction. Barcelona: ECCOMAS; 2000.
+[119] Munz CD, Roller S, Klein R, Geratz KJ. The extension of incompressible ﬂow solvers
+to the weakly compressible regime. Comput Fluids 2003;32:173–96.
+[120] Guillard H, Viozat C. On the behaviour of upwind schemes in the low mach number
+limit. Comput Fluids 1999;28:63–86.
+[121] Meister A. Asymptotic single and multiple scale expansions in the low mach number limit. SIAM J Appl Math 1999;60:256–71.
+[122] Toro EF. Riemann Solvers and Numerical Methods for Fluid Dynamics, A Practical
+Introduction. Berlin Heidelberg: Springer; 2009.
+[123] Schmidt S, Sezal I, Schnerr G, Talhamer M. Riemann techniques for the simulation
+of compressible liquid ﬂows with phase-transistion at all mach numbers - shock
+and wave dynamics in cavitating 3-d micro and macro systems, no. 1238. 46th
+AIAA Aerospace Sciences Meeting and Exhibit. American Institute of Aeronautics
+and Astronautics; 2008 doi:https://doi.org/10.2514/6.2008-1238. URL http://dx.
+[124] Moukalled F, Mangani L, Darwish M. The Finite Volume Method in Computational
+Fluid Dynamics, An Advanced Introduction with Open-FOAM and Matlab. , Vol.
+113Springer International Publishing; 2015. https://doi.org/10.1007/978-3-31916874-6.
+[125] Abgrall R, Saurel R. Discrete equations for physical and numerical compressible
+multiphase mixtures. J Comput Phys 2003;186(2):361–96 doi:https://doi.org/10.
+1016/S0021-9991(03)00011-1. URL http://www.sciencedirect.com/science/
+[126] Saurel R, Petitpas F, Abgrall R. Modelling phase transition in metastable liquids: application to cavitating and ﬂashing ﬂows. J Fluid Mech 2008;607:313–50.
+[127] Koukouvinis P, Gavaises M, Georgoulas A, Marengo M. Compressible simulations of
+bubble dynamics with central-upwind schemes. Int J Comput Fluid Dyn 2016:1–12.
+[128] Wagner W, Pruß A. The iapws formulation 1995 for the thermodynamic properties
+of ordinary water substance for general and scientiﬁc use. J Phys Chem Ref Data
+Monogr 2002;31(2):387535 arXiv:https://doi.org/10.1063/1.1461829, doi:https://
+doi.org/10.1063/1.1461829. URL http://dx.doi.org/10.1063Z1.1461829.
+[129] Lemmon E, McLinden M, Friend D. Ch. Thermophysical properties of ﬂuid systems.
+NIST Chemistry WebBook, NIST Standard Reference Database Number 69; 2005

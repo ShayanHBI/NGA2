@@ -1,0 +1,1947 @@
+                                                    Journal of Computational Physics 500 (2024) 112750
+
+
+                                                           Contents lists available at ScienceDirect
+
+
+                                              Journal of Computational Physics
+                                                  journal homepage: www.elsevier.com/locate/jcp
+
+
+
+
+A compressible solver for two phase-ﬂows with phase change for
+bubble cavitation
+M. Bibal b , M. Deferrez a , S. Tanguy b , A. Urbano a,∗
+a ISAE SUPAERO, Université de Toulouse, Toulouse, France
+b IMFT, Université de Toulouse, CNRS, INP, UPS, Toulouse, France
+
+
+
+
+A R T I C L E            I N F O                        A B S T R A C T
+
+Keywords:                                               The present work describes the development of a novel fully compressible solver for two-phase
+Compressible two-phase ﬂows                             ﬂows with liquid-vapour phase change. Phase change phenomena in compressible two-phase
+Real ﬂuids equations of state                           ﬂows are driving mechanisms for a multitude of phenomena including cavitation, droplet
+Ghost ﬂuid method
+                                                        evaporation in acoustic ﬁelds, phase change in closed environments. Those are fundamental
+Semi-implicit projection method
+Phase change
+                                                        for a large number of technological applications including combustion chambers, propellant
+Cavitation                                              management in space and submarine engine design. The accurate simulation of phase change
+                                                        phenomena in compressible ﬂows requires a direct numerical solver thermodynamically
+                                                        consistent and able to describe the smallest driving scales and to handle capillary eﬀects. The
+                                                        present solver has these characteristics. It solves the full system of conservation equations for
+                                                        real ﬂuid compressible ﬂows of single species written in primitive variables using a semi-implicit
+                                                        pressure based solver. It leads to the energy equation being a Screened Poisson equation for the
+                                                        pressure that can be solved as a linear system. For the sake of thermodynamic consistency, several
+                                                        cubic equations of state are proposed to describe liquid and vapour phases as well as evolving
+                                                        saturation conditions at the interface. The proposed solver can be considered as an extension of
+                                                        classical incompressible solvers for nucleate boiling based on sharp interface approaches towards
+                                                        conﬁgurations with temporally and spatially evolving saturation conditions at the interface. It
+                                                        enables a complete coupling between local liquid-vapour phase change at the interface and
+                                                        pressure variations due to local ﬂow features or time evolving thermodynamic conditions. Its
+                                                        interest is demonstrated with several benchmarks of increasing complexity with an ultimate
+                                                        conﬁguration involving bubble cavitation due to the pressure drop in a convergent pipe.
+
+
+
+
+1. Introduction
+
+    Phase change plays a fundamental role in multiple phenomena characterising compressible ﬂows among which cavitation, drop
+evaporation and combustion in acoustic environments or boiling in closed tanks. These are important phenomena for a large number
+of applications as for instance combustion chambers, cryogenic propellant management or submarine engine design. While strongly
+impacting the behaviour at the system level, these phase change phenomena are driven by small scales, speciﬁcally by thermal
+gradients at the liquid vapour interface, that must be captured and thus require a Direct Numerical Simulation (DNS). Moreover, they
+require a consistent description of the thermodynamic behaviour of both phases and of the saturation conditions at the interface that
+
+
+ * Corresponding author.
+   E-mail address: annafederica.urbano@isae-supaero.fr (A. Urbano).
+
+https://doi.org/10.1016/j.jcp.2023.112750
+Received 29 June 2023; Received in revised form 7 November 2023; Accepted 30 December 2023
+Available online 6 January 2024
+0021-9991/© 2024 Elsevier Inc. All rights reserved.
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                      Journal of Computational Physics 500 (2024) 112750
+
+
+can be obtained using a real gas Equation of State (EoS) able to describe liquid, vapour and saturation conditions. This requirement
+is strongly linked with the compressible nature of the ﬂows of interest in which all the properties are variable with both pressure
+and temperature, and a suitable EoS enables a consistent coupling between energy and mass conservation equations in both phases.
+Eventually, capillary eﬀects could play an important role in these contexts in particular for small particles since they involve a high
+pressure jump which could modify signiﬁcantly local thermodynamic conditions. Therefore, the selected numerical method for the
+study of these phenomena should be able to ﬁnely account for surface tension eﬀects, both for dynamical and thermodynamic eﬀects,
+which can be eﬃciently achieved with a sharp interface approach.
+    The numerical solvers based on a sharp interface approach for the DNS of two-phase ﬂows with phase change can be subdivided in
+three main categories: incompressible solvers, low Mach number variable density solvers and fully compressible solvers. Incompress-
+ible methods are based on the hypothesis of a zero divergence velocity ﬁeld and constant density ﬁelds (liquid and vapour) in space
+and time, which eliminates the thermodynamic pressure. By deﬁnition incompressible methods do not need an EoS to close the sys-
+tem, and they are very often used in conjunction with constant thermo-physical properties. Among DNS methods for incompressible
+ﬂows are sharp interface approaches based on projection methods, using diﬀerent methodologies for interface tracking or interface
+capturing, as Level Set [38], Volume of Fluid [16], Front Tracking [56] or Moment of Fluid methods [24]. These approaches have
+been proved to be very successful for the simulation of phase change phenomena in isobaric environments, like for instance nucleate
+boiling [54,59,58,47,13,3]. Variable density approaches, while keeping the hypothesis of a slow varying thermodynamic pressure
+and neglecting acoustic propagation, introduce a thermal variation dependency of the density ﬁelds (usually of the vapour density
+ﬁeld). In particular, pressure based solvers using a low Mach number variable density approach have been successfully developed
+and applied to the study of multi-species evaporation phenomena in [32,62,39], and on droplet combustion in [17]. When it comes
+to fully compressible methods the number of available approaches in the literature is more reduced. Fully compressible solvers,
+based on a density based formulation and Riemann solvers have been developed [18], in particular for the study of shock interface
+interactions at high speed [55,6]. While being suitable for high speed ﬂows, these approaches suﬀer from robustness issues at low
+Mach number and are not asymptotically preserving, that is, they do not tend to the incompressible regime, when the Mach number
+tends to zero. This feature is of major interest for compressible two-phase ﬂows, due to the high sound speed in liquids which leads
+to very low Mach numbers. Indeed, many conﬁgurations which require a coupling between a compressible solver and liquid-vapour
+phase change, as cavitating ﬂows, interaction between droplet evaporation and acoustic waves or pool cavitation induced by de-
+pressurisation in a closed tank, can be related to low Mach numbers, especially in the liquid phase. Therefore, being eﬃcient in the
+low Mach number regime is an important feature for a two-phase ﬂow compressible solver able to perform numerical simulations
+in such conﬁgurations. In the last decade, methods based on a semi-implicit projection approach have been developed for single
+phase and two-phase compressible ﬂows and have attracted an increased interest in the community. Pressure based solvers have
+been developed in a large number of papers for compressible single phase ﬂows, as in [64,27]. One of the major interests in these
+algorithms is that, while avoiding the acoustic time step constraint, they are indeed asymptotically preserving [23]. While conserving
+the total energy, these approaches can fail in retrieving a pressure consistent with the EoS at each iteration, as yet observed in [27].
+Indeed, in some solvers, the pressure equation is solved in addition to energy and mass conservation equations whereas it derives
+from these two conservation principles. This can lead to an over-determinate system and so on a conﬂict with the EoS. To avoid this
+ﬂaw, a consistent algorithm is described in [57] in which the energy conservation is imposed through the pressure equation solving,
+and next the temperature is deduced from the EoS. This requires appropriate EoS, as cubic EoS, in order to describe the vapour
+and the liquid phases. Indeed, pressure based solvers have also been extended to compressible two-phase ﬂows in many papers in
+the past ten years. For example, in [19] the interaction of bubbles with acoustic waves is simulated in isentropic conﬁgurations. In
+[12] a conservative formulation for compressible two-phase ﬂows simulations including viscous terms is proposed but it does not
+account for heat conduction, which is of utmost importance to undertake simulations involving liquid-vapour phase change. It has
+been extended recently in [46] to account for heat conduction. In [5,23,1,26,57], other studies accounting for heat conduction are
+proposed. However, none of the previously cited studies enable to compute compressible two-phase ﬂows with liquid-vapour phase
+change. First attempts to carry out such a coupling have been published in [10] for a constant and prescribed vaporisation mass ﬂow
+rate and more recently in [31,63] for droplet evaporation in a multi-species gas. However, in the latter papers, it is not clear if the
+proposed solver can be fully coupled with temporal and spatial pressure variations to undertake cavitation simulations. Moreover, as
+a diﬀerent EoS is used in the liquid and gaseous phases in [31], there is no evidence of thermodynamic consistency between the two
+phases.
+To summarise, most of the sharp interface methods for the computation of liquid-vapour phase change phenomena are either based
+on an incompressible or variable density approaches. When it comes to compressible ﬂows the number of available works become
+limited and there are no available methods showing to be able to account for compressible eﬀects, phase change and capillary eﬀects
+while demonstrating a full thermodynamic consistency. The aim of the solver presented in this work is precisely to ﬁll this gap.
+    Another approach to undertake numerical simulations of compressible two-phase ﬂows is related to diﬀuse interface methods, as
+proposed in [48,22,41]. There are several approaches available in the literature [48] but all share a common feature: the interface
+is thickened over a size large enough to allow a resolution at the scale of the cell grid. By doing this, the constraints associated
+with sharp interface approaches which need to track the interface are removed. In theory, as demonstrated for instance in the
+theoretical work [40], the second gradient theory could be used to obtain a thermodynamic consistent description in the diﬀuse
+interface, including surface tension and the formalism should converge towards the jump conditions associated with a sharp interface
+formalism. However, from a practical point of view, available numerical solvers based on a diﬀuse interface approach, thicken the
+interface in order to be able to numerically solve the equations in the grid points inside the diﬀuse interface. As a consequence,
+
+                                                                   2
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                        Journal of Computational Physics 500 (2024) 112750
+
+
+diﬀuse interface approaches need closure models for the interface in order to be able to have consistent results from this artiﬁcial
+region in terms of thermodynamics and capillary eﬀects.
+    This brings a problem in analysing speciﬁcally problems that are associated with interface thermodynamics and capillary eﬀects
+and in studying phenomena arising speciﬁcally at the bubble or drop scale which require a full DNS approach. It is worth mentioning
+that to the author knowledge there are no available work in the literature carrying out an extensive comparison between diﬀusive
+interface and sharp interface approaches in simulating two phase compressible phenomena.
+    The solver presented in this paper is a pressure based method coupled to a sharp interface approach. A primitive variable
+formulation of the conservation equations is proposed, and the energy conservation equation is expressed in terms of pressure. The
+resulting Screened Poisson equation for the pressure accounts for non-isentropic terms in both phases, as described in [57]. The
+present solver enables a coupling between the compressible two-phase ﬂow solver developed in [57] and a classical boiling solver
+for incompressible ﬂows proposed in [13,54]. The latter has been successfully applied to many nucleate boiling conﬁgurations, as
+in [20,59], in isobaric conditions. The present coupling is based on the Ghost Fluid Method [11,35,14], which is a well-known
+sharp interface approach, to impose the jump conditions across the interface and it will enable to perform numerical simulations
+in conﬁgurations involving temporally and/or spatially evolving saturation conditions at the interface, while ensuring a thorough
+thermodynamic description, unlike existing incompressible solvers which are restricted to isobaric conditions.
+    The key points of the proposed solver are the following. First, the formulation in terms of primitive variables allows to obtain a
+thermodynamic consistent representation: the pressure used to describe the energy equation is the thermodynamic pressure, and it is
+consistent with the EoS in both liquid and vapour phases. Second, the same real gas EoS is used to describe both the liquid, the vapour
+and the saturation conditions that are assumed at the interface. This allows to have a consistent thermodynamic representation, which
+is of primordial importance for the simulation of speciﬁc phase change phenomena in a variable pressure environment. Third, the
+use of a single cubic EoS in both domains allows an implicit formulation of the heat conduction in terms of pressure rather than in
+terms of temperature. This enables to alleviate the stability constraint related to the heat conduction term which can be critical if a
+sub-cell interface temperature has to be imposed.
+    In the following, the mathematical formalism of the method based on a complete set of conservation equations for real ﬂuids
+and on the jump conditions at the interface is presented. Speciﬁc attention is given on the need of a consistent thermodynamic
+description of both phases and of the thermodynamic saturation conditions at the interface. A generalised formalism for cubic EoS is
+implemented. Then the numerical method is described: in particular, details on the numerical scheme including an implicit treatment
+for the heat conduction term, is highlighted. The last part of the paper is dedicated to the validation test-cases that address diﬀerent
+modelling aspects: the thermodynamics consistency, the phase change modelling in isobaric conditions and phase change induced by
+a depressurisation. Finally, the interest of the proposed method is highlighted with a ﬁrst cavitation benchmark of a bubble growing
+due to the pressure drop in a convergent channel.
+
+
+2. Mathematical formalism for the description of compressible ﬂows with liquid-vapour phase change
+
+
+   In this section, we introduce the fundamental equations adopted to perform DNS of compressible two-phase ﬂows with liquid-
+vapour phase change. Attention is devoted to the EoS for real ﬂuid used to describe both liquid, vapour and saturation conditions at
+the interface, allowing to close the system of equations.
+
+
+2.1. Governing equations
+
+
+   Compressible two-phase ﬂows can be described with the following form of the conservation equations for mass, momentum and
+energy in each phase, written in terms of primitive variables, i.e. the density 𝜌, the velocity vector 𝑢⃗ and the pressure 𝑝:
+
+         𝜕𝜌
+            + ∇ ⋅ (𝜌⃗𝑢) = 0 ,                                                                                                               (1)
+         𝜕𝑡
+         𝜕⃗𝑢              ∇𝑝 1
+             + 𝑢⃗ ⋅ ∇⃗𝑢 +   = ∇ ⋅ 𝝉 + 𝜌𝑔⃗ ,                                                                                                 (2)
+         𝜕𝑡               𝜌  𝜌
+         𝜕𝑝                           𝑐2𝛼 [                 ]
+            + 𝑢⃗ ⋅ ∇𝑝 + 𝜌𝑐 2 ∇ ⋅ 𝑢⃗ =       𝝉 ⊗ ∇⃗𝑢 − ∇ ⋅ 𝑞⃗ ,                                                                              (3)
+         𝜕𝑡                            𝑐𝑝
+where 𝝉 is the tensor of viscous constraints, 𝑔⃗ is the gravity acceleration vector, 𝑐 is the local speed of sound, 𝛼 is the local isobaric
+expansion coeﬃcient, 𝑐𝑝 is the speciﬁc heat at constant pressure, 𝑞⃗ = −𝑘∇𝑇 is the local heat ﬂux, 𝑘 is the thermal conductivity and
+𝑇 is the temperature. For a compressible Newtonian ﬂuid, 𝝉 is deﬁned as:
+            (          ) 2
+      𝝉 = 𝜇 ∇⃗𝑢 + ∇⃗𝑢𝑇 − 𝜇∇.⃗𝑢𝐈,                                                                                               (4)
+                           3
+where 𝜇 is the dynamic viscosity and 𝐈 is the identity matrix.
+  In addition, at the interface 𝛤 the following set of jump conditions, that account for phase change, must be veriﬁed in order to
+maintain the conservation of mass, momentum and energy across the interface [49]:
+
+                                                                    3
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                      Journal of Computational Physics 500 (2024) 112750
+                    [ ]
+         [ ]          1
+          𝑢⃗ 𝛤 = 𝑚̇       𝑛⃗ ,                                                                                                            (5)
+                      𝜌 𝛤
+                        [       ]                    [ ]
+                             𝜕𝑢    2[      ]          1
+         [𝑝]𝛤 = 𝜎𝜅 + 2 𝜇 𝑛        − 𝜇∇ ⋅ 𝑢⃗ 𝛤 − 𝑚̇ 2      ,                                                                               (6)
+                             𝜕𝑛 𝛤 3                   𝜌 𝛤
+         [           ]
+          −𝑘∇𝑇 ⋅ 𝑛⃗ 𝛤 = ̇𝑚ℎ𝑙𝑣 ,                                                                                                           (7)
+where 𝑚̇ is the phase change mass ﬂow rate, 𝜎 is the surface tension, ℎ𝑙𝑣 is the latent heat of vaporisation, 𝜅 denotes the local
+interface curvature and 𝑢𝑛 is the velocity component in the 𝑛⃗ direction, with 𝑛⃗ normal vector pointing towards the liquid phase.
+The operator [.]𝛤 indicates the jump across the interface 𝛤 and is deﬁned by [𝑓 ]𝛤 = 𝑓𝑣 − 𝑓𝑙 with the subscripts 𝑙 and 𝑣 referring
+respectively to the liquid and vapour phases. The momentum jump condition, Eq. (6),
+                                                                                  ( [takes ]into account capillary,
+                                                                                                            )       viscous and phase
+                                                                                          𝜕𝑢𝑛      [       ]
+change eﬀects [13]. Note that the jump associated with the viscous terms, namely 2 𝜇
+                                                                                          𝜕𝑛 𝛤
+                                                                                               − 23 𝜇∇ ⋅ 𝑢⃗ 𝛤      in Eq. (6), results from
+                                   1
+the integration of the viscous term ∇ ⋅ 𝝉 in the right hand side of Eq. (2) as detailed in [28].
+                                   𝜌
+   The energy jump condition, Eq. (7), assumes that the interface is at the local saturation temperature (𝑇𝛤 = 𝑇𝑠𝑎𝑡 ). Furthermore,
+thermodynamic equilibrium and zero entropy production at the interface are assumed, implying that the temperature is continuous
+across the interface, [𝑇 ]Γ = 0 (see [21] for more details on this speciﬁc point).
+
+2.2. Equation of state
+
+    An EoS is required to close the system of Eqs. (1)-(5). In the present work, we will consider cubic EoS because they allow to
+describe liquid and vapour phases as well as the saturation conditions at the interface. Moreover, cubic EoS are suitable for a direct
+implementation in the present algorithm [57]. Indeed the work presented in [57] is essentially focused on the van der Waals (vdW)
+EoS which is the simplest cubic EoS. The vdW EoS has many qualitative attractive features shared by all the cubic EoS, as describing
+liquid and vapour thermodynamic states of given chemical species and providing a fully consistent thermodynamic description of
+the liquid-vapour phase change. However, quantitative values predicted by vdW EoS are often unrealistic, and many improved cubic
+EoS have been proposed to remedy this issue. In the present work, we propose to incorporate in the developed solver a much more
+general framework including more realistic EoS able to describe accurately the thermodynamic state of many pure substances both
+in vapour and liquid phases. More speciﬁcally we will consider four diﬀerent cubic EoS: van der Waals (vdW), Soave-Redlich-Kwong
+(SRK), Peng-Robinson (PR) and Patel-Teja-Valderrama (PTV) [61,51,42,60].
+    A cubic EoS can be expressed with a cubic equation for the density 𝜌:
+
+         𝜌3 + 𝑎1 𝜌2 + 𝑎2 𝜌 + 𝑎3 = 0 ,                                                                                                     (8)
+where the 𝑎𝑖 coeﬃcients are function of 𝑇 , 𝑝 and depend on the ﬂuid. Eq. (8) is commonly expressed under the following generalized
+form:
+               𝜌𝑅𝑇           𝑎𝜌2
+         𝑝=         −                     ,                                                                                               (9)
+              1 − 𝜌𝑏 (1 + 𝑏1 𝜌)(1 + 𝑏2 𝜌)
+where 𝑎, 𝑏, 𝑏1 and 𝑏2 are related with the 𝑎𝑖 coeﬃcients of Eq. (8) by the following relations:
+              𝑅𝑇 (𝑏1 + 𝑏2 ) − 𝑎 + (𝑏(𝑏1 + 𝑏2 ) − 𝑏1 𝑏2 )𝑝
+         𝑎1 =                                             ,                                                                              (10)
+                      𝑏1 𝑏2 𝑅𝑇 + (𝑎 + 𝑝𝑏1 𝑏2 )𝑏
+               𝑅𝑇 + (𝑏 − 𝑏1 − 𝑏2 )𝑝
+         𝑎2 =                           ,                                                                                                (11)
+              𝑏1 𝑏2 𝑅𝑇 + (𝑎 + 𝑝𝑏1 𝑏2 )𝑏
+                         −𝑝
+         𝑎3 =                           ,                                                                                                (12)
+              𝑏1 𝑏2 𝑅𝑇 + (𝑎 + 𝑝𝑏1 𝑏2 )𝑏
+where 𝑅 = ∕𝑊 is the gas constant, with  = 8314.46 J/kg/K universal gas constant and 𝑊 molecular weight. Diﬀerent cubic EoS
+are characterized by diﬀerent coeﬃcients 𝑎𝑖 . Speciﬁcally the coeﬃcients 𝑏1 and 𝑏2 are reported in Table 1 for the diﬀerent EoS as
+function of the coeﬃcients 𝑎, 𝑏 and 𝑐 that are deﬁned as:
+                  𝑅2 𝑇𝑐2
+         𝑎 = Ω𝑎            𝛼(𝑇 ) ,                                                                                                       (13)
+                  𝑝𝑐
+                𝑅𝑇𝑐
+         𝑏 = Ω𝑏      ,                                                                                                                   (14)
+                 𝑝𝑐
+                𝑅𝑇𝑐
+         𝑐 = Ω𝑐      ,                                                                                                                   (15)
+                 𝑝𝑐
+where 𝛼(𝑇 ) is the isochoric heat capacity correction factor, 𝑝𝑐 and 𝑇𝑐 are the critical pressure and temperature. The parameters Ω𝑎 ,
+Ω𝑏 and Ω𝑐 are reported in Table 2. For the PTV EoS, these are based on the compressibility factor 𝑍𝑐 at the critical point:
+                𝑝 𝑐 𝑉𝑐
+         𝑍𝑐 =          ,                                                                                                                 (16)
+                𝑇𝑐
+with 𝑉𝑐 molar volume at the critical point.
+
+                                                                   4
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                   Journal of Computational Physics 500 (2024) 112750
+
+
+                                            Table 1
+                                            𝑏1 and 𝑏2 coeﬃcients of Eq. (9) for diﬀerent cubic EoS: van der Waals (vdW), Soave-Redlich-
+                                            Kwong (SRK), Peng-Robinson (PR) and Patel-Teja-Valderrama (PTV).
+
+                                              EoS             𝑏1                                         𝑏2
+
+                                              VdW             0                                          0
+                                              SRK             0                                          b
+                                                                   √                                          √
+                                              PR              𝑏(1 − 2)                                   𝑏(1 + 2)
+                                                                (      √       )                           (      √       )
+                                                              𝑏      𝑐    𝑐 𝑐2                           𝑏      𝑐    𝑐 𝑐2
+                                              PTV                 1+ + 1+6 +                                 1+ − 1+6 +
+                                                              2      𝑏    𝑏 𝑏                            2      𝑏    𝑏 𝑏
+
+
+
+                                Table 2
+                                Ω𝑎 , Ω𝑏 and Ω𝑐 coeﬃcients for the computations of the coeﬃcients Eqs. (13)-(15) for diﬀerent cubic EoS:
+                                Van der Waals (vdW), Soave-Redlich-Kwong (SRK), Peng-Robinson (PR) and Patel-Teja-Valderrama (PTV).
+
+                                    EoS               Ω𝑎                               Ω𝑏                              Ω𝑐
+                                                       27                              1
+                                    vdW                                                                                0
+                                                       64                              8
+                                    SRK               0.42748                          0.08664                         0
+                                    PR                0.45724                          0.07780                         0
+                                    PTV               0.66121 − 0.76105𝑍𝑐              0.02207 + 0.20868𝑍𝑐             0.57765 − 1.87080𝑍𝑐
+
+
+
+                                                      Table 3
+                                                      𝑚0 , 𝑚1 and 𝑚2 coeﬃcients used in Eqs. (18) and (19) for diﬀerent
+                                                      cubic EoS: van der Waals (vdW), Soave-Redlich-Kwong (SRK), Peng-
+                                                      Robinson (PR) and Patel-Teja-Valderrama (PTV).
+
+                                                        EoS              𝑚0                    𝑚1                𝑚2
+
+                                                        vdW              0                     0                 0
+                                                        SRK              0.48                  1.574             -0.176
+                                                        PR               0.37464               1.54226           -0.26992
+                                                        PTV              0.46283               3.58230           8.19417
+
+
+
+    The capacity correction factor 𝛼(𝑇 ) is given by:
+                [     (    √ )]2
+                            𝑇
+         𝛼(𝑇 ) = 1 + 𝑚 1 −       ,                                                                                                                                    (17)
+                            𝑇𝑐
+where the parameter 𝑚 depends on the EoS and is given by:
+
+         𝑚 = 𝑚0 + 𝑚1 (𝜔𝑍𝑐 ) + 𝑚2 (𝜔𝑍𝑐 )2 ,                                                                                                                            (18)
+for PTV and by:
+
+         𝑚 = 𝑚0 + 𝑚1 𝜔 + 𝑚2 𝜔2 ,                                                                                                                                      (19)
+for all the other EoS. The 𝑚𝑖 coeﬃcients are reported in Table 3. Finally, 𝜔 is the acentric factor:
+                         (          )
+                             𝑝𝑠𝑎𝑡
+         𝜔 = −10 log                    ,                                                                                                                             (20)
+                              𝑝𝑐
+at 𝑇 = 0.7𝑇𝑐 . In order to evaluate the density 𝜌 for a given 𝑝 and 𝑇 , both for single phase and two phase regions, the roots of the
+third order polynomial Eq. (8) have to be evaluated. This can be done analytically for instance using the Cardan method (see [57]
+for more details). On the other hand, the equation is linear with respect to the temperature which can be directly evaluated from 𝜌
+and 𝑝 from Eq. (9):
+
+               𝑎 − 𝑏𝜌       𝑎𝜌2 (1 − 𝑏𝜌)
+         𝑇=           𝑝+                       .                                                                                                                      (21)
+                 𝜌𝑅      𝑅(1 + 𝑏1 𝜌)(1 + 𝑏2 𝜌)
+Other thermodynamic variables are required to close the system of Eqs. (1)-(5), as 𝑐𝑝 , 𝑐 2 and 𝛼 which can be computed in each phase
+from the EoS. In particular, the 𝑐𝑝 can be deduced from the speciﬁc heat at constant volume 𝑐𝑣 with the following relation [57]:
+
+                     𝑇 𝛼2
+         𝑐𝑝 = 𝑐𝑣 +        ,                                                                                                                                           (22)
+                      𝜌𝛽
+where 𝛼 and 𝛽 are the isobaric and isothermal expansion coeﬃcients:
+
+                                                                                           5
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                 Journal of Computational Physics 500 (2024) 112750
+                        (        )
+                            𝜕𝑝
+            1    𝜌          𝜕𝑇             1
+         𝛼=− ( ) ,                     𝛽= ( ) .                                                                                                                     (23)
+            𝜌 𝜕𝑝                           𝜕𝑝
+                                         𝜌
+              𝜕𝜌 𝑇                         𝜕𝜌 𝑇
+Note that within the framework of cubic EoS, 𝑐𝑣 does not depend on the pressure and it is a function of temperature only. In the
+present study for which temperature variations are in the range of a few Kelvin, the 𝑐𝑣 is kept constant during the simulation and
+equal to the ideal gas value at the average temperature. From the generalised EoS form of Eq. (9) the pressure thermodynamic
+derivatives are given by:
+         (         )
+             𝜕𝑝     𝜌𝑅              𝑎′ 𝜌2
+                        =−                       ,                                                                                                                  (24)
+             𝜕𝑇
+              𝜌   1 − 𝑏𝜌   (1 + 𝑏 1 𝜌)(1 + 𝑏2 𝜌)
+         ( )                    𝑅𝑇           (               )
+          𝜕𝑝                            − 𝑎𝜌 𝜌(𝑏1 + 𝑏2 ) + 2
+                     𝑅𝑇       (𝑏𝜌−1)2
+                =          −       [                   ]2      ,                                                                                                    (25)
+          𝜕𝜌 𝑇 (𝑏𝜌 − 1)2             (1 + 𝑏 𝜌)(1 + 𝑏 𝜌)1          2
+                   𝑑𝑎
+where 𝑎′ =      is the derivative of 𝑎 with respect to temperature 𝑇 (see Eq. (A.5) in Appendix A). In the present work three pure
+            𝑑𝑇
+ﬂuids will be considered: methane (CH4 ), hydrogen (H2 ) and water (H2 O). The thermodynamic parameters required to evaluate the
+cubic EoS presented in this sub-section are reported in Table B.5 in Appendix B.
+
+2.3. Saturation conditions
+
+
+
+
+                                          Fig. 1. Isothermal process in the (𝑝 − 𝑣) plane according to a generalised cubic EoS Eq. (9).
+
+
+    As mentioned in Section 2.1 we assume thermodynamic equilibrium at the interface on which the saturation temperature 𝑇𝑠𝑎𝑡 at
+the pressure 𝑝𝑣 (in the vapour phase) has to be imposed. This requires to evaluate the local saturation conditions depending on the
+local pressure to impose the suitable condition at the interface. In this section the formalism that allows to deduce the saturation
+temperature 𝑇𝑠𝑎𝑡 , the saturation densities 𝜌𝑙 𝜌𝑣 and the latent heat of vaporisation ℎ𝑙𝑣 as a function of the pressure from a generalised
+EoS of the form of Eq. (9) is developed. The schematic representation in Fig. 1 of an isothermal process based on a generalised cubic
+EoS in the (𝑝, 𝑣) thermodynamic plan is used in order to illustrate these concepts. We deﬁne in this part, the speciﬁc volume 𝑣 = 1∕𝜌,
+for the sake of clarity. Mechanical and thermodynamical equilibrium at the interface imply an equality of the pressures and the
+chemical potentials of the two phases:
+
+         𝑝(𝑣𝑣 , 𝑇 ) = 𝑝𝑠𝑎𝑡 = 𝑝(𝑣𝑙 , 𝑇 ) ,                                                                                                                           (26)
+         𝜇𝑣 = 𝜇𝑙 .                                                                                                                                                  (27)
+Moreover, considering that 𝑑𝜇 = 𝑣𝑑𝑝 − 𝑠𝑑𝑇 , and integrating along an isothermal process going from the liquid phase (point A in
+Fig. 1) to the vapour phase (point B in Fig. 1) accounting for the equilibrium conditions, given by Eq. (26), the following equality is
+obtained [29]:
+             𝑣
+
+                 𝑣𝑑𝑝 = 𝜇𝑣 − 𝜇𝑙 = 0 .                                                                                                                                (28)
+         ∫
+         𝑙
+
+Considering that 𝑑(𝑝𝑣) = 𝑝𝑑𝑣 + 𝑣𝑑𝑝, Eq. (28) gives the Maxwell principle for phase equilibrium:
+
+                                                                                       6
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                      Journal of Computational Physics 500 (2024) 112750
+
+                                                𝑣
+
+         𝑝𝑠𝑎𝑡 (𝑣𝑣 − 𝑣𝑙 ) =                          𝑝𝑑𝑣 ,                                                                                                                (29)
+                                            ∫
+                                            𝑙
+
+which geometrical translation in the (𝑝, 𝑣) diagram corresponds to the equality of the dashed areas in Fig. 1 (𝐴+ = 𝐴− ). One method
+in order to evaluate the saturation conditions consists in an iterative search of the pressure 𝑝𝑠𝑎𝑡 which veriﬁes Eq. (29).1 The integral
+of the right hand side of Eq. (29) is:
+             𝑣                     𝑣(                                            )
+                                             𝑅𝑇           𝑎
+                 𝑝𝑑𝑣 =                           −                                   𝑑𝑣 ,                                                                                (30)
+         ∫                 ∫                𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+         𝑙                     𝑙
+
+and can be expressed analytically, with a diﬀerent primitive depending on the values of 𝑏1 and 𝑏2 :
+
+             𝑣   ⎧         (       )            [                    ]
+                             𝑣𝑣 −𝑏      𝑎         (𝑣𝑣 +𝑏1 )(𝑣𝑙 +𝑏2 )
+                 ⎪ 𝑅𝑇𝑠𝑎𝑡 ln 𝑣𝑙 −𝑏 − (𝑏2 −𝑏1 ) ln (𝑣𝑙 +𝑏1 )(𝑣𝑣 +𝑏2 )    if 𝑏1 ≠ 𝑏2 ,
+           𝑝𝑑𝑣 = ⎨         (       )  (                   )                                                                                                              (31)
+         ∫                   𝑣  −𝑏         1
+                 ⎪ 𝑅𝑇𝑠𝑎𝑡 ln 𝑣𝑙 −𝑏 + 𝑎 𝑣𝑣 +𝑏1 − 𝑣𝑙 +𝑏1
+                              𝑣                       1
+                                                                       if 𝑏1 = 𝑏2 ,
+         𝑙       ⎩
+                   1           1
+where 𝑣𝑣 =            and 𝑣𝑙 =                           are the two roots of Eq. (8) for 𝑝 = 𝑝𝑠𝑎𝑡 and 𝑇 = 𝑇𝑠𝑎𝑡 . The saturation conditions (𝑝𝑠𝑎𝑡 , 𝑇𝑠𝑎𝑡 ) constitute the
+                   𝜌𝑣          𝜌𝑙
+phase coexistence curve in the (𝑝, 𝑇 ) plane, which has a slope provided by the Clausius-Clapeyron equation:
+         𝑑𝑝 ||     Δ𝑠      ℎ𝑙𝑣
+                 =    =              ,                                                                                                                                   (32)
+         𝑑𝑇 ||𝑠𝑎𝑡 Δ𝑣 𝑇𝑠𝑎𝑡 (𝑣𝑣 − 𝑣𝑙 )
+                                                 1
+where Δ𝑣 = 𝑣𝑣 − 𝑣𝑙 =
+                                                𝜌𝑣
+                                                   − 𝜌1          is the speciﬁc volume change and Δ𝑠 = ℎ𝑙𝑣 ∕𝑇𝑠𝑎𝑡 the speciﬁc entropy change of the phase transition.
+                                                       𝑙
+In order to compute the curve slope with Eq. (32) we need to express the Δ𝑠 using the EoS. Since we are considering an isothermal
+process at 𝑇 = 𝑇𝑠𝑎𝑡 it is:
+                       𝑣                    𝑣
+                                                (        )
+                                                    𝜕𝑠
+         Δ𝑠 =              𝑑𝑠 =                                  𝑑𝑣 ,                                                                                                    (33)
+                  ∫                    ∫            𝜕𝑣       𝑇
+                   𝑙                    𝑙
+
+which can be further expressed with the Maxwell relation:
+         (        )                (                )
+             𝜕𝑠                         𝜕𝑝
+                           =𝑇                            ,                                                                                                               (34)
+             𝜕𝑣    𝑇                    𝜕𝑇           𝑣
+and Eq. (24) with 𝜌 = 1∕𝑣, thus giving:
+                       𝑣           (                                         )
+                                         𝑅          𝑎′
+         Δ𝑠 =              𝑇                −                                    𝑑𝑣.                                                                                     (35)
+                  ∫                    𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+                   𝑙
+
+The integral of Eq. (35) has a diﬀerent primitive depending on the respective values of 𝑏1 and 𝑏2 thus providing the following relation
+for the phase change entropy Δ𝑠:
+
+              ⎧     ( 𝑣 −𝑏 )             [                    ]
+                       𝑔        𝑎′         (𝑣𝑣 +𝑏1 )(𝑣𝑙 +𝑏2 )
+              ⎪ 𝑅 ln 𝑣𝑙 −𝑏 − (𝑏2 −𝑏1 ) ln (𝑣𝑙 +𝑏1 )(𝑣𝑣 +𝑏2 )    if 𝑏1 ≠ 𝑏2 ,
+         Δ𝑠 = ⎨     ( 𝑣 −𝑏 )    (                    )                                                                                                                   (36)
+                       𝑔              1         1
+              ⎪ 𝑅 ln 𝑣𝑙 −𝑏 + 𝑎 𝑣𝑣 +𝑏1 − 𝑣𝑙 +𝑏1                  if 𝑏1 = 𝑏2 .
+                              ′
+              ⎩
+The accuracy of the diﬀerent cubic EoS presented in section 2.2 can be evaluated by comparing their values in single and two phase
+regions and reference data provided by NIST [36]. For instance in Fig. 2a are compared the isothermal lines and saturation conditions
+in the (𝑝, 𝜌) diagram evaluated at 𝑇 = 175 K for CH4 , whereas the full saturation curve is presented in Fig. 2b. The thermophysical
+properties used to compute the EoS coeﬃcients are reported in Appendix B. As expected, the vdW EoS overestimates the saturation
+pressure and strongly underestimates the liquid density. An average error on the 𝜌𝑙 provided by the EoS with respect to the reference
+value 𝜌𝑙 provided by NIST can be computed over all the two phase region (from the triple to the critical point) as follows:
+                           𝑁 (                           )
+                   1 ∑                  𝜌𝑙 − 𝜌𝑙
+         𝜖𝜌 𝑙 =                                                  ,                                                                                                       (37)
+                   𝑁 𝑖=0                   𝜌𝑙                𝑖
+
+where 𝑁 is the number of samples for the evaluation. The error on the liquid density evaluated for CH4 over N=100 samples is
+-32.34% for vdW, -7.27% for SRK, +1.34% for PR and -0.48% for PTV. However changing the ﬂuid modiﬁes the relative accuracy of
+the diﬀerent EoS. For instance 𝜖𝜌𝑙 for H2 is -23.94% for vdW, +0.89% for SRK, -9.32% for PR and 5.45% for PTV.
+
+
+ 1
+     An analytical method is proposed in [29] for the vdW EoS.
+
+
+                                                                                                   7
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                         Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                      Fig. 2. Comparison between diﬀerent cubic EoS and reference data from NIST [36] for CH4 .
+
+
+
+   In Fig. 2b, SRK, PR and PTV EoS show a very good agreement for the full saturation curve with data from NIST, whereas vdW
+EoS shows only a qualitative agreement since important diﬀerences are observed on the quantitative values.
+
+3. Numerical solver
+
+   Developing a numerical solver for compressible two-phase ﬂows with liquid-vapour phase change is a challenging objective
+because of several reasons. First, the numerical method should be able to account for acoustic propagation in low-Mach number
+ﬂows. Second it should be able to simulate capillary based phenomena. Last but not least, it should be able to simulate phase change
+phenomena. This last requirement implies an accurate estimation of the thermal gradients at the interface and a thermodynamic
+formulation able to describe liquid, vapour and saturation conditions in a consistent way. All the above requirements must be
+met while ensuring numerical stability and convergence capabilities of the overall solver. In the present section, we propose an
+innovative numerical method for the simulation of phase change phenomena in compressible ﬂows of single species. The numerical
+method is based on the primitive equations and thermodynamic developments presented in section 2 which must be coupled through
+an appropriate overall solver. The diﬀerent speciﬁcities of the solver are developed: the operator splitting, the method to impose
+saturation conditions at the interface, the methodology developed to treat the heat conduction term with an implicit scheme, and
+the adopted algorithm for the phase change mass ﬂow rate computation. Finally the complete algorithm is detailed.
+
+3.1. Splitting operator for the reduction of parasitic currents
+
+   A splitting of the primitive variables is carried out following the idea ﬁrst proposed in [19] and applied also in [57], in order to
+reduce parasitic currents linked to surface tension. The velocity ﬁeld can be decomposed in the sum of a ﬂow induced by surface
+tension which is divergence-free and another part accounting for all other terms. This splitting is assumed for the velocity ﬁeld and
+thus accordingly for the pressure and the density:
+
+         𝜌 = 𝜌0 + 𝜌𝑠𝑡         𝑢⃗ = 𝑢⃗0 + 𝑢⃗𝑠𝑡    𝑝 = 𝑝0 + 𝑝𝑠𝑡 ,                                                                                             (38)
+where 𝑢⃗𝑠𝑡 is the solenoidal part of the velocity ﬁeld, which means ∇ ⋅ 𝑢⃗𝑠𝑡 = 0, and 𝜌𝑠𝑡 = 𝑐𝑜𝑛𝑠𝑡. For simplicity we will assume 𝜌𝑠𝑡 = 0.
+The splitting proposed in Eq. (38) is injected in the system of Eqs. (1)-(3) and the momentum equation is further split in two parts:
+one equation for 𝑢⃗𝑠𝑡 in which capillary terms are considered, and one equation for 𝑢⃗0 accounting for convective and diﬀusion terms:
+         𝜕𝜌
+              + ∇ ⋅ (𝜌⃗𝑢) = 0 ,                                                                                                                             (39)
+         𝜕𝑡
+         𝜕 𝑢⃗0              ∇𝑝0 1
+               + 𝑢⃗ ⋅ ∇⃗𝑢 +     = ∇ ⋅ 𝝉 + 𝑔⃗ ,                                                                                                              (40)
+          𝜕𝑡                 𝜌   𝜌
+         𝜕 𝑢⃗𝑠𝑡 ∇𝑝𝑠𝑡
+               +     = 0,                                                                                                                                   (41)
+          𝜕𝑡      𝜌
+         𝜕𝑝0 𝜕𝑝𝑠𝑡                                           𝑐2𝛼 [                ]
+               +    + 𝑢⃗ ⋅ ∇𝑝0 + 𝑢⃗ ⋅ ∇𝑝𝑠𝑡 + 𝜌𝑐 2 ∇ ⋅ 𝑢⃗0 =      𝝉 ⊗ ∇⃗𝑢 − ∇ ⋅ 𝑞⃗ ,                                                                         (42)
+          𝜕𝑡     𝜕𝑡                                          𝑐𝑝
+with the following jump conditions at the interface:
+
+                                                                                 8
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                       Journal of Computational Physics 500 (2024) 112750
+                    [ ]
+         [ ]          1
+          𝑢⃗ 𝛤 = 𝑚̇        𝑛⃗ ,                                                                                                           (43)
+                      𝜌 𝛤
+                              [ ]
+         [ ]                    1
+          𝑝𝑠𝑡 𝛤 = 𝜎𝜅 − 𝑚̇ 2         ,                                                                                                     (44)
+                                𝜌 𝛤
+                    [        ]
+         [ ]            𝜕𝑢         2[     ]
+          𝑝0 𝛤 = 2 𝜇 𝑛           − 𝜇∇ ⋅ 𝑢⃗ 𝛤 ,                                                                                            (45)
+                        𝜕𝑛 𝛤 3
+         [           ]
+          −𝑘∇𝑇 ⋅ 𝑛⃗ 𝛤 = ̇𝑚ℎ𝑙𝑣 .                                                                                                           (46)
+With this splitting, the jump associated with the surface tension is entirely contained in the 𝑝𝑠𝑡 ﬁeld. This will lead to the resolution
+of a Poisson equation for the 𝑝𝑠𝑡 ﬁeld which can be solved with usual approaches employed for incompressible ﬂows.
+
+
+3.2. Level set function
+
+
+   A level set function 𝜙, deﬁned as the signed distance at the interface, allows the interface evolution according to the following
+transport equation:
+       𝜕𝜙
+           + 𝑢⃗Γ ⋅ ∇(𝜙) = 0 .                                                                                                       (47)
+        𝜕𝑡
+The level set function 𝜙 is positive in the liquid (𝜙 > 0), negative in the vapour (𝜙 < 0) and the interface corresponds to the zero
+value iso-surface (𝜙 = 0). The interface velocity 𝑢⃗Γ is calculated taking into account the velocity jump relation, Eq. (5), with one of
+the two following relations [13]:
+
+                         𝑚̇           𝑚̇
+         𝑢⃗Γ = 𝑢⃗𝑣 −        𝑛⃗ = 𝑢⃗𝑙 − 𝑛⃗ ,                                                                                               (48)
+                         𝜌𝑣           𝜌𝑙
+where 𝑚̇ is the local phase change mass ﬂow rate. The curvature 𝜅 and the normal 𝑛⃗ can be computed from the 𝜙-function with:
+                  ∇(𝜙)
+         𝑛⃗ =            ,           𝜅 = −∇ ⋅ 𝑛⃗ .                                                                                        (49)
+                ||∇(𝜙)||
+A reinitialisation algorithm is used after each temporal iteration of the overall ﬂuid solver in order to ensure that the 𝜙-function
+maintains the properties of the signed function at the interface [52]. It can be done by solving the following partial diﬀerential
+equation iteratively:
+
+      𝜕𝑑
+          = 𝑠𝑖𝑔𝑛(𝜙)(1 − |𝑑|) ,                                                                                                            (50)
+      𝜕𝜏
+where 𝑑 is the reinitialised distance function and 𝜏 is a ﬁctitious time.
+
+
+3.3. Ghost ﬂuid formalism and extensions
+
+
+   To handle interface discontinuities, the Ghost Fluid Method (GFM), [11,25,28,30,53] allows a sharp discretisation of the jump
+conditions across the interface. Ghost ﬁelds are deﬁned for the velocity 𝑢⃗, the density 𝜌, the pressure 𝑝 and the temperature 𝑇 . For
+every generic ﬁeld 𝑓 it will be:
+                {
+                    𝑓𝑙    if 𝜙 > 0 ,
+         𝑓=                                                                                                                               (51)
+                    𝑓𝑣    if 𝜙 < 0 ,
+where 𝑓𝑙 and 𝑓𝑣 are the ghost ﬁelds of 𝑓 in the liquid and vapour phase respectively. Constant extrapolations are computed for 𝜌
+and 𝑝 following the approach proposed in [11]. Higher order extrapolations proposed by Aslam in [2] are performed for the thermal
+ﬁeld 𝑇 to improve the accuracy of the mass ﬂow rate 𝑚̇ (see [15,54] for more details on this speciﬁc point). When solving Navier-
+Stokes equations, the jump condition on the normal velocity, induced by the liquid-vapour phase change, is imposed following
+the methodology introduced in [35]. This method has been successfully implemented in the framework of boiling ﬂows with an
+incompressible solver in [13,54]. It consists in extrapolating the velocity ﬁeld of one phase in the other phase by ensuring the mass
+conservation jump condition, given by Eq. (43). Therefore, in the liquid domain (𝜙 > 0) the vapour ghost velocity is deﬁned with the
+following equation:
+                          [ ]
+                           1
+         𝑢⃗𝑣 = 𝑢⃗𝑙 + 𝑚̇       𝑛⃗ .                                                                                                        (52)
+                           𝜌
+Similarly, in the vapour phase domain (𝜙 < 0), the liquid ghost velocity is deﬁned as:
+                          [ ]
+                           1
+         𝑢⃗𝑙 = 𝑢⃗𝑣 − 𝑚̇       𝑛⃗ .                                                                                                        (53)
+                           𝜌
+
+                                                                    9
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                               Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                    Fig. 3. Scheme of the interpolation of the saturation temperature between points 𝑖, 𝑗 and 𝑖 + 1, 𝑗 .
+
+
+3.4. Mass ﬂow rate computation and saturation conditions at the interface
+
+    Computing the vaporisation or condensation mass ﬂow rate 𝑚̇ is still a major issue and the most critical point in numerical simu-
+lations involving liquid-vapour phase change. Indeed, 𝑚̇ can be evaluated from the jump condition related to the energy conservation
+equation, given by Eq. (7). This is achieved through an accurate computation of the temperature gradients at the interface, as shown
+in [13,54,45] for instance, since 𝑚̇ depends on the heat ﬂux jump, and so on the temperature gradient on both sides of the interface,
+as it can be seen with the following relation,
+                −𝑘𝑣 ∇𝑇𝑣 ⋅ 𝑛⃗ + 𝑘𝑙 ∇𝑇𝑙 ⋅ 𝑛⃗
+         𝑚̇ =                              ,                                                                                                                      (54)
+                          ℎ𝑙𝑣
+where the ℎ𝑙𝑣 is evaluated from the EoS as explained in section 2.3. The previous expression is valid for vaporisation, but also
+for condensation if the sign of 𝑚̇ changes, as shown in [37]. The main diﬃculty related to an accurate computation of 𝑚̇ is to
+capture thin thermal boundary layers around the interface between both phases. This requires both a consistent numerical scheme
+to compute the temperature ﬁeld around the interface, but also a suﬃciently ﬁne grid to describe the boundary layer and to obtain
+accurate temperature derivatives at the interface to achieve the space convergence. For isobaric and incompressible nucleate boiling
+conﬁgurations, a consistent numerical scheme with a second order accuracy for an embedded interface is proposed in [14] to impose
+the interface temperature when solving the energy conservation equation based on a temperature formulation. In a coming section, an
+adaptation of this algorithm to compute a consistent temperature ﬁeld in the framework of a pressure based compressible two-phase
+ﬂow solver is proposed. This requires to impose an immersed boundary condition on the temperature when solving the pressure
+ﬁeld. This interface temperature has to be consistent with the local pressure to impose local saturation conditions at the interface.
+Next, the temperature ﬁeld can be deduced from the pressure and density ﬁelds thanks to the EoS in the following step of the overall
+solver. This is why a consistent and accurate EoS is of primordial importance in order to obtain a realistic temperature ﬁeld at the
+end of a temporal iteration. Finally, once the temperature ﬁeld has been computed, it is properly extended to populate ghost cells
+on each side of the interface. This can be achieved with quadratic extensions, that is, extensions that maintain the continuity of the
+variable, of its ﬁrst order normal derivative and second order normal derivative, as proposed in [2]. This speciﬁc point is critical
+in order to obtain an accurate computation of the temperature gradient at the interface, and so on 𝑚̇ , as shown in [15,54]. Next,
+an extrapolation of the mass ﬂow rate 𝑚̇ is performed in order to extend continuously the mass ﬂow rate in the computational ﬁeld
+from the interface location.
+
+3.5. Imposing saturation conditions at the interface
+
+    As previously stated, in order to carry out a complete coupling between a compressible two-phase ﬂow solver and liquid-vapour
+phase change, local saturation conditions at the interface have to be properly deﬁned and imposed at each time step. As a pressure
+jump occurs at the interface, the vapour phase is assumed to be in saturation conditions, that is 𝑝𝑣 |Γ = 𝑝𝑠𝑎𝑡 |Γ as speciﬁed in [44].
+Saturation conditions can be deﬁned as explained in section 2.3 by solving Eq. (29) for (𝑝𝑠𝑎𝑡 , 𝑇𝑠𝑎𝑡 ) or by integrating the Clausius-
+Clapeyron Eq. (32). In the present solver, we focus on the Clausius-Clapeyron equation to compute the coexistence curve slope in
+order to update saturation conditions at each time step in a few cells around the interface (for |𝜙| < 6Δ𝑥 where Δ𝑥 is the cell lateral
+size) according to:
+                                          (                           )
+          𝑛+1    𝑛
+                           𝑝𝑛+1    𝑛
+                            𝑠𝑎𝑡 − 𝑝𝑠𝑎𝑡          1             1
+         𝑇𝑠𝑎𝑡 = 𝑇𝑠𝑎𝑡 +                                  −                 ,                                                                                       (55)
+                                Δ𝑠𝑛           𝜌𝑛𝑣,𝑠𝑎𝑡       𝜌𝑛𝑙,𝑠𝑎𝑡
+
+where 𝑛 indicates the time step, and Δ𝑠𝑛 is evaluated at the previous time step with Eq. (36). Finally 𝜌𝑛+1        𝑛+1
+                                                                                                        𝑣,𝑠𝑎𝑡 and 𝜌𝑙,𝑠𝑎𝑡 are computed
+solving Eq. (8) for 𝑝𝑛+1           𝑛+1
+                       𝑠𝑎𝑡 and 𝑇𝑠𝑎𝑡 using the Cardan’s method [57]. The saturation conditions at initialisation are evaluated solving
+Eq. (29) with an iterative process and then Eq. (55) is used for the rest of the computation. Finally, an interpolation of the saturation
+temperature is performed in order to obtain 𝑇𝑠𝑎𝑡 |Γ at the interface which will be used to impose a Dirichet boundary condition at the
+interface 𝑇 |Γ = 𝑇𝑠𝑎𝑡 |Γ . For instance, in the 2D schematic reported in Fig. 3, where the interface is between points (𝑖, 𝑗) and (𝑖 + 1, 𝑗)
+the interpolation in the 𝑥-direction gives:
+
+                                                                                    10
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                        Journal of Computational Physics 500 (2024) 112750
+
+
+         𝑇𝑠𝑎𝑡 |Γ = (1 − 𝜃)𝑇𝑠𝑎𝑡 (𝑖, 𝑗) + 𝜃𝑇𝑠𝑎𝑡 (𝑖 + 1, 𝑗)                                                                                                   (56)
+where 𝜃 is the non dimensional distance between the point (𝑖, 𝑗) and the interface in the 𝑥-direction:
+
+                      |𝜙𝑖,𝑗 |
+         𝜃=                            .                                                                                                                   (57)
+                |𝜙𝑖,𝑗 | + |𝜙𝑖+1,𝑗 |
+Finally, the 𝑇𝑠𝑎𝑡,Γ is imposed through the thermal conduction term which appears in the right hand side of the energy equation,
+Eq. (42). It is imposed as an immersed Dirichlet boundary condition, as in [14], when discretising the Laplacian operator for the
+temperature. This is a typical scheme for classical isobaric and incompressible nucleate boiling solvers. The present solver appears
+as an extension of existing incompressible boiling solvers to non-isobaric conditions, whether temporal or spatial pressure variations
+are considered. This important feature will be of great interest in applications for which important variations of local saturation
+conditions may occur while remaining in the low Mach number regime. For instance, considering a two dimensional case, the
+integration of the heat conduction term over a cell volume in which the interface is located between (𝑖, 𝑗) and (𝑖 + 1, 𝑗) gives the
+following ﬁnite volume scheme for the temperature Laplacian:
+
+                                           𝑇𝑠𝑎𝑡,Γ − 𝑇𝑖,𝑗                       𝑇𝑖,𝑗 − 𝑇𝑖−1,𝑗
+               𝑘∇𝑇 ⋅ 𝑛⃗𝑑 =𝑘𝑖+ 1 ,𝑗                        Δ𝑦𝑗− 1 − 𝑘𝑖− 1 ,𝑗                     Δ𝑦𝑗− 1
+         ∮                            2         𝜃Δ𝑥𝑖              2       2         Δ𝑥𝑖−1             2
+        𝑖,𝑗
+                                                                                                                                                           (58)
+                                                𝑇𝑖,𝑗+1 − 𝑇𝑖,𝑗                       𝑇𝑖,𝑗 − 𝑇𝑖,𝑗−1
+                                 + 𝑘𝑖,𝑗+ 1                      Δ𝑥𝑖− 1 − 𝑘𝑖,𝑗− 1                    Δ𝑥𝑖− 1 ,
+                                            2       Δ𝑦𝑗               2         2      Δ𝑦𝑗−1              2
+
+with 𝑘𝑖,𝑗 = 𝑘𝑙 if 𝜙𝑖,𝑗 > 0 (liquid phase) and 𝑘𝑖,𝑗 = 𝑘𝑣 if 𝜙𝑖,𝑗 < 0 (vapour phase). The parameter 𝜃 , which is an indicator of the interface
+position with respect to the grid point (𝑖, 𝑗), is deﬁned by Eq. (57). In order to avoid numerical instabilities, a limiter 𝜃𝑙𝑖𝑚 is deﬁned
+such as:
+
+         if       𝜃 < 𝜃lim         then           𝜃 = 𝜃lim ,                                                                                               (59)
+with 𝜃𝑙𝑖𝑚 = 0.1. This limiter enables to circumvent stability issues related to small values of 𝜃 if the heat conduction term is not
+solved with a fully implicit temporal scheme. More details are provided in what follows on this speciﬁc point.
+
+3.6. Semi-implicit projection algorithm for two-phase ﬂows with liquid-vapour phase change
+
+   The system of Eqs. (39)-(42), including the jump conditions Eqs. (5)-(7), is discretised on a Cartesian staggered grid. In the present
+section, the temporal numerical algorithm employed to locally solve the above system is reported step by step. An elementary ﬁrst
+order temporal discretisation is used for the sake of clarity in the description but it can be incorporated in a more general Runge-
+Kutta loop to achieve higher order accuracy and improved stability. In fact, the numerical simulations presented in the paper have
+been carried out with a second order Runge Kutta scheme. In the following 𝑛 and Δ𝑡 indicate respectively the time index and the
+time step.
+
+ 1. The level set function is updated with an explicit scheme:
+
+                𝜙𝑛+1 = 𝜙𝑛 − Δ𝑡 𝑢⃗𝑛Γ ⋅ ∇𝜙𝑛 .                                                                                                                (60)
+    Next, curvature 𝜅 and normal vector 𝑛⃗ can be easily computed with a second order central scheme which is typical of Level Set
+    methods.
+ 2. The density ﬁeld is updated with an explicit scheme:
+
+                𝜌𝑛+1 = 𝜌𝑛 − Δ𝑡 ∇ ⋅ (𝜌⃗𝑢)𝑛 .                                                                                                                (61)
+    After this step, constant extrapolations are carried out for the density ﬁeld in both phases in order to build continuous ghost
+    ﬁelds across the interface.
+ 3. Considering that ∇ ⋅ 𝑢⃗𝑠𝑡 = 0, a projection method is applied as explained in [57] which leads to the following Poisson equation
+    resulting in a linear system to be solved for 𝑝𝑠𝑡 :
+                                               (       [ ] )       𝑛+1
+                                             ⎛        2 1         ⎞
+                     (
+                         ∇𝑝𝑠𝑡
+                                )𝑛+1         ⎜ 𝜎𝜅 − 𝑚̇ 𝜌     𝑛⃗𝛿𝛤 ⎟
+                ∇⋅                        =∇⋅⎜            Γ       ⎟    .                                                                                   (62)
+                          𝜌                  ⎜         𝜌          ⎟
+                                             ⎜                    ⎟
+                                             ⎝                    ⎠
+    where 𝑚̇ is evaluated at the time step 𝑛. Constant extrapolations are then carried out for the 𝑝𝑠𝑡 ﬁeld in both phases in order to
+    build continuous ghost ﬁelds across the interface.
+                                                                                                ∗
+ 4. Predictions of an intermediate pressure ﬁeld 𝑝∗ and of an intermediate velocity ﬁeld 𝑢⃗0 are evaluated considering only the
+    convection eﬀects for the pressure and also the viscous and volumetric forces for the velocity:
+
+                                                                                            11
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                                   Journal of Computational Physics 500 (2024) 112750
+
+
+               𝑝∗ = 𝑝𝑛 − Δ𝑡(⃗𝑢𝑛 ⋅ ∇𝑝𝑛 ),                                                                                                                                              (63)
+                            𝑛                                  1          2
+               𝑢⃗0 = 𝑢⃗0 − Δ𝑡[(⃗𝑢𝑛 ⋅ ∇⃗𝑢𝑛 ) −      ∇ ⋅ (𝜇(∇⃗𝑢𝑛 + ∇⃗𝑢𝑛𝑇 ) − 𝜇∇ ⋅ 𝑢⃗𝑛0 𝑰) − ⃗
+                    ∗
+                                                                                          𝑔].                                                                                         (64)
+                                              𝜌𝑛+1                        3
+      The previous relation is based on the following velocity splitting which is typical of projection methods for incompressible ﬂows,
+                                     (           )𝑛+1
+                                           ∇𝑝0
+               𝑢⃗𝑛+1 = 𝑢⃗∗0 − Δ𝑡                          ,                                                                                                                           (65)
+                 0                          𝜌
+      leading to the following expression of the divergence of the velocity 𝑢⃗𝑛+1
+                                                                              0
+                                                                                  ,
+                                                      (             )𝑛+1
+                                                          ∇𝑝0
+               ∇ ⋅ 𝑢𝑛+1 = ∇ ⋅ 𝑢∗0 − Δ𝑡∇ ⋅                                    ,                                                                                                        (66)
+                    0                                      𝜌
+    which is required in the pressure based energy conservation equation.
+ 5. A Screened Poisson equation for the pressure 𝑝0 is found after injecting Eq. (66) in Eq. (42) and 𝑝𝑛+1
+                                                                                                       0
+                                                                                                           is the solution of the
+    following linear system:
+                                           (         )𝑛+1                                                     (         )𝑛
+               (𝑝0 )𝑛+1                        ∇𝑝0                  𝑝∗ − 𝑝𝑛+1
+                                                                          𝑠𝑡                                       𝛼         [ 𝑛                      ]
+                            − Δ𝑡2 ∇ ⋅                           =                      − Δ𝑡∇ ⋅ 𝑢⃗∗0 + Δ𝑡                      𝝉 ⊗ ∇⃗𝑢𝑛 − ∇ ⋅ (−𝑘∇𝑇 𝑛 ) .                              (67)
+                (𝜌𝑐 2 )𝑛                        𝜌                       (𝜌𝑐 2 )𝑛                                  𝜌𝑐𝑝
+                                  𝑛 is imposed at the interface when discretising the temperature Laplacian operator in accordance
+    The saturation temperature 𝑇𝑠𝑎𝑡
+    with the sub-cell scheme proposed in [14], described in subsection 3.5 (see Eq. (58)).
+ 6. The velocity ﬁeld is then corrected with the following step:
+                                                  (                                    (           [ ] )𝑛+1     )
+                𝑛+1                         Δ𝑡                                                      1
+               𝑢⃗       = 𝑢⃗𝑛𝑠𝑡 + 𝑢⃗∗0 −             ∇𝑝𝑛+1 + ∇𝑝𝑛+1
+                                                               𝑠𝑡 −                        𝜎𝜅 − 𝑚̇   2
+                                                                                                            𝑛⃗𝛿𝛤 .                                                                    (68)
+                                           𝜌𝑛+1        0                                            𝜌 Γ
+
+ 7. The temperature ﬁeld is computed using the EoS Eq. (21) and the ghost ﬁelds of pressure and density in the two phases according
+    to:
+                           {
+                                𝐸𝑜𝑆(𝑝𝑛+1 , 𝜌𝑛+1 ) if 𝜙 > 0 ,
+               𝑇 𝑛+1 =               𝑙      𝑙                                                                                                                                         (69)
+                                𝐸𝑜𝑆(𝑝𝑛+1    𝑛+1
+                                     𝑣 , 𝜌𝑣 ) if 𝜙 < 0 ,
+    and then extended using Aslam quadratic extensions.
+ 8. The saturation temperature is updated using Eq. (32):
+                                                      (                                )
+                𝑛+1    𝑛
+                                    𝑝𝑛+1    𝑛
+                                     𝑠𝑎𝑡 − 𝑝𝑠𝑎𝑡                 1                1
+               𝑇𝑠𝑎𝑡 = 𝑇𝑠𝑎𝑡 +                                            −                  ,                                                                                          (70)
+                                           Δ𝑠𝑛                𝜌𝑛𝑣,𝑠𝑎𝑡        𝜌𝑛𝑙,𝑠𝑎𝑡
+
+    where the saturation pressure is the pressure in the vapour phase 𝑝𝑛𝑠𝑎𝑡 = 𝑝𝑛𝑣 .
+ 9. The updated saturation densities 𝜌𝑛+1   , 𝜌𝑛+1 are evaluated by ﬁnding the roots of the cubic EoS Eq. (8) at the state (𝑝𝑛+1
+                                       𝑙,𝑠𝑎𝑡 𝑣,𝑠𝑎𝑡
+                                                                                                                                    𝑛+1
+                                                                                                                             𝑠𝑎𝑡 , 𝑇𝑠𝑎𝑡 )
+    using Cardan’s method [57]:
+
+               𝜌3 + 𝑎𝑛+1
+                     1
+                         𝜌2 + 𝑎𝑛+1
+                               2
+                                   𝜌 + 𝑎𝑛+1
+                                        3
+                                            =0                          ⟶            𝜌𝑛+1      𝑛+1
+                                                                                      𝑣,𝑠𝑎𝑡 , 𝜌𝑙,𝑠𝑎𝑡 ,                                                                                (71)
+
+    The phase change entropy Δ𝑠𝑛+1 is then computed with Eq. (36).
+10. The phase change mass ﬂow rate is computed using the energy jump equation:
+
+                            −𝑘𝑙 ∇𝑇𝑙𝑛+1 .⃗
+                                        𝑛 + 𝑘𝑣 ∇𝑇𝑣𝑛+1 .⃗
+                                                       𝑛
+               𝑚̇ 𝑛+1 =                                                  ,                                                                                                            (72)
+                                            ℎ𝑛+1
+                                             𝑙𝑣
+    and then extended perpendicularly to the interface, for stability reasons, from one phase to the other and vice-versa in order to
+    ensure a smooth ﬁeld.
+11. Extensions of the ghost velocity ﬁelds are performed in order to properly impose the velocity jump at the interface given by
+    Eq. (43) as explained in section 3.3. The ghost velocity ﬁeld of the liquid is extended in the vapour phase according to:
+
+                     ⎧ 𝑢⃗𝑛+1                                    if 𝜙𝑛+1 > 0 ,
+                 𝑛+1 ⎪ 𝑙            [ ]
+               𝑢⃗𝑙 = ⎨ 𝑛+1       𝑛+1 1 𝑛                                                                                                                                              (73)
+                       𝑢
+                     ⎪ 𝑣⃗    − 𝑚
+                               ̇        ⃗                       if 𝜙𝑛+1 < 0 .
+                           ⎩         𝜌
+
+      Similarly, the ghost velocity ﬁeld of the vapour phase is extended with:
+
+                       ⎧ 𝑢⃗𝑛+1                 if 𝜙𝑛+1 < 0 ,
+                       ⎪ 𝑣              [ ]
+               𝑢⃗𝑛+1 = ⎨ 𝑢⃗𝑛+1 + 𝑚̇ 𝑛+1  1                                                                                                                                            (74)
+                 𝑣
+                       ⎪ 𝑙                  𝑛⃗ if 𝜙𝑛+1 > 0 .
+                       ⎩                 𝜌
+
+                                                                                                         12
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                     Journal of Computational Physics 500 (2024) 112750
+
+
+      Note that the above ghost values of the extended velocity ﬁelds are used in step 4 for the prediction of the intermediate velocity
+      𝑢∗0 in the projection method.
+
+Fifth order WENO-Z schemes are used for the convective terms [4], second order ﬁnite volume for the diﬀusion terms. A Black-
+Box MultiGrid solver [9] permits a fast and stable resolution of the pressure equations systems Eqs. (62) and (67). The temporal
+integration described previously is based on a ﬁrst order IMplicit-EXplicit (IMEX) Euler scheme.
+
+3.7. Implicit thermal diﬀusion term
+
+    In order to increase the stability limits of the scheme, the thermal
+                                                                    (    diﬀusion
+                                                                             ) term (−𝑘∇𝑇 ) in the right hand side of Eq. (67) can be
+treated with an implicit approach, which means to express it as −𝑘∇𝑇 𝑛+1 . From Eq. (21) it appears that the temperature expressed
+as a function of the 𝑝 and 𝜌 can be split into one term that depends on 𝑝0 and one term that does not depend on 𝑝0 :
+                𝑎 − 𝑏𝜌 (        )         𝑎𝜌 (1 − 𝑏𝜌)                                             (        )
+         𝑇=             𝑝0 + 𝑝𝑠𝑡 +                                            =>         𝑇 = 𝐶𝑝0 + 𝐶𝑝𝑠𝑡 + 𝐷 .                                                           (75)
+                  𝜌𝑅               𝑅(1 + 𝑏1 𝜌)(1 + 𝑏2 𝜌)
+                ⏟⏟⏟                ⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟
+                   𝐶                                      𝐷
+
+When evaluating the gradient of Eq. (75) at the time step 𝑛 + 1, the part that depends on 𝑝0 can be integrated in the corresponding
+linear system and Eq. (67) can be rewritten as:
+                                  (           )𝑛+1          (         )𝑛
+             𝑝𝑛+1                       ∇𝑝0                      𝛼            ( (            ))
+         (
+              0
+                  )𝑛 − Δ𝑡2 ∇ ⋅                       − Δ𝑡                  ∇ ⋅ 𝑘∇ 𝐶 𝑛+1 𝑝𝑛+1    = 𝑅𝐻𝑆
+             𝜌𝑐 2                        𝜌                      𝜌𝑐𝑝                      0
+
+                                                                                                     (         )𝑛
+                                                           𝑝∗ − 𝑝𝑛+1                                      𝛼         [ 𝑛            ( (                   ))]
+                                                      𝑅𝐻𝑆 = ( )𝑠𝑡𝑛 − Δ𝑡∇ ⋅ 𝑢⃗0 + Δ𝑡                                  𝝉 ⊗ ∇⃗𝑢𝑛 + ∇ ⋅ 𝑘∇ 𝐶 𝑛+1 𝑝𝑛+1    𝑛+1
+                                                                              ∗
+                                                                                                                                              𝑠𝑡 + 𝐷         .          (76)
+                                                             𝜌𝑐 2                                        𝜌𝑐𝑝
+                                                      ( )𝑛
+                                                           𝛼
+It should be noted that the coeﬃcient                                 which appears in the linear system depends on the temperature. Therefore the proposed
+                                                          𝜌𝑐𝑝
+scheme is not fully implicit for the heat conduction term, which implies a heat conduction stability constraint on the time step. On
+the other hand, making the coeﬃcient implicit would generate a non-linear system for 𝑝0 . In this work it has been decided to keep
+the solver linear and the development of a non-linear solver in order to obtain a fully implicit scheme will be the object of future
+works.
+    We take now interest to the coeﬃcient of the matrix which results from the spatial discretisation of Eq. (76). If we consider
+a Cartesian grid in two dimensions 𝑥 and 𝑦.2 The indexes 𝑖 and 𝑗 refer to the grid points in the 𝑥 and 𝑦 directions respectively
+and it is Δ𝑥𝑖 = 𝑥𝑖+1 − 𝑥𝑖 and Δ𝑦𝑖 = 𝑦𝑗+1 − 𝑦𝑗 . The pressure 𝑝0,𝑖,𝑗 is located at the grid point (𝑖, 𝑗) and therefore the cell volume
+is 𝑖,𝑗 = Δ𝑥𝑖− 1 Δ𝑦𝑗− 1 . In order to solve for the pressure 𝑝0 , following a ﬁnite volume approach, the Screened Poisson Eq. (67) is
+                   2         2
+integrated over each cell leading to:
+                                        [      (         )𝑛+1           (         )𝑛              ]
+            𝑝𝑛+1
+             0                                     ∇𝑝0                       𝛼         ( ( 𝑛+1 ))
+           ( )𝑛 𝑑 −                     Δ𝑡2                    + Δ𝑡                    𝑘∇ 𝐶𝑝0      ⋅ 𝑛⃗𝑑 =           𝑅𝐻𝑆𝑑 ,                                          (77)
+         ∫ 𝜌𝑐 2      ∮                              𝜌                       𝜌𝑐𝑝                                  ∫
+        𝑖,𝑗                     𝑖,𝑗                                                                           𝑖,𝑗
+
+which after discretisation gives:
+
+         𝑚 𝑝𝑖,𝑗 + +
+                    𝑥 𝑝𝑖+1,𝑗 + 𝑥 𝑝𝑖−1,𝑗 + 𝑦 𝑝𝑖,𝑗+1 + 𝑦 𝑝𝑖,𝑗−1 = 𝑖,𝑗 .
+                                −           +           −
+                                                                                                                                                                        (78)
+
+The suﬃx 0 and index 𝑛 + 1 of the pressure have been omitted for the sake of clarity. The coeﬃcients 𝑚 , +
+                                                                                                           𝑥 , 𝑥 and 𝑦 are:
+                                                                                                                −      +
+
+
+
+                       Δ𝑡Δ𝑦𝑗− 1 ⎡           (    )𝑛 (                )⎤
+                              2 ⎢ Δ𝑡           𝛼                𝑛+1 ⎥
+         +                                           𝑘𝑖+ 1 ,𝑗 𝐶𝑖+1,𝑗 ⎥ ,
+                         Δ𝑥𝑖 ⎢⎢ 𝜌𝑛+1
+          𝑥 =−                            +                                                                                                                             (79)
+                                              𝜌𝑐𝑝 𝑖,𝑗     2
+                                                                      ⎥
+                                     1
+                                ⎣ 𝑖+ 2
+                                       ,𝑗                             ⎦
+
+                       Δ𝑡Δ𝑦𝑗− 1 ⎡           (    )𝑛 (                )⎤
+                              2 ⎢ Δ𝑡           𝛼                𝑛+1 ⎥
+         −                                           𝑘𝑖− 1 ,𝑗 𝐶𝑖−1,𝑗 ⎥ ,
+                        Δ𝑥𝑖−1 ⎢⎢ 𝜌𝑛+1
+          𝑥 =−                            +                                                                                                                             (80)
+                                              𝜌𝑐𝑝 𝑖,𝑗     2
+                                                                      ⎥
+                                     1
+                                ⎣ 𝑖− 2
+                                       ,𝑗                             ⎦
+
+                       Δ𝑡Δ𝑥𝑖− 1 ⎡          (    )𝑛 (               )⎤
+                              2 ⎢ Δ𝑡          𝛼               𝑛+1 ⎥
+         +                                          𝑘𝑖,𝑗+ 1 𝐶𝑖,𝑗+1 ⎥ ,
+                         Δ𝑦𝑗 ⎢⎢ 𝜌𝑛+1
+          𝑦 =−                           +                                                                                                                              (81)
+                                             𝜌𝑐𝑝 𝑖,𝑗       2
+                                                                    ⎥
+                                       1
+                                ⎣ 𝑖,𝑗+ 2                            ⎦
+
+
+ 2
+     We restrict to two dimensions to easy the reading but the extension to three dimensions is straightforward.
+
+
+                                                                                              13
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                           Journal of Computational Physics 500 (2024) 112750
+
+
+                   Δ𝑡Δ𝑥𝑖− 1 ⎡          (    )𝑛 (                )⎤
+                          2 ⎢ Δ𝑡          𝛼               𝑛+1 ⎥
+         −
+          𝑥 =−              ⎢        +           𝑘𝑖,𝑗− 1 𝐶𝑖,𝑗−1  ⎥,                                                                           (82)
+                    Δ𝑦𝑗−1 ⎢ 𝜌𝑛+1         𝜌𝑐𝑝 𝑖,𝑗       2
+                                                                 ⎥
+                                   1
+                            ⎣ 𝑖,𝑗− 2                             ⎦
+                Δ𝑥𝑖− 1 Δ𝑦𝑗− 1
+         𝑚 =            2           2
+
+                    (𝜌𝑛 𝑐 2 )𝑛𝑖,𝑗
+                            ⎡                            ⎤
+                            ⎢    Δ𝑡             Δ𝑡       ⎥
+                 + Δ𝑡Δ𝑦𝑗− 1 ⎢            +               ⎥
+                          2 𝜌 𝑛+1          𝑛+1
+                            ⎢ 𝑖+ 1 ,𝑗 Δ𝑥𝑖 𝜌𝑖− 1 ,𝑗 Δ𝑥𝑖−1 ⎥
+                            ⎣    2            2          ⎦
+                            ⎡                             ⎤
+                            ⎢    Δ𝑡             Δ𝑡        ⎥                                                                                   (83)
+                 + Δ𝑡Δ𝑥𝑖− 1 ⎢           +                 ⎥
+                          2 𝜌𝑛+1 Δ𝑦         𝑛+1
+                            ⎢ 𝑖,𝑗+ 1 𝑗 𝜌𝑖,𝑗− 1 Δ𝑦𝑗−1 ⎥
+                            ⎣      2            2         ⎦
+                            (     )𝑛        [𝑘            𝑘          ]
+                               𝛼               𝑖+ 12 ,𝑗     𝑖− 12 ,𝑗
+                                        𝑛+1
+                 + Δ𝑡Δ𝑦𝑗− 1           𝐶𝑖,𝑗              +
+                          2   𝜌𝑐𝑝 𝑖,𝑗          Δ𝑥𝑖        Δ𝑥𝑖−1
+                            (     )𝑛        [𝑘            𝑘          ]
+                                                     1
+                               𝛼               𝑖,𝑗+ 2      𝑖,𝑗− 12
+                                        𝑛+1
+                 + Δ𝑡Δ𝑥𝑖− 1           𝐶                 +              .
+                          2   𝜌𝑐𝑝 𝑖,𝑗 𝑖,𝑗     Δ𝑦𝑗         Δ𝑦𝑗−1
+
+Finally 𝑖,𝑗 is given by:
+
+         𝑖,𝑗 = 𝑅𝐻𝑆Δ𝑥𝑖− 1 Δ𝑦𝑗− 1 .                                                                                                            (84)
+                                    2      2
+
+Eq. (78) is valid for 𝑖 = [1, 𝑁𝑥 ] and 𝑗 = [1, 𝑁𝑦 ] and leads to the linear system:
+
+         𝑝 =  ,                                                                                                                             (85)
+with, considering 𝑙 = 𝑖 + (𝑗 − 1)𝑁𝑥 :
+
+         𝑝𝑙 = 𝑝𝑛+1
+               0,𝑖,𝑗
+                     ,                                                                                                                        (86)
+               𝑛
+         𝑙 = 𝑖,𝑗 ,                                                                                                                          (87)
+
+           ⎛ 𝑚,1                   +
+                                     𝑥,1
+                                            0     0    ⋯ ⋯            +
+                                                                       𝑦,1
+                                                                              0     ⋯    ⋯⎞
+           ⎜                                                                                ⎟
+           ⎜ 𝑥,2                   𝑚,2   +          ⋯ ⋯                   +     ⋯    ⋯⎟
+                −                                 0                    0
+                                            𝑥,2                               𝑦,2
+           ⎜    0                    ⋱      ⋱     ⋱    ⋯ ⋯             ⋯      ⋯     ⋱    ⋯⎟
+           ⎜                                                                                ⎟
+               ⋯                     ⋯      ⋱     ⋱    ⋱ ⋯             ⋯      ⋯     ⋯    ⋱⎟
+         =⎜ −                                                                                .                                               (88)
+           ⎜ 𝑦,𝑁 +1                 0      ⋯     ⋱    ⋱ ⋱             ⋯      ⋯     ⋯    ⋯⎟
+                  𝑥
+           ⎜                                                                                ⎟
+           ⎜    0                    ⋱      ⋯     ⋯    ⋱ ⋱             ⋱      ⋯     ⋯    ⋯⎟
+           ⎜ ⋯                       0     −
+                                            𝑦,𝑙
+                                                  ⋯    ⋯ −
+                                                          𝑥,𝑙
+                                                                      𝑚,𝑙   +
+                                                                              𝑥,𝑙
+                                                                                    ⋯    ⋯⎟
+           ⎜ ⋯
+           ⎝                         ⋯      ⋯     ⋱    ⋯ ⋯             ⋱      ⋱     ⋱    ⋯ ⎟⎠
+
+ is a positive square matrix of dimension (𝑁𝑥 + 𝑁𝑦 )2 with ﬁve non-nul diagonals in 2D and 7 non-nul diagonal in 3D. Note that
+because of the implicit treatment of the heat conduction term the matrix does not remain symmetric. A Black-Box MultiGrid solver
+[9] is used to solve the linear system. If we consider now that the interface is at saturation conditions therefore a Dirichlet boundary
+condition 𝑇 = 𝑇𝑠𝑎𝑡 must be enforced. This has a direct impact on the heat conduction term ∇ ⋅ (𝑘∇𝑇 ).
+   Replacing the temperature 𝑇 with Eq. (75) it appears that both the right hand side  and the 𝐴+         𝑥 and 𝐴𝑚 coeﬃcients of the
+matrix  of the linear system Eq. (85) will be aﬀected by this immersed Dirichlet boundary condition, such as,
+
+         +
+          𝑥 = 0,                                                                                                                              (89)
+                 Δ𝑥𝑖− 1
+         𝑚 =                2
+
+                (𝜌𝑛 𝑐 2 )𝑛𝑖,𝑗
+                      ⎡                                  ⎤
+                      ⎢     Δ𝑡                Δ𝑡         ⎥
+                 + Δ𝑡 ⎢
+                          𝑛+1
+                                   +
+                                        𝑛+1              ⎥                                                                                    (90)
+                        𝜌
+                      ⎢ 𝑖+ 1 ,𝑗 𝑖
+                               Δ𝑥     𝜌          Δ𝑥  𝑖−1 ⎥
+                      ⎣     2
+                                        𝑖− 12 ,𝑗         ⎦
+                      (       )𝑛       [𝑘                𝑘          ]
+                                                 1
+                          𝛼                  𝑖+ 2 ,𝑗       𝑖− 12 ,𝑗
+                                   𝑛+1
+                 + Δ𝑡            𝐶                    +               .
+                         𝜌𝑐𝑝 𝑖,𝑗 𝑖,𝑗       𝜃Δ𝑥𝑖          Δ𝑥𝑖−1
+
+                                                                                    14
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                       Journal of Computational Physics 500 (2024) 112750
+
+
+3.8. Temporal stability condition
+
+   The time step Δ𝑡 is limited by classical stability conditions on convection, viscosity, surface tension and conduction and it has to
+respect the following contraint:
+         1   1   1   1   1
+           =   +   +   +    .                                                                                                             (91)
+         Δ𝑡 Δ𝑡𝑢 Δ𝑡𝜇 Δ𝑡𝜎 Δ𝑡𝑘
+Δ𝑡𝜇 , Δ𝑡𝑢 , Δ𝑡𝜎 and Δ𝑡𝑘 are derived from the classical stability conditions on viscosity, convection, surface tension and conduction
+respectively and are given by:
+                            Δ𝑥
+         Δ𝑡𝑢 = 𝐶𝐹 𝐿𝑢                ,
+                          𝑚𝑎𝑥||⃗𝑢||
+                     1 Δ𝑥2
+         Δ𝑡𝜇 = 𝐶𝐹 𝐿𝜇            ,
+                     4 𝑚𝑎𝑥(𝜇∕𝜌)
+                       √                                                                                                                  (92)
+                     1 𝑚𝑖𝑛(𝜌)Δ𝑥3
+         Δ𝑡𝜎 = 𝐶𝐹 𝐿𝜎                 ,
+                     2       𝜎
+                     𝜃 𝑚𝑖𝑛(𝜌)Δ𝑥   2
+         Δ𝑡𝑘 = 𝐶𝐹 𝐿𝑘 𝑙𝑖𝑚            ,
+                      4   𝑚𝑎𝑥(𝑘)
+where Δ𝑥 is an indicator of the size of the smallest cell in the domain. 𝐶𝐹 𝐿𝑢 , 𝐶𝐹 𝐿𝜇 and 𝐶𝐹 𝐿𝜎 are smaller or equal than 1. As it
+will be demonstrated later, 𝐶𝐹 𝐿𝑘 can be higher than 1 if the thermal conduction term is treated with an implicit term whereas it
+must be smaller or equal than 1 if an explicit scheme is used. 𝜃𝑙𝑖𝑚 is the minimum value that the 𝜃 computed with Eq. (57) can have
+according to Eq. (59) and it has been ﬁxed to 𝜃𝑙𝑖𝑚 = 0.1 for all the simulations presented in this paper. It has been observed that for
+𝜃𝑙𝑖𝑚 ≤ 0.1, this limiter value has not a signiﬁcant impact on the overall results of the simulations presented in the coming sections. A
+fully implicit solver for the heat conduction is a desirable objective for future works in order to fully remove the time step constraint
+related to the heat conduction and so on the 𝜃𝑙𝑖𝑚 value. However, the time step constraint Δ𝑡𝑘 related to heat conduction is not the
+limiting constraint in the simulations presented in this paper, since Δ𝑡𝜎 is generally the most restrictive.
+
+4. Numerical results
+
+    In the following are described the results of diﬀerent simulations that have been carried out with the solver presented in this
+paper. The selected test-cases are meant to validate the solver for the simulation of diﬀerent phenomena and to emphasize the ability
+of the developed models in accurately describe them in canonical conﬁgurations for which the expected results are known. Next, more
+prospective benchmarks are proposed to highlight the capabilities and the interest of the solver on more complex conﬁgurations for
+which no reference solutions are known, such as the growth of a static bubble due to a depressurisation, and the cavitation of a bubble
+in a convergent pipe. In particular, the latter will demonstrate the ability of the proposed solver to describe the interaction between
+liquid-vapour phase change and a local pressure drop induced by ﬂow characteristics. With the exception of the ﬁrst benchmarks
+for which simple 2D Cartesian coordinates are used, the simulations presented in this article have been carried out in axisymmetric
+coordinates in order to save computing time while representing a 3D phenomenon with axial symmetry. However, all the numerical
+methods presented in this paper can be directly extended to 3D computations. In fact, all derivatives are discretised along a given
+direction, and a 3D implementation presents no additional complexity.
+
+4.1. Thermodynamic consistency of the solver with liquid-vapour phase change
+
+    The solver presented in this work is able to have a consistent description of both the liquid and the vapour phases and of saturation
+conditions at the interface. Two diﬀerent test cases are simulated in order to conﬁrm this consistency with and without capillary
+forces eﬀects.
+
+4.1.1. Boiling and condensation at a ﬂat surface in a closed tank
+    The objective of the test case presented in this section is to validate the suitable behaviour of the liquid-vapour phase change
+model in absence of capillary forces in regards to thermodynamic consistency. A closed tank is ﬁlled with a liquid in thermodynamic
+equilibrium with its vapour, which means that if the pressure is 𝑝 = 𝑝𝑖 the temperature is uniform and equal to 𝑇𝑖 = 𝑇𝑠𝑎𝑡 (𝑝𝑖 ). If
+the tank is heated up to a new temperature 𝑇𝑓 > 𝑇𝑖 phase change occurs, the liquid quantity is reduced and the vapour quantity
+increases and as a consequence the pressure increases. The system should tend towards a new equilibrium state with 𝑝𝑓 = 𝑝𝑠𝑎𝑡 (𝑇𝑓 ).
+An analogous behaviour is expected if heat is subtracted from the domain with 𝑇𝑓 < 𝑇𝑖 .
+    A 2D conﬁguration is selected for this case considering a rectangular cavity of height 𝐻 = 2 mm and length 𝐿 = 1 mm and a ﬂat
+interface as shown in Fig. 4a where the setup is reported. The cavity is ﬁlled with liquid water up to a height of 𝐻𝑙𝑖𝑞 = 0.75 mm and
+the rest of the volume is ﬁlled with vapour H2 O. The interface being ﬂat, the curvature 𝜅 of the interface is inﬁnite and therefore there
+is no pressure jump across the interface associated with capillary forces. The uniform initial conditions in the vapour are 𝑇𝑖 = 350 K
+and 𝑝𝑖 = 10.25 bar corresponding to saturation conditions for water from the vdW EoS. In addition the following thermophysical
+properties are considered: 𝑐𝑣 = 1403.303 J.kg−1 K−1 , 𝑘𝑙 = 1.8 W.m−1 .K−1 , 𝑘𝑣 = 0.23 W.m−1 .K−1 , 𝜇𝑙 = 854 μPa.s and 𝜇𝑣 = 1.73 μPa.s.
+
+                                                                   15
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                        Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+Fig. 4. (a) Simulation setup and initial temperature ﬁeld for the ﬂat interface test case for a condensation case and, (b) velocity ﬁeld superimposed on the phase
+change mass ﬂow rate ﬁeld at the beginning of the simulation.
+
+
+
+
+Fig. 5. Temporal evolution of the average pressure in the vapour 𝑝𝑣 for the ﬂat surface condensation case 𝑇𝑤 = 325 K, obtained with three diﬀerent meshes (𝑥 × 𝑦
+directions).
+
+
+A stratiﬁed temperature ﬁeld is imposed in the liquid with a linear variation from 𝑇𝑖 at the interface towards 𝑇𝑤 at the bottom wall
+where an isothermal condition 𝑇 = 𝑇𝑤 is applied. The lateral and upper walls are adiabatic. It is expected that the ﬂat interface will
+move upward for boiling (𝑇𝑤 > 𝑇𝑖 ) or downward for condensation (𝑇𝑤 < 𝑇𝑖 ).
+    The ﬁrst simulation is done imposing 𝑇𝑤 = 325 K < 𝑇𝑖 . The simulation is repeated using three diﬀerent grids, having 32 × 64,
+64 × 128 and 128 × 256 elements in the 𝑥 × 𝑦 directions respectively, in order to verify the space convergence. The temporal evolution
+of the saturation pressure is shown in Fig. 5 for the three meshes over 1.5 s. The results obtained with the diﬀerent meshes give
+very similar results. The pressure decreases in time and tends toward 𝑝𝑓 = 6.32 bar, which is the theoretical saturation pressure for
+𝑇𝑠𝑎𝑡 = 𝑇𝑤 = 325 K, with an error of 0.0027%, 0.018% and 0.0012% for the 32 × 64, 64 × 128 and 128 × 256 grids respectively at
+t=1.5 s. These results show the space convergence and considering the small errors, the intermediate grid 64 × 128 will be used for
+the parametric study in the following. In addition, in Fig. 6, the evolution of the temperature (obtained with the grid 128 × 256)
+along the horizontal axis 𝑦 is plotted for diﬀerent times in order to show how the system tends toward a new equilibrium state.
+Initially, the temperature in the liquid goes from 350 K at the interface (𝑦 = −0.001 mm) to 325 K at the wall (𝑦 = −0.00075 mm)
+and is constant and equal to 350 K in the vapour phase. The temperature in the liquid decreases in time and tends towards 𝑇𝑤 .
+The vapour condenses and the interface moves downward. The temperature in the vapour strongly decreases and becomes even
+smaller than 325 K for 𝑡 > 0.14 s. In fact, the vapour is cooled down as a consequence of the expansion induced by the aspiration
+eﬀect related to condensation. Over time, the temperature tends to become uniform and at 𝑡 = 3.5 s the whole domain reaches a
+
+                                                                               16
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                            Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                  Fig. 6. Temperature proﬁles for diﬀerent times for the ﬂat interface test case. Condensation case with 𝑇𝑖 = 350 K and 𝑇𝑤 = 325 K.
+
+
+
+
+                    Fig. 7. Temporal evolution of the average pressure in the vapour for the ﬂat interface test case for diﬀerent wall temperatures.
+
+
+uniform temperature of 325 K: the new equilibrium state is reached. A parametric study is carried out, varying 𝑇𝑤 from 300 K
+to 425 K and the results are shown in Fig. 7 where the temporal evolution of the average pressure in the vapour is reported. For
+𝑇𝑤 < 𝑇𝑖 the vapour condenses and the pressure decreases. For 𝑇𝑤 > 𝑇𝑖 the liquid boils and the pressure increases. For all the cases
+the pressure evolves towards a new equilibrium condition, corresponding to the saturation conditions 𝑇𝑠𝑎𝑡 = 𝑇𝑤 and 𝑝𝑠𝑎𝑡 = 𝑝𝑠𝑎𝑡 (𝑇𝑤 ).
+The average temperature in the ﬁeld is expected to reach 𝑇𝑤 asymptotically and at 𝑡 = 3.5 s, when the simulations are stoped, the
+relative diﬀerence between the average temperature and 𝑇𝑤 is smaller than 0.05% for all the cases. The equilibrium pressure tends
+towards the theoretical saturation pressure values computed with the vdW EoS that are indicated with black dots in Fig. 7, with an
+error smaller than 0.05%, in agreement with the error on the temperature. In conclusion the above results demonstrate the correct
+implementation of the thermodynamic model in absence of capillary forces (i.e. for a ﬂat interface).
+
+4.1.2. Boiling and condensation at a bubble interface in a closed tank
+    The present test-case is an evolution of the previous one considering capillary eﬀects. Speciﬁcally, the ﬂat interface is replaced by a
+curved interface by simulating a bubble growth induced by boiling or a bubble shrink induced by condensation in a closed tank, with
+an axisymmetric simulation. Moreover, this conﬁguration will enable to assess the stability properties and suitable thermodynamic
+behaviour of the presented solver in a conﬁguration for which the interface is not aligned with a mesh axis, unlike the previous
+one. The computational domain shown in Fig. 8 is a cylinder of height 𝐿 = 4 mm and radius 𝑅 = 2 mm. A methane vapour bubble
+of radius 0.5 mm is initially placed at the centre of the domain. Initially the vapour is at saturation conditions 𝑝𝑣,𝑖 = 16.35 bar
+and 𝑇𝑖 = 150 K (vdW EoS). The following thermophysical properties are considered: 𝑐𝑣 = 1909.1 J.kg−1 .K−1 , 𝑘𝑙 = 1.3 W.m−1 .K−1 ,
+𝑘𝑣 = 0.018 W.m−1 .K−1 , 𝜇𝑙 = 56.3 μPa.s and 𝜇𝑣 = 5.8 μPa.s. Isothermal boundary conditions 𝑇 = 𝑇𝑤 are applied at the walls. A
+stratiﬁed temperature ﬁeld is considered in the liquid as initial condition, varying from 𝑇𝑖 to 𝑇𝑤 as shown in Fig. 8. This initial
+condition has been computed solving the energy equation in the liquid considering pure conduction. The gravity acceleration ﬁeld
+is artiﬁcially set to zero. If 𝑇𝑤 > 𝑇𝑖 boiling is expected to occur, whereas if 𝑇𝑤 < 𝑇𝑖 the vapour is expected to condense. In both cases
+we expect the system to converge towards a new equilibrium state given by a ﬁnal uniform temperature ﬁeld 𝑇𝑓 = 𝑇𝑤 and a pressure
+in the bubble 𝑝𝑣,𝑓 = 𝑝𝑠𝑎𝑡 (𝑇𝑤 ). The pressure in the liquid 𝑝𝑙,𝑓 will be such as to verify the pressure jump condition Eq. (7).
+
+                                                                                  17
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                              Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+            Fig. 8. Simulation setup and initial temperature ﬁeld for the test case of boiling at a bubble interface in a closed tank (Fluid: CH4 . EoS: vdW.).
+
+
+
+
+                        Fig. 9. a) Condensing and b) evaporating bubble, representation of velocity vectors and temperature ﬁelds at 𝑡 = 0.02 s.
+
+
+    Two cases are simulated, one for boiling with 𝑇𝑤 = 160 K and one for condensation with 𝑇𝑤 = 140 K. A convergence study is
+carried out for the condensation case which is done using three diﬀerent resolutions. Snapshots of the temperature ﬁeld with velocity
+vectors are depicted in Fig. 9, showing the normal velocity jump in both cases. In the case of condensation, it can be observed that
+the vapour in the bubble is expanding due to the pressure drop, whereas, in the same time, the bubble is condensing due to the
+heat transfer balance at the interface. On the other hand in the case of vaporization, opposite trends are observed, that is, inside the
+bubble a contracting ﬂow due to the pressure increase is observed, whereas the bubble is vaporising due to the heat ﬂux coming from
+the superheated liquid. The temporal evolution of the average pressure in the vapour is shown in Fig. 10. As expected the pressure
+decreases in time as a consequence of the condensation and associated decrease of vapour quantity in the tank. The diﬀerences
+between the results obtained at 𝑡 = 1 s with the diﬀerent grids are smaller than 0.05% and a convergence is observed. The mesh
+with 64 × 128 elements in 𝑟 × 𝑧 directions is used for the boiling simulation and the evolution of the gas pressure in time is shown
+Fig. 11 and compared with the condensation case. The theoretical saturation pressures which should be reached in equilibrium when
+𝑇𝑓 = 𝑇𝑤 are represented by black dots. As expected the vapour pressure increases in time for the boiling case and decreases in time
+for the condensation case. For both simulations the ﬁnal equilibrium states are consistent with the theory.
+    This case allowed to validate the phase change model for a conﬁguration where the eﬀects related to the surface tension are taken
+into account and contribute to the pressure jump existing between the liquid and the vapour phases. It is noteworthy that the two
+
+                                                                                    18
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                          Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+           Fig. 10. Temporal evolution of the average pressure in the bubble 𝑝𝑣 for the case 𝑇𝑤 = 140 K, obtained with diﬀerent meshes (𝑟 × 𝑧 mesh sizes).
+
+
+
+
+  Fig. 11. Temporal evolution of the vapour average pressure (lines) and theoretical saturation pressures corresponding to 𝑇𝑠𝑎𝑡 = 𝑇𝑤 (dots). Fluid: CH4 . EoS: vdW.
+
+
+
+test-cases described in this section have been performed with the vdW EoS, but they can be successfully achieved with the other EoS
+proposed in the paper.
+
+4.2. Validation of the boiling solver in isobaric conditions
+
+   The ﬁrst objective of this section is to validate the boiling solver comparing the numerical solution against analytical results
+available for a bubble growing in a superheated liquid in isobaric conditions. The second objective is to demonstrate the interest of
+the implicit temporal scheme for the heat conduction term described in section 3.7, in regards to the stability domain of the overall
+solver.
+
+4.2.1. Bubble growth in a superheated liquid
+    Plesset and Zwick [43] and Scriven [50] proposed an analytical solution for the growth of a static bubble inside a superheated
+liquid, under speciﬁc simplifying assumptions. In particular, compressibility eﬀects are ignored and thermodynamic properties of
+liquid and vapour are assumed to be constant because of the small variation of the temperature. As isobaric conditions and a strictly
+incompressible solution are considered, this is a classical benchmark for incompressible boiling solvers as proposed in [47,54]. The
+objective is to demonstrate the capacity of the present compressible solver to describe liquid-vapour phase change in incompressible
+conﬁgurations, and so its formal equivalence in the incompressible limit with boiling solvers classically used in isobaric conditions.
+The initial bubble radius is 𝑅0 . The bubble is in saturation conditions: 𝑇𝑣 = 𝑇𝑠𝑎𝑡 (𝑝𝑠𝑎𝑡 ) and 𝑝𝑣 = 𝑝𝑠𝑎𝑡 . The pressure ﬁeld in the liquid
+is constant 𝑝𝑙 = 𝑝∞ . Initially, the pressure diﬀerence between the two phases is 2𝜎∕𝑅0 , where 𝜎 is the surface tension. The initial
+temperature ﬁeld in the liquid (𝑟 > 𝑅0 ) is given by a theoretical solution [50]:
+                          (                 )           (                )
+                           𝑇∞ − 𝑇𝑠𝑎𝑡 (𝑝𝑠𝑎𝑡 )                    𝑟
+         𝑇𝑙 (𝑟) = 𝑇∞ −                          𝑔(𝛽)𝑓       𝛽, √             ,                                                                                  (93)
+                                    Ja                        2 𝛼𝑙 𝑡 0
+
+                                                                                 19
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                                    Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                       Fig. 12. a) Simulation set up and boundary condition for Scriven test case. b) Temperature ﬁeld and velocity vector at 𝑡 = 𝑡𝑓 .
+
+
+
+                                            Table 4
+                                            Thermophysical properties for methane for the vapour at 𝑝𝑠𝑎𝑡 = 3.36 bar and 𝑇𝑠𝑎𝑡 = 111 K, for
+                                            the liquid at 𝑝∞ = 𝑝𝑠𝑎𝑡 − 2𝜎∕𝑅0 and 𝑇∞ .
+
+                                                                𝜌            𝜇               𝑘          𝑐𝑝         𝜎         ℎ𝑙𝑣
+                                                                [kg/m3 ]     [Pa.s]          [W/K/m]    [J/kg/K]   [N/m]     [J/kg]
+
+                                                liquid          288.979      1.15 × 10−6     0.1832      2623.07   0.012     304649.49
+                                                vapour          6.35         4.3×10−6        0.001146   2327.69    -         -
+
+
+
+                                                                             𝑘𝑙
+where 𝑇∞ is the far ﬁeld temperature and 𝛼𝑙 =                                        is the liquid thermal diﬀusivity. Ja is the Jakob number, deﬁned as the ratio
+                                                                           𝜌𝑙 𝑐𝑝,𝑙
+between sensible heat and latent heat of vaporisation absorbed during the phase change multiplied by the density ratio:
+
+                𝜌l cpl (T∞ − Tsat (p∞ ))
+         Ja =                            .                                                                                                                             (94)
+                𝜌v         hlv
+In Eq. (93) 𝑔 and 𝑓 are analytical functions given by:
+                                ( 2         )
+            𝑔(𝛽) = 2𝛽 3 𝑒 𝛽 (1+2𝜖) ,                                                                                                                                   (95)
+                       +∞              (           )
+                                                 3
+                                        −𝑥2 −2𝜖 𝛽𝑥
+         𝑓 (𝛽, 𝑠) =            𝑥−2 𝑒                     𝑑𝑥 ,                                                                                                          (96)
+                       ∫
+                       𝑠
+                    𝜌𝑣
+where 𝜖 = 1 −          is a dimensionless number and 𝛽 is a constant that must satisfy the following equality:
+                    𝜌𝑙
+
+         Ja =g(𝛽)f (𝛽, 𝛽) .                                                                                                                                            (97)
+The time 𝑡 = 0 corresponds to the bubble nucleus creation which will not be simulated. The simulation starts at 𝑡 = 𝑡0 , the theoretical
+time associated to the initial radius 𝑟 = 𝑅0 according to the following equation:
+
+                 𝑅20
+         𝑡0 =              .                                                                                                                                           (98)
+                4𝛽 2 𝛼𝑙
+According to [50] the temporal evolution of the bubble radius should then follow the law:
+                 √
+         𝑟(𝑡) = 𝛽 𝛼𝑙 𝑡 ,                                                                                                                                               (99)
+and 𝛽 is in fact the bubble growth rate provided by Eq. (97). Axisymmetric simulations are performed considering CH4 at 𝑝𝑠𝑎𝑡 =3.36
+bar and 𝑇𝑠𝑎𝑡 =111 K for a Ja=0.5, using vdW EoS. The conﬁguration of the simulation is displayed in the Fig. 12. The domain
+has a height of 𝐻 = 6 mm and the initial bubble radius is 𝑅0 = 1 mm. The corresponding parameters for the simulations are
+𝑇∞ = 112.281 K, 𝑡0 = 1.6715 s, 𝛽 = 0.786 and the thermophysical properties for the vapour and liquid phases are reported in Table 4.
+
+                                                                                                 20
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                           Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                Fig. 13. Temporal evolution of the bubble radius using diﬀerent meshes (𝑟 × 𝑧 in the domain of Fig. 12).
+
+
+
+
+Fig. 14. Comparison of the bubble radius evolution in time computed with the compressible and incompressible solvers and the theoretical radius according to
+Scriven’s theory Eq. (99).
+
+
+    The temporal evolution of the radius using three diﬀerent meshes (128 × 256, 256 × 512 and 512 × 1024 in 𝑟 × 𝑧 directions
+respectively) is shown in Fig. 13. The convergence of the results is observed and the mesh 256 × 512 is suﬃcient to correctly
+describe the growth of the bubble and will be used in the following comparisons. The present test case is isobaric and compressible
+eﬀects are indeed expected to be negligible. It is worth comparing the results of the same simulation that can be obtained with the
+incompressible solver in the same  code (see for instance [54,45,58] for more details) in order to demonstrate the asymptotic
+preserving property of the compressible solver. Therefore, in Fig. 14, the results of the simulations obtained with the compressible
+and incompressible solvers are reported and compared with the theoretical evolution computed according to the theory of Scriven
+Eq. (99). It can be noticed that the agreement between computational results and theoretical solution is very good and that there
+is no noticeable qualitative diﬀerence between the compressible and incompressible solvers simulations. Quantitatively speaking,
+at 𝑡 = 8 s, the solution obtained with the compressible and incompressibles solvers overestimate by 0.08% and 0.39% the bubble
+growth respectively. Lastly it can be seen in Fig. 15 that the temperature proﬁles obtained for both solvers are close to the theoretical
+solution provided by Eq. (93) in the liquid phase and 𝑇𝑣 = 𝑇𝑠𝑎𝑡 (𝑝𝑠𝑎𝑡 ) in the vapour phase. As a conclusion, the above results conﬁrm
+that present compressible solver is able to accurately simulate boiling phenomena in isobaric conditions and that it is asymptotically
+preserving.
+
+4.2.2. Impact of the implicit treatment of the thermal conduction term on the numerical stability
+    As explained in section 3.7, the heat conduction term in the energy equation can be temporally discretised either with an explicit
+or implicit scheme if a cubic EoS is employed. The potential advantage of an implicit scheme is a gain in computational time if the
+time step is constrained by the heat conduction stability limit (Δ𝑡𝑘 in Eq. (92)) for the explicit scheme. In order to demonstrate the
+correct implementation of the implicit scheme and compare it with the explicit one, the above test-case has been repeated with both
+schemes. To ensure that the most restrictive time step is Δ𝑡𝑘 , the surface tension has been reduced to 1.3 × 10−6 N/m. The simulations
+
+                                                                                  21
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                        Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                              Fig. 15. Temperature proﬁles for the Scriven test case at 𝑡 = 8 s.
+
+
+with both schemes for the conduction term are carried out varying the 𝐶𝐹 𝐿𝑘 . As expected, using the explicit scheme, the simulation
+is stable only for 𝐶𝐹 𝐿𝑘 smaller or equal to 1. On the other hand, if the implicit scheme is used, a stable simulation can be obtained
+with a 𝐶𝐹 𝐿𝑘 up to 3. These observations demonstrate the usefulness of the implicit scheme for the heat conduction term, even if
+the scheme is not unconditionally stable in regards to this time step condition.
+
+4.3. Expansion of a bubble in a variable pressure environment
+
+    In this benchmark, we consider a static bubble in a thermodynamic environment with a prescribed pressure variation in order
+to assess the ability of the solver to perform numerical simulations in another conﬁguration out of reach for an incompressible
+solver. Indeed, in a single species two-phase system initially at saturation conditions consisting in a single bubble in a liquid tank,
+if the pressure decreases the bubble is expected to grow for two reasons: i) the vapour expansion, ii) the phase change induced
+by the decrease in the saturation pressure resulting in a superheated liquid. In order to capture and analyse both phenomena, an
+axisymmetric simulation of a single bubble of methane in a variable pressure environment is carried out. The computational domain
+is a cylinder of height 𝐻 = 10 mm and radius 𝑅 = 5 mm, the bubble of initial radius is 𝑟 = 0.5 mm is at the centre of the domain, the
+gravity acceleration ﬁeld is set to zero and a variable pressure is enforced at all the boundaries (except on the symmetry axis) along
+all the simulation time. Speciﬁcally the pressure at the boundaries follows a linear decay given by the following equation:
+                       𝑝𝑖 − 𝑝𝑓
+         𝑝(𝑡) = 𝑝𝑖 −             × 𝑡,                                                                                                                    (100)
+                          𝑡𝑓
+with 𝑝𝑖 the initial pressure, 𝑝𝑓 the ﬁnal pressure, 𝑡𝑓 the ﬁnal time and 𝑡𝑖 the initial time (which is taken as 𝑡𝑖 = 0 s). Keeping the same
+pressure boundaries 𝑝𝑖 and 𝑝𝑓 the depressurisation rate will be varied modifying the ﬁnal time 𝑡𝑓 . In the following, ﬁrst simulations
+without phase change are carried out in order to check the pure expansion behaviour of the bubbles. Then, the eﬀect of the liquid-
+vapour phase change is analysed. The simulations are carried out with pure CH4 using diﬀerent cubic EoS. In addition the following
+thermophysical properties are considered: 𝑐𝑣 = 1735.4 J.kg−1 K−1 , 𝑘𝑙 = 0.1296 W.m−1 .K−1 , 𝑘𝑣 = 0.0183 W.m−1 .K−1 , 𝜇𝑙 = 56.31 μPa.s
+and 𝜇𝑣 = 5.801 μPa.s.
+
+4.3.1. Bubble expansion without phase change
+    Two asymptotic behaviours are expected for the bubble expansion without phase change depending on 𝑡𝑓 (as demonstrated
+in [57]). For very fast depressurisation 𝑡𝑓 → 0 the expansion is expected to be isentropic, the time scales being to small to allow
+heat conduction between the two phases. On the other hand, for slow depressurisation 𝑡𝑓 → ∞ the expansion is expected to be
+isothermal. The theoretical expression for the isothermal and adiabatic expansions depends on the EoS. For a cubic EoS written
+under the generalised form given in Eq. (9) it can be demonstrated that isothermal and adiabatic expansion laws are given by:
+                               𝑅𝑇           𝑎
+         𝑖𝑠𝑜𝑡ℎ𝑒𝑟𝑚 ∶       𝑝=        −                  ,                                                                                                 (101)
+                              𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+                                     (                        )
+                            𝑑𝑇    −1 𝑅𝑇           𝑇 × 𝑎′ (𝑇 )
+         𝑖𝑠𝑒𝑛𝑡𝑟𝑜𝑝𝑖𝑐 ∶          =            −                   .                                                                                        (102)
+                            𝑑𝑣    𝑐𝑣 𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+The demonstration of Eq. (102) is given in Appendix A. The evolution of the pressure 𝑝 as a function of the speciﬁc volume 𝑣 for the
+isentropic expansion can be obtained by a numerical integration of Eq. (102) to obtain 𝑇 to be replaced in Eq. (101). The isothermal
+and isentropic expansion behaviour in the 𝑝 − 𝑣 plane will depend on the adopted cubic EoS as shown in Fig. 16 for the vdW and PR
+EoS.
+
+                                                                             22
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                         Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                        Fig. 16. Comparison between theoretical isothermal and isentropic expansions considering the vdW, PTV and PR EoS.
+
+
+
+
+                               Fig. 17. Comparison between numerical simulations and theoretical expansions with PTV EoS. Fluid: CH4 .
+
+
+    Diﬀerent simulations are thus carried out using the PTV EoS, CH4 as a ﬂuid with 𝑝𝑖 = 10.25 bar and 𝑝𝑓 = 7.17 bar and varying 𝑡𝑓
+between 0.1 ms and 10 s. The evolutions of the average density in the bubble as a function of the average pressure are reported in
+Fig. 17 together with the theoretical isothermal and isentropic expansions given by Eqs. (101) and (102) considering the PTV-EoS. It
+is shown that for slow depressurisation the numerical results tend towards the isothermal expansion whereas for fast depressurisation
+they tend towards the isentropic expansion. These results clearly demonstrate the correct implementation of the cubic EoS in the
+present solver and its ability to simulate bubble expansion in absence of phase change phenomena. All these simulations have been
+carried out with a grid 512 × 1024 for which a correct grid convergence has been obtained.
+
+4.3.2. Bubble expansion with phase change
+    The objective of this part is to highlight the inﬂuence of the phase change on the bubble growth. The same type of simulations
+analysed in the previous section are carried out in this section considering now liquid-vapour phase change. Speciﬁcally three ﬁnal
+times 𝑡𝑓 are considered: 10 ms, 100 ms and 1000 ms. For each 𝑡𝑓 , the same simulation is carried out with and without the phase
+change model activated. Note that, if the phase change model is not activated then there is no Dirichlet boundary condition imposed
+at the interface, and instead a condition on the heat ﬂux continuity is assumed in agreement with Eq. (7) if 𝑚̇ = 0. On the other hand,
+if the phase change modelling is activated, the 𝑇Γ = 𝑇𝑠𝑎𝑡 (𝑝𝑣 ). When there is no phase change the growth of the bubble is only induced
+by the vapour expansion whereas if the phase change mass ﬂow rate is accounted for it also contributes to the bubble growth. The
+numerical results presented in this section have been carried out with a suﬃciently reﬁned mesh to check that the numerical results
+are grid independent. However, as conﬁgurations involving diﬀerent requirements on the cells size are considered in this section,
+discussions on the mesh and the required cell size are presented apart in subsection 4.3.3.
+    The radius evolution as a function of the average pressure in the bubble is shown in Fig. 18 for all the simulations and the
+corresponding thermal and velocity ﬁelds at the end of the simulations are shown in Fig. 19. Without phase change, the impact of
+the depressurisation speed on the radius evolution is much smaller than in the case with phase change. It is interesting to compare
+
+                                                                                 23
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                            Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                          Fig. 18. Radius evolution as a function of the average pressure in the vapour phase.
+
+
+the results obtained with and without phase change for a same depressurisation speed. For the fast expansion, the radius reached at
+𝑡𝑓 = 10 ms with phase change is only 5.6% greater than the radius obtained in the pure expansion case, but the diﬀerences increase
+when the depressurisation speed decreases. For the intermediate depressurisation speed, the radius diﬀerence is about 20.4% and it
+is 83.5% for the slowest case. It can be seen that the slower the depressurisation, the more phase change has a signiﬁcant inﬂuence
+on the growth of the bubble. This is the consequence of the longer time of the simulation during which there is a mass ﬂow rate
+between the liquid and vapour phase resulting in a higher integral mass transfer from the liquid to the vapour.
+    Comparing the velocity ﬁelds with and without phase change in Fig. 19 it can be seen that the normal velocity across the interface
+is continuous without phase change (left) and has a jump if the phase change is present (right). For what concerns the thermal ﬁeld,
+for a fast depressurisation, without phase change the vapour is strongly cooled during the quasi adiabatic expansion whereas the
+liquid keeps the initial temperature. Consequently, there is a thin thermal boundary layer in the vapour. For slower depressurisation
+the temperature drop in the vapour is smaller and the expansion tends to be isothermal. On the other hand, in the case with phase
+change, for fast depressurisation even if the vapour is cooled down towards the same temperature than in the absence of phase
+change, also the interface temperature 𝑇Γ = 𝑇𝑠𝑎𝑡 (𝑝𝑣 ) is decreased, and therefore the temperature boundary layer in the vapour is
+thicker. In addition, there is a thin thermal boundary layer on the liquid side. Decreasing the depressurisation speed the thickness
+of the thermal boundary layer in the liquid increases because it has time to develop. Speciﬁcally, a measure of the thickness of the
+thermal boundary layer 𝛿𝑇 in the liquid phase can be given by:
+         𝑇 (𝛿𝑇 ) − 𝑇Γ
+                      = 0.99 ,                                                                                                                               (103)
+          𝑇∞ − 𝑇Γ
+where 𝑇∞ is the temperature in the liquid far from the bubble and 𝑇Γ is the interface temperature. In Fig. 20.a), the temperature
+proﬁles along the radial line shown in black in Fig. 20.b) are plotted for the diﬀerent phase change cases, and the thickness of the
+boundary layer is highlighted. Quantitatively 𝛿𝑇 strongly increases when 𝑡𝑓 increases and it is 𝛿𝑇10𝑚𝑠 = 84 μm, 𝛿𝑇100𝑚𝑠 = 239 μm and
+𝛿𝑇10𝑚𝑠 = 625 μm.
+    The phase change mass ﬂow rate, which is computed from the energy jump equation (7), strongly depends on the liquid thermal
+boundary layer and increases if 𝛿𝑇 decreases. This can be observed in Fig. 21 where the phase change mass ﬂow rate integrated over
+the bubble surface 𝑚̇ is plotted versus time for the three depressurisation speed cases. As expected, 𝑚̇ is higher for the faster case and
+decreases for slower cases in agreement with the thermal boundary layer thickness which increases for slower depressurisation. As
+a matter of fact, the phenomena depend heavily on 𝛿𝑇 and the required grid resolution should allow to properly capture the strong
+thermal gradients in this region as demonstrated in the coming section. To summarize, a fast depressurisation will imply a higher
+vaporisation mass ﬂow rate, however the contribution of the phase change to the overall bubble growth will be lower, since in such
+a case, the bubble growth is dominated by the expansion motion of the vapour.
+
+4.3.3. Spatial convergence study
+    A spatial convergence for the cases with liquid-vapour phase change has been carried out. The evolutions of the radius of the
+bubble and of the vapour mass 𝑚𝑣 in the bubble as a function of the pressure obtained with diﬀerent mesh resolutions are compared
+in Fig. 22, 23, and 24, for the cases 𝑡𝑓 = 1000 ms, 𝑡𝑓 = 100 ms and 𝑡𝑓 = 10 ms respectively. A mesh of 256 × 512 (𝑟 × 𝑧 directions)
+is suﬃcient to describe the expansion of the bubble for the slower depressurisation (𝑡𝑓 = 1000 ms). The required resolution to reach
+convergence increases with the depressurisation speed: it is 512 × 1024 for 𝑡𝑓 = 100 ms and 2048 × 4096 for 𝑡𝑓 = 10 ms. Moreover, a
+coarser grid not allowing a correct resolution of the gradients in the thermal boundary layers in the liquid induce large errors on the
+phase change mass ﬂow rate estimation and so on the vapour mass and radius evolution, as shown in Figs. 23-24. As demonstrated
+in the previous section, for faster depressurisation the thermal boundary layers become thinner and consequently the required mesh
+resolution increases. The order of convergence computed according to the results at the end of the depressurisation (𝑡 = 10 ms) in
+
+                                                                                  24
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                       Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+Fig. 19. Temperature ﬁeld at 𝑡 = 𝑡𝑓 , for three depressurisation time 𝑡𝑓 : 10 ms, 100 ms and 1000 ms Comparison of the ﬁnal thermal ﬁelds without (left) and with
+(right) phase change eﬀects.
+
+
+Fig. 24 is 1.99 considering the three grids 128*245, 256*512, and 512*1024 and it is 1.93 considering the three grids 256*512,
+512*1024 and 1024*2048. These computed orders are in agreement with the theoretical second order of the space discretisation
+algorithm. To conclude, the present simulations demonstrate the ability of the solver to describe the bubble expansion under pressure
+change, taking into account both the vapour expansion and the phase change eﬀect.
+
+4.4. Hydrodynamic cavitation
+
+    In this section, we present the computation of a cavitating bubble in a channel in an axisymmetric coordinates system. The aim
+is to generate a pressure drop induced by geometric variations in a ﬂow, particularly in the form of a convergent pipe. The present
+solver has been developed on a Cartesian grid, and therefore an Immersed Boundary Method (IBM) is required to perform numerical
+simulations on a complex geometry. For this purpose, the IBM method proposed in [33] for incompressible single-phase ﬂows and
+in [34] for incompressible two-phase ﬂows has been extended to the present compressible two-phase ﬂow solver. To ensure the
+no-slip condition at the solid frontier, the main features of this IBM are to impose a zero-Neumann boundary condition on the normal
+pressure gradient and a zero-Dirichlet boundary condition on the local velocity. It is based on a ﬁnite-volume scheme and a local
+reconstruction of the solid interface to account for the solid interface geometry inside a mesh crossed by the solid frontier. It has been
+
+                                                                               25
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                            Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+    Fig. 20. Temperature proﬁles obtained for the simulations with 𝑡𝑓 = 10∕100∕1000 ms (left), along the black line reported in the scheme shown on the right.
+
+
+
+
+                       Fig. 21. Evolution of the phase change mass ﬂow rate as a function of time for diﬀerent depressurisation speed test cases.
+
+
+
+
+Fig. 22. Convergence study for the depressurisation case with 𝑡𝑓 = 1000 ms. Evolution of the bubble radius and vapour mass as a function of the vapour average
+pressure.
+
+
+                                                                                  26
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                     Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+Fig. 23. Convergence study for the depressurisation case with 𝑡𝑓 = 100 ms. Evolution of the bubble radius and vapour mass as a function of the vapour average
+pressure.
+
+
+
+
+Fig. 24. Convergence study for the depressurisation case with 𝑡𝑓 = 10 ms. Evolution of the bubble radius and vapour mass as a function of the vapour average
+pressure.
+
+
+successfully validated with many classical benchmarks for incompressible single-phase ﬂows and with micro-gravity experiments for
+the incompressible two-phase ﬂows solver in [8,7]. More details of the extension of this IBM to the present compressible solver,
+especially for the interaction with acoustic waves, will be provided in a coming paper. The solid frontier deﬁned by the Immersed
+Boundary is included in a cylindrical computational domain of height 𝐻 = 0.8 mm and radius 𝑅 = 0.1 mm. The inner space inside the
+solid frontier is ﬁlled with liquid CH4 in saturation conditions at 𝑇0 = 119.98 K and 𝑝0 = 1.87372 bar according to the SRK EoS used
+for this simulation. In addition the following thermophysical properties are considered: 𝑐𝑣 = 1643 J.kg−1 .K−1 , 𝑘𝑙 = 0.172 W.m−1 .K−1 ,
+𝑘𝑣 = 0.0126 W.m−1 .K−1 , 𝜇𝑙 = 98.68 μPa.s and 𝜇𝑣 = 4.625 μPa.s. A methane bubble with an initial radius of 𝑟 = 0.01 mm is positioned
+at the inlet of the convergent and the gravity acceleration ﬁeld is artiﬁcially set to zero. A pressure drop of 0.4 bar is imposed between
+the inlet and outlet of the nozzle, with 𝑝𝑖𝑛 = 1.87372 bar at the inlet and 𝑝𝑜𝑢𝑡 = 1.47372 bar at the outlet.
+    The radius of the entry section is 𝑅𝑖𝑛 = 0.112 mm, and at the throat, the section is 𝑅𝑜𝑢𝑡 = 0.3 × 10−4 mm, which corresponds to
+a velocity ratio 𝑈𝑜𝑢𝑡 ∕𝑈𝑖𝑛 ≈ 14 between the outlet velocity and the inlet velocity. At steady state, the pressure and velocity ﬁelds are
+established, the outlet velocity is about 𝑈𝑜𝑢𝑡 ≈ 14 m.s−1 , and the inlet velocity is about 𝑈𝑖𝑛 ≈ 1 m.s−1 . The set-up of the convergent
+nozzle is shown in Fig. 25.
+    In the present range of temperature and pressure, the density of the liquid methane according to the SRK EoS remains nearly
+constant at approximately 406 kg.m−3 . Considering the liquid viscosity (𝜇𝑙 = 98.68 μPa.s) and channel dimensions, the corresponding
+Reynolds number is low enough in order to ensure that the ﬂow will remain in the laminar regime. The simulations have been
+performed with three successive grids, containing respectively 256 × 2048, 512 × 4096 and 1024 × 8192 elements in the 𝑟 × 𝑧 directions.
+Snapshots of the bubble shape, pressure ﬁeld and temperature ﬁeld are plotted at diﬀerent times in Fig. 26 and Fig. 27, respectively.
+𝑡∗ is a dimensionless time deﬁned as 𝑡∗ = 𝑡∕𝑡𝑓 , where 𝑡𝑓 = 0.144 ms is the ultimate time of the simulation when the bubble goes
+
+                                                                             27
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                            Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                                  Fig. 25. Setup for study of a cavitating ﬂow in a convergent nozzle.
+
+
+
+
+                             Fig. 26. Pressure ﬁeld and bubble shape in the convergent nozzle at diﬀerent time instants (grid 1024 × 8192).
+
+
+out of the computational domain. Fig. 26 enables to visualise the pressure drop in the convergent channel and the evolution of the
+bubble volume which increases quickly when the bubble enters in the reduced diameter zone. Two phenomena interact and explain
+this bubble growth, that is, bubble expansion due to the pressure drop and liquid-vapor phase change due to the decrease of the
+
+                                                                                  28
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                          Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                          Fig. 27. Temperature ﬁeld and bubble shape in the convergent nozzle at diﬀerent time instants (grid 1024 × 8192).
+
+
+saturation temperature for a decreasing pressure. In Fig. 27 the temperature ﬁeld can be visualised. The temperature in the bubble
+is uniform at the beginning of the domain, in the constant section zone, whereas a decrease of the temperature bubble is observed
+in the reduced section zone. This also generates a thermal wake around the bubble. To investigate further on the bubble growth and
+on the grid sensitivity, the temporal evolution of the equivalent bubble radius and of the bubble mass for the computations with the
+three computational grids are plotted in Fig. 28. At the beginning of the simulation and with the two coarsest grids, one can observe
+a mass loss which can be related to conservation issues of the level set method. As expected, this conservation issue is corrected with
+the more reﬁned computational grid (1024 × 8192), since the mass and the equivalent radius of the bubble remain constant until the
+time 𝑡∗ = 0.8, after which the bubble arrives in the reduced section zone and starts cavitating since its radius and its mass quickly
+increase. In Fig. 29, have been plotted the temporal evolution of the total mass ﬂow rate and of the average bubble temperature. This
+highlights the onset of the cavitation phenomenon at 𝑡∗ = 0.8 related to the quick decrease of the bubble temperature. This can be
+explained by the pressure drop in the channel that induces a local decrease of the saturation temperature. Therefore, as the bubble is
+cooled down, the ambient liquid appears as superheated in regards to the new saturation condition at the interface, and this induces
+a phase change mass ﬂow rate responsible for the bubble growth and for the vapour mass increase.
+    In Fig. 30, the mass conservation of the produced vapor has been veriﬁed since we can observe that the temporal integral of the
+total vaporisation mass ﬂow rate is equal to the increase of the bubble mass. These results show that a satisfactory space convergence
+is achieved with a grid of 1024 × 8192 elements, for which a radius increase of 86% is reported. This corresponds to a volume
+multiplication by a factor 6.41, whereas the bubble mass is multiplied by 5. This diﬀerence between the volume increase and the
+mass increase can be explained considering that the vapour expansion due to the pressure drop also contributes to the bubble growth.
+
+                                                                                 29
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                          Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+                                           Fig. 28. Temporal evolution of the bubble radius a) and of the bubble mass b).
+
+
+
+
+               Fig. 29. Temporal evolution of the total mass ﬂow rate a) and of the average bubble temperature b) for the convergent nozzle test case.
+
+
+
+The volume diﬀerence Δ𝑉 can be calculated as the diﬀerence between the ﬁnal mass over the ﬁnal density 𝜌𝑓 and the initial mass
+over the initial density 𝜌0 . The relative volume variation can also be expressed with the following relation:
+                   𝑡𝑓        (           )
+         Δ𝑉   1 ∫𝑡0 𝑚̇ 𝑑𝑡 1 𝑚0 𝑚0
+            =            +         −       ,                                                                                                               (104)
+         𝑉0   𝑉0     𝜌𝑓    𝑉0 𝜌 𝑓    𝜌0
+                 ⏟⏞⏟⏞⏟       ⏟⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏟
+                           𝑉𝑚                 𝑉𝑝
+
+which separates the relative volume variation in two parts, one induced by liquid-vapour phase change (𝑉𝑚 ), and the other due to
+the expansion of the initial vapour bubble (𝑉𝑝 ). If the volume variation is computed directly as the diﬀerence between the ﬁnal
+                                                   Δ𝑉
+and initial bubble volumes, we obtain      = 5.42. By calculating both terms independently, the ﬁrst term in the right-hand side of
+                                                   𝑉0
+Eq. (104), associated to liquid-vapor phase change, gives 𝑉𝑚 ∕𝑉0 = 5.04 and the second term, related to the expansion of the initial
+vapour bubble, gives 𝑉𝑝 ∕𝑉0 = 0.26. In this conﬁguration, the volume evolution of the bubble is largely related to phase change
+                                          𝑉𝑚 +𝑉𝑝
+eﬀects. The sum of both terms is        = 5.30, which is relevant with Δ𝑉
+                                            𝑉0                         𝑉0
+                                                                          = 5.28 measured.
+    Snapshots of the bubble shape, of the temperature ﬁeld and of the mass ﬂow rate 𝑚̇ along the interface are plotted in Fig. 31
+at time 𝑡 = 0.136 ms. This enables to visualise the thermal wake in the ﬂow at the rear of the bubble, the thermal boundary layer
+around the bubble and the cavitation mass ﬂow rate 𝑚̇ along the interface. Higher values of 𝑚̇ are reported at the front of the bubble
+
+                                                                                 30
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                               Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+             Fig. 30. Comparison between the computed temporal evolution of the bubble mass and of the temporal integral of the total mass ﬂow rate.
+
+
+
+
+                             Fig. 31. Interface location, temperature ﬁeld a) and 𝑚̇ distribution along the interface b) at 𝑡 = 1.361 × 10−4 s.
+
+
+due to the thin thermal boundary layer, whereas 𝑚̇ decreases in the rear of the bubble due to the thicker thermal boundary layer in
+the wake of the bubble.
+   To clearly visualize the velocity ﬁeld induced by phase change, we show in Fig. 32 some local ﬂow structures at diﬀerent places
+along the liquid-vapor interface. To better visualize the local ﬂow structure, the reported velocity ﬁeld has been substracted from the
+average bubble velocity. This highlights the normal velocity jump which accounts for the mass transfer at the interface.
+
+5. Conclusion
+
+    In the present work, a solver for the simulation of two-phase compressible ﬂows of real ﬂuids with liquid-vapour phase change
+has been presented and validated. The solver is based on a primitive variable formulation of the governing equations with real
+gas EoS allowing a thermodynamic consistent description of the liquid phase, the vapour phase and the saturation conditions at
+the interface. The solver is based on a semi-implicit pressure based scheme to solve the energy conservation equation and a sharp
+interface approach based on a level set/ghost ﬂuid method. The paper has extensively presented the mathematical formalism and
+the numerical algorithms employed. Particular attention has been given to the cubic EoS implemented in a generalised form. The
+solver has been validated considering several aspects. First, the thermodynamic consistency of the solver including liquid-vapour
+phase change has been demonstrated. Then the ability of the solver in simulating phase change phenomena in isobaric environments
+has been shown, in particular demonstrating the asymptotic preserving characteristic of the solver. Finally, the capability of the
+solver to achieve numerical simulations with liquid-vapour phase change induced by pressure variations has been demonstrated. In
+particular, it has been shown that the solver can be used for the analysis of complex phenomena including both expansion and phase
+change. Finally, a ﬁrst benchmark of a cavitating bubble in a convergent nozzle is presented to highlight the ability of the present
+solver to simulate complex phenomena for which vaporisation is coupled to a pressure drop induced by local ﬂow structures. This
+opens the path for future studies on liquid-vapour phase change phenomena in compressible environments that are one of the biggest
+
+                                                                                    31
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                          Journal of Computational Physics 500 (2024) 112750
+
+
+
+
+ Fig. 32. Snapshot of the temperature ﬁeld with the superimposed relative velocity ﬁeld at diﬀerent places of the bubble a) right b) below c) bottom left d) above.
+
+
+challenges for numerical simulation of two-phase ﬂows. In particular, future developments of the solver will address the extension
+towards a multi-species vapour mixture, for which the interface temperature will depend also on the local mass fraction ﬁeld, and
+contact line problems.
+
+Declaration of competing interest
+
+   The authors declare that they have no known competing ﬁnancial interests or personal relationships that could have appeared to
+inﬂuence the work reported in this paper.
+
+Data availability
+
+    Data will be made available on request.
+
+Acknowledgements
+
+   The authors gratefully acknowledge AID (Agence Innovation Défense) for funding the PhD thesis of Marie Bibal (No 2020213).
+   The authors gratefully acknowledge ESA for co-funding the PhD thesis of Maxence Deferrez (No 4000139803/22/NL/GLC/my).
+   This work was granted access to the HPC resources of Calmip under the allocation P23023.
+   This work was supported by the Chair for Advanced Space Concepts (SaCLab2) resulting from the partnership between Airbus
+Defence and Space, Ariane Group and ISAE-SUPAERO.
+
+Appendix A. Isentropic transformation for a real gas described by a generic cubic EoS
+
+    According to the ﬁrst Clapeyron relation it is:
+
+         𝑑𝑞 = 𝑐𝑣 𝑑𝑇 + 𝑙𝑑𝑣 ,                                                                                                                                   (A.1)
+where 𝑑𝑞 is the heat absorbed during a reversible transformation, 𝑣 = 1∕𝜌 is the speciﬁc volume and 𝑙 is the isothermal dilation
+coeﬃcient deﬁned by:
+                (        )
+                    𝜕𝑝
+         𝑙=𝑇                 ,                                                                                                                                (A.2)
+                    𝜕𝑇   𝑣
+
+                                                                                32
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                           Journal of Computational Physics 500 (2024) 112750
+
+
+                                               Table B.5
+                                               Thermodynamical properties for CH4 , H2 and H2 O [36].
+
+                                                                  CH4                  H2              H2 O
+
+                                                 𝑝𝑐 (bar)         45.922               12.964          220.640
+                                                 𝑇𝑐 (K)           190.564              33.145          647.096
+                                                 𝑉𝑐 (m3/mol)      9.8629 × 10−5        6.4483 × 10−5   5.5948 × 10−5
+                                                  (g/mol)        16.0425              2.01588         18.01528
+                                                 𝜔                0.01142              -0.219          0.3443
+
+
+
+which can be expressed considering a cubic EoS:
+               𝑅𝑇         𝑎(𝑇 )
+         𝑝=        −                   ,                                                                                                                      (A.3)
+              𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+corresponding to Eq. (9) with 𝑣 = 1∕𝜌. Combining Eqs. (A.3) and (A.2) and considering an isentropic process (𝑑𝑞 = 0), it is:
+                      (                              )
+         𝑑𝑇   −1           𝑅𝑇       𝑇 𝑎′ (𝑇 )
+            =                  −                                                                                                                              (A.4)
+         𝑑𝑣   𝑐𝑣          𝑣 − 𝑏 (𝑣 + 𝑏1 )(𝑣 + 𝑏2 )
+where,
+                                       ( √           )
+                                    𝑚 × 𝑚 𝑇𝑇 − 𝑚 − 1)
+                                            𝑐
+         𝑎′ (𝑇 ) = 𝜔𝑎 𝛼 ′ (𝑇 ) = 𝜔𝑎        √           .                                                                                                      (A.5)
+                                         𝑇𝑐 𝑇𝑇
+                                                    𝑐
+
+
+Appendix B. Thermodynamic properties of ﬂuids
+
+   Three ﬂuids have been considered in this study: methane (CH4 ), hydrogen (H2 ) and water (H2 O). Thermodynamical properties
+needed to evaluate the coeﬃcients of the EoS are reported in Table B.5, where the index 𝑐 indicates the critical point.
+
+References
+
+ [1] M. Arienti, M. Sussman, A numerical study of the thermal transient in high-pressure diesel injection, Int. J. Multiph. Flow 88 (2017) 205–221.
+ [2] T.D. Aslam, A partial diﬀerential equation approach to multidimensional extrapolation, J. Comput. Phys. 193 (1) (2004) 349–355.
+ [3] S. Banerjee, Y. Liu, M. Sussman, Y. Lian, Depletable micro-layer for nucleate boiling simulations in micro-gravity conditions: a new approach, Int. J. Heat Mass
+     Transf. 190 (2022).
+ [4] R. Borges, M. Carmona, B. Costa, W.S. Don, An improved weighted essentially non-oscillatory scheme for hyperbolic conservation laws, J. Comput. Phys. 227 (6)
+     (2008) 3191–3211.
+ [5] J.-P. Caltagirone, S. Vincent, C. Caruyer, A multiphase compressible model for the simulation of multiphase ﬂows, Combust. Flame 50 (2011) 24–34.
+ [6] C.-H. Chang, X. Deng, G. Theofanous, Direct numerical simulation of interfacial instabilities: a consistent, conservative, all-speed, sharp-interface method, J.
+     Comput. Phys. 242 (2013) 946–990.
+ [7] A. Dalmon, M. Lepilliez, S. Tanguy, R. Alis, E.-R. Popescu, R. Roumiguié, T. Miquel, B. Busset, H. Bavestrello, J. Mignot, Comparison between the ﬂuidics
+     experiment and direct numerical simulations of ﬂuid sloshing in spherical tanks under microgravity conditions, Microgravity Sci. Technol. 31 (1) (2019)
+     123–138.
+ [8] A. Dalmon, M. Lepilliez, S. Tanguy, A. Pedrono, B. Busset, H. Bavestrello, J. Mignot, Direct numerical simulation of a bubble motion in a spherical tank under
+     external forces and microgravity conditions, J. Fluid Mech. 849 (2018) 467–497.
+ [9] J.E. Dendy, Black box multigrid, J. Comput. Phys. 48 (3) (1982) 366–386.
+[10] B. Duret, R. Canu, J. Reveillon, F. Demoulin, A pressure based method for vaporizing compressible two-phase ﬂows with interface capturing approach, Int. J.
+     Multiph. Flow 108 (2019) 42–50.
+[11] R.P. Fedkiw, T. Aslam, B. Merriman, S. Osher, A non-oscillatory eulerian approach to interfaces in multimaterial ﬂows (the ghost ﬂuid method), J. Comput.
+     Phys. 152 (2) (1999) 457–492.
+[12] D. Fuster, S. Popinet, An all-Mach method for the simulation of bubble dynamics problems in the presence of surface tension, J. Comput. Phys. 374 (2018)
+     752–768.
+[13] F. Gibou, L. Chen, D. Nguyen, S. Banerjee, A level set based sharp interface method for the multiphase incompressible Navier–Stokes equations with phase
+     change, J. Comput. Phys. 222 (2) (2007) 536–555.
+[14] F. Gibou, R. Fedkiw, L.-T. Cheng, M. Kang, A second-order-accurate symmetric discretization of the Poisson equation on irregular domains, J. Comput. Phys.
+     176 (2002) 205–227.
+[15] F. Gibou, C. Min, R. Fedkiw, High resolution sharp computational methods for elliptic and parabolic problems in complex geometries, J. Sci. Comput. 54 (2)
+     (2013) 369–413.
+[16] D. Gueyﬃer, A. Nadim, R. Scardovelli, S. Zaleski, Volume-of-ﬂuid interface tracking with smoothed surface stress methods for three-dimensional ﬂows, J.
+     Comput. Phys. 152 (1999) 423–456.
+[17] Y. Haruki, A.L. Pillai, T. Kitano, R. Kurose, Numerical investigation of ﬂame propagation in fuel droplet arrays, At. Sprays 28 (4) (2018) 357–388.
+[18] R.W. Houim, K.K. Kuo, A ghost ﬂuid method for compressible reacting ﬂows with phase change, J. Comput. Phys. 235 (2013) 865–900.
+[19] G. Huber, S. Tanguy, J.-C. Béra, B. Gilles, A time splitting projection scheme for compressible two-phase ﬂows. Application to the interaction of bubbles with
+     ultrasound waves, J. Comput. Phys. 302 (2015) 439–468.
+[20] G. Huber, S. Tanguy, M. Sagan, C. Colin, Direct numerical simulation of nucleate pool boiling at large microscopic contact angle and moderate Jakob number,
+     Int. J. Heat Mass Transf. 113 (2017) 662–682.
+[21] M. Ishii, T. Hibiki, Thermo-Fluid Dynamics of Two-Phase Flow, 2 edition, Springer-Verlag, New York, 2011.
+[22] S.S. Jain, A. Mani, P. Moin, A conservative diﬀuse-interface method for compressible two-phase ﬂows, J. Comput. Phys. 418 (2020) 109606.
+
+
+                                                                                  33
+M. Bibal, M. Deferrez, S. Tanguy et al.                                                                           Journal of Computational Physics 500 (2024) 112750
+
+
+[23] M. Jemison, M. Sussman, M. Arienti, Compressible, multiphase semi-implicit method with moment of ﬂuid interface representation, J. Comput. Phys. 279 (2014)
+     182–217.
+[24] M. Jemison, M. Sussman, M. Shashkov, Filament capturing with the multimaterial moment-of-ﬂuid method, J. Comput. Phys. 285 (2015) 149–172.
+[25] M. Kang, R.P. Fedkiw, X.-D. Liu, A boundary condition capturing method for multiphase incompressible ﬂow, J. Sci. Comput. 15 (3) (2000) 323–360.
+[26] M.B. Kuhn, O. Desjardins, An all-Mach, low-dissipation strategy for simulating multiphase ﬂows, J. Comput. Phys. 445 (2021) 110602.
+[27] N. Kwatra, J. Su, J.T. Grétarsson, R. Fedkiw, A method for avoiding the acoustic time step restriction in compressible ﬂow, J. Comput. Phys. 228 (2009)
+     4146–4161.
+[28] B. Lalanne, L.R. Villegas, S. Tanguy, F. Risso, On the computation of viscous terms for incompressible two-phase ﬂows with level set/ghost ﬂuid method, J.
+     Comput. Phys. 301 (2015) 289–307.
+[29] J. Lekner, Parametric solution of the van der Waals liquid-vapor coexistence curve, Am. J. Phys. 50 (2) (1982) 161.
+[30] X.-D. Liu, R.P. Fedkiw, M. Kang, A boundary condition capturing method for Poisson’s equation on irregular domains, J. Comput. Phys. 160 (1) (2000) 151–178.
+[31] L.G. Martinez, B. Duret, J. Reveillon, F.X. Demoulin, A new dns formalism dedicated to turbulent two-phase ﬂows with phase change, Int. J. Multiph. Flow 143
+     (2021) 103762.
+[32] G. Mialhe, S. Tanguy, L. Tranier, E.-R. Popescu, D. Legendre, An extended model for the direct numerical simulation of droplet evaporation. Inﬂuence of the
+     Marangoni convection on leidenfrost droplet, J. Comput. Phys. 491 (2023) 112366.
+[33] Y.T. Ng, C. Min, F. Gibou, An eﬃcient ﬂuid–solid coupling algorithm for single-phase ﬂows, J. Comput. Phys. 228 (2009) 8807–8829.
+[34] Y.T. Ng, C. Min, F. Gibou, On two-phase ﬂow solvers in irregular domains with contact line, J. Comput. Phys. 321 (2009) 8807–8829.
+[35] D.Q. Nguyen, R.P. Fedkiw, M. Kang, A boundary condition capturing method for incompressible ﬂame discontinuities, J. Comput. Phys. 172 (2001) 71–98.
+[36] N. I. of Standards and Technology, NIST chemistry webbook.
+[37] A. Orazzo, S. Tanguy, Direct numerical simulations of droplet condensation, Int. J. Heat Mass Transf. 129 (2019) 432–448.
+[38] S. Osher, J.A. Sethian, Fronts propagating with curvature-dependent speed: algorithms based on Hamilton-Jacobi formulations, J. Comput. Phys. 79 (1) (1988)
+     12–49.
+[39] J.J. Palmore, O. Desjardins, A volume of ﬂuid framework for interface-resolved simulations of vaporizing liquid-gas ﬂows, J. Comput. Phys. 399 (2019) 108954.
+[40] L.S. Pan, J. Lou, H.Y. Li, C.W. Kang, A diﬀuse interface model for two-phase ﬂows with phase transition, Phys. Fluids 31 (2019) 092112.
+[41] M. Pelletier, T. Schmitt, S. Ducruix, A multiﬂuid Taylor-Galerkin methodology for the simulation of compressible multicomponent separate two-phase ﬂows
+     from subcritical to supercritical states, Combust. Flame 206 (2020) 104588.
+[42] D.-Y. Peng, D.B. Robinson, A new two-constant equation of state, Ind. Eng. Chem. Fundam. 15 (1) (1976) 59–64.
+[43] M.S. Plesset, S.A. Zwick, The growth of vapor bubbles in superheated liquids, J. Appl. Phys. 25 (4) (1954) 493–500.
+[44] A. Prosperetti, Vapour bubbles, Annu. Rev. Fluid Mech. 49 (2017) 221–248.
+[45] L. Rueda Villegas, R. Alis, M. Lepilliez, S. Tanguy, A ghost ﬂuid/level set method for boiling ﬂows and liquid evaporation: application to the leidenfrost eﬀect,
+     J. Comput. Phys. 316 (2016) 789–813.
+[46] Y. Saade, D. Lhose, D. Fuster, A multigrid solver for the coupled pressure-temperature equations in an all-Mach solver with vof, J. Comput. Phys. 476 (2023)
+     11865.
+[47] Y. Sato, B. Ničeno, A sharp-interface phase change model for a mass-concervative interface tracking method, J. Comput. Phys. 249 (2013) 127–161.
+[48] R. Saurel, C. Pantano, Diﬀuse-interface capturing methods for compressible two-phase ﬂows, Annu. Rev. Fluid Mech. 50 (2018) 105–130.
+[49] R. Scardovelli, S. Zaleski, Direct numerical simulation of free-surface and interfacial ﬂow, Annu. Rev. Fluid Mech. 31 (1) (1999) 567–603.
+[50] L.E. Scriven, On the dynamics of phase growth, Chem. Eng. Sci. 10 (1) (1959) 1–13.
+[51] G. Soave, Equilibrium constants from a modiﬁed Redlich-Kwong equation of state, Chem. Eng. Sci. 27 (6) (1972) 1197–1203.
+[52] M. Sussman, P. Smereka, S. Osher, A level set approach for computing solutions to incompressible two-phase ﬂow, J. Comput. Phys. 114 (1) (1994) 146–159.
+[53] M. Sussman, K.M. Smith, M.Y. Hussaini, M. Ohta, R. Zhi-Wei, A sharp interface method for incompressible two-phase ﬂows, J. Comput. Phys. 221 (2) (2007)
+     469–505.
+[54] S. Tanguy, M. Sagan, B. Lalanne, F. Couderc, C. Colin, Benchmarks and numerical methods for the simulation of boiling ﬂows, J. Comput. Phys. 264 (2014)
+     1–22.
+[55] H. Terashima, G. Tryggvason, A front-tracking/ghost-ﬂuid method for ﬂuid interfaces in compressible ﬂows, J. Comput. Phys. 228 (2009) 4012–4037.
+[56] S.O. Unverdi, G. Tryggvason, A front-tracking method for viscous, incompressible, multi-ﬂuid ﬂows, J. Comput. Phys. 100 (1992) 25–37.
+[57] A. Urbano, M. Bibal, S. Tanguy, A semi implicit compressible solver for two-phase ﬂows of real ﬂuids, J. Comput. Phys. 456 (2022) 111034.
+[58] A. Urbano, S. Tanguy, C. Colin, Direct numerical simulation of nucleate boiling in zero gravity conditions, Int. J. Heat Mass Transf. 143 (2019) 118521.
+[59] A. Urbano, S. Tanguy, G. Huber, C. Colin, Direct numerical simulation of nucleate boiling in micro-layer regime, Int. J. Heat Mass Transf. 123 (2018) 1128–1137.
+[60] J.O. Valderrama, A generalized patel-teja equation of state for polar and nonpolar ﬂuids and their mixtures, J. Chem. Eng. Jpn. 23 (1) (1990) 87–91.
+[61] J.D.v. d. Waals, Over de continuïteit van den gas- en vloeistoftoestand, Sijthoﬀ, 1873.
+[62] Y. Wang, X. Chen, X. Wang, V. Yang, Vaporization of liquid droplet with large deformation and high mass transfer rate, II: variable-density, variable-property
+     case, J. Comput. Phys. 394 (2019) 1–17.
+[63] E.A. Wenzel, M. Arienti, A conservative, interface-resolved, compressible framework for the modeling and simulation of liquid/gas phase change, J. Comput.
+     Phys. 477 (2023) 111957.
+[64] F. Xiao, R. Akoh, S. Ii, Uniﬁed formulation for compressible and incompressible ﬂows by using multi-integrated moments II: multi-dimensional version for
+     compressible and incompressible ﬂows, J. Comput. Phys. 213 (2006) 31–56.
+
+
+
+
+                                                                                 34
+

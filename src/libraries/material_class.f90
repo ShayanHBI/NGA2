@@ -39,6 +39,8 @@ module material_class
       procedure(get_cv_from_rho_e_iface), deferred :: get_cv_from_rho_e
       !> Density above which the EOS has no state (1/b for NASG); huge by default
       procedure :: get_rho_max
+      !> Prepend passive species (carried by a solver, ignored by a pure-substance EOS); the existing carrier stays last
+      procedure :: add_species
    end type material
 
    abstract interface
@@ -190,5 +192,25 @@ contains
       real(WP), dimension(:), intent(in) :: y
       rho_max=huge(1.0_WP)
    end function get_rho_max
+
+   !> Prepend passive species to the species list; only for an EOS that ignores the composition
+   subroutine add_species(this,names)
+      class(material), intent(inout) :: this
+      character(len=*), dimension(:), intent(in) :: names
+      character(len=str_medium), dimension(:), allocatable :: old
+      integer :: n
+      if (allocated(this%species_names)) then
+         old=this%species_names
+      else
+         allocate(old(this%ns)); old=this%name
+      end if
+      if (allocated(this%species_names)) deallocate(this%species_names)
+      allocate(this%species_names(size(names)+size(old)))
+      do n=1,size(names)
+         this%species_names(n)=names(n)
+      end do
+      this%species_names(size(names)+1:)=old
+      this%ns=size(this%species_names)
+   end subroutine add_species
 
 end module material_class

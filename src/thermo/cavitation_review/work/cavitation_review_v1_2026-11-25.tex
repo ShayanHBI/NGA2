@@ -1,0 +1,125 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,xcolor,siunitx,enumitem,graphicx,caption,float}
+\usepackage[round,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=1pt,topsep=2pt}
+\setlength{\bibsep}{1pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\title{\vspace{-1.5cm}Cavitation onset in water under shock and drop-impact loading\\[2pt]\large Short literature review and model recommendation}
+\date{25 November 2026}
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+\section*{Bottom line}
+\begin{enumerate}
+\item The cavitation pressure $p_\mathrm{cav}$ is not a material constant. It is the pressure at which the nucleation probability in the stretched volume $V$ over the time $\tau$ reaches $1/2$ \citep[eq.~3]{Herbert2006}. It depends on the nuclei content, the loading rate \citep{Stan2016}, the temperature \citep{Herbert2006,Vlaisavljevich2016} and, only logarithmically, on $V\tau$ \citep[\S2.1]{Caupin2006}.
+\item Clean bulk water under \si{\micro\second} tension cavitates reproducibly at \SIrange{-20}{-30}{\mega\pascal} at room temperature \citep[\S5]{Caupin2006}. The 50\,\% threshold does not change with gas content or filtering, and gelatin behaves like water \citep{Maxwell2013,Herbert2006}. The homogeneous limit ($\approx-120$ to $-170$ MPa) is reached only in \si{\micro\metre} quartz inclusions \citep{Azouzi2013,Menzl2016} or under \si{\nano\second} decompression \citep{Stan2016}.
+\item The CFD literature on drops and columns picks the threshold ad hoc (Sec.~\ref{sec:cfd}). \citet{Field1989} is reproduced by the $-88$ MPa line of \citet{Wu2018} because, on a converged mesh, only thresholds of $\approx-75$ to $-120$ MPa are crossed at the focus alone (this work, Sec.~\ref{sec:wu}). This conflicts with all direct measurements. A likely reason is that weak cavitation is not visible in the photographs (hypothesis, this work).
+\item \textbf{Recommendation:} classical nucleation theory (CNT) with an activity-scaled surface tension \citep[eqs.~11, 17]{DeAndrade2021}, Eq.~\eqref{eq:pcav}. It gives $\approx-25$ to $-30$ MPa at \SI{20}{\celsius} with the measured temperature dependence and has one water-quality knob $\lambda$. Relax instantaneously once $p_l<p_\mathrm{cav}$, which is valid for tension rise times $\gg\SI{1}{\nano\second}$ \citep[eq.~7]{Stan2016}. Validate against onset thresholds such as impact velocity \citep{Agrez2026} or Mach number \citep{Sembian2016}, not against the location of the focal cloud.
+\end{enumerate}
+
+\section{What the experiments say}\label{sec:exp}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.4cm}L@{}}
+\toprule
+Regime & $p_\mathrm{cav}$ at $\approx$\SI{20}{\celsius} & Loading & Source and remark\\
+\midrule
+Homogeneous (thermal) & $-120$ to $-170$ MPa & s, $\sim$(\SI{10}{\micro\metre})$^3$ & Quartz inclusions; CNT with Tolman length $\delta=-0.047$\,nm fits the measured rates \citep{Azouzi2013}. Corrected CNT agrees with simulations \citep{Menzl2016}. $-127.6$ MPa at \SI{25}{\celsius} \citep{Magaletti2021}\\
+Clean bulk water & $-24$ to $-30$ MPa & 50\,ns--\si{\micro\second}, $10^{-4}$--\SI{7}{\milli\metre\cubed} & Acoustic, $-26$ (\SI{0.1}{\celsius}) to $-17$ MPa (\SI{80}{\celsius}) \citep[\S V]{Herbert2006}. Histotripsy, $-29.8$ (\SI{10}{\celsius}) to $-14.9$ MPa (\SI{90}{\celsius}) \citep{Vlaisavljevich2016}. Gas-saturated unfiltered water $-26.2$, gelatin 5--15\,\% $-27.3$ to $-28.0$ \citep{Maxwell2013}. Gel $-24.4$ \citep{Oguri2018}. The IAPWS EOS holds to $-26$ MPa \citep{Davitt2010}\\
+Fast decompression & $-60$ to $-150$ MPa & 2--10\,ns rise & Microchannel $-60\pm5$ \citep{Ando2012}. \SI{55}{\micro\metre} drops, $-137$ to $-152$ \citep[Table~1]{Stan2016}. Nuclei activate near $-30$ MPa, but bubble growth cannot relieve the tension within a few ns \citep[Fig.~4]{Stan2016}\\
+Shocked columns, drops (lab water) & $-0.4$ to $-5$ MPa & \si{\micro\second}, cm$^3$ & Simulated focal minima of $-0.42$ and $-2.33$ MPa bracket onset at Ma 1.75 and 2.4 (blast drive, Tait EOS, no grid study at the focus) \citep[Table~IV]{Sembian2016}. Unfiltered drops, $\approx-4.5$ MPa; the authors note that VoF diffusion may underestimate the magnitude \citep{Rossello2023}\\
+Ordinary water, ms & $\approx p_\mathrm{sat}$ & ms, large & Tube arrest: onset at $Ca=(p_r-p_v)/(\rho a h)<1$ \citep[eq.~4]{Pan2017}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-0.3cm}
+\paragraph{Why the clean-water value is robust.} The probability curves are steep. Their measured steepness $\xi\approx44$ \citep[Table~II, eq.~13]{Herbert2006} implies $|p_\mathrm{cav}|\propto(V\tau)^{-1/\xi}$ (derived, this work). A tenfold change in $V\tau$ therefore shifts $p_\mathrm{cav}$ by only $\approx5\,\%$. The spread between laboratories, $-24$ MPa \citep[Table~I]{Herbert2006} vs.\ $-28.4$ MPa (\citealp{Vlaisavljevich2016}, linear fit) at \SI{20}{\celsius}, exceeds any $V\tau$ effect. The temperature dependence follows CNT, $|p_\mathrm{cav}|\propto\sigma^{3/2}/\sqrt{T}$ \citep[eq.~3]{Herbert2006}. The slope near room temperature is $-0.12$ to $-0.19$ MPa/K (from the end points of \citealp{Herbert2006} and the fit of \citealp{Vlaisavljevich2016}). Tap water gives the same threshold, only a broader foot of the probability curve \citep[\S VI~B]{Herbert2006}.
+
+\paragraph{Why fast loading overshoots.} The fitted nuclei density is $n_c=10^{-10}$--$10^{-9}$ mol/L, one nucleus per 1--\SI{2.5}{\micro\metre}. With inertial bubble growth, cavitation relieves an applied tension $p$ within $t_{90}=0.353\,\rho^{1/2}K^{-1/3}|p|^{-1/6}n_c^{-1/3}\approx0.5$--\SI{1.2}{\nano\second} \citep[eq.~7]{Stan2016}. Decompression slower than $\sim$\SI{100}{\nano\second} stays near $-30$ MPa; decompression faster than \SI{10}{\nano\second} overshoots \citep[Fig.~4c]{Stan2016}.
+
+\section{What the CFD literature does}\label{sec:cfd}
+\begin{table}[H]\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+Onset criterion & Studies (configuration)\\
+\midrule
+$p_\mathrm{sat}$ & \citet{Xiang2017} (column, post-processing). \citet{Kyriazis2018} (barotropic, Field 110 m/s: vapour on the upper sides, not at the centre). \citet{Wu2022} (phase change wherever a phase is metastable; \citealp{Wu2019} states only a condensation trigger). \citet{Xu2022}. \citet{Liu2026} (Field 110 m/s; onset 90--99 m/s for 0.9 mm drops). \citet{Zhang2025} (barotropic cut-off)\\
+Fixed threshold & \citet{BiasioriPoulanges2021} ($-2.3$ or $-134$ MPa, a priori; onset Ma $1.7$ or $>5$). \citet{Xu2023} ($-2.3$ MPa)\\
+Homogeneous line & \citet[eq.~2.17]{Wu2018} (linear in $T$ through $-115$ and $-100$ MPa at 273 and 288 K; Field 110 m/s). \citet[App.~A]{Wu2021} (plus a wall value $\approx p_\mathrm{bulk}/9$ from a \ang{150} contact angle)\\
+Pre-existing nuclei & \citet{Kondo2016} (Euler plus one-way Rayleigh--Plesset; Field's bubbles lie within the $-20$ MPa contour, their Fig.~6). \citet{BiasioriPoulanges2023} (gas nuclei, calibrated relaxation rate)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-0.3cm}
+None of these studies derives its threshold from cavitation physics. \citet{BiasioriPoulanges2021} call the choice ``somewhat arbitrar[y]''. \citet{Xu2022} pick $p_\mathrm{sat}$ ``to realise a relatively apparent cavitation phenomenon''. The widely cited $-2.3$ MPa is the simulated focal minimum at Ma 2.4 of \citet[Table~IV]{Sembian2016}, not a measured threshold. No study shows the focal minimum pressure converged under grid refinement, and \citet{Xiang2017} note that the negative peak varies with the grid. In our runs it converges, slowly (Sec.~\ref{sec:wu}).
+
+\section{Why \citet{Wu2018} match \citet{Field1989}}\label{sec:wu}
+\textbf{Mesh study (this work, \texttt{field\_impact\_stag}).} The runs are 2D planar, with NASG water, no phase change and CFL 0.5, at 128, 256 and 512 cells per diameter. The minimum liquid pressure at the focus is $-99.5$, $-111.2$ and $-117.5$ MPa at 9.53--\SI{9.58}{\micro\second}; Richardson extrapolation gives $\approx-125$ MPa. The time the liquid first drops below $-90$ MPa is converged (9.35, 9.30, \SI{9.29}{\micro\second}, at $F$). The first crossing of $-25$ MPa occurs about \SI{0.5}{\milli\metre} inside the lateral surface, at 6.39, 5.61 and \SI{5.29}{\micro\second}, and is converging (Fig.~\ref{fig:mesh}).
+
+\textbf{Consequence (this work).} \citet[Fig.~5]{Field1989} report visible cavitation only at $F$ (frame $j$, \SI{9.72}{\micro\second}). Any threshold between about $-75$ and $-120$ MPa is crossed only at the focus, just before frame $j$. That is why the line of \citet{Wu2018} ($-88$ MPa at 300 K) matches. With $p_\mathrm{sat}$, the lateral surface vaporizes from \SI{2.75}{\micro\second}, as \citet{Kyriazis2018} found. With $-25$ MPa, a dome-shaped band forms under the top surface from $\approx\SI{5.7}{\micro\second}$; it caps the tension, so no focal peak forms (Fig.~\ref{fig:vap}). Frame $i$ shows a dark arc where this band sits, but the halftone scan cannot separate a tension wave from a cavitating band.
+
+\textbf{Reading (hypothesis, this work).} Taken literally, Field's frames favour $p_\mathrm{cav}\approx-90$ MPa. Every direct measurement on water and gelatin under \si{\micro\second} or even \SI{10}{\nano\second} loading instead gives $-20$ to $-30$ MPa \citep{Herbert2006,Maxwell2013,Oguri2018}. The likely reconciliation is detection. A band of sub-\si{\micro\metre} bubbles holds a void fraction of only $\sim|p|/K\approx1\,\%$ and need not darken a 1-\si{\micro\second} halftone shadowgraph, whereas the focus feeds a dense, growing cloud. Field's case alone cannot fix $p_\mathrm{cav}$.
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.36\textwidth}\centering\includegraphics[width=\textwidth]{fig_mesh.pdf}\captionof{figure}{Minimum liquid pressure, Field case, no phase change (this work).}\label{fig:mesh}\end{minipage}\hfill
+\begin{minipage}{0.62\textwidth}\centering\includegraphics[width=\textwidth]{fig_vapour.pdf}\captionof{figure}{Frames $i$, $j$ of \citet[Fig.~5]{Field1989} vs.\ vapour computed with $p_\mathrm{cav}=-25$ MPa and with the line of \citet{Wu2018} (256 cells/$D$, this work).}\label{fig:vap}\end{minipage}
+\end{figure}
+
+\section{Recommended model}
+\paragraph{Activation.} A liquid cell nucleates vapour when $p_l<p_\mathrm{cav}(T_l)$, with \citep[eqs.~11, 17]{DeAndrade2021}
+\begin{equation}\label{eq:pcav}
+p_\mathrm{cav}(T)=p_\mathrm{sat}(T)-\left[\frac{16\pi\,(\Psi\sigma)^3}{3\,\zeta\,k_BT\,\ln(J_0V\tau)}\right]^{1/2},\qquad
+\Psi(T)=\lambda\,(0.4869-6.1425\times10^{-4}\,T).
+\end{equation}
+Here $\sigma(T)$ is the IAPWS surface tension \citep{IAPWS2014}, $J_0=(\rho_l/m)\sqrt{2\Psi\sigma/\pi m}$ and $\zeta=1-\rho_v/\rho_l+\tfrac12(\rho_v/\rho_l)^2$ \citep{DeAndrade2021}. $V\tau$ is the stretched volume times the tension duration; for mm drops it is $\sim(\SI{200}{\micro\metre})^3\times\SI{0.3}{\micro\second}$, and the result is insensitive to it. $\Psi(T)$ was fitted over \SIrange{0}{90}{\celsius} to acoustic \citep{Herbert2006}, histotripsy \citep{Vlaisavljevich2016} and centrifuge data \citep{DeAndrade2021}. The $\lambda$ values below were evaluated in this work.
+\begin{itemize}
+\item $\lambda=1$: clean water. At drop scales, $p_\mathrm{cav}=-32.0$, $-29.6$, $-25.3$ and $-17.8$ MPa at 10, 20, 40 and \SI{80}{\celsius}. $\lambda=0.87$ gives $-24$ MPa at \SI{20}{\celsius}, the calibration of \citet{Herbert2006}.
+\item Water quality is the only knob. Lab water in shocked columns and free drops, $-5$ to $-2$ MPa \citep{Sembian2016,Rossello2023}, needs $\lambda\approx0.30$--$0.17$.
+\item Check against the histotripsy fit $p_\mathrm{cav}\approx-(32.24-0.19\,T[\si{\celsius}])$ MPa \citep[Fig.~4]{Vlaisavljevich2016}.
+\end{itemize}
+\paragraph{After activation.} Use instantaneous pTg relaxation. This is consistent whenever the tension rise time is $\gg t_{90}\approx\SI{1}{\nano\second}$ \citep[eq.~7]{Stan2016}. That holds for mm drops, where even the grid-resolved rise is $\geq\SI{10}{\nano\second}$ (this work). For \si{\nano\second} loading, a finite mechanical rate $\sim1/t_{90}(p,n_c)$ is the physical extension; it fits the finite-rate max-ent classes.
+\paragraph{Validation.} The location of the focal cloud cannot discriminate between thresholds (Sec.~\ref{sec:wu}). Use the following, on meshes where the region below $p_\mathrm{cav}$ is converged:
+\begin{enumerate}
+\item onset velocity: no cavitation below 140--150 m/s for levitated drops of 1.4--3.2 mm \citep{Agrez2026};
+\item onset Mach number: none at Ma 1.75, cavitation at Ma 2.4 in a 22 mm column \citep{Sembian2016};
+\item the frames of \citet[Fig.~5]{Field1989}, with the caveat that near-surface cavitation hides in the dark rim of the shadowgraph.
+\end{enumerate}
+
+\footnotesize
+\begin{thebibliography}{99}
+\bibitem[Agre\v{z} et~al.(2026)]{Agrez2026} Agre\v{z}, V., Gonzalez-Avila, S.\,R., Horvat, D., Xie, R.-Z., Zeng, Q., Petkov\v{s}ek, R., Ohl, C.-D. (2026). Direct observation of shockwaves, cavitation, and jetting inside liquid droplets during high-speed impact. \emph{Ultrason.\ Sonochem.} 134, 108121. \doi{10.1016/j.ultsonch.2026.108121}
+\bibitem[Ando et~al.(2012)]{Ando2012} Ando, K., Liu, A.-Q., Ohl, C.-D. (2012). Homogeneous nucleation in water in microfluidic channels. \emph{Phys.\ Rev.\ Lett.} 109, 044501. \doi{10.1103/PhysRevLett.109.044501}
+\bibitem[Azouzi et~al.(2013)]{Azouzi2013} Azouzi, M.\,E.\,M., Ramboz, C., Lenain, J.-F., Caupin, F. (2013). A coherent picture of water at extreme negative pressure. \emph{Nat.\ Phys.} 9, 38--41. \doi{10.1038/nphys2475}
+\bibitem[Biasiori-Poulanges and El-Rabii(2021)]{BiasioriPoulanges2021} Biasiori-Poulanges, L., El-Rabii, H. (2021). Shock-induced cavitation and wavefront analysis inside a water droplet. \emph{Phys.\ Fluids} 33, 097104. \doi{10.1063/5.0063827}
+\bibitem[Biasiori-Poulanges and Schmidmayer(2023)]{BiasioriPoulanges2023} Biasiori-Poulanges, L., Schmidmayer, K. (2023). A phenomenological analysis of droplet shock-induced cavitation using a multiphase modeling approach. \emph{Phys.\ Fluids} 35, 013312. \doi{10.1063/5.0127105}
+\bibitem[Caupin and Herbert(2006)]{Caupin2006} Caupin, F., Herbert, E. (2006). Cavitation in water: a review. \emph{C.\,R.\ Phys.} 7, 1000--1017. \doi{10.1016/j.crhy.2006.10.015}
+\bibitem[Davitt et~al.(2010)]{Davitt2010} Davitt, K., Rolley, E., Caupin, F., Arvengas, A., Balibar, S. (2010). Equation of state of water under negative pressure. \emph{J.\ Chem.\ Phys.} 133, 174507. \doi{10.1063/1.3495971}
+\bibitem[De~Andrade et~al.(2021)]{DeAndrade2021} De Andrade, M.\,O., Haqshenas, S.\,R., Pahk, K.\,J., Saffari, N. (2021). Modeling the physics of bubble nucleation in histotripsy. \emph{IEEE Trans.\ Ultrason.\ Ferroelectr.\ Freq.\ Control} 68, 2871--2883. \doi{10.1109/TUFFC.2021.3097118}
+\bibitem[Field et~al.(1989)]{Field1989} Field, J.\,E., Dear, J.\,P., Ogren, J.\,E. (1989). The effects of target compliance on liquid drop impact. \emph{J.\ Appl.\ Phys.} 65, 533--540. \doi{10.1063/1.343136}
+\bibitem[Herbert et~al.(2006)]{Herbert2006} Herbert, E., Balibar, S., Caupin, F. (2006). Cavitation pressure in water. \emph{Phys.\ Rev.\ E} 74, 041603. \doi{10.1103/PhysRevE.74.041603}
+\bibitem[IAPWS(2014)]{IAPWS2014} IAPWS (2014). Revised release on surface tension of ordinary water substance, IAPWS R1-76(2014).
+\bibitem[Kondo and Ando(2016)]{Kondo2016} Kondo, T., Ando, K. (2016). One-way-coupling simulation of cavitation accompanied by high-speed droplet impact. \emph{Phys.\ Fluids} 28, 033303. \doi{10.1063/1.4942894}
+\bibitem[Kyriazis et~al.(2018)]{Kyriazis2018} Kyriazis, N., Koukouvinis, P., Gavaises, M. (2018). Modelling cavitation during drop impact on solid surfaces. \emph{Adv.\ Colloid Interface Sci.} 260, 46--64. \doi{10.1016/j.cis.2018.08.004}
+\bibitem[Liu et~al.(2026)]{Liu2026} Liu, Y., Xiao, F., Li, F., Xue, Y., Tian, B., Li, P., Wang, H. (2026). Simulation of high-speed droplet impact on surfaces considering compressibility and cavitation effects. \emph{Phys.\ Fluids} 38, 107429. \doi{10.1063/5.0354886}
+\bibitem[Magaletti et~al.(2021)]{Magaletti2021} Magaletti, F., Gallo, M., Casciola, C.\,M. (2021). Water cavitation from ambient to high temperatures. \emph{Sci.\ Rep.} 11, 20801. \doi{10.1038/s41598-021-99863-z}
+\bibitem[Maxwell et~al.(2013)]{Maxwell2013} Maxwell, A.\,D., Cain, C.\,A., Hall, T.\,L., Fowlkes, J.\,B., Xu, Z. (2013). Probability of cavitation for single ultrasound pulses applied to tissues and tissue-mimicking materials. \emph{Ultrasound Med.\ Biol.} 39, 449--465. \doi{10.1016/j.ultrasmedbio.2012.09.004}
+\bibitem[Menzl et~al.(2016)]{Menzl2016} Menzl, G., Gonzalez, M.\,A., Geiger, P., Caupin, F., Abascal, J.\,L.\,F., Valeriani, C., Dellago, C. (2016). Molecular mechanism for cavitation in water under tension. \emph{PNAS} 113, 13582--13587. \doi{10.1073/pnas.1608421113}
+\bibitem[Oguri and Ando(2018)]{Oguri2018} Oguri, R., Ando, K. (2018). Cavitation bubble nucleation induced by shock-bubble interaction in a gelatin gel. \emph{Phys.\ Fluids} 30, 051904. \doi{10.1063/1.5026713}
+\bibitem[Pan et~al.(2017)]{Pan2017} Pan, Z., Kiyama, A., Tagawa, Y., Daily, D.\,J., Thomson, S.\,L., Hurd, R., Truscott, T.\,T. (2017). Cavitation onset caused by acceleration. \emph{PNAS} 114, 8470--8474. \doi{10.1073/pnas.1702502114}
+\bibitem[Rossell\'o et~al.(2023)]{Rossello2023} Rossell\'o, J.\,M., Reese, H., Raman, K.\,A., Ohl, C.-D. (2023). Bubble nucleation and jetting inside a millimetric droplet. \emph{J.\ Fluid Mech.} 968, A19. \doi{10.1017/jfm.2023.542}
+\bibitem[Sembian et~al.(2016)]{Sembian2016} Sembian, S., Liverts, M., Tillmark, N., Apazidis, N. (2016). Plane shock wave interaction with a cylindrical water column. \emph{Phys.\ Fluids} 28, 056102. \doi{10.1063/1.4948274}
+\bibitem[Stan et~al.(2016)]{Stan2016} Stan, C.\,A., Willmott, P.\,R., Stone, H.\,A., et al. (2016). Negative pressures and spallation in water drops subjected to nanosecond shock waves. \emph{J.\ Phys.\ Chem.\ Lett.} 7, 2055--2062. \doi{10.1021/acs.jpclett.6b00687}
+\bibitem[Vlaisavljevich et~al.(2016)]{Vlaisavljevich2016} Vlaisavljevich, E., Xu, Z., Maxwell, A.\,D., et al. (2016). Effects of temperature on the histotripsy intrinsic threshold for cavitation. \emph{IEEE Trans.\ Ultrason.\ Ferroelectr.\ Freq.\ Control} 63, 1064--1077. \doi{10.1109/TUFFC.2016.2565612}
+\bibitem[Wu et~al.(2018)]{Wu2018} Wu, W., Xiang, G., Wang, B. (2018). On high-speed impingement of cylindrical droplets upon solid wall considering cavitation effects. \emph{J.\ Fluid Mech.} 857, 851--877. \doi{10.1017/jfm.2018.753}
+\bibitem[Wu et~al.(2019)]{Wu2019} Wu, W., Wang, B., Xiang, G. (2019). Impingement of high-speed cylindrical droplets embedded with an air/vapour cavity on a rigid wall: numerical analysis. \emph{J.\ Fluid Mech.} 864, 1058--1087. \doi{10.1017/jfm.2019.55}
+\bibitem[Wu et~al.(2021)]{Wu2021} Wu, W., Liu, Q., Wang, B. (2021). Curved surface effect on high-speed droplet impingement. \emph{J.\ Fluid Mech.} 909, A7. \doi{10.1017/jfm.2020.926}
+\bibitem[Wu et~al.(2022)]{Wu2022} Wu, W., Wang, B., Liu, Q. (2022). Tandem cavity collapse in a high-speed droplet impinging on a constrained wall. \emph{J.\ Fluid Mech.} 932, A52. \doi{10.1017/jfm.2021.1044}
+\bibitem[Xiang and Wang(2017)]{Xiang2017} Xiang, G., Wang, B. (2017). Numerical study of a planar shock interacting with a cylindrical water column embedded with an air cavity. \emph{J.\ Fluid Mech.} 825, 825--852. \doi{10.1017/jfm.2017.403}
+\bibitem[Xu et~al.(2022)]{Xu2022} Xu, S., Fan, W., Wu, W., Wang, W., Wang, B. (2022). The early stage of the interaction between a planar shock and a cylindrical droplet considering cavitation effects: theoretical analysis and numerical simulation. arXiv:2205.00471.
+\bibitem[Xu et~al.(2023)]{Xu2023} Xu, S., Fan, W., Wu, W., Wen, H., Wang, B. (2023). Analysis of wave converging phenomena inside the shocked two-dimensional cylindrical water column. \emph{J.\ Fluid Mech.} 964, A12. \doi{10.1017/jfm.2023.239}
+\bibitem[Zhang et~al.(2025)]{Zhang2025} Zhang, M., Deng, Y., He, H., et al. (2025). Transient dynamics of shock-induced cavitation bubbles inside the spherical droplet. \emph{Phys.\ Fluids} 37, 083378. \doi{10.1063/5.0278637}
+\end{thebibliography}
+\end{document}

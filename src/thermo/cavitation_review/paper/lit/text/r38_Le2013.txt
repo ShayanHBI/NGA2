@@ -1,0 +1,1468 @@
+ESAIM: PROCEEDINGS, Juillet 2013, Vol. 40, p. 103-123
+C. Bourdarias, S. Gerbi, Editors
+
+
+
+
+    DYNAMIC RELAXATION PROCESSES IN COMPRESSIBLE MULTIPHASE
+         FLOWS. APPLICATION TO EVAPORATION PHENOMENA
+
+
+                            O. Le Métayer 1 , J. Massoni 1 and R. Saurel 1
+
+         Abstract. Phase changes and heat exchanges are examples of physical processes appearing in many
+         industrial applications involving multiphase compressible flows. Their knowledge is of fundamental
+         importance to reproduce correctly the resulting effects in simulation tools. A fine description of the
+         flow topology is thus required to obtain the interfacial area between phases. This one is responsible
+         for the dynamics and the kinetics of heat and mass transfer when evaporation or condensation occurs.
+         Unfortunately this exchange area cannot be obtained easily and accurately especially when complex
+         mixtures (drops, bubbles, pockets of very different sizes) appear inside the transient medium. The
+         natural way to solve this specific trouble consists in using a thin grid to capture interfaces at all spatial
+         scales. But this possibility needs huge computing resources and can be hardly used when considering
+         physical systems of large dimensions. A realistic method is to consider instantaneous exchanges between
+         phases by the way of additional source terms in a full non-equilibrium multiphase flow model [2,15,17].
+         In this one each phase obeys its own equation of state and has its own set of equations and variables
+         (pressure, temperature, velocity, energy, entropy,...). When enabling the relaxation source terms the
+         multiphase mixture instantaneously tends towards a mechanical or thermodynamic equilibrium state
+         at each point of the flow. This strategy allows to mark the boundaries of the real flow behavior and
+         to magnify the dominant physical effects (heat exchanges, evaporation, drag,...) inside the medium. A
+         description of the various relaxation processes is given in the paper.
+
+         Résumé. Les changements de phase et les transferts de chaleur sont des exemples de phénomènes
+         physiques présents dans de nombreuses applications industrielles faisant intervenir des écoulements
+         compressibles multiphasiques. La connaissance des mécanismes associés est primordiale afin de repro-
+         duire correctement leurs effets à travers des outils de simulation. Dans ce cadre, une description fine
+         de la topologie d’un écoulement est nécessaire afin de connaı̂tre précisément l’aire interfaciale entre
+         toutes les phases. Celle-ci est en effet responsable de la dynamique et de la cinétique des transferts
+         de masse et de chaleur lorsque de l’évaporation et de la condensation se produisent. Malheureusement
+         cette aire interfaciale est difficilement accessible particulièrement lorsque des mélanges complexes se
+         forment (gouttes, bulles, inclusions de différentes tailles) au sein du milieu. La façon la plus naturelle
+         de résoudre ce problème est d’utiliser un maillage suffisamment fin afin de capturer toutes les interfaces
+         présentes à toutes les échelles. Cependant cette possibilité demanderait des ressources informatiques
+         démesurées au vue de certains systèmes pouvant être de très grande taille. Une méthode plus réaliste
+         est de considérer que les échanges entre les phases s’effectuent instantanément. Des termes sources de
+         relaxation liés à ces échanges sont utilisés dans un modèle d’écoulement compressible à phases séparées
+         en déséquilibre [2,15,17]. Dans celui-ci, chaque phase possède son propre jeu d’équations et ses propres
+         variables (pression, vitesse, température, énergie, entropie, ...). Quand les termes de relaxation sont
+         activés, le mélange multiphasique tend instantanément en chaque point de l’écoulement vers un état
+         d’équilibre prédéfini. Cette approche permet également de borner les conditions réelles d’écoulement
+         et de souligner les effets physiques dominants (transfert de chaleur, évaporation, trainée, ...). Une
+         description des différents processus de relaxation est proposée dans ce papier.
+
+   1 Aix Marseille Université, CNRS, UMR 7343, 5, rue Enrico Fermi, 13453 Marseille cedex 13, France
+
+                                                                                                       c EDP Sciences, SMAI 2013
+
+
+
+
+Article published online by EDP Sciences and available at http://www.esaim-proc.org or http://dx.doi.org/10.1051/proc/201340007
+104
+
+                                               Introduction
+   Phase changes and heat exchanges are examples of physical processes appearing in many industrial appli-
+cations involving multiphase compressible flows. Their knowledge is of fundamental importance to reproduce
+correctly the resulting effects in simulation tools. A fine description of the flow topology is thus required to
+obtain the interfacial area between phases. This one is responsible for the dynamics and the kinetics of heat and
+mass transfer when evaporation and condensation occur. Unfortunately this exchange area cannot be obtained
+easily and accurately especially when complex mixtures (drops, bubbles, pockets of very different sizes) appear
+inside the transient medium. The natural way to solve this specific trouble consists in using a thin grid to
+capture interfaces at all spatial scales. But this possibility needs huge computing resources and can be hardly
+used when considering physical systems of large dimensions.
+A realistic method is to consider instantaneous exchanges between phases by the way of additional source terms
+in a full non-equilibrium multiphase flow model [2, 15, 17]. In this one each phase obeys its own equation of
+state and has its own set of equations and variables (pressure, temperature, velocity, energy, entropy,...). This
+model is hyperbolic and allows the propagation of waves in compressible multiphase flows.
+For each phase denoted by the subscript k this one writes :
+
+                                   ∂αk
+                                 
+                                 
+                                              ~ k=0
+                                        + ~uI .∇α
+                                    ∂t
+                                 
+                                 
+                                  ∂(αρ)k + ∇.(αρ~
+                                 
+                                 
+                                               ~
+                                 
+                                                    u )k = 0
+                                     ∂t                                                                        (1)
+                                   ∂(αρ~u ) k
+                                                                  
+                                 
+                                             +  ~
+                                                ∇.   α(ρ~u~u + pI)     = pI ~
+                                                                            ∇αk
+                                      ∂t
+                                 
+                                 
+                                                                    k
+                                  ∂(αρE)k + ~
+                                 
+                                                 ∇. (α(ρE + p)~u)k = pI ~uI . ~
+                                 
+                                                                              ∇αk
+                                 
+                                       ∂t
+
+where the following notations have been adopted in the paper : α (volume fraction), ρ (density), ~u (material
+velocity), p (pressure), E = e + 1/2~u.~u (total energy) and e (specific internal energy). System (1) is closed by
+the equation of state ek (pk , ρk ) of each phase.
+The interfacial variables ~uI and pI appearing in the non conservative terms of system (1) correspond respectively
+to the velocity and pressure acting on areas where volume fraction gradients are present. Their modelling is
+of great importance to reproduce correctly interface problems. In particular these terms are responsible for
+the satisfaction of interface conditions (equality of pressure and velocity) when pure fluids are separated by an
+interface.
+The model (1) has been solved by a quite recent numerical method named Discrete Equations Method (DEM)
+and has been hugely tested and validated in a large variety of applications. Interface problems as well as mixtures
+flows involving chemical or physical reactions have been achieved with such methodology in [1,4,5,11,13,16,18].
+Relaxation phenomena may also be considered according to the flow conditions of the multiphase mixture. For
+example when drag effects become important the mixture may evolve under a single velocity. In this case an
+instantaneous velocity relaxation procedure is used. Besides the mixture may evolve under a single pressure, a
+single temperature or a common Gibbs free energy when a liquid/vapor flow is studied. In all cases equilibrium
+states between phases are obtained at the end of an instantaneous relaxation process by the way of additional
+source terms described in the present paper.
+These relaxation phenomena assume infinitely fast mass, momentum and energy transfers between phases. Yet
+these transfers obey their own associated kinetics. For example in a multiphase medium the pressure equilibrium
+between phases is reached much faster than the thermal equilibrium. Indeed the pressure fluctuations are due to
+acoustic waves propagation inside the medium which is faster than heat diffusion. Thus the characteristic time
+scales of the various relaxation phenomena mentioned above may be strongly different. Some of the relaxation
+phenomena have been studied recently in [3, 7, 9, 19] for different configurations where phase change effects are
+present.
+In addition the associated kinetics directly depend on the interfacial area between phases. Unfortunately this
+                                             ESAIM: PROCEEDINGS                                              105
+
+one is not easily available in most of cases. The efficient obtention of this exchange area at each point of the
+multiphase flow is still an opened question nowadays. This topic is magnified for example in [6, 14].
+With this in mind the relaxation processes may be used to obtain flow configurations in limit cases and to bound
+the real flow behavior whose topology is unknown. The influence of physical phenomena appearing inside the
+multiphase medium may also be studied in that sense. For example if the numerical results obtained with and
+without the thermal relaxation are similar heat exchanges between phases are not crucial for the flow under
+consideration.
+The paper is organized as follows. In the first section various relaxation procedures are detailed and solved
+separately. Then some numerical results are performed in the second section to illustrate the ability of the
+methodology to reproduce evaporation mechanism by using such relaxation procedures.
+
+
+                                    1. The relaxation processes
+   In this section, the source terms related to the relaxation phenomena are studied separately leading to a more
+or less complex algebraic system to solve in each case. A conventional splitting approach is thus considered and
+the system (1) is assumed to be solved at this stage. First the velocity and pressure relaxations are presented
+with some modifications from [10]. Then the temperature and Gibbs free energy relaxation procedures are
+investigated. The last case involves instantaneous heat and mass transfer between phases in order that the
+mixture be in a total thermodynamic state.
+
+1.1. Velocity relaxation procedure
+   This part is devoted to the instantaneous velocity relaxation of a multiphase mixture where all phases are
+initially in velocity disequilibrium. At the end of this process all phases have the same velocity but different
+pressures, temperatures and Gibbs free energy.
+The system under study for each phase k is the following :
+
+                                        ∂αk
+                                      
+                                      
+                                            =0
+                                      
+                                        ∂t
+                                        ∂(αρ)
+                                      
+                                               k
+                                      
+                                                 =0
+                                      
+                                      
+                                      
+                                      
+                                         ∂t
+                                                     N
+                                      
+                                        ∂(αρ~u)k    X                                                         (2)
+                                                  =        λkl (~ul − ~uk )
+                                           ∂t
+                                      
+                                      
+                                      
+                                                   l=1
+                                      
+                                                           N
+                                        ∂(αρE)k
+                                      
+                                                          X
+                                                  = ~u   .      λkl (~ul − ~uk )
+                                      
+                                                      I
+                                            ∂t
+                                      
+                                      
+                                                             l=1
+
+
+The modelling of the velocity relaxation coefficients λkl is useless because they only express the kinetics at
+which velocity equilibrium is reached. Here the corresponding equilibrium state is assumed to be reached
+instantaneously corresponding to λkl → ∞ ∀k, l. Infinite drag interactions between phases are thus considered.
+From the first equation of system (2) it can be deduced that the volume fraction of each phase is constant :
+
+                                                      αk = cst                                                (3)
+
+The second equation of system (2) implies mass conservation of each phase as well as that of the mixture :
+                                             
+                                              (αρ)k = cst
+                                             
+                                                    N
+                                                   X                                                          (4)
+                                             
+                                              ρ =    (αρ)k = cst
+                                                      k=1
+106                                                ESAIM: PROCEEDINGS
+
+
+Then the mass fraction of each phase also remains constant during the procedure :
+
+                                                             (αρ)k
+                                                   Yk =            = cst                                     (5)
+                                                               ρ
+
+When dealing with the conservation of the mixture momentum that reads :
+                                        N                      N
+                                        X     ∂(αρ~u)k   X
+                                                       =   λkl (~ul − ~uk ) = 0                              (6)
+                                                 ∂t
+                                        k=1                  k,l=1
+
+the following relation is obtained :
+                                                    N
+                                                    X
+                                                           (αρ~u)k = cst                                     (7)
+                                                    k=1
+Dividing by the mixture density ρ the relation (7) rewrites :
+                                                       N
+                                                       X
+                                                             Yk ~uk = cst                                    (8)
+                                                       k=1
+
+The relation (8) involves that the mixture velocity remains constant during the process. By denoting the initial
+and final states with the superscripts 0 and ∗ respectively, the expression of the relaxed velocity is readily
+obtained :
+                                                       N
+                                                       X
+                                                 ~u∗ =    Yk0 ~u0k                                          (9)
+                                                              k=1
+Now the variation of each phase energy has to be computed. Besides it is important to note that the mixture
+energy conservation is equivalent to the mixture momentum conservation as can be seen in the relation :
+                           N                       N                             N
+                                                                            X ∂(αρ~u)k
+                           X     ∂(αρE)k         X
+                                         = ~uI .   λkl (~ul − ~uk ) = ~uI .            =0                  (10)
+                                    ∂t                                           ∂t
+                           k=1                    k,l=1                          k=1
+
+
+From system (2), the variation of each phase energy is given by the relation :
+                                                       N
+                                   ∂(αρE)k         X                          ∂(αρ~u)k
+                                           = ~uI .   λkl (~ul − ~uk ) = ~uI .                              (11)
+                                      ∂t                                         ∂t
+                                                       l=1
+
+Combining relations (4) and (11) gives the following reduced equation :
+
+                                                       ∂Ek         ∂~uk
+                                                           = ~uI .                                         (12)
+                                                        ∂t          ∂t
+By using ~uI = cst = ~u∗ , the integration of the relation (12) leads to :
+
+                                                Ek∗ = Ek0 + ~u∗ .(~u∗ − ~u0k )                             (13)
+
+or else
+                                      e∗k = e0k + 1/2(~u∗ − ~u0k ).(~u∗ − ~u0k )                         (14)
+It is important to note that the preceding resolution of the algebraic system do not need the explicit use of
+equations of state. The methodology is general, unlike the following relaxation procedures, where a change of
+thermodynamic variables of all phases is expected.
+                                              ESAIM: PROCEEDINGS                                                 107
+
+1.2. Pressure relaxation procedure
+   This part is devoted to the instantaneous pressure relaxation of a multiphase mixture where all phases are
+initially in pressure disequilibrium. At the end of this process all phases have the same pressure but different
+temperatures and Gibbs free energy.
+The system under study for each phase k is the following :
+
+                                                 N
+                                      
+                                       ∂αk    X
+                                      
+                                            =      µkl (pk − pl )
+                                         ∂t
+                                      
+                                      
+                                      
+                                              l=1
+                                      
+                                       ∂(αρ)k = 0
+                                      
+                                      
+                                      
+                                          ∂t                                                                    (15)
+                                        ∂(αρ~u)k
+                                                  =0
+                                      
+                                      
+                                           ∂t
+                                      
+                                      
+                                      
+                                                          N
+                                        ∂(αρE)k
+                                      
+                                                          X
+                                                   = −p       µkl (pk − pl )
+                                      
+                                      
+                                                        I
+                                           ∂t
+                                                            l=1
+
+Again, the modelling of the pressure relaxation coefficients µkl is useless. Here the equilibrium state is expected
+to be reached instantaneously corresponding to µkl → ∞ ∀k, l. Infinite mechanical interactions between phases
+are considered here.
+As clearly seen in the previous system (15), the material velocity of each phase is constant during the process :
+
+                                                     ~uk = cst                                                  (16)
+
+As a consequence the velocity relaxation procedure described above may be applied to the multiphase mixture
+before the pressure relaxation procedure. The resulting relaxed velocity remains unchanged.
+The second equation of system (15) implying mass conservation of each phase as well as that of the mixture
+the corresponding mass fraction also remains constant during the procedure :
+
+                                                       (αρ)k
+                                                Yk =         = cst                                              (17)
+                                                         ρ
+
+From system (15), the variation of each phase energy is given by :
+
+                                                     N
+                                   ∂(αρE)k       X                      ∂αk
+                                           = −pI   µkl (pk − pl ) = −pI                                         (18)
+                                      ∂t                                 ∂t
+                                                     l=1
+
+                                                                                 N
+                                                                                 X
+The mixture energy conservation holds as soon as the saturation constraint (           αk = 1) is fulfilled as can be
+                                                                                 k=1
+seen in the relation :
+                                        N                        N
+                                        X ∂(αρE)k                X ∂αk
+                                                         = −pI              =0                                  (19)
+                                                ∂t                     ∂t
+                                        k=1                      k=1
+Taking into account the mass conservation of all phases the relation (18) reduces to :
+
+                                                 ∂Ek       ∂vk
+                                                     = −pI                                                      (20)
+                                                  ∂t        ∂t
+             1
+where vk =      is the specific volume.
+             ρk
+In the following the initial and final states are denoted with the superscripts 0 and ∗ respectively.
+108                                                    ESAIM: PROCEEDINGS
+
+
+By using pI = cst = p∗ , the integration of the relation (20) leads to :
+
+                                                 Ek∗ = Ek0 − p∗ (vk∗ − vk0 )                                               (21)
+
+or, under the fact that material velocities remain constant (16) :
+
+                                                  e∗k = e0k − p∗ (vk∗ − vk0 )                                              (22)
+
+In order to determine the relaxed pressure the expressions of the equations of state now must be taken into
+account. Initially introduced by [8] the ’Stiffened Gas’ EOS is considered in the following. The associated
+expression of the internal energy is given by :
+
+                                                        pk + γk p∞,k
+                                             ek =                    v k + qk                                              (23)
+                                                          (γk − 1)
+
+By using the expression (23) for each phase, the relation (22) rewrites :
+
+                                                  vk0                  p0k + p∞,k
+                                                                                    
+                                          vk∗ =             γk − 1 +                                                       (24)
+                                                  γk                   p∗ + p∞,k
+
+In terms of volume fractions the relation (24) writes :
+
+                                               p0 + p∞,k                     α0
+                                                                                      0
+                              α0
+                                                                                                
+                                                                                      pk + p∞,k
+                         αk∗ = k       γk − 1 + k∗                    = αk0 + k                 −1                         (25)
+                              γk               p + p∞,k                      γk       p∗ + p∞,k
+
+                                                        N
+                                                        X             N
+                                                                      X
+By using once again the saturation constraint (               αk∗ =         αk0 = 1), a relation where the final pressure is the
+                                                        k=1           k=1
+only unknown is obtained :
+                                           N                          N
+                                                 αk0                  X α0
+                                                        0        
+                                           X            pk + p∞,k        k
+                                                                    =                                                      (26)
+                                                 γk     p∗ + p∞,k       γk
+                                           k=1                                 k=1
+
+When 2 phases are only present inside the medium, the following analytical solution is found from (26) :
+                                                                r
+                  ∗ 1                                               1                           2
+                 p = (A1 + A2 − (p∞,1 + p∞,2 )) +                     (A2 − A1 − (p∞,2 − p∞,1 )) + A1 A2                   (27)
+                    2                                               4
+
+with the following notation :
+                                                      αk0 0
+                                                         (pk + p∞,k )
+                                                       γ
+                                                  Ak = k 0
+                                                         α1    α0
+                                                            + 2
+                                                         γ1    γ2
+
+1.3. Pressure and temperature relaxation procedure
+   This part simultaneously deals with instantaneous pressure and temperature relaxation procedures in a
+multiphase mixture. If the temperature relaxation phenomenon is only taken into account the pressures of all
+phases are not equal at the end of the stage. It is necessary to achieve both relaxation processes simultaneously
+in order that the mixture be in pressure and temperature equilibria at the final state.
+                                             ESAIM: PROCEEDINGS                                            109
+
+Then the system under study for each phase k is the following :
+
+                                       N
+                            
+                             ∂αk    X
+                            
+                                  =      µkl (pk − pl )
+                               ∂t
+                            
+                            
+                            
+                                    l=1
+                            
+                             ∂(αρ)k = 0
+                            
+                            
+                            
+                                ∂t                                                                        (28)
+                              ∂(αρ~u)k
+                                        =0
+                            
+                            
+                                 ∂t
+                            
+                            
+                            
+                                                N                      N
+                              ∂(αρE)k
+                            
+                                                X                      X
+                                         = −p       µ    (p   − p   ) +   hkl (Tl − Tk )
+                            
+                            
+                                              I      kl    k     l
+                                 ∂t
+                                                    l=1                        l=1
+
+
+The pressure relaxation terms from system (15) are still considered in system (28). An additional term linked
+to heat transfer between phases is present in the energy equation of system (28). Again the modelling of the
+temperature and pressure relaxation coefficients µkl and hkl is useless. Here the pressure and temperature
+equilibrium state is expected to be reached instantaneously corresponding to µkl , hkl → ∞ ∀k, l. Infinite heat
+exchanges between phases are considered here.
+From system (28), it can still be noticed that the material velocity of each phase remains constant during the
+process :
+                                                          ~uk = cst                                       (29)
+As in the previous cases by considering the mass conservation of each phase ((αρ)k = cst) and that of the
+             XN
+mixture (ρ =    (αρ)k = cst), the mass fractions are constant :
+              k=1
+
+
+                                                           (αρ)k
+                                                   Yk =          = cst                                    (30)
+                                                             ρ
+
+When dealing with the mass and energy conservation of the multiphase mixture the following relations hold :
+
+                                                          N
+                                                  1 X
+                                            v=      = Yk vk = cst = v0                                    (31)
+                                                  ρ
+                                                       k=1
+
+
+                                                    N
+                                                    X
+                                             e=           Yk ek = cst = e0                                (32)
+                                                    k=1
+
+For each phase the specific volume and the internal energy are given by the corresponding following relations
+(’Stiffened Gas’ EOS) :
+                                                 (γk − 1)Cvk Tk
+                                            vk =                                                         (33)
+                                                    pk + p∞,k
+                                                                 
+                                                     (γk − 1)p∞,k
+                                    ek = Cvk Tk 1 +                 + qk                                 (34)
+                                                       pk + p∞,k
+Applying the relations (31) and (33) at the final relaxed state denoted by the superscript ’∗’ gives :
+
+                                            N                 N
+                                            X                 X          (γk − 1)Cvk T ∗
+                                     v0 =         Yk vk∗ =          Yk                                    (35)
+                                                                           p∗ + p∞,k
+                                            k=1               k=1
+110                                                        ESAIM: PROCEEDINGS
+
+
+A first relation linking the pressure and the temperature is thus obtained :
+
+                                                              N
+                                                     v0    X Yk (γk − 1)Cvk
+                                                         =                                                     (36)
+                                                     T ∗       p∗ + p∞,k
+                                                             k=1
+
+
+Now applying the relations (32) and (34) at the final relaxed state gives :
+
+                                    N                N                                      
+                                    X                X                    (γk − 1)p∞,k
+                             e0 =         Yk e∗k =         Yk Cvk T ∗ 1 +                + q k                 (37)
+                                                                            p∗ + p∞,k
+                                    k=1              k=1
+
+
+A second relation linking the pressure and the temperature is obtained :
+
+                                                      N                 N
+                                                          X Yk Cvk (γk − 1)p∞,k
+                                    (e0 − q0 ) X
+                                              =  Yk Cvk +                                                      (38)
+                                       T ∗                       p∗ + p∞,k
+                                                     k=1                k=1
+
+             N
+             X
+where q0 =         Yk qk corresponds to the constant multiphase flow energy of formation.
+             k=1
+Combining relations (36) and (38) leads to a relation where the final pressure is the only unknown :
+
+                                N                                                            N
+                                X Yk Cvk (γk − 1) (e0 − q0 )                                   X
+                                                                              − p∞,k       =         Yk Cvk    (39)
+                                           p∗ + p∞,k               v0
+                                k=1                                                            k=1
+
+
+A numerical iterative methid is then necessary to extract the solution of (39).
+When 2 phases are only considered an analytical solution is still available :
+                                                                   r
+                     ∗ 1                                                1                           2
+                    p = (A1 + A2 − (p∞,1 + p∞,2 )) +                      (A2 − A1 − (p∞,2 − p∞,1 )) + A1 A2   (40)
+                       2                                                4
+
+with :                                                                                          
+                                               Yk Cvk (γk − 1)              (e0 − q0 )
+                                          Ak =                                         − p∞,k
+                                               Y1 Cv1 + Y2 Cv2                  v0
+
+1.4. Pressure, temperature and Gibbs free energy relaxation procedure
+   Contrary to the preceding relaxation phenomena mass transfer occurs between phases for which Gibbs free
+energy (or chemical potential or free enthalpy) is assumed to be equal. Indeed Gibbs free energy relaxation is
+only valid when chemical or physical transformations are achieved such as liquid/vapor phase changes. In this
+last case equality of chemical potentials must be fulfilled between a liquid and its vapor only. The other phases
+do not have to be in total thermodynamic equilibrium with the liquid/vapor couple.
+The two-phase flow case where a liquid and its vapor are only present inside the medium is first considered.
+The multiphase extension is then adressed when incondensables are also present.
+
+1.4.1. Two-phase flow case
+   Here a liquid/vapor mixture that tends towards a total equilibrium thermodynamic state (pressure, temper-
+ature and Gibbs free energy equilibria) is considered. The material velocities of both phases are assumed to be
+equal at the beginning of the procedure. This hypothesis vanishes the trouble linked to the determination of
+the interfacial velocity when mass transfer occurs. No slip between phases is thus allowed. In this context the
+                                             ESAIM: PROCEEDINGS                                              111
+
+system under study writes :
+                              
+                                ∂α1                   ṁ
+                                     = µ(p1 − p2 ) −
+                              
+                              
+                                 ∂t                   ρI
+                              
+                              
+                              
+                                ∂(αρ)1
+                              
+                              
+                              
+                              
+                                         = −ṁ
+                                  ∂t
+                              
+                              
+                                ∂(αρ~u )
+                              
+                              
+                                        1
+                              
+                                          = −ṁ~uI
+                                   ∂t
+                              
+                              
+                                ∂(αρE)1
+                              
+                                           = −µpI (p1 − p2 ) + κ(T2 − T1 ) − ṁEI                           (41)
+                                   ∂t
+                                ∂(αρ)2
+                              
+                              
+                              
+                              
+                                         = ṁ
+                                  ∂t
+                              
+                              
+                                ∂(αρ~u )
+                              
+                              
+                                        2
+                              
+                                          = ṁ~uI
+                                   ∂t
+                              
+                              
+                                ∂(αρE)2
+                              
+                              
+                              
+                              
+                                          = µpI (p1 − p2 ) − κ(T2 − T1 ) + ṁEI
+                                    ∂t
+
+where the mass flow rate is expressed by ṁ = ρI ν(g1 − g2 ) with g1 and g2 the Gibbs free energy of both phases.
+The expression of the Gibbs free energy for each phase is available from [12] and writes :
+
+                                                                               Tkγk
+                       gk = hk − Tk sk = (γk Cvk − qk′ )Tk − Cvk Tk ln                    + qk              (42)
+                                                                         (p + p∞,k )γk −1
+
+The pressure and temperature relaxation terms are still present in system (41) as well as additional terms
+linked to mass exchanges between phases. Again the modelling of all relaxation coefficients are useless. Here
+the equilibrium is expected to be reached instantaneously corresponding to µ, κ, ν → ∞. The same remark
+holds for the interface variables ~uI , pI , ρI and EI appearing when a mass transfer occurs. The modelling of
+these variables is also useless.
+The relaxed solution corresponding to a total thermodynamic equilibrium state is obtained by considering the
+mass and energy conservation of the two-phase mixture :
+
+                                             1
+                                        v=     = Y1 v1 + Y2 v2 = cst = v0                                   (43)
+                                             ρ
+
+                                          e = Y1 e1 + Y2 e2 = cst = e0                                     (44)
+             α1 ρ1           α2 ρ2
+where Y1 =         and Y2 =        = 1 − Y1 are the varying mass fractions of both phases. In the following the
+               ρ              ρ
+liquid and its vapor are denoted respectively by the subscripts ’1’ and ’2’.
+The specific volumes and internal energies are given by the relations (’Stiffened Gas’ EOS) :
+
+                                                     (γk − 1)Cvk Tk
+                                              vk =                                                          (45)
+                                                       pk + p∞,k
+                                                                    
+                                                        (γk − 1)p∞,k
+                                     ek = Cvk Tk 1 +                   + qk                                (46)
+                                                          pk + p∞,k
+All parameters appearing in the relations (42),(45) and (46) are computed in order to satisfy the experimental
+liquid/vapor phase diagram and more precisely the associated saturation curves [12].
+The final relaxed state, denoted by the superscript ’∗’, corresponds to a thermodynamic equilibrium state. The
+liquid and vapor phases have a common pressure, temperature and Gibbs free energy. Equality of chemical
+potentials (42) of both phases provides a relation between the pressure and the temperature :
+
+                                               T ∗ (p∗ ) = Tsat (p∗ )                                       (47)
+112                                                     ESAIM: PROCEEDINGS
+
+
+This relation represents the evolution of the saturation temperature in function of the pressure. Thanks to (47),
+the relation (43) rewrites :
+
+                                v0 = Y1∗ v1∗ (p∗ ) + Y2∗ v2∗ (p∗ ) = Y1∗ v1∗ (p∗ ) + (1 − Y1∗ )v2∗ (p∗ )                     (48)
+
+with
+                                                     (γk − 1)Cvk T ∗ (p∗ )
+                                                 vk∗ (p∗ ) =                                           (49)
+                                                         p∗ + p∞,k
+The variables v1∗ and v2∗ thus corresponds to the saturated specific volumes of the liquid and vapor phases
+respectively.
+A first relation linking the liquid mass fraction and the pressure is obtained from (48) :
+
+                                                                 v2∗ (p∗ ) − v0
+                                                      Y1∗ =                                                                  (50)
+                                                               v2 (p∗ ) − v1∗ (p∗ )
+                                                                ∗
+
+
+In relation (50) the existence of physical solution is fulfilled by the following condition :
+
+                                             0 < Y1∗ < 1 ⇔ v1∗ (p∗ ) < v0 < v2∗ (p∗ )                                        (51)
+
+By using once again the saturation relation (47), the total energy equation (44) rewrites :
+
+                                e0 = Y1∗ e∗1 (p∗ ) + Y2∗ e∗2 (p∗ ) = Y1∗ e∗1 (p∗ ) + (1 − Y1∗ )e∗2 (p∗ )                     (52)
+
+where                                                                      
+                                                               (γk − 1)p∞,k
+                                 e∗k (p∗ ) = Cvk T ∗ (p∗ ) 1 +                + qk                                           (53)
+                                                                 p∗ + p∞,k
+A second relation linking the liquid mass fraction and the final pressure is obtained :
+
+                                                                  e0 − e∗2 (p∗ )
+                                                      Y1∗ =                                                                  (54)
+                                                               e∗1 (p∗ ) − e∗2 (p∗ )
+
+Nevertheless it is more convenient to write the relation (54) in terms of specific enthalpies in order that the
+latent heat of vaporization appear. For this let us combine relations (48) and (52) to get :
+
+              e0 + p∗ v0 = Y1∗ (e∗1 (p∗ ) + p∗ v1∗ (p∗ )) + Y2∗ (e∗2 (p∗ ) + p∗ v2∗ (p∗ )) = Y1∗ h∗1 (p∗ ) + Y2∗ h∗2 (p∗ )   (55)
+
+The variables h∗1 and h∗2 corresponds to liquid and vapor saturated enthalpies respectively obeying the following
+relation :
+                                             h∗2 (p∗ ) − h∗1 (p∗ ) = Lv (p∗ )                                (56)
+           ∗
+where Lv (p ) is the latent heat of vaporization depending on the equilibrium pressure.
+From (55), another relation linking the liquid mass fraction and the pressure is found :
+
+                                                          h∗2 (p∗ ) − (e0 + p∗ v0 )
+                                                  Y1∗ =                                                                      (57)
+                                                              h∗2 (p∗ ) − h∗1 (p∗ )
+
+In relation (57) a second existence condition of physical solution is extracted :
+
+                                        0 < Y1∗ < 1 ⇔ h∗1 (p∗ ) < e0 + p∗ v0 < h∗2 (p∗ )                                     (58)
+
+Equaling relations (50) and (57) leads to an equation where the final pressure p∗ is the only unknown :
+
+                                        h∗2 (p∗ ) − (e0 + p∗ v0 )      v2∗ (p∗ ) − v0
+                                                                  −                       =0                                 (59)
+                                            h∗2 (p∗ ) − h∗1 (p∗ )   v2∗ (p∗ ) − v1∗ (p∗ )
+                                             ESAIM: PROCEEDINGS                                                113
+
+Once the solution of (59) is computed by an arbitrary numerical method the other thermodynamic variables
+are easily obtained by the preceding relations presented above.
+However the equation (59) may not provide a physical solution depending on the initial energy e0 and specific
+volume v0 . This is the case when the existence conditions (51) and (58) are not fulfilled. Then the system tends
+towards a final state where a single phase is present. A total evaporation or condensation occurs during the
+relaxation process.
+When dealing with another phases such as incondensables, the equality of Gibbs free energy is valid between the
+liquid and vapor phases only. In other words the Gibbs free energy relaxation terms are still present in the liquid
+and vapor equations. Indeed incondensables are treated as separated phases corresponding to an heterogeneous
+gas mixture. They have their own set of thermodynamic variables (pressure, temperature, entropy, ...). This
+approach is different from the multi-species approach where a single phase contains all species (vapor and
+incondensables). In this last case all species evolve under a unique temperature and partial pressures must be
+taken into account for the gas pressure that obeys the Dalton law. This particular model corresponds to an
+homogeneous gas mixture which thermodynamic closure is different from the one adopted in this paper.
+The multiphase flow case is now investigated.
+
+1.4.2. Multiphase flow case
+   The liquid and vapor phases denoted by ’1’ and ’2’ respectively, the multiphase model under study is the
+following :
+                                   N
+                         ∂α1      X                       ṁ
+                       
+                              =       µ1l (p1 − pl ) −
+                           ∂t                              ρ
+                       
+                                                            I
+                       
+                       
+                       
+                                  l=1
+                       
+                         ∂(αρ)  1
+                                    = −ṁ
+                       
+                       
+                            ∂t
+                       
+                       
+                       
+                       
+                         ∂(αρ~u)1
+                                     = −ṁ~uI
+                       
+                       
+                             ∂t
+                       
+                       
+                       
+                                              N                         N
+                          ∂(αρE)1
+                       
+                                             X                         X
+                                      = −pI       µ1l (p1 − pl ) +          κ1l (Tl − T1 ) − ṁEI
+                       
+                       
+                       
+                       
+                             ∂t
+                                              l=1                       l=1
+                       
+                       
+                                    N
+                       
+                          ∂α2                              ṁ
+                       
+                                  X
+                       
+                       
+                              =       µ2l (p2 − pl ) +
+                           ∂t                              ρ
+                       
+                                                            I
+                       
+                       
+                       
+                                  l=1
+                       
+                         ∂(αρ)  2
+                                    = ṁ
+                       
+                       
+                            ∂t
+                       
+                       
+                          ∂(αρ~u)2                                                                     (60)
+                                     = ṁ~uI
+                             ∂t
+                       
+                       
+                       
+                                              N                         N
+                          ∂(αρE)2
+                       
+                                             X                         X
+                                      = −p        µ    (p   −  p   )  +     κ2l (Tl − T2 ) + ṁEI
+                       
+                       
+                                           I       2l    2      l
+                       
+                             ∂t
+                       
+                                             l=1                       l=1
+                          ∀k > 2 :
+                       
+                       
+                       
+                       
+                                    N
+                       
+                          ∂αk
+                       
+                                  X
+                       
+                       
+                               =      µkl (pk − pl )
+                           ∂t
+                       
+                       
+                       
+                                  l=1
+                       
+                       
+                         ∂(αρ)k
+                                    =0
+                       
+                       
+                            ∂t
+                       
+                       
+                       
+                       
+                         ∂(αρ~u)k
+                                     =0
+                       
+                       
+                              ∂t
+                       
+                       
+                       
+                                              N                         N
+                          ∂(αρE)k
+                       
+                                             X                         X
+                                      = −p        µ    (p    − p    ) +     κkl (Tl − Tk )
+                       
+                       
+                                           I       kl    k       l
+                             ∂t
+                                             l=1                l=1
+
+with ṁ = ρI ν(g1 − g2 ).
+As in the two-phase case the final state is obtained by considering the mass and energy conservation of the
+114                                                         ESAIM: PROCEEDINGS
+
+
+mixture :
+                                                                 N
+                                                           1 X
+                                                     v=      = Yk vk = cst = v0                                     (61)
+                                                           ρ
+                                                                k=1
+                                                             N
+                                                             X
+                                                        e=         Yk ek = cst = e0                                 (62)
+                                                             k=1
+              αk ρk
+where Yk =          corresponds to the mass fraction of phase k. The mass fractions of the liquid and vapor
+                ρ
+phases are expected to change during the relaxation process, the other ones being constant.
+The specific volumes and internal energies of each phase are still given by the relations (45) and (46) respectively.
+The final relaxed state being denoted by the superscript ’∗’, the relation (61) writes :
+
+                                                                                    N
+                                                                                    X
+                                            v0 = Y1∗ v1∗ (p∗ ) + Y2∗ v2∗ (p∗ ) +          Yk0 vk∗ (p∗ )             (63)
+                                                                                    k=3
+
+               (γk − 1)Cvk T ∗ (p∗ )
+with vk∗ (p∗ ) =                     where T ∗ (p∗ ) corresponds to the saturation relation (47).
+                    p∗ + p∞,k
+The variables v1∗ and v2∗ thus correspond to the saturated specific volumes of the liquid and vapor phases
+respectively. Due to the pressure and temperature equilibrium assumption the other phases obey the same
+saturation relation. This is the direct consequence of the account of the instantaneous heat exchanges between
+all phases.
+By using the mass conservation of the liquid-vapor couple (Y1∗ + Y2∗ = Y10 + Y20 ), the relation (63) becomes :
+
+                                                                                              N
+                                                                                              X
+                                     v0 = Y1∗ v1∗ (p∗ ) + (Y10 + Y20 − Y1∗ )v2∗ (p∗ ) +             Yk0 vk∗ (p∗ )   (64)
+                                                                                              k=3
+
+A first relation linking the liquid mass fraction and the pressure is thus obtained :
+
+                                                                                    N
+                                                                                    X
+                                                   (Y10 + Y20 )v2∗ (p∗ ) − v0 +            Yk0 vk∗ (p∗ )
+                                                                                    k=3
+                                           Y1∗ =                                                                    (65)
+                                                                 v2∗ (p∗ ) − v1∗ (p∗ )
+
+By considering the energy conservation equation (62), we get :
+
+                                                                                    N
+                                                                                    X
+                                             e0 = Y1∗ e∗1 (p∗ ) + Y2∗ e∗2 (p∗ ) +         Yk0 e∗k (p∗ )             (66)
+                                                                                    k=3
+                                           
+                               (γk − 1)p∞,k
+with e∗k (p∗ ) = Cvk T ∗ (p∗ )
+                           1+                  + qk .
+                                 p∗ + p∞,k
+As in the two-phase case, the specific enthalpies of all phases are considered instead of the associated internal
+energies. Combining relations (64) and (66) leads to :
+
+                                                                                          N
+                                                                                          X
+                                        e0 + p∗ v0 = Y1∗ h∗1 (p∗ ) + Y2∗ h∗2 (p∗ ) +            Yk0 h∗k (p∗ )       (67)
+                                                                                          k=3
+
+The variables h∗1 and h∗2 correspond to the saturated enthalpies of the liquid and vapor phases obeying the
+relation (56).
+                                                    ESAIM: PROCEEDINGS                                                                    115
+
+By using Y1∗ + Y2∗ = Y10 + Y20 in (67), a second relation linking the liquid mass fraction and the final pressure
+is obtained :
+                                                                            N
+                                                                            X
+                                    (Y10 + Y20 )h∗2 (p∗ ) − (e0 + p∗ v0 ) +   Yk0 h∗k (p∗ )
+                                                                                         k=3
+                                Y1∗ =                                                                                                     (68)
+                                                  h∗2 (p∗ ) − h∗1 (p∗ )
+Equaling relations (65) and (68) gives an equation where the pressure p∗ is the only unknown :
+
+                                                    N
+                                                    X                                                          N
+                                                                                                               X
+          (Y10 + Y20 )h∗2 (p∗ ) − (e0 + p∗ v0 ) +         Yk0 h∗k (p∗ )       (Y10 + Y20 )v2∗ (p∗ ) − v0 +           Yk0 vk∗ (p∗ )
+                                                    k=3                                                        k=3
+                                                                          −                                                          =0   (69)
+                            h∗2 (p∗ ) − h∗1 (p∗ )                                           v2∗ (p∗ ) − v1∗ (p∗ )
+
+Once the pressure solution is retrieved from (69) the other thermodynamic variables are determined according
+to the relations above.
+Another possibility concerning the relaxation phenomena is not to consider heat exchanges between incondens-
+ables and the liquid-vapor couple. In this case the corresponding thermal coefficients in system (60) vanish.
+The energy equations of system (60) become :
+
+                                               N
+                            
+                             ∂(αρE)1         X
+                            
+                                      = −p I     µ1l (p1 − pl ) + κ12 (T2 − T1 ) − ṁEI
+                                 ∂t
+                            
+                            
+                                              l=1
+                            
+                            
+                            
+                                              N
+                             ∂(αρE)2
+                            
+                                             X
+                                       = −pI      µ2l (p2 − pl ) + κ12 (T1 − T2 ) + ṁEI
+                                 ∂t                                                                                                       (70)
+                                             l=1
+                              ∀k > 2 :
+                            
+                            
+                            
+                            
+                                              N
+                              ∂(αρE)k
+                            
+                                             X
+                                       = −pI      µkl (pk − pl )
+                            
+                            
+                            
+                                ∂t
+                                                      l=1
+
+The other equations remain unchanged. The relaxed solution is again obtained from the mass and energy
+conservation of the multiphase mixture. The only difference with the preceding case is the computation of the
+specific volumes and the internal energies of the incondensables.
+The first relation linking the liquid mass fraction and the pressure is unchanged :
+
+                                                                                   N
+                                                                                   X
+                                               (Y10 + Y20 )v2∗ (p∗ ) − v0 +              Yk0 vk∗ (p∗ )
+                                                                                   k=3
+                                       Y1∗ =                                                                                              (71)
+                                                               v2∗ (p∗ ) − v1∗ (p∗ )
+
+However the expression of the specific volume of incondensables is the one used in the pressure relaxation
+procedure :
+                                             v0          p0 + p∞,k
+                                                                  
+                                  vk∗ (p∗ ) = k γk − 1 + k∗            ∀k > 2                          (72)
+                                             γk          p + p∞,k
+In this particular case the incondensables do not obey anymore to the saturation relation (47) as they have
+their own temperature.
+The second relation linking the liquid mass fraction and the pressure is also unchanged :
+
+                                                                                          N
+                                                                                          X
+                                         (Y10 + Y20 )h∗2 (p∗ ) − (e0 + p∗ v0 ) +               Yk0 h∗k (p∗ )
+                                                                                         k=3
+                                Y1∗ =                                                                                                     (73)
+                                                               h∗2 (p∗ ) − h∗1 (p∗ )
+116                                                ESAIM: PROCEEDINGS
+
+
+The internal energy of incondensables obeys the following relation obtained in the pressure relaxation section :
+
+                                            e∗k (p∗ ) = e0k − p∗ (vk∗ (p∗ ) − vk0 )                          (74)
+
+In terms of specific enthalpy this relation writes :
+
+                                 h∗k (p∗ ) = e∗k (p∗ ) + p∗ vk∗ (p∗ ) = e0k + p∗ vk0 ∀k > 2                  (75)
+
+Afterwards the pressure solution is computed with the help of the relation (69).
+
+                                            2. Numerical results
+2.1. One-dimensional configurations
+   A 1m length shock tube filled with a mixture of water, steam and air is considered. A discontinuity between
+two chambers is located at 0.3 m. At the left, the liquid and vapor phases are in thermodynamic equilibrium :
+p = 10 bar and T = Tsat (p) ≃ 467 K. The incondensable (air) is at the same pressure and temperature.
+Inside the low pressure chamber, the liquid and vapor phases are also in thermodynamic equilibrium at a
+different pressure : p = 1 bar and T = Tsat (p) ≃ 373 K. The air is at the same pressure and temperature again.
+All phases have initially a uniform volume fraction in the whole domain : αliq = 5.10−4 , αair = 0.2 and
+αvap = 1 − αliq − αair .
+Five different configurations are now investigated. In the first one, no relaxation process is considered and the
+hyperbolic part of the multiphase model (1) is only solved. Afterwards the following cases are successively
+adressed :
+- The velocity and pressure relaxation phenomena are enabled.
+- The velocity, pressure and temperature relaxation processes are taken into account.
+- The velocity, pressure, temperature and Gibbs free energy relaxation terms are considered.
+- The velocity and pressure relaxation processes are enabled for all phases while the temperature and the
+chemical potentials relaxation terms are only considered for the liquid-vapor couple.
+In each case the results are obtained with 300 numerical cells and are represented at 4 different instants which
+are strictly the same in all configurations.
+The Figure 1 shows the temporal evolution of some characteristic flow variables when the relaxation effects are
+absent. Only hydrodynamics solved by the Discrete Equations Method (DEM) is responsible for the evolution
+of all phases variables. As the volume fractions are initially uniform no interactions between phases are present.
+Then the results correspond to single-phase shock tube solutions and the evolution of the mass fractions comes
+from all the waves trajectories of each phase.
+
+In the second case, the velocity and pressure relaxation effects are enabled. The associated results are presented
+in the Figure 2. No slip between phases is thus allowed. The mass fractions are then invariant across the shock
+wave and the rarefaction waves. As can be clearly seen in this figure all phases have the same pressure and the
+same velocity at each point and at each instant. But they have different temperatures. In this example, an
+interface problem is solved between two different mixtures. It clearly appears that interface conditions (equality
+of the pressure and the velocity) are fulfilled across interfaces.
+
+The instantaneous heat exchanges between phases are now taken into account. The corresponding results are
+presented in the Figure 3. All phases have a common temperature. In this figure we can notice that the shock
+wave velocity slightly decreased with respect to the preceding case. This is the direct consequence of the mixture
+sound speed decrease. Except the temperatures, few differences appear between this configuration and the last
+one.
+
+Now the Gibbs free energy relaxation process is considered allowing instantaneous mass transfer between liquid
+                                                                     ESAIM: PROCEEDINGS                                                                   117
+
+                                            !"!#                                                           !$%&
+                                                                                    
+                                                                                                                                            
+                                                                                                                                        
+                                                                                                                                            
+                                                                                      
+                                                                                      
+                                                                                      
+                                                                                     
+                                                                                     
+                                                                                     
+                                                                                     
+                                                                                      
+                                                                                                     
+                                                                                                                     
+
+                                       '!!"!(                                                               
+                                                                                   
+                                                                                                                                            
+                                                                                                                                           
+                                                                                                                                          
+        
+                                                                                      
+                                                                                   
+
+                                                                                   
+
+                                                                                      
+        
+                                                                                      
+
+                                                                                    
+                                                                                                     
+                                                                                                                     
+
+
+                        Figure 1. Numerical results of the three-phase shock tube without relaxation
+
+and vapor phases. The results are represented in the Figure 4. As can be clearly seen in the mass fraction
+graph evaporation and condensation occur across the shock wave and rarefaction waves respectively. The
+incondensable mass fraction obviously remains constant across the shock wave and the rarefaction waves. The
+common temperature now obeys the saturation temperature depending on the pressure. The shock wave velocity
+still decreased as well as the mixture sound speed.
+
+In the last configuration heat exchanges between the incondensable and the liquid-vapor couple are disabled.
+The results are presented in the Figure 5. The thermal energy of the air is not accounted for the evaporation
+and condensation phenomena that are less important than the preceding case.
+
+
+2.2. Three-dimensional configuration
+   A three-dimensional configuration involving a cryogenic liquid flow is proposed in this section. Two inlets
+are considered in a pipe emerging in a confined tank containing 5 identical tubes as outlets. The boundary and
+initial conditions as well as the geometry are represented in the Figure 6. 50000 numerical cells (tetrahedrons)
+have been used to perform calculations.
+
+Initially the whole domain is filled with helium. Cryogenic liquid and helium injections are also considered.
+The outlet pressure is uniform during the simulations. The vapor phase is initially present at a small quantity
+: αvap = 10−5 .
+First the heat exchanges between the 3 phases are enabled. The pressure and temperature relaxation procedure
+is then used.
+The associated results corresponding to the temporal evolution of the mixture density are represented in the
+Figure 7. The final physical time is 0.5 s.
+118                                                             ESAIM: PROCEEDINGS
+
+
+                                 E:F88G:F3H7:5                                                          BFI>;=<J34K85
+        )                                                                       ,
+                                                                @=A                                                                     @=A
+         1                                                      B7C                                                                    B7C
+                                                                 D=:            +-                                                      D=:
+         0                                                                      +
+         /
+                                                                                *-
+         .
+                                                                                *
+         -
+                                                                                )-
+         ,
+         +                                                                      )
+
+         *                                                                      -
+         )
+               )    *    +   ,     -        .   /   0          1   )            )   *   +   ,     -       .   /   0          1   )
+                                     2345                                                                    2345
+
+                                LF4CF:7<G:F3M5                                                          6788 9:7;<=>?
+        .                                                                           /
+                                                                @=A                                                                     @=A
+                                                                B7C                                                                    B7C
+        --                                                       D=:                .                                                  D=:
+
+                                                                                    -
+        -
+                                                                                    ,
+        ,-
+                                                                                    +
+        ,
+                                                                                    *
+        +-                                                                          )
+
+        +
+                )    *   +   ,     -        .   /   0          1   )            )   *   +   ,     -       .   /   0          1   )
+                                     2345                                                                    2345
+
+
+        Figure 2. Numerical results of the three-phase shock tube with pressure and velocity relax-
+        ations : mixture at mechanical equilibrium
+
+
+
+In this figure it can be seen that the cryogenic liquid jet which dynamics is slightly influenced by the helium
+injection gradually fills the system under consideration. The vapor phase still remains at small quantities during
+the simulation.
+With the same configuration (6), evaporation and condensation are now allowed by using the Gibbs free energy
+relaxation procedure. The results corresponding to the temporal evolution of the mixture density are repre-
+sented in the Figure 8 at the same instants.
+
+Since the liquid injection vapor appears at the divergent of the nozzle. The pressure drop and the strong differ-
+ence between the liquid and helium temperatures lead to an important liquid evaporation. The created vapor is
+ejected at high velocity (100 m/s approximately) towards the tank and the outlets. Then the thermodynamic
+equilibrium between the liquid and its vapor is subject to changes as the ambient pressure increases inside
+the medium : condensation takes place instead of evaporation at the end of the simulation. In this context a
+quasi-steady flow is obtained where the cryogenic liquid nearly fills the whole domain with helium.
+
+
+                                                                 Conclusion
+   The numerical results presented in this paper have shown the ability of the relaxation procedures to reproduce
+multiphase flows where instantaneous heat and mass transfer are involved. In fact these results correspond to
+limit flow configurations. As in [7] the associated limit models should be investigated and studied for each
+relaxation procedure.
+Furthermore exchanges in reality are performed at finite rates depending on the interfacial area between the
+liquid and the associated vapor. But the obtention of this interfacial area is a big challenge due to the change
+                                                                    ESAIM: PROCEEDINGS                                                                         119
+
+                                        lam__namZo^a\                                                                |}~
+         PN                                                                            upp
+                                                                          gdh                                                                     
+          X                                                               i^j                                                                     
+                                                                           kda         tqp                                                         
+          W
+                                                                                       tpp
+          V
+                                                                                       sqp
+          U
+                                                                                       spp
+          T
+          S                                                                            rqp
+
+          R                                                                            rpp
+          Q                                                                            qp
+          P                                                                             p
+              N    NOP    NOQ   NOR   NOS    NOT    NOU       NOV   NOW      NOX   P         p   pvr   pvs   pvt   pvu    pvq   pvw   pvx   pvy      pvz   r
+                                            YZ[\                                                                         {|}~
+                                       m[jma^cnamZ\                                                               ]^__ `a^bcdef
+         SWN                                                                           NOV
+                                                                          gdh                                                                      gdh
+                                                                          i^j                                                                     i^j
+         SUN                                                               kda         NOU                                                         kda
+
+                                                                                       NOT
+         SSN
+                                                                                       NOS
+         SQN
+                                                                                       NOR
+         SNN
+                                                                                       NOQ
+         RWN                                                                           NOP
+
+         RUN                                                                            N
+               N    NOP   NOQ   NOR   NOS    NOT        NOU   NOV   NOW      NOX   P         N   NOP   NOQ   NOR   NOS    NOT   NOU   NOV   NOW      NOX   P
+                                            YZ[\                                                                         YZ[\
+
+
+         Figure 3. Numerical results of the three-phase shock tube with velocity, pressure and tem-
+         perature relaxations : mixture at mechanical and thermal equilibrium
+
+
+of the flow topology appearing inside the multiphase medium. Nevertheless some additional efforts should be
+made to model the exchange area in simple configurations at least (bubbly flows with several particle sizes).
+
+
+                                                                           References
+ [1] Abgrall, R. & Saurel, R. (2003) Discrete equations for physical and numerical compressible multiphase mixtures. J. Comp.
+     Physics, 186, pp 361-396
+ [2] Baer, M.R. & Nunziato, J.W. (1986) A two-phase mixture theory for the deflagration-to-detonation transition (DDT) in
+     reactive granular materials. Int. J. of Multiphase Flows, 12, pp 861-889
+ [3] Barberon, T. & Helluy, P. (2005) Finite volume simulation of cavitating flows. Computers & Fluids, 34, pp 832-858
+ [4] Berry, R.A., Saurel, R. & Le Métayer, O. (2010) The discrete equation methods (DEM) for fully compressible, two-phase
+     flows in ducts of spatially varying cross-section. Nuclear Engineering & Design, 240, pp 3797-3818
+ [5] Chinnayya, A., Daniel, E. & Saurel, R. (2004) Modelling detonation waves in heterogeneous energetic materials. J. Comp.
+     Physics, 196, pp 490-538
+ [6] Delhaye, J.M. (2001) Some issues related to the modeling of interfacial areas in gas-liquid flows I. The conceptual issues. C.
+     R. Acad. Sci. Paris, Série IIb, 329, pp 397-410
+ [7] Flatten, T., Morin, A. & Munkejord, S.T. (2010) Wave propagation in multicomponent flow models. SIAM J. Appl. Math.,
+     70, pp 2861-2882
+ [8] Harlow, F. & Amsden, A. (1971) Fluid dynamics. monograph LA-4700, Los Alamos National Laboratory, NM
+ [9] Helluy, P. & Seguin, N. (2006) Relaxation models of phase transition flows. Mathematical Modelling and Numerical Analysis,
+     40(2), pp 331-352
+[10] Lallemand, M.-H., Chinnayya, A. & Le Métayer, O. (2005) Pressure relaxation procedures for multiphase compressible
+     flows. Int. J. Num. Methods in Fluids, 49, pp 1-56
+[11] Layes, G. & Le Métayer, O. (2007) Quantitative numerical and experimental studies of the shock accelerated heterogeneous
+     bubbles motion. Physics Fluids, 19, 042105
+[12] Le Métayer, O., Massoni, J. & Saurel, R. (2004) Elaborating equations of state of a liquid and its vapor for two-phase flow
+     models. Int. J. of Thermal Sciences, 43, pp 265-276
+120                                                                       ESAIM: PROCEEDINGS
+
+                                        ¾¿ÀÁÁÂ¿À»ÃÄ¿½                                                               ÈÀËÌÍÆÎÏ»¼ÐÁ½
+         ¯¸                                                                            ²¸¸
+                                                                          ÅÆÇ                                                                          ÅÆÇ
+          ·                                                               ÈÄÉ                                                                         ÈÄÉ
+                                                                           ÊÆ¿         ±³¸                                                             ÊÆ¿
+          ¶                                                                            ±¸¸
+          µ
+                                                                                       °³¸
+          ´
+                                                                                       °¸¸
+          ³
+                                                                                       ¯³¸
+          ²
+          ±                                                                            ¯¸¸
+
+          °                                                                            ³¸
+
+          ¯                                                                             ¸
+              ¸    ¸¹¯    ¸¹°   ¸¹±   ¸¹²    ¸¹³    ¸¹´       ¸¹µ   ¸¹¶      ¸¹·   ¯         ¸   ¸¹¯   ¸¹°   ¸¹±   ¸¹²      ¸¹³     ¸¹´   ¸¹µ   ¸¹¶      ¸¹·   ¯
+                                            º»¼½                                                                           º»¼½
+                                       ÑÒ­Ò¤¡¦Ó¤ÒÔ                                                                    ¡¢¢ £¤¡¥¦§¨©
+                                                                                    
+                                                                          ª§«                                                                          ª§«
+                                                                       ¬¡­                                                                         ¬¡­
+                                                                           ®§¤                                                                      ®§¤
+         
+                                                                                       
+         
+                                                                                    
+
+                                                                                    
+         
+                                                                                       
+         
+                                                                                       
+         
+                                                                                     
+                                                                                                      
+                                                                                                                       
+
+
+         Figure 4. Numerical results of the three-phase shock tube with velocity, pressure, temperature
+         and Gibbs free energy relaxations : mixture at total thermodynamic equilibrium
+
+[13] Le Métayer, O., Massoni, J. & Saurel, R. (2005) Modelling evaporation fronts with reactive Riemann solvers. J. Comp.
+     Physics, 205(2), pp 567-610
+[14] Lhuillier, D., Morel, C. & Delhaye, J.M. (2000) Bilan d’aire interfaciale dans un mélange diphasique : Approche locale vs
+     approche particulaire. C. R. Acad. Sci. Paris, Série IIb, 328, pp 143-149
+[15] Saurel, R. & Abgrall, R. (1999) A multiphase Godunov method for compressible multifluid and multiphase flows. J. Comp.
+     Physics, 150, pp 425-467
+[16] Saurel, R., Gavrilyuk, S. & Renaud, F. (2003) A Multiphase model with internal degrees of freedom : Application to
+     shock-bubble interaction. J. Fluid. Mechanics, 495, pp 283-321
+[17] Saurel, R. & Le Métayer, O. (2001) A multiphase model for compressible flows with interfaces, shocks, detonation waves
+     and cavitation. J. Fluid. Mechanics, 431, pp 239-271
+[18] Saurel, R., Massoni, J. & Renaud, F. (2007) A numerical method for one-dimensional compressible multiphase flows on
+     moving meshes. Int. J. Num. Methods in Fluids, 54(12), pp 1425-1450
+[19] Zein, A., Hantke, M. & Warnecke, G. (2010) Modeling phase transition for compressible two-phase flows applied to
+     metastable liquids. J. Comp. Physics, 229, pp 2964-2998
+                                                            ESAIM: PROCEEDINGS                                                                             121
+
+                                ÿ                                                                !"ÿ#
+óü                                                                             öüü
+                                                                                                                                            
+û                                                                                                                                          
+                                                                            õ÷ü                                                             
+ú                                                                              õüü
+ù
+                                                                               ô÷ü
+ø
+                                                                               ôüü
+÷
+                                                                               ó÷ü
+ö
+õ                                                                              óüü
+
+ô                                                                              ÷ü
+
+ó                                                                               ü
+     ü    üýó    üýô    üýõ   üýö    üý÷    üýø       üýù   üýú      üýû   ó         ü   üýó   üýô   üýõ   üýö    üý÷   üýø    üýù      üýú      üýû   ó
+                                    þÿ                                                                         þÿ
+                                âñèåêèáã                                                               äåææ çèåéêëìí
+ÜÕÕ                                                                            ÕÖÝ
+                                                                  îëï                                                                          îëï
+                                                                  ðåñ                                                                         ðåñ
+ÛÛÕ                                                                òëè         ÕÖÜ                                                             òëè
+
+                                                                               ÕÖÛ
+ÛÕÕ
+                                                                               ÕÖÚ
+ÚÛÕ
+                                                                               ÕÖÙ
+ÚÕÕ
+                                                                               ÕÖØ
+ÙÛÕ                                                                            ÕÖ×
+
+ÙÕÕ                                                                             Õ
+      Õ    ÕÖ×    ÕÖØ   ÕÖÙ   ÕÖÚ    ÕÖÛ        ÕÖÜ   ÕÖÝ   ÕÖÞ      ÕÖß   ×         Õ   ÕÖ×   ÕÖØ   ÕÖÙ   ÕÖÚ    ÕÖÛ   ÕÖÜ    ÕÖÝ      ÕÖÞ      ÕÖß   ×
+                                    àáâã                                                                         àáâã
+
+
+Figure 5. Numerical results of the three-phase shock tube with velocity, pressure, temperature
+(liquid-vapor couple only) and Gibbs free energy relaxations : mixture at partial thermody-
+namic equilibrium
+                                                              Helium injection
+                                                                                T0 = 280 K
+
+
+                 Cryogenic liquid
+                 injection
+                  T0 = 90 K                                                                                                 Helium
+                                                                                                                            T = 280 K
+                                                                                                                            P = 1 Bar
+
+
+
+
+                                                                                           Outlets P = 1 Bar
+
+Figure 6. Geometry, boundary and initial conditions of a three-dimensional cryogenic liquid
+flow configuration
+122                                       ESAIM: PROCEEDINGS
+
+
+
+
+      Figure 7. Temporal evolution of the mixture density with pressure and thermal equilibrium
+      between phases
+                                 ESAIM: PROCEEDINGS                                        123
+
+
+
+
+Figure 8. Temporal evolution of the mixture density with pressure, temperature and Gibbs
+free energy relaxations
+

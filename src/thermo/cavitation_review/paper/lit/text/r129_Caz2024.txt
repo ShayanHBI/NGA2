@@ -1,0 +1,1206 @@
+                                                        Journal of Computational Physics 502 (2024) 112817
+
+
+                                                                Contents lists available at ScienceDirect
+
+
+                                                  Journal of Computational Physics
+                                                       journal homepage: www.elsevier.com/locate/jcp
+
+
+
+
+Modeling and simulation of the cavitation phenomenon in
+turbopumps
+Joris Cazé a , Fabien Petitpas a , Eric Daniel a,∗ , Matthieu Queguineur b ,
+Sébastien Le Martelot b
+a
+    Aix-Marseille Université, CNRS, IUSTI, Marseille, France
+b
+    Centre National d’Etudes Spatiales, Paris, France
+
+
+
+
+A R T I C L E                I N F O                           A B S T R A C T
+
+Keywords:                                                      This paper presents a model for simulating a two-phase ﬂow involving cavitation and
+Multiphase ﬂow                                                 condensation, focusing on its application to turbopump ﬂows. The model is derived by extending
+Rotating ﬂows                                                  Kapila’s approach, which incorporates thermal and free energy relaxation terms, to compressible
+Compressible
+                                                               multiphase ﬂow equations in a rotating reference frame. The numerical method employed is a
+Cavitation
+Phase change
+                                                               ﬁnite volume approach based on the Godunov scheme, ensuring pressure equilibrium and total
+                                                               energy conservation through a relaxation step. The model utilizes separate Equations of State
+                                                               (EOS) for the liquid and vapor phases, with the experimental saturation curve, expressed as
+                                                               𝑝sat (𝑇 ), being the only parameter needed for cavitation modeling. To broaden its applicability
+                                                               beyond axial pumps, a speciﬁc Riemann solver is developed to couple rotating and non-rotating
+                                                               regions within the ﬂow domain. The thermodynamic phase change process is validated using
+                                                               simple cases, and the model is further utilized to simulate water ﬂows in a turbopump inducer.
+                                                               The characteristic curve of the pump is obtained in the non-cavitating regime for several mass
+                                                               ﬂow rates conditions, and the model is successfully assessed in severe cavitation conditions,
+                                                               demonstrating the performance breakdown caused by vapor pockets. The modeling also provides
+                                                               detailed ﬂow descriptions, including analysis of vapor pockets and their impact on blade pressure
+                                                               loading.
+
+
+
+
+1. Introduction
+
+
+    In a space engine, turbopumps are used to pressurize the propellant before its injection into the combustion chamber. To reduce
+the weight of the tanks above, the turbopumps must operate at low inlet pressure and high rotational speed. In those conditions, it is
+often observed that cavitation sheets develop in the axial inducer stage. When not controlled the two-phase ﬂow structures can cause
+a fatal performance breakdown of the pump [1,2]. In order to better understand this phenomenon and ultimately improve the design
+of inducers, numerical investigations are a valuable analysis tool. Unfortunately, the modeling of such ﬂows still remains a major
+technical challenge for most numerical models. On one hand, homogeneous models with an additional phase continuity equation
+including a mass transfer source term driven by a Rayleigh–Plesset type closure law [3–5] are very sensitive to the empirical phase
+change parameters [6] and their calibration on experimental data is not always possible. On the other hand, while homogeneous
+
+
+
+    * Corresponding author.
+      E-mail address: eric.daniel@univ-amu.fr (E. Daniel).
+
+https://doi.org/10.1016/j.jcp.2024.112817
+Received 2 June 2023; Received in revised form 26 January 2024; Accepted 26 January 2024
+Available online 30 January 2024
+0021-9991/© 2024 Elsevier Inc. All rights reserved.
+J. Cazé, F. Petitpas, E. Daniel et al.                                                      Journal of Computational Physics 502 (2024) 112817
+
+
+models closed by a mixture barotropic equation of state [7–9] are less prone to the above problem, their use for temperature-sensitive
+cryogenic ﬂuids such as LH2 or LOx does not allow the cavitation delay phenomenon [10,11] to be described. Indeed, the temperature
+change responsible for the drop in vapor pressure cannot be captured with a model that does not include an energy equation (note
+however that eﬀorts have been made to include this eﬀect in the barotropic equation of state, see [12]).
+    In order to circumvent some of these problems, a two-phase compressible ﬂow approach is proposed here. Interest is focused
+on the single-velocity and pressure-disequilibrium model [13–15] of the Baer-Nunziato-type family [16] for its thermodynamically
+consistent properties and its previous validations on cavitating ﬂows around hypervelocity underwater rocket [17], droplet shock-
+induced cavitation [18], bubbles dynamics [19,20], droplet atomization [21] and other rich physics problems (detonating ﬂows,
+surface-tension driven ﬂows, etc.). In this framework, each phase is governed by its own convex Equation Of State (EOS) and
+the phase change that occurs when cavitation conditions are encountered is described by a process of return to thermodynamic
+equilibrium (equilibrium of pressure, temperature and Gibbs free energy) which is parameters free [22]. To adapt the ﬂow model to
+the speciﬁc requirements of a numerical pump computation, a moving reference frame is adopted. In this strategy, the blades motion
+is considered while keeping a ﬁxed mesh by deriving the ﬂow model in the rotating reference frame of the blades. This modeling is
+implemented in ECOGEN [23], an open-source tool for multiphase, compressible, multiphysics ﬂows, in order to verify the ability of
+the present approach to perform a complete performance analysis of a turbopump inducer.
+    The paper is organized as follows.
+    The two-phase ﬂow model of interest is described in Section 2 along with its derivation required to take into account the motion
+of the pump blades. In Section 3, is presented the numerical methodology to solve the two-phase ﬂow model with in particular the
+hydrodynamic solver, the numerical speciﬁcities associated with the resolution of the model in a rotating reference frame and the
+description of the phase change by a thermodynamic relaxation process. Finally, in Section 4, the study of a water-fed turbopump
+inducer is carried out in non-cavitating and cavitating operating conditions. Head drop comparisons with experimental data are
+provided and discussions on the impact of the cavitation pockets on the blades load are given.
+
+2. Governing equations
+
+2.1. Two-phase ﬂow model
+
+   The modeling proposed herein is based on a two-phase compressible ﬂow approach where each phase has its own thermodynamic
+quantities but shares the same velocity. The ﬂow model is derived from the one proposed in Kapila et al. [13] with the possible phase
+constraints expressed as relaxation terms in the governing equations. These terms, as described later in the numerical modeling section
+(Section 3), will be of interest for the cavitation modeling. In this context, each phase 𝑘 is governed by its own volume fraction 𝛼𝑘 ,
+mass 𝛼𝑘 𝜌𝑘 and internal energy 𝑒𝑘 evolution equations.
+   For the sake of clarity, the system is given for two phases:
+          𝜕𝛼1                       𝑚̇
+               + 𝐮 ⋅ ∇𝛼1 = 𝛿𝑝 +                                                                                                         (1a)
+           𝜕𝑡                      𝜌𝐼
+          𝜕𝛼1 𝜌1
+                  + ∇ ⋅ (𝛼1 𝜌1 𝐮) = 𝑚̇                                                                                                  (1b)
+            𝜕𝑡
+          𝜕𝛼2 𝜌2
+                  + ∇ ⋅ (𝛼2 𝜌2 𝐮) = −𝑚̇                                                                                                 (1c)
+            𝜕𝑡
+          𝜕𝜌𝐮
+                + ∇ ⋅ (𝜌𝐮 ⊗ 𝐮) + ∇(𝛼1 𝑝1 + 𝛼2 𝑝2 ) = 𝟎                                                                                  (1d)
+           𝜕𝑡
+          𝜕𝛼1 𝜌1 𝑒1
+                    + ∇ ⋅ (𝛼1 𝜌1 𝑒1 𝐮) + 𝛼1 𝑝1 ∇ ⋅ 𝐮 = −𝑝𝐼 𝛿𝑝 + ℎ𝐼 𝑚̇ + 𝑄                                                               (1e)
+              𝜕𝑡
+          𝜕𝛼2 𝜌2 𝑒2
+                    + ∇ ⋅ (𝛼2 𝜌2 𝑒2 𝐮) + 𝛼2 𝑝2 ∇ ⋅ 𝐮 = +𝑝𝐼 𝛿𝑝 − ℎ𝐼 𝑚̇ − 𝑄                                                                (1f)
+              𝜕𝑡
+In addition to this system, the phases are constrained by the saturation condition 𝛼1 + 𝛼2 = 1, which allows us to deﬁne the mixture
+                                                                                1
+density as 𝜌 = 𝛼1 𝜌1 + 𝛼2 𝜌2 and the mixture total energy as 𝐸 = 𝑌1 𝑒1 + 𝑌2 𝑒2 + 𝐮2 with 𝑌𝑘 = 𝛼𝑘 𝜌𝑘 ∕𝜌 the mass fraction of phase 𝑘 and
+                                                                                2
+𝐮 the velocity.
+    In the right-hand side, the terms 𝛿𝑝, 𝑄 and 𝑚̇ represent respectively, the pressure disequilibrium eﬀects, the heat and mass
+transfers between the two phases. These terms are expressed as relaxation terms:
+
+         𝛿𝑝 = 𝜇(𝑝1 − 𝑝2 ), 𝑚̇ = 𝜈(𝑔2 − 𝑔1 ), 𝑄 = 𝜃(𝑇2 − 𝑇1 )                                                                             (2)
+where 𝜇 , 𝜈 and 𝜃 are parameters expressing the rate of mechanical, chemical and thermal equilibrium and 𝑝𝑘 , 𝑔𝑘 and 𝑇𝑘 are the
+pressure, free Gibbs energy and temperature of the phase 𝑘 respectively. The terms 𝑝𝐼 and ℎ𝐼 , denote, respectively, the interface
+pressure and enthalpy. Their deﬁnitions can be found in the literature [17,24,25]. However, in the case of inﬁnite relaxation, these
+terms as well as the relaxation terms 𝜇 , 𝜈 , 𝜃 , are not needed in the numerical scheme (see section 3).
+   One can notice that the model (1) can be used without heat and mass transfers. In that particular case, the mechanical relaxation
+term 𝛿𝑝 will be responsible for the growth or the collapse of a bubble in a liquid-gas mixture. This mechanical eﬀect has been
+demonstrated to mimic the cavitation process in several studies with stiﬀ relaxation coeﬃcient [26,14] as well as ﬁnite one [15].
+
+                                                                            2
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                     Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                                                           Fig. 1. Absolute and moving reference frames.
+
+
+
+
+When additionally considering the heat and mass transfer, the model will be able to make the vapor appear when the saturation is
+reached, then vapor bubbles growth model includes mechanical, thermal and chemical eﬀects.
+   This model is strictly hyperbolic [14], with 3 wave speeds: 𝑢 + 𝑐𝑓 , 𝑢 and 𝑢 − 𝑐𝑓 . Here 𝑐𝑓 is the frozen mixture speed of sound
+                                                 𝜕𝑝𝑘 )
+given by 𝑐𝑓2 = 𝑌1 𝑐12 + 𝑌2 𝑐22 with 𝑐𝑘2 =               the speed of sound of each phase and 𝑌𝑘 the mass fraction.
+                                                 𝜕𝜌𝑘 𝑠𝑘
+    Note that this model can be also found in the literature expressed in terms of the phase total energy equations [27,28]. Both forms
+are equivalent, the main motivation for using one form rather than the other is related to the numerical method used to discretize
+the non-conservative terms and guarantee the conservation of the total energy of the mixture (see Section 3.1 for more details on
+this matter).
+    In this modeling approach, the thermodynamic closure of the system is ensured by a convex equation of state (EOS) for each
+phase. The liquid is here governed by the Stiﬀened Gas equation of state [29]. For the considered phase 𝑘 it reads:
+                           𝑝𝑘 + 𝛾𝑘 𝑝∞,𝑘
+         𝑒𝑘 (𝑝𝑘 , 𝜌𝑘 ) =                  + 𝑞𝑘                                                                                                          (3)
+                           𝜌𝑘 (𝛾𝑘 − 1)
+with 𝛾𝑘 , 𝑝∞,𝑘 and 𝑞𝑘 constant parameters that deﬁnes the thermodynamic properties of the considered material. The vapor phase
+obeys the perfect gas law which can be described as a speciﬁc case of the Stiﬀened Gas EOS with 𝑝∞,𝑘 = 0. For later use in the phase
+change numerical process, the temperature is also given using the equation of state:
+
+                             (𝑝𝑘 + 𝑝∞,𝑘 )
+         𝑇𝑘 (𝑝𝑘 , 𝜌𝑘 ) =                                                                                                                                (4)
+                           𝜌𝑘 (𝛾𝑘 − 1)𝐶𝑣,𝑘
+with 𝐶𝑣 the heat capacity at constant volume.
+   Since the ﬂow may be subject to phase transition, the parameters of the phases’ EOS are determined by ﬁtting the theoretical
+saturation curves to the experimental ones [29,30]. As the phases reach a state of complete thermodynamic equilibrium at saturation,
+these circumstances allow us to express the theoretical saturation temperature 𝑇sat as:
+           (        )       𝐵                     (         )
+         ln 𝑝 + 𝑝∞,𝑣 = 𝐴 +      + 𝐶 ln 𝑇sat + 𝐷 ln 𝑝 + 𝑝∞,𝑙                                                                                             (5)
+                           𝑇sat
+with:
+
+                𝐶𝑝,𝑙 − 𝐶𝑝,𝑣 + 𝑞𝑣′ − 𝑞𝑙′           𝑞𝑙 − 𝑞𝑣         𝐶𝑝,𝑣 − 𝐶𝑝,𝑙      𝐶𝑝,𝑙 − 𝐶𝑣,𝑙
+         𝐴=                               , 𝐵=               , 𝐶=             , 𝐷=
+                      𝐶𝑝,𝑣 − 𝐶𝑣,𝑣                𝐶𝑝,𝑣 − 𝐶𝑣,𝑣      𝐶𝑝,𝑣 − 𝐶𝑣,𝑣      𝐶𝑝,𝑣 − 𝐶𝑣,𝑣
+
+2.2. Pump blades motion
+
+
+     To describe a ﬂow in a turbopump, it is crucial to take into account the motion of the blades. To do so, it is proposed to no
+longer describe the ﬂow in the absolute reference frame but rather in a reference frame rotating at the velocity of the blades. In this
+description, called the Moving Reference Frame (MRF) method, the ﬂow model has to be derived. Even though this method is widely
+used in geophysical systems [31,32], its derivation for two-phase compressible ﬂows is not so trivial. Especially since even for Euler
+single-phase ﬂow model, the total energy equation is not given in the case of incompressible ﬂows, or its form is much debated as
+shown by the diﬀerent forms that one can read in the literature [33–37]. Therefore, a particular attention is here brought to establish
+the equations for compressible two-phase ﬂows in a rotating frame.
+     To obtain the ﬂow model in the rotating reference frame, there are mainly two approaches. The former is based on a Lagrangian
+description of the ﬂow [38,39] while the latter consists in applying successive Galilean and rotational transformations on a vector
+ﬁeld [40–43].
+     In the following, the latter is chosen due to its rigorous deﬁnition of the diﬀerent time and spatial operators.
+     To carry out the derivation, let us denote the absolute reference frame R = (𝑂, 𝐞1 , 𝐞2 , 𝐞3 ) and the moving reference frame R′ =
+                                                                                                                    ̇ 3.
+(𝑂 , 𝐞′1 , 𝐞′2 , 𝐞′3 ) (see Fig. 1). The angular velocity between the two reference frames is written 𝛀R′ ∕R ≡ 𝛀 = 𝜃𝐞
+   ′
+
+     Considering in our application case that the transformation between the reference frames is a pure rotation, the position vector
+can be written as:
+
+                                                                                3
+J. Cazé, F. Petitpas, E. Daniel et al.                                                       Journal of Computational Physics 502 (2024) 112817
+
+          ⎛ 𝑥′1 ⎞ ⎛ cos 𝜃     sin 𝜃         0 ⎞ ⎛ 𝑥1 ⎞
+          ⎜ 𝑥′ ⎟ = ⎜ − sin 𝜃  cos 𝜃         0 ⎟ ⎜ 𝑥2 ⎟                                                                                    (6)
+          ⎜ ′⎟ ⎜
+              2                               ⎟ ⎜ ⎟
+          ⎝ 𝑥3 ⎠ ⎝ 0            0           1 ⎠ ⎝ 𝑥3 ⎠
+         ⏟⏟⏟ ⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟ ⏟⏟⏟
+             𝐱′                          𝐎(𝑡)    𝐱
+
+where the position vector is deﬁned as 𝐱 = 𝑥𝑖 𝐞𝑖 and 𝐱′ = 𝑥′𝑖 𝐞′𝑖 in the absolute reference frame and the moving reference frame
+respectively and 𝐎(𝑡) is the rotation matrix (which satisﬁes 𝐎𝑇 = 𝐎−1 ).
+   From the position vector deﬁnition it is now possible to deﬁne the link between the velocities of the diﬀerent reference frames:
+               𝜕𝐱′ 𝜕(𝐎𝐱)            𝜕𝐱
+         𝐮′ =       =     = ̇𝐎𝐱 + 𝐎
+                 𝜕𝑡    𝜕𝑡           𝜕𝑡
+             = ̇𝐎𝐱 + 𝐎𝐮
+where 𝐮′ denotes the velocity in the moving reference frame R′ and 𝐮 stands for the velocity in the absolute reference frame R. Since
+𝐱 = 𝐎𝑇 𝐱′ (6), the previous relation for 𝐮′ can be rewritten as:
+
+                                 ̇ 𝑇
+         𝐮′ = 𝐌𝐱′ + 𝐎𝐮, with 𝐌 = 𝐎𝐎                                                                                                       (7)
+and considering that 𝐌 is skew-symmetric and that for any vector 𝐚, 𝐌𝐚 = −𝛀 × 𝐚 (see Appendix A), the velocity in the moving
+reference frame eventually reduces to:
+
+         𝐮′ = −𝛀 × 𝐱′ + 𝐎𝐮
+   In the following it will be helpful to note that any scalar ﬁeld 𝑏 is not aﬀected by the change of reference frame, namely
+𝑏(𝐱, 𝑡) = 𝑏′ (𝐱′ , 𝑡′ ). Consequently, the quote mark will be dropped for any scalar quantity 𝑏. Moreover, the change of reference frame
+being now deﬁned, it is reminded that the position vector and the time are independent variables.
+
+Scalar equations For the purpose of the derivation, consider that any conservation equation can be written in terms of the material
+derivative, namely:
+          𝜕𝑏                d𝑏
+             + ∇ ⋅ 𝑏𝐮 = 0 ⟺    + 𝑏∇ ⋅ 𝐮 = 0                                                                                               (8)
+          𝜕𝑡                d𝑡
+The time part of the material derivative from (8) can be transformed into the moving reference frame with the following calculations:
+          𝜕𝑏 𝜕𝑏 𝜕𝑡′    𝜕𝑏 𝜕𝐱′
+            =        + ′
+          𝜕𝑡 𝜕𝑡′ 𝜕𝑡    𝜕𝐱 𝜕𝑡
+              𝜕𝑏    𝜕𝑏 ̇
+            = ′ + ′ 𝐎𝐱
+              𝜕𝑡    𝜕𝐱
+              𝜕𝑏    𝜕𝑏
+            = ′ + ′ 𝐌𝐱′ , with (6)
+              𝜕𝑡    𝜕𝐱
+The convective part of the material derivative from (8) can be developed as:
+                   (                 )
+          𝜕𝑏         𝜕𝑏 𝜕𝑡′   𝜕𝑏 𝜕𝐱′
+             𝐮=             +          𝐮
+          𝜕𝐱        𝜕𝑡′ 𝜕𝐱 𝜕𝐱′ 𝜕𝐱
+                   𝜕𝑏
+                  = ′ 𝐎𝐮
+                   𝜕𝐱
+                   𝜕𝑏 (         )
+                  = ′ 𝐮′ − 𝐌𝐱′ , with (7)
+                   𝜕𝐱
+Therefore, the material derivative of a scalar quantity 𝑏 in the moving reference frame reads:
+          d𝑏 𝜕𝑏 𝜕𝑏      𝜕𝑏  𝜕𝑏
+             =   +   𝐮 = ′ + ′ 𝐮′                                                                                                         (9)
+          d𝑡   𝜕𝑡 𝜕𝐱    𝜕𝑡  𝜕𝐱
+To develop the last term from (8), let us notice that:
+                          (         )
+                              𝜕𝐮′
+         ∇′ ⋅ 𝐮′ = Tr
+                              𝜕𝐱′
+                        (         )
+                              𝜕𝐮
+                   = Tr 𝐌 + 𝐎 𝐎𝑇
+                              𝜕𝐱
+                        ( )
+                          𝜕𝐮
+                   = Tr      =∇⋅𝐮
+                          𝜕𝐱
+Using these properties it can be established that a conservative transport equation for a scalar quantity 𝑏 has the same form in the
+moving reference frame, namely:
+          𝜕𝑏        ( )
+              + ∇′ ⋅ 𝑏𝐮′ = 0                                                                                                             (10)
+          𝜕𝑡′
+
+                                                                   4
+J. Cazé, F. Petitpas, E. Daniel et al.                                                      Journal of Computational Physics 502 (2024) 112817
+
+
+This transformation can be directly applied to the governing equations (1a), (1b), (1c), (1e) and (1f).
+
+Mixture momentum equation The transformation of the mixture momentum equation requires to pay attention to further calculations.
+For the purposes of the derivation, the mixture momentum equation (1d) is expressed in terms of the material derivative:
+             d𝐮
+         𝜌      + ∇𝑝 = 𝟎                                                                                                                (11)
+             d𝑡
+The pressure gradient is transformed as follows:
+                   (        )𝑇       (                 )𝑇
+                       𝜕𝑝   𝜕𝑝 𝜕𝐱′ 𝜕𝑝 𝜕𝑡′
+         ∇𝑝 =                    =+ ′
+                       𝜕𝐱  𝜕𝐱′ 𝜕𝐱    𝜕𝑡 𝜕𝐱
+                (      )𝑇      (     )
+                  𝜕𝑝             𝜕𝑝
+              =       𝐎   = 𝐎𝑇
+                  𝜕𝐱′            𝜕𝐱′
+The velocity material derivative is developed in two steps. Firstly, the transformation of the material derivative operator into the
+moving reference frame is carried out:
+          d𝐮 𝜕𝐮 𝜕𝐮
+             =    +      𝐮
+          d𝑡   𝜕𝑡 𝜕𝐱
+                                   (                 )
+               𝜕𝐮 𝜕𝑡 ′    𝜕𝐮 𝜕𝐱′     𝜕𝐮 𝜕𝐱′ 𝜕𝐮 𝜕𝑡′
+             = ′        + ′      +          +          𝐮
+               𝜕𝑡 𝜕𝑡      𝜕𝐱 𝜕𝑡      𝜕𝐱′ 𝜕𝐱   𝜕𝑡′ 𝜕𝐱
+               𝜕𝐮      𝜕𝐮
+             = ′ + ′ 𝐮′ , with (7)
+               𝜕𝑡     𝜕𝐱
+Secondly, the absolute velocity is replaced by 𝐮 = 𝐎𝑇 (𝐮′ − 𝐌𝐱′ ), leading to:
+          d𝐮    𝜕 (             )     𝜕 (                )
+             = ′ 𝐎𝑇 (𝐮′ − 𝐌𝐱′ ) + ′ 𝐎𝑇 (𝐮′ − 𝐌𝐱′ ) 𝐮′
+          d𝑡   𝜕𝑡                   𝜕𝐱
+                  ( ′           )
+                    𝜕𝐮    𝜕𝐮′ ′
+             = 𝐎𝑇       +     𝐮   + 𝐎̇ 𝑇 (𝐮′ − 𝐌𝐱′ ) − 𝐎𝑇 𝐌𝐮′
+                    𝜕𝑡′   𝜕𝐱′
+Using the pressure gradient and the velocity material derivative above, the mixture momentum equation (11) in the moving reference
+frame is obtained by multiplying it by the rotation matrix 𝐎:
+             d𝐮 1         d𝐮′ 1
+         𝐎     + 𝐎∇𝑝 = 𝟎 ⟺ ′ + ∇′ 𝑝 = 2𝐌𝐮′ − 𝐌2 𝐱′
+             d𝑡 𝜌         d𝑡  𝜌
+which can be written in conservative form:
+          𝜕𝜌𝐮′
+               + ∇′ ⋅ (𝜌𝐮′ ⊗ 𝐮′ ) + ∇′ 𝑝 = 2𝜌𝐌𝐮′ − 𝜌𝐌2 𝐱′
+           𝜕𝑡′                                                                                                                          (12)
+                                         = −2𝜌𝛀 × 𝐮′ − 𝛀 × (𝛀 × 𝐱′ )
+where −2𝜌𝛀 × 𝐮′ and −𝛀 × (𝛀 × 𝐱′ ) are the Coriolis and centrifugal ﬁctitious forces (details of their expressions are given in
+Appendix A).
+
+Mixture total energy Since the mixture total energy equation will be of interest for numerical reasons (see section 3.1), its form in
+the reference frame of the blades is given here. As the mixture total energy consists of the mixture kinetic energy and the mixture
+internal energy, it is proposed to construct it by adding the contribution of these components. The kinetic energy can be obtained
+from the scalar product of the momentum equation (12) with the relative velocity 𝐮′ :
+
+          𝜕 12 𝜌𝐮′ 2             (          )      (             )
+                                     1 ′2 ′
+                       + ∇′ ⋅          𝜌𝐮 𝐮 + 𝜌𝐮′ ⋅ 𝛀 × (𝛀 × 𝐱′ ) + 𝐮′ ⋅ ∇′ 𝑝 = 0
+             𝜕𝑡′                     2
+One can notice that only the work of the centrifugal force remains, the work of the Coriolis force vanishes due to the orthogonality
+between its force and the velocity vector. Eventually, the sum with the internal energy equations leads to the mixture total energy
+equation:
+      𝜕𝜌𝐸        (          )        (             )
+           + ∇′ ⋅ (𝜌𝐸 + 𝑝)𝐮′ = −𝜌𝐮′ ⋅ 𝛀 × (𝛀 × 𝐱′ )                                                                                     (13)
+       𝜕𝑡′
+         ∑         1
+with 𝐸 = 𝑘 𝑌𝑘 𝑒𝑘 + 𝐮′ 2 .
+                   2
+
+Governing equations in the moving reference frame The whole system of governing equations is now written in a moving reference
+frame using (10) and (12). Compared to the original ﬂow model (1), and apart from the velocity deﬁnition, it is quite noticeable that
+the only diﬀerence is related to the extra-terms on the right-hand side of the momentum and energy equations.
+   Aware of the velocity deﬁnition, the system can then be expressed in the general vector form (prime superscript is dropped to
+ease the notation):
+
+                                                                              5
+J. Cazé, F. Petitpas, E. Daniel et al.                                                         Journal of Computational Physics 502 (2024) 112817
+
+          𝜕𝐔
+             + ∇ ⋅ 𝐅(𝐔) + 𝐇(𝐔)∇ ⋅ 𝐮 = 𝐑𝑝𝑇 𝑔 (𝐔) + 𝐒(𝐔)                                                                                     (14)
+          𝜕𝑡
+with
+                              ⎛ 𝛼1 ⎞              ⎛     𝛼1 𝐮        ⎞      ⎛ −𝛼1 ⎞
+                              ⎜ 𝛼1 𝜌 1 ⎟          ⎜ 𝛼1 𝜌 1 𝐮 ⎟             ⎜ 0 ⎟
+                              ⎜            ⎟      ⎜                 ⎟      ⎜        ⎟
+                                 𝛼   𝜌     ⎟, 𝐅 = ⎜    𝛼   𝜌   𝐮    ⎟, 𝐇 = ⎜ 0 ⎟,
+                            𝐔=⎜    2   2                 2   2
+                              ⎜   𝜌𝐮       ⎟      ⎜ 𝜌𝐮 ⊗   𝐮   + 𝑝𝐈 ⎟      ⎜  𝟎     ⎟
+                              ⎜𝛼 𝜌 𝑒 ⎟            ⎜ 𝛼 𝜌 𝑒 𝐮 ⎟              ⎜𝛼 𝑝 ⎟
+                              ⎜ 1 1 1⎟            ⎜ 1 1 1 ⎟                ⎜ 1 1⎟
+                              ⎝ 𝛼2 𝜌 2 𝑒 2 ⎠      ⎝ 𝛼2 𝜌 2 𝑒 2 𝐮 ⎠         ⎝ 𝛼2 𝑝 2 ⎠
+                                                                                                                                           (15)
+                 ⎛    𝛿𝑝 + ̇𝑚∕𝜌𝐼      ⎞      ⎛           0             ⎞
+                 ⎜        𝑚̇          ⎟      ⎜           0             ⎟
+                 ⎜                    ⎟      ⎜                         ⎟
+                 ⎜       −𝑚̇          ⎟      ⎜           0             ⎟
+         𝐑𝑝𝑇 𝑔 =                        , 𝐒=
+                 ⎜        𝟎           ⎟      ⎜ −2𝜌𝛀 × 𝐮 − 𝜌𝛀 × (𝛀 × 𝐱) ⎟
+                 ⎜ −𝑝 𝛿𝑝 + ℎ 𝑚̇ + 𝑄 ⎟        ⎜           0             ⎟
+                 ⎜ 𝐼          𝐼       ⎟      ⎜                         ⎟
+                   𝑝
+                 ⎝ 𝐼 𝛿𝑝 − ℎ  𝐼 𝑚̇ − 𝑄 ⎠      ⎝           0             ⎠
+where 𝐔 is the state vector, 𝐅 the ﬂux tensor, 𝐇 the vector of non-conservative quantities and 𝐑𝑝𝑇 𝑔 the vector of pressure, temperature
+and chemical relaxations. The contribution of the rotating elements is taken into account through the source term vector 𝐒.
+    Notice that if the ﬂow is considered in an absolute (ﬁxed) reference frame, the 𝐒 vector vanishes to recover the original system
+(1). In this case, the considered velocity vector is reduced to the absolute velocity. This property will be very useful for coupling the
+solution of the ﬂow in moving and static reference frames, as described in section 3.2.
+
+3. Numerical modeling
+
+   The two-phase ﬂow model in the moving reference frame including the phase change contribution is considered in the following
+form:
+          𝜕𝐔
+             + ∇ ⋅ 𝐅(𝐔) + 𝐇(𝐔)∇ ⋅ 𝐮 = 𝐑𝑝𝑇 𝑔 (𝐔) + 𝐒(𝐔)                                                                                     (16)
+          𝜕𝑡
+where the deﬁnition of the diﬀerent vectors was given earlier in Eq. (15).
+    The model (14) is solved with the ECOGEN open-source CFD solver [23] using an explicit ﬁnite volume scheme with an operator
+splitting strategy. The evolution of the state vector 𝐔𝑛 over a time-step Δ𝑡 is performed by the chain of operators:
+
+         𝐔𝑛+1 = relax source hyper (𝐔𝑛 )                                                                                                (17)
+where each operator 𝑘 is applied independently from right to left.
+  Each of these operators solves a speciﬁc part of the ﬂow model:
+
+   • the hyperbolic operator, hyper , solves the hydrodynamic part of the ﬂow with a Godunov-like scheme,
+   • the source operator, source , performs the integration of the source terms and in this speciﬁc case the integration of the additional
+     terms related to the blades motion,
+   • the relaxation operator, relax , is responsible for describing the thermodynamic evolution occurring during the phase change of
+     the cavitation phenomenon.
+
+    The numerical method for each of these operators is presented speciﬁcally in the following sections.
+
+3.1. Solution of the hyperbolic system
+
+    During this step, the system of interest (14) is reduced to:
+          𝜕𝐔
+             + ∇ ⋅ 𝐅(𝐔) + 𝐇(𝐔)∇ ⋅ 𝐮 = 0                                                                                                    (18)
+          𝜕𝑡
+    The model (18) is solved by a Godunov-like explicit ﬁnite volume scheme [44]. The time evolution of the state vector 𝐔 of a cell
+                                        ∑𝑁𝑠
+𝑖 of volume 𝑉𝑖 bounded by a surface 𝐴𝑖 =       𝐴 is obtained by:
+                                           𝑠=1 𝑠
+                                 (𝑁                            𝑁𝑠
+                                                                                   )
+                            Δ𝑡    ∑𝑠                           ∑
+         𝐔𝑛+1
+          𝑖   = 𝐔𝑛𝑖 −                    𝐅⋆
+                                          𝑠 ⋅ 𝐧𝑠 𝐴𝑠 + 𝐇(𝐔𝑖 )         𝐮⋆
+                                                                      𝑠 ⋅ 𝐧𝑠 𝐴 𝑠                                                           (19)
+                            𝑉𝑖     𝑠=1                         𝑠=1
+
+where 𝑛 denotes the time iteration, Δ𝑡 the integration time step bounded by the CFL criterion [45] and 𝐅⋆ 𝑠 the ﬂux tensor solution of
+the Riemann problem separating the right and left states of a surface of area 𝐴𝑠 oriented by its normal vector 𝐧𝑠 . The ﬂux tensor 𝐅⋆
+                                                                                                                                    𝑠
+is evaluated using an HLLC approximate Riemann solver [14,44]. Notice that the velocity 𝐮⋆  𝑠 is the solution velocity of the Riemann
+problem.
+
+                                                                                       6
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                 Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                                                      Fig. 2. Example of static and rotating ﬂuid regions on a axial pump.
+
+
+    For the volume fraction equation, the velocity 𝐮⋆                                                           ⋆
+                                                    𝑠 is replaced by the velocity of the contact discontinuity 𝐬𝑠 to ensure proper
+treatment of this transport equation:
+                               (𝑁                                𝑁𝑠
+                                                                                     )
+                       Δ𝑡       ∑𝑠                               ∑
+         𝛼1𝑛+1 = 𝛼1𝑛 −                   (𝛼1 𝐬)⋆
+                                               𝑠 ⋅ 𝐧𝑠 𝐴 𝑠 + 𝛼1         𝐬⋆
+                                                                        𝑠 ⋅ 𝐧𝑠 𝐴 𝑠
+                       𝑉𝑖         𝑠=1                            𝑠=1
+
+    So far the numerical scheme is quite conventional and is based on solving a conservative system to which the contribution of
+non-conservative terms is added. Unfortunately, the current approximation of the non-conservative terms 𝛼𝑘 𝑝𝑘 ∇ ⋅ 𝐮 present on the
+phase internal energy equations does not guarantee the conservation of the mixture total energy as well as the correct distribution of
+energy between phases [14]. Therefore, to overcome this problem the phases internal energy ﬂuxes are corrected using the method
+of Schmidmayer et al. [15].
+
+3.2. Rotation terms
+
+3.2.1. Source term integration scheme
+    In the Moving Reference Frame method, the motion of the blades is accounted thanks to the ﬁctitious Coriolis and centrifugal
+forces. From a numerical perspective, these terms are considered as source terms as done by others (see for example Biedron et al.
+[36] or Prachar [33]). Following the splitting operators procedure, the system (14) is reduced to the 1st order ODE system:
+          d𝐔(𝑡)
+                = 𝐒(𝑡, 𝐔(𝑡))                                                                                                                                       (20)
+           d𝑡
+with the initial solution provided by the hyperbolic operator. In ECOGEN, time integration is performed by ﬁrst-order or higher
+order method such as Runge-Kutta 2-4. In practice, to remain consistent with the hydrodynamic solver, the ﬁrst-order Euler scheme
+is used in the presented computations.
+
+3.2.2. Interaction between rotating and static regions
+    Although the Moving Reference Frame method allows a ﬂow to be described in a rotating reference frame, i.e. the reference
+frame of the pump blades, this description is only valid in the region near the blades. In order to also describe the ﬂow in the
+upstream/downstream regions, it is proposed to take advantage that the diﬀerences between the ﬂow model in a static reference
+frame and a rotating one are only related to the additional source terms introduced and the ﬂow velocity used. Therefore, once the
+moving and static regions are deﬁned as diﬀerent ﬂuid volumes in the mesh (see Fig. 2), it is proposed to apply the source terms only
+to the regions that require it, and to couple the static/moving ﬂow regions via the interface that separates them during the Riemann
+problem (RP).
+    Considering an interface that separates a cell belonging to a rotating region 𝑖 and another cell belonging to a static region 𝑗 (see
+Fig. 3), it is proposed to build a speciﬁc ﬂux for each cell:
+
+            ⎧ ⋆           (        )
+                            𝑛    𝑛
+            ⎪ 𝐅static = RP 𝐔𝑖 , 𝐔𝑗 , for static cell 𝑗
+           ⋆
+         𝐅 =⎨             (        )                                                                                                                               (21)
+               ⋆            𝑛    𝑛
+            ⎪ 𝐅rot = RP 𝐔𝑖 , 𝐔𝑗 , for rotating cell 𝑖
+            ⎩
+The left and right initial states of the RP have to be prepared accordingly: the ﬂow quantities of the cell in the rotating region are
+transformed into the absolute reference frame. The absolute velocity 𝐮 is built from the relative one 𝐮𝑟 as (note that 𝐮𝑟 corresponds
+to 𝐮′ deﬁned in the absolute reference frame, see Eq. (7)):
+
+         𝐮 = 𝐮𝑟 + 𝛀 × 𝐱
+and the total energy being made up of the kinetic energy, is updated for the absolute reference frame:
+                     1(        )2
+         𝐸 =𝑒+          𝐮 +𝛀×𝐱
+                     2 𝑟
+
+                                                                                         7
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                       Fig. 3. Riemann problem at the interface between a cell in a static reference frame and a cell in a rotating reference frame.
+
+
+The other ﬂow quantities being scalar, they are not aﬀected by the change of reference frame.
+   Now that the states of cells 𝑖, 𝑗 are in the same reference frame, the ﬂux of the static cell is computed with a conventional
+approximate Riemann solver, in this case a HLLC solver is used [44,14]. During this step, the vector of primitive variables solution of
+                                                                                                  (                       )∗𝑇
+the Riemann problem in the static reference frame is also extracted 𝐖∗static = 𝛼𝑘 , 𝜌𝑘 , 𝐮, 𝑒𝑘 , 𝑝𝑘                             . From the latter and after its reverse
+projection into the rotating reference frame, the ﬂux for the rotating cell is built:
+
+   • the relative velocity is computed using the speed law: 𝐮∗𝑟 = 𝐮∗ − 𝛀 × 𝐱 ,
+                                                                                            (                   )∗𝑇
+   • the vector of primitive variables of the rotating cell is built 𝐖∗rot = 𝛼𝑘 , 𝜌𝑘 , 𝐮𝑟 , 𝑒𝑘 , 𝑝𝑘                   ,
+   • the ﬂux for the rotating cell is computed from the primitive variables
+                             (      )
+                𝐅∗rot = 𝐅∗rot 𝐖∗rot
+
+    Finally, the ﬂuxes (21) are added to the appropriate cell during the time evolution of the hyperbolic operator (19).
+
+3.3. Phase change
+
+   Within the family of this two-phase ﬂow model, the heat and mass transfer leading to the liquid/vapor mixture is described as a
+process of return to thermodynamic equilibrium [25,17,22,27,46], namely:
+
+         𝛿𝑝 = 𝜇(𝑝1 − 𝑝2 )                                                                                                                                        (22a)
+         𝑄 = 𝜃(𝑇2 − 𝑇1 )                                                                                                                                         (22b)
+
+         𝑚̇ = 𝜈(𝑔2 − 𝑔1 )                                                                                                                                        (22c)
+where 𝜇 , 𝜃 and 𝜈 are relaxation coeﬃcients that express the intensity of the transfers taking place during the phase transition. On
+this basis, thermodynamic equilibrium is deemed to be reached when the pressure 𝑝𝑘 , temperature 𝑇𝑘 and Gibbs free energy 𝑔𝑘 of
+each phase are equal.
+    Herein, it is considered that the thermodynamic equilibrium is reached instantaneously with an inﬁnite relaxation rate 𝜇, 𝜃, 𝜈 → ∞
+[17,25,22,27,46]. For other alternatives, the reader is referred to the determination of the relaxation coeﬃcients [17,24] and the
+preliminary work on ﬁnite pressure relaxation of Schmidmayer et al. [15].
+    In the following, the instantaneous relaxation procedure used to describe the phase change occurring during cavitation is ex-
+plained and its triggering when the ﬂow conditions are reached is presented.
+
+3.3.1. Phase change by thermodynamic relaxation
+   The thermodynamic relaxation corresponds to the last operator of the splitting procedure relax . At this step, the system (14) is
+reduced to the ODE:
+          d𝐔
+             = 𝐑𝑝𝑇 𝑔 (𝐔)                                                                                                                                          (23)
+          d𝑡
+    To solve the instantaneous relaxation procedure represented by Eq. (23), it is possible to consider that all relaxation processes
+leading to thermodynamic equilibrium occur at the same time [25,22] or that each relaxation process (pressure, temperature, chem-
+ical potential) is applied successively [24,27,46]. Although this last approach generally reduces the computational time required to
+ﬁnd the ﬁnal thermodynamic equilibrium state, in the context of simulating ﬂows within a turbopump, it is diﬃcult to establish, a
+priori, in which order the equilibria between phases will be reached. For this reason, we propose to use simultaneous relaxations,
+with a method based on the work of Le Métayer et al. [22].
+    This approach consists of seeking the thermodynamic state of the liquid/vapor mixture at saturation using an iterative process
+that replaces the initial ODE (23) by an algebraic system (24). The search for a relaxed thermodynamic equilibrium state “f” from
+an initial non-equilibrium state “0” (Fig. 4) is based on the conservation of mass (24b) and energy (24a) in the volume of each
+computational cell where the phase change occurs; and on the thermodynamic equilibrium constraints between the phases (Eq. (24c)
+to (24e)). Finally, to close the system (24), the volume fractions constraint Eq. (24f) is added.
+
+                                                                                    8
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                  Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                                               Fig. 4. States of the pressure, temperature and Gibbs free energy relaxation process.
+
+
+         (𝛼𝜌𝑒)𝑓𝑣 + (𝛼𝜌𝑒)𝑓𝑙 = (𝜌𝑒)0                                                                                                                                 (24a)
+         𝛼𝑣𝑓 𝜌𝑓𝑣 + 𝛼𝑙𝑓 𝜌𝑓𝑙 = 𝜌0                                                                                                                                   (24b)
+
+         𝑝𝑓𝑙 = 𝑝𝑓𝑣 = 𝑝𝑓                                                                                                                                            (24c)
+         𝑇𝑙𝑓 = 𝑇𝑣𝑓 = 𝑇 𝑓                                                                                                                                          (24d)
+
+         𝑔𝑙𝑓 = 𝑔𝑣𝑓                                                                                                                                                 (24e)
+
+         𝛼𝑙𝑓 + 𝛼𝑣𝑓 = 1                                                                                                                                             (24f)
+The densities and energies of the phases can be expressed using their respective equations of state. With the equilibrium constraints
+(24c) and (24d) they become:
+
+         𝜌𝑓𝑘 = 𝜌𝑓𝑘 (𝑝𝑓 , 𝑇 𝑓 )
+                                                                                                                                                                    (25)
+          𝑒𝑓𝑘 = 𝑒𝑓𝑘 (𝑝𝑓 , 𝑇 𝑓 )
+Moreover, equations (24f) and (24b) allow to write:
+
+                                  𝜌0 − 𝜌𝑓𝑙
+         𝛼𝑣𝑓 = (1 − 𝛼𝑙𝑓 ) =                   = 𝛼𝑣𝑓 (𝑝𝑓 , 𝑇 𝑓 )                                                                                                     (26)
+                                  𝜌𝑓𝑣 − 𝜌𝑓𝑙
+so that equation (24a) becomes:
+         [ 𝑓 𝑓 𝑓 𝑓 𝑓 𝑓 𝑓 𝑓 𝑓 ] [(                                  )                               ]
+          𝛼𝑣 (𝑝 , 𝑇 ) 𝜌𝑣 (𝑝 , 𝑇 ) 𝑒𝑣 (𝑝 , 𝑇 ) + 1 − 𝛼𝑣𝑓 (𝑝𝑓 , 𝑇 𝑓 ) 𝜌𝑓𝑙 (𝑝𝑓 , 𝑇 𝑓 ) 𝑒𝑓𝑙 (𝑝𝑓 , 𝜌𝑓𝑙 ) = (𝜌𝑒)0                                                         (27)
+
+Note that this last equation involves only the pressure and temperature at the end of the relaxation. The introduction of the equations
+of state in the last constraint (24e) allows us to obtain the relationship between temperature and pressure at saturation 𝑇sat (𝑝):
+
+         𝑔𝑙 (𝑝𝑓 , 𝑇 𝑓 ) = 𝑔𝑣 (𝑝𝑓 , 𝑇 𝑓 ) ⟹ 𝑇sat = 𝑇sat (𝑝𝑓 )                                                                                                        (28)
+When the saturation curve 𝑇sat                (𝑝𝑓 ) is introduced into the equation (27), the latter only becomes a function of the ﬁnal pressure:
+         [ 𝑓 𝑓 𝑓 𝑓 𝑓 𝑓 ] [(                      )                   ]
+          𝛼𝑣 (𝑝 ) 𝜌𝑣 (𝑝 ) 𝑒𝑣 (𝑝 ) + 1 − 𝛼𝑣𝑓 (𝑝𝑓 ) 𝜌𝑓𝑙 (𝑝𝑓 ) 𝑒𝑓𝑙 (𝑝𝑓 ) = (𝜌𝑒)0                                                                                       (29)
+
+Finally, the equilibrium pressure in the ﬁnal state can be determined using an iterative method such as Newton-Raphson on (29). A
+diagram of the complete process is shown in Fig. 5.
+   Once the pressure is found, the other thermodynamic quantities of the phases are then easily updated with the equations (28),
+(25) and (26).
+
+3.3.2. Heat and mass transfer triggering without threshold conditions
+    As the phase change only occurs when saturation conditions are reached, it is now necessary to establish a criterion to assess
+whether thermodynamic relaxation should be applied. In the case where the criterion is not reached the existence of a pure phase
+must be found. This last point is generally not addressed in multiphase ﬂow approaches in which thresholds on the volume or mass
+fraction of the liquid/vapor phase are frequently used [27,17]. Unfortunately, the use of thresholds being not based on physical
+neither mathematical considerations may result in a radically diﬀerent steam production. The method proposed herein consists of
+verifying whether, given the mass and energy available in the computational cell under consideration, a pure phase state in stable
+form exists.
+    In practice, the mass and internal energy contained in the initial state 𝜌0 and 𝑒0 are assigned successively to each of the liquid
+and vapor phases:
+
+         𝜌 𝑘 = 𝜌 0 , 𝑒𝑘 = 𝑒 0                                                                                                                                       (30)
+The pressure 𝑝𝑘 and temperature 𝑇𝑘 of the phase are then computed thanks to the EOS (3) (4). In addition, the saturation temperature
+is evaluated at this phase pressure using (5).
+    If the phase 𝑘 is a liquid and 𝑇𝑙 < 𝑇sat , the saturation conditions are not reached and the stable solution is a sub-cooled liquid (see
+Fig. 6).
+
+                                                                                        9
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                      Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                                         Fig. 5. Resolution diagram of the relaxation of pressures, temperatures and chemical potentials.
+
+
+
+
+                                                                   Fig. 6. Phase transition in the (P,T) diagram.
+
+
+                                  Table 1
+                                  Water equations of state parameters [25].
+
+                                                𝐶𝑝 (J kg−1 K−1 )    𝐶𝑣 (J kg−1 K−1 )    𝛾 (−)     𝑝∞ (Pa)     𝑞 (J kg−1 )        𝑞 ′ (J kg−1 K−1 )
+                                    Liquid      4267                1816                2.35      1 × 109     −1167 × 103        0
+                                    Vapor       1487                1040                1.43      0           2030 × 103         −23.4 × 103
+
+
+
+    In the same way, if the phase 𝑘 is a vapor, and 𝑇𝑣 > 𝑇sat , the saturation conditions are again not reached and the stable solution
+is a superheated vapor. If none of the above stable conditions exist, then the mixture state corresponds to a liquid/vapor mixture in
+equilibrium which requires the application of the thermodynamic relaxation procedure of the previous section.
+    The complete procedure is summarized in Fig. 7.
+
+3.3.3. Validation of phase change triggering
+    To ensure that the phase change triggering without threshold conditions is properly working, it is proposed to study the thermo-
+dynamic state of a ﬂuid at rest in a thermally insulated box to which energy is injected or withdrawn.
+    Initially, a pure phase thermodynamic state is deﬁned. Then, a heat source term is applied to the volume of the box: when it is
+positive, energy is supplied to the system and when it is negative, energy is lost. Since the volume of the domain is constant, the
+ﬂuid follows an isochoric process which can lead to the phase change if the saturation conditions are reached.
+    For the purposes of this test, the parameters of the equations of state are calibrated over a wide range of temperatures as was
+done in Saurel et al. [25], these parameters are recalled in Table 1. A comparison of this calibration with the experimental data is
+also shown on the (𝑝, 𝑣) saturation curve in Fig. 8.
+
+                                                                                        10
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                               Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+ Fig. 7. Evaluation diagram of the relaxation process. Thermodynamic relaxation is only carried out if no stable solution in pure liquid or pure vapor form is found.
+
+
+
+
+                      Fig. 8. Experimental and theoretical (𝑝, 𝑣) saturation curve (left) and zoom in on the phase change process of interest (right).
+
+
+
+
+                                                 Fig. 9. Description of the condensation/vaporisation phase change test.
+
+
+
+    For this validation, it is proposed to study the liquefaction process of a ﬂuid made up of pure vapor from which energy is removed
+(see Fig. 9). Once a liquid/vapor mixture has been obtained (state (3)), the reverse operation is performed, which consists of adding
+energy to vaporise the liquid until the ﬂuid returns to state (1).
+    The initial state of pure steam is at a pressure 𝑝 = 1.5 bar and a temperature 𝑇 = 450 K (see initial state on Fig. 8). The volume is
+cooled by a heat sink 𝑄̇ = −106 W m−3 during 0.1 s, the simulation is stopped and then restarted with a heat source 𝑄̇ = 106 W m−3
+for another 0.1 s. Note that these numerical values are carefully chosen to ensure that the saturation curve is crossed and the phase
+change occurs, as can be seen in the following results. Fig. 10 represents the evolution of the mass fraction of the phases over time
+as well as the pressure of the mixture. In particular, the following stages can be distinguished:
+
+   • The vapor is initially pure in state (1) with a mass fraction 𝑌𝑣 = 1.
+
+                                                                                    11
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                                   Fig. 10. Mass fraction (left) and pressure (right) of the ﬂow over time during the phase change process.
+
+
+
+
+                                                                Fig. 11. Geometry of the water-fed inducer.
+
+
+   • The energy loss leads to a decrease in pressure and temperature in the volume, allowing saturation to be reached in state (2)
+     where the ﬂuid pressure is equal to the saturation pressure.
+   • The decrease in energy favors the formation of liquid as shown by the increase in the mass fraction 𝑌𝑙 in state (3).
+   • Energy is brought into the system, the mass fraction of vapor increases and until the dew point is crossed, the pressure remains
+     at saturation pressure, see the transition from state (3) to (2).
+   • Vaporisation is complete when the saturation curve is crossed, the mass fraction of vapor is then again 𝑌𝑣 = 1.
+
+    Considering that phase change was properly triggered when saturation conditions were reached for a liquefaction/vaporisation
+process and that similar results were obtained for a vaporisation/liquefaction process the phase change triggering method is adopted
+in the following.
+
+4. Results
+
+    In the space industry, most spacecraft use cryogenic propellants because of their thrust performance. Although the model pre-
+sented in this article is able to describe such ﬂuids, the study of a water-fed turbopump inducer is carried out in the following to
+allow comparisons with available experimental data [47].
+    The inducer of interest is a three-bladed inducer with a variable cross-section hub (see Fig. 11). In the experiments, a constant
+mass ﬂow of liquid water at room temperature is injected into the inducer rotating at 5000 rpm. For a given inlet pressure, the
+overpressure generated between the upstream and downstream regions of the blades is measured. Finally, the whole process is
+repeated for diﬀerent mass ﬂows and inlet pressures to characterize the inducer over a wide range of operating conditions.
+    Numerically, to reproduce the experimental setup, the mass ﬂow rate 𝑚̇ and the temperature 𝑇0 = 293 K are imposed at the inlet
+while at the outlet the pressure 𝑝out is set to the considered experimental test point as depicted in Fig. 12. These boundary conditions
+are numerically solved using a characteristic-based approach where a speciﬁc Riemann problem is considered to determine the
+boundary ﬂux [48]. It is worth noting that the boundary conditions are deliberately applied away from the blade region to avoid
+
+                                                                                     12
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                 Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+Fig. 12. Numerical setup of the water-fed inducer. The experimental pressure probes are located 0.4𝐷b and 1.2𝐷b from the nose hub of the inducer for the upstream
+and downstream probe respectively (with 𝐷𝑏 the blade diameter).
+
+
+                              Table 2
+                              Liquid/steam water equations of state parameters.
+
+                                          𝐶𝑝 (J kg−1 K−1 )   𝐶𝑣 (J kg−1 K−1 )     𝛾 (−)   𝑝∞ (Pa)        𝑞 (J kg−1 )           𝑞 ′ (J kg−1 K−1 )
+                                Liquid    4184.48            1463.95              2.86    7.9661 × 108   −1.1428 × 106         0
+                                vapor     1831.18            1370.29              1.34    0              2.001 × 106           −30.446 × 103
+
+
+
+poor numerical interaction with the rotating ﬂow. To take into account the blades motion, a MRF source term is applied to the blades
+region using the method presented in Section 3.2.
+    In Fig. 12 is also shown the pressure sensors that will be of interest to measure the overpressure generated by the blades (note
+that the exact location of the experimental setup is used).
+    In the two-phase ﬂow approach proposed herein, each phase has to be described by its own equation of state. In this case, the
+liquid and vapor water phase are respectively described by the Stiﬀened Gas and Perfect Gas equation of state. The calibration of
+their parameters is obtained by applying a least square ﬁtting on the experimental saturation curves following the method of Le
+Métayer et al. [30]. The parameters calibrated at the room temperature 𝑇0 = 293 K are given in Table 2.
+    In this section, a ﬁrst part is devoted to simulations of ﬂow conditions without cavitation. The objective is to evaluate the best
+mesh trade-oﬀ in terms of mesh convergence and CPU time consumption while obtaining information on the ﬂow ﬁeld (pressure ﬁeld,
+blades load) that will be useful for later comparisons with simulations under cavitation conditions. Concurrently, the global inducer
+performances will also be compared to the experimental data to prove that the numerical setup is suited to describe cavitation-free
+ﬂows. The second part of this results section is related to simulations of ﬂows in cavitating regime at two operating mass ﬂow rates.
+It will be shown that the numerical model is able to describe a performance drop due to the cavitation pockets formation and a brief
+analysis of its impact on the blades load is provided. Again comparisons with the experimental data will be given and discussed.
+
+4.1. Non-cavitating ﬂows
+
+4.1.1. Mesh convergence
+    To evaluate the dependence of the numerical solutions to the spatial discretization, three tetrahedral meshes are considered: a ﬁrst
+one of about 919k cells, an intermediate one of about 1527k cells and a slightly more reﬁned one of about 2543k cells. All meshes
+are made with Pointwise software (V18.4R4) and partitionning is done with the METIS algorithm available in Gmsh open-source
+software [49]. The distribution of the number of cells according to the regions of the geometry is given in Fig. 13. From this ﬁgure,
+it can be seen that a special care has been provided to mesh the blades region. To ensure a fairly good mesh quality, it has been
+checked that indicators such as equivolume skewness and maximum included angle indicators are under 0.8 and 135◦ , respectively.
+    In order to assess the mesh convergence, the pressure upstream (𝑝up ) and downstream (𝑝down ) of the blades is measured on the
+casing and compared to the corresponding experimental data (see Fig. 12). Herein, the experimental point at the nominal mass ﬂow
+rate 𝑚̇ = 𝑚̇ 𝑛 with an outlet pressure of 𝑝∗out ≈ 4.9 is considered.
+    The results are summarized in terms of relative error in Fig. 14. From this ﬁgure, it is clear that the mesh reﬁnement contributes
+to the convergence of the upstream pressure to the experimental pressure. Downstream of the blades, it is not surprising to get a
+good estimate of the pressure regardless of the mesh size since the pressure is imposed at the outlet. The remaining slight diﬀerences
+are due to the fact that the in the absence of available experimental data at the outlet, the outlet pressure is set to the experimental
+pressure measured at the downstream location near the casing.
+    As the cavitation triggering is driven by the upstream pressure, the mesh should be chosen in order to minimize its error. Even
+though the 2543k cells mesh fulﬁlls perfectly this criterion, the computational cost is signiﬁcantly higher as shown in Table 3.
+Therefore, to achieve a reasonable trade-oﬀ between simulation cost and pressure estimates, the mesh size of 1.527 million cells is
+chosen in the following.
+
+                                                                                     13
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                               Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                         Fig. 13. Distribution of the number of elements according to the region of the geometry for the diﬀerent inducer meshes.
+
+
+
+
+                            Fig. 14. Mesh convergence: relative error on the pressure as a function of mesh size at nominal mass ﬂow rate 𝑚̇ 𝑛 .
+
+
+                                                               Table 3
+                                                               Comparison of simulation time and number
+                                                               of resources consumed for the two meshes of
+                                                               interest.
+
+                                                                 Mesh (millions)         1.527      2.543
+
+                                                                 Number of CPUs          160        256
+                                                                 Simulation time (h)     152        157
+                                                                 CPU time (h)            24440      40192
+
+
+
+4.1.2. Characteristic curve
+   In the absence of cavitation, the performance of an inducer or a pump is determined by measuring the overpressure obtained at
+a given ﬂow rate. The overpressure is measured at the casing with pressure gauges in the upstream and downstream regions of the
+blades (Fig. 12). The overpressure is written in the dimensionless form:
+                𝑝down − 𝑝up
+         Ψ=                                                                                                                                                      (31)
+                   𝜌𝑙 𝜔2 𝑟2𝑏
+where 𝜌𝑙 , 𝜔 and 𝑟𝑏 are respectively the density of the liquid, the rotational velocity and the radius at the tip of the blades.
+   In order to evaluate the inducer characteristic curve Ψ = 𝑓 ( ̇𝑚∕𝑚̇ 𝑛 ), the outlet pressure is set to the value of the experimental
+operating point at a given mass ﬂow rate and the process is repeated for the diﬀerent ﬂow rates.
+   The comparison with the experimental data is proposed in Fig. 15. From the left ﬁgure, one can see that the overpressure
+agreement is good except at the lowest ﬂow rate where the upstream pressure is poorly estimated as visible in the ﬁgure on the
+right. This might be due to insuﬃcient numerical resolution in the gap region between the blade tip and the casing. Indeed, as the
+overpressure is higher at low ﬂow rate, backﬂow is likely to occur in the gap region, resulting in a lower experimental upstream
+pressure that is not observed in these simulations due to the coarseness of the mesh in this region. Note also that the numerical
+downstream pressure is slightly higher than the experimental one for the same reason mentioned in the previous section.
+
+                                                                                    14
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                 Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                           Fig. 15. Inducer characteristic curve: overpressure (left) and dimensionless pressure (right) as a function of ﬂow rate.
+
+
+
+
+Fig. 16. Blade-to-blade view of the pressure ﬁeld at radius 𝑟 = 0.8 × 𝑟𝑏 at ﬂow rates 0.8 × 𝑚̇ 𝑛 (top left), 1 × 𝑚̇ 𝑛 (top right), 1.15 × 𝑚̇ 𝑛 (bottom left), and 1.35 × 𝑚̇ 𝑛
+(bottom right). (For interpretation of the colors in the ﬁgure(s), the reader is referred to the web version of this article.)
+
+
+4.1.3. Pressure ﬁeld analysis
+    Although the cavitation regime is not reached, the pressure ﬁeld around the blades allows to determine the low pressure regions
+where cavitation is likely to develop. The blade-to-blade view of the pressure ﬁeld for the 4 mass ﬂow rates studied is given in
+Fig. 16. This ﬁgure shows that at low ﬂow rates, the pressure drop is mainly located at the leading edge of the blade, on the extrados
+side, and that the lower the ﬂow rate, the higher the pressure drop. However, at the highest ﬂow rate, the pressure drop occurs in
+the blades channel: the incoming ﬂow being already fast, accelerates as it enters the blades channel, resulting in a pressure drop that
+is no longer compensated by the blade load.
+
+4.1.4. Blades load
+   To further characterize the performance of the inducer, we propose to evaluate the blades load by measuring the static pressure
+along the upper and lower surface of a blade, as shown in Fig. 17. In order to also see how the pressure evolves according to the
+blade span, these measurements are taken at two radii: mid-vein 𝑟 = 0.8 × 𝑟𝑏 and near casing.
+
+                                                                                     15
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                  Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                             Fig. 17. Position of the static pressure sensors on the lower and upper surface to measure the work of the blades.
+
+
+
+
+               Fig. 18. Static pressure distribution along the upper and lower surface of a blade at mass ﬂow rate 𝑚̇ = 𝑚̇ 𝑛 (left) and 𝑚̇ = 1.35 × 𝑚̇ 𝑛 (right).
+
+
+
+   In Fig. 18 is presented the static pressure distribution for ﬂow rates 𝑚̇ = 𝑚̇ 𝑛 and 𝑚̇ = 1.35 × 𝑚̇ 𝑛 . It can be seen that at the nominal
+ﬂow rate the overpressure between the upper and lower surface occurs along the entire length of the blade. From the pressure
+measurements at the casing and mid-vein, we can also notice that the span contributes to the overpressure from 50% of the chord
+length. At the maximum ﬂow rate, it can be observed, that the overpressure is mainly generated along the blade length and that
+the overpressure in the span-wise direction is small. It should be noted that over 20% of the chord from the leading edge, the
+overpressure area between the upper and lower surface is negative: the blade does not transmit its energy to the ﬂuid, it is the ﬂuid
+that pushes on the blade. This explains why the performance of the inducer is lower at high ﬂow rates.
+
+4.2. Study in cavitating regime
+
+   The aim of this section is to determine the ﬂow conditions leading to the inducer performance breakdown when cavitation is
+encountered.
+   To determine this performance breakdown, at a given ﬂow rate, the dimensionless overpressure Ψ is evaluated as a function of
+the cavitation number 𝜏 deﬁned as:
+               𝑝tot
+                up − 𝑝𝑣
+         𝜏=                                                                                                                                                         (32)
+                𝜌𝑙 𝜔2 𝑟2𝑏
+where 𝑝totup is the total upstream pressure and 𝑝𝑣 is the vapor pressure.
+    The performance curve Ψ = 𝑓 (𝜏) is constructed by carrying the simulations for diﬀerent outlet pressures. Necessarily, as the outlet
+pressure decreases, the pressure upstream of the blades decreases to ensure the inducer overpressure remains constant as expected
+in normal operating conditions. However, if the upstream pressure drops below the vapor pressure, cavitation occurs and steam is
+formed. In case the ﬂow is severely aﬀected by cavitation pockets, the inducer is no longer able to provide the expected overpressure:
+this is the performance breakdown.
+    To study the performance of this inducer, two mass ﬂow rates are considered for which good agreement with the experimental
+data has been found in the non-cavitating regime, namely 𝑚̇ = 𝑚̇ 𝑛 and 𝑚̇ = 1.15 × 𝑚̇ 𝑛 .
+
+                                                                                      16
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                            Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+     Fig. 19. Steam pockets 𝛼𝑣 > 5% at nominal mass ﬂow rate at 𝜏 = 0.152 (top left), 𝜏 = 0.051 (top right), 𝜏 = 0.009 (bottom left) and 𝜏 = 0.004 (bottom right).
+
+
+4.2.1. Cavitation at nominal mass ﬂow rate
+    In order to get an overview of the cavitation development, a qualitative analysis of the ﬂow for diﬀerent cavitation number 𝜏
+is proposed. To help us in this task, Fig. 19 represents the steady state vapor volume fraction for cavitation numbers ranging from
+0.152 to 0.004.
+    For the largest cavitation number, 𝜏 = 0.152, there is no vapor. In the intermediate range 𝜏 ∈ [0.051; 0.009], some vapor pockets
+start to develop around the leading edge near the blade tip gap. Note that the regions where these ﬁrst pockets develop are in
+agreement with the observations in the non-cavitating regime (see Fig. 16). For 𝜏 < 0.009, the cavitation pockets reach the blade-to-
+blade channel causing obstruction of the liquid ﬂow.
+    This analysis can be linked to the performance curve depicted in Fig. 20. As expected, the overpressure Ψ remains constant for
+a wide range of outlet pressure (see points 𝜏 ∈ [0.051; 0.009]), and even if a small amount of vapor appears in the ﬂow. However,
+when the outlet pressure is reduced to 𝑝∗ ≤ 3, the upstream pressure drops down signiﬁcantly under the vapor pressure resulting in
+the formation of bigger cavitation pockets that are obstructing the ﬂow (see points 𝜏 < 0.009). In this case, the inducer is not able to
+deliver the expected overpressure causing the main performance breakdown.
+    Compared to the experimental data, the pressure estimates are in good agreement when cavitation is not yet developed or mod-
+erately developed. However, the numerical model tends to predict that performance breakdown occurs at slightly lower cavitation
+numbers. As discussed in the section on non-cavitating results, this could be due to the fact that the current mesh in the gap region
+does not allow to capture a backﬂow that would promote faster cavitation development. Since further mesh improvements are out-
+of-scope for simulation cost reasons and that this phenomenon should be less important at higher ﬂow rate, the study is performed
+on a higher mass ﬂow rate in the following section.
+
+4.2.2. Cavitation at higher mass ﬂow rate
+    In this section, the study in the cavitating regime is performed with the mass ﬂow rate 𝑚̇ = 1.15 × 𝑚̇ 𝑛 for which a better estimate
+of the upstream pressure has been observed in the non-cavitating regime.
+    The performance of the inducer at this ﬂow rate is evaluated as before and the corresponding performance curves are given in
+Fig. 21: both experimental and numerical overpressure Ψ are plotted against the cavitation number 𝜏 as well as the upstream and
+
+                                                                                  17
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+                               Fig. 20. Performance curve at nominal mass ﬂow rate: overpressure (left) and dimensionless pressure (right).
+
+
+
+
+                            Fig. 21. Performance curve at mass ﬂow rate 𝑚̇ = 1.15 × 𝑚̇ 𝑛 : overpressure (left) and dimensionless pressure (right).
+
+
+downstream pressures (resp. left and right ﬁgure). One can clearly see that the pressures are well estimated before the performance
+breakdown with a relative error of about 5%. As seen at the nominal mass ﬂow rate, the numerical overpressure breakdown is still
+occurring at a lower cavitation number than the experimental one. However, the use of this mass ﬂow rate leads to an improvement
+of the critical cavitation number of about 20% compared to the results at nominal mass ﬂow rate.
+    In order to better understand how cavitation pockets aﬀect the performance of the inducer in terms of overpressure, it is proposed
+to measure the static pressure along the upper and lower surface of a blade, as done before in Section 4.1.4. A comparison of the
+static pressure distribution is given in Fig. 22 for slight cavitation (𝜏 = 0.011) and when performance breakdown is encountered
+(𝜏 = 0.009).
+    Compared to the blades load in non-cavitating regime we can clearly notice a sudden drop in pressure on the extrados side
+around 55% of the chord length when slight cavitation occurs. This behavior is characteristic of the presence of the steam pocket
+as conﬁrmed by Fig. 23 and can be explained by the fact that inside the cavitation pocket the pressure is limited by the saturation
+constraint of the liquid/vapor mixture.
+    Examination of the pressure distribution for the lowest cavitation number 𝜏 = 0.009, shows the pressure is equal to the vapor
+pressure along the entire upper surface and over 40% of the chord length of the lower surface. Therefore, the transmitted energy by
+the blade to the ﬂuid is only performed on the remaining 60% of the chord length. However, note that this decrease in eﬀective area
+leads only to a 2.5% drop in overall overpressure. This is because the inducer operates primarily in the span-wise direction at the tip
+of the blade and that the pressure drop on the top surface increases the work supplied to the ﬂuid just before the trailing edge.
+
+5. Conclusion
+
+   As a ﬁrst step towards the simulation of cavitating ﬂows in turbopumps using a two-phase ﬂow approach, the single-velocity and
+pressure-disequilibrium model of the Baer–Nunziato-type family has been adapted to the requirements of such computations. This
+
+                                                                                     18
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                                    Journal of Computational Physics 502 (2024) 112817
+
+
+
+
+       Fig. 22. Static pressure distribution along the upper and lower surface of a blade at mass ﬂow rate 𝑚̇ = 1.15 × 𝑚̇ 𝑛 : 𝜏 = 0.011 (left) and 𝜏 = 0.009 (right).
+
+
+
+
+                                         Fig. 23. Blade-to-blade view of the vapor volume fraction at 𝜏 = 0.011 (left) and 𝜏 = 0.009 (right).
+
+
+
+choice of model was motivated by the fact that it takes into account ﬂuids compressibility, is hyperbolic, is in agreement with the
+second law of thermodynamics and has a solid background in modeling many cavitating ﬂows.
+    To account for the impact of blade motion on the ﬂow, the model was derived in a moving frame of reference. In addition, the
+development of a numerical scheme allowing the use of static and moving regions of the geometry was proposed.
+    In the framework of this family of two-phase ﬂow models, the phase change related to the cavitation was described by a relaxation
+process of return to thermodynamic equilibrium which is parameters-free. In line with this parameter-free phase change method, the
+triggering of the process is now driven by the search for pure phase states and their compatibility with the saturation condition. The
+proposed method was tested on an academic test case which demonstrated the ability of such a method to describe the phase change
+based on thermodynamic considerations only.
+    Finally, the present modeling was tested on the study of a water-fed turbopump inducer. At ﬁrst, the inducer performance was
+characterized in non-cavitating operating conditions. It was found that head drop estimates were in very good agreement with the
+experimental data, especially for mass ﬂow rates equal or higher than the nominal mass ﬂow rate. Based on these encouraging
+results, the study in cavitating operating conditions was performed. The model was shown to be able to describe the performance
+breakdown resulting from the signiﬁcant development of cavitation pockets. However, it was observed that the breakdown occurs at
+lower inlet pressures than in the experimental results but that a better match is obtained at higher mass ﬂow rates.
+    This may suggest that backﬂow in the region of the gap between the casing and the blade tip is poorly captured, particularly
+at the nominal mass ﬂow rate, and that further eﬀorts are required to improve the resolution of the ﬂow in this region. In this
+regard, future work could include extending the ECOGEN solver to second order on unstructured meshes using the Total Variation
+Diminishing technique.
+
+                                                                                         19
+J. Cazé, F. Petitpas, E. Daniel et al.                                                         Journal of Computational Physics 502 (2024) 112817
+
+
+   Improving computational performances of the method is also a way to extend the applicability of this modeling. A possible future
+development could be the use of an implicit numerical scheme as in Le Martelot et al. [50].
+   Although there are still important aspects to be improved, these results are very encouraging and demonstrate the feasibility of
+applying the present two-phase modeling to the study of cavitating ﬂows in turbopumps.
+
+CRediT authorship contribution statement
+
+   Joris Cazé: Writing – review & editing, Writing – original draft, Visualization, Validation, Software, Funding acquisition, For-
+mal analysis, Data curation, Conceptualization. Fabien Petitpas: Writing – review & editing, Writing – original draft, Validation,
+Supervision, Software, Methodology, Investigation, Formal analysis, Data curation, Conceptualization. Eric Daniel: Writing – review
+& editing, Writing – original draft, Supervision, Project administration. Matthieu Queguineur: Resources. Sébastien Le Martelot:
+Resources.
+
+Declaration of competing interest
+
+   The authors declare that they have no known competing ﬁnancial interests or personal relationships that could have appeared to
+inﬂuence the work reported in this paper.
+
+Data availability
+
+    The data that has been used is conﬁdential.
+
+Acknowledgements
+
+   The authors would like to thank Pr. Sergey Gavrilyuk for fruitful discussions and works on the derivation of the two-phase ﬂow
+model in a moving reference frame. J. Cazé, F. Petitpas and E. Daniel acknowledge support from the Centre national d’études spatiales
+(CNES) under grant RT-CT-2310000-2001-CNES.
+   The Centre de Calcul Intensif d’Aix-Marseille Université is acknowledged for granting access to its high performance computing
+resources.
+
+Appendix A. Moving reference frame properties
+
+               ̇ 𝑇 is skew-symmetric
+The matrix 𝐌 = 𝐎𝐎
+
+    Since the rotation matrix 𝐎 is orthogonal, we can establish:
+
+                         𝐎𝐎𝑇 = 𝐈
+             ̇𝐎𝐎𝑇 + 𝐎𝐎̇ 𝑇 = 𝟎
+
+             ̇ 𝑇 = −𝐎𝐎̇ 𝑇
+         𝐌 = 𝐎𝐎
+                 (     )𝑇
+            𝐌 = − ̇𝐎𝐎𝑇
+
+                      𝐌 = −𝐌𝑇
+
+Property 𝐌𝐚 = −𝛀 × 𝐚
+
+                                        ̇ 𝑇 , one can write:
+    Since the matrix 𝐌 is deﬁned as 𝐌 = 𝐎𝐎
+
+                ⎛ 0            1         0⎞ ⎛ 0       Ω   0⎞
+         𝐌 = 𝜃̇ ⎜ −1           0         0 ⎟ = ⎜ −Ω   0   0⎟
+                ⎜                          ⎟ ⎜             ⎟
+                ⎝ 0            0         0⎠ ⎝ 0       0   0⎠
+Note that Tr (𝐌) = 0.
+                                                         ̇ 3 . Considering a vector 𝐚 = 𝑎𝑖 𝐞𝑖 , it is straightforward to verify that:
+   For a constant angular velocity we have 𝛀(𝑡) = Ω𝐞3 = 𝜃𝐞
+
+              ⎛ Ω𝑎2 ⎞                ⎛ −Ω𝑎2 ⎞
+         𝐌𝐚 = ⎜ −Ω𝑎1 ⎟ , and 𝛀 × 𝐚 = ⎜ Ω𝑎1 ⎟ ⇒ 𝐌𝐚 = −𝛀 × 𝐚                                                                                (A.1)
+              ⎜      ⎟               ⎜      ⎟
+              ⎝ 0 ⎠                  ⎝ 0 ⎠
+
+                                                                    20
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                             Journal of Computational Physics 502 (2024) 112817
+
+
+Coriolis and centrifugal forces
+
+    The Coriolis ﬁctitious force can be directly developed using the previous property (A.1):
+
+         2𝜌′ 𝐌𝐮′ = −2𝜌′ 𝛀 × 𝐮′
+The centrifugal force is made up using again the property (A.1) twice:
+
+         −𝜌′ 𝐌2𝐱′ = −𝐌(−𝛀 × 𝐱′ )
+                       = −𝛀 × (𝛀 × 𝐱′ )
+
+References
+
+ [1] A. Acosta, An experimental study of cavitating inducers, 1958.
+ [2] D.M. Braisted, Cavitation Induced Instabilities Associated with Turbomachines, California Institute of Technology, 1980.
+ [3] Y. Fan, T. Chen, W. Liang, G. Wang, B. Huang, Numerical and theoretical investigations of the cavitation performance and instability for the cryogenic inducer,
+     Renew. Energy 184 (2022) 291–305.
+ [4] F. Bakir, R. Rey, A. Gerber, T. Belamri, B. Hutchinson, Numerical and experimental investigations of the cavitating behavior of an inducer, Int. J. Rotating Mach.
+     10 (1) (2004) 15–25.
+ [5] P.J. Zwart, A.G. Gerber, T. Belamri, et al., A two-phase ﬂow model for predicting cavitation dynamics, in: Fifth International Conference on Multiphase Flow,
+     Yokohama, Japan, vol. 152, 2004.
+ [6] Y. Zhang, X. Ren, Y. Wang, X. Li, Y. Ito, C. Gu, Investigation of the cavitation model in an inducer for water and liquid nitrogen, Proc. Inst. Mech. Eng., Part C,
+     J. Mech. Eng. Sci. 233 (19–20) (2019) 6939–6952.
+ [7] O. Coutier-Delgosha, R. Fortes-Patella, J.-L. Reboud, B. Pouﬀary, 3d numerical simulation of pump cavitating behavior, in: Fluids Engineering Division Summer
+     Meeting, vol. 36169, 2002, pp. 815–824.
+ [8] O. Coutier-Delgosha, P. Morel, R. Fortes-Patella, J.-L. Reboud, Numerical simulation of turbopump inducer cavitating behavior, Int. J. Rotating Mach. 2005 (2)
+     (2005) 135–142.
+ [9] B. Pouﬀary, R.F. Patella, J.-L. Reboud, P.-A. Lambert, Numerical simulation of 3d cavitating ﬂows: analysis of cavitation head drop in turbomachinery, J. Fluids
+     Eng. 130 (6) (2008).
+[10] T. Chivers, First paper: temperature eﬀects on cavitation in a centrifugal pump: theory and experiment, Proc. Inst. Mech. Eng. 184 (1) (1969) 37–47.
+[11] C.E. Brennen, Hydrodynamics of Pumps, Cambridge University Press, 2011.
+[12] E. Goncalves, R. Fortes Patella, J. Rolland, B. Pouﬀary, G. Challier, Thermodynamic eﬀect on a cavitating inducer in liquid hydrogen, J. Fluids Eng. 132 (11)
+     (2010).
+[13] A. Kapila, R. Menikoﬀ, J. Bdzil, S. Son, D. Stewart, Two-phase modeling of ddt in granular materials: Reduced equations, tech. rep., Technical Report, LA-UR-
+     99-3329, Los Alamos National Laboratory, USA, 2000.
+[14] R. Saurel, F. Petitpas, R.A. Berry, Simple and eﬃcient relaxation methods for interfaces separating compressible ﬂuids, cavitating ﬂows and shocks in multiphase
+     mixtures, J. Comput. Phys. 228 (5) (2009) 1678–1712.
+[15] K. Schmidmayer, J. Cazé, F. Petitpas, E. Daniel, N. Favrie, Modelling interactions between waves and diﬀused interfaces, Int. J. Numer. Methods Fluids 95 (2)
+     (2023) 215–241.
+[16] M. Baer, J. Nunziato, A two-phase mixture theory for the deﬂagration-to-detonation transition (ddt) in reactive granular materials, Int. J. Multiph. Flow 12 (6)
+     (1986) 861–889.
+[17] F. Petitpas, J. Massoni, R. Saurel, E. Lapebie, L. Munier, Diﬀuse interface model for high speed cavitating underwater systems, Int. J. Multiph. Flow 35 (8) (2009)
+     747–759.
+[18] L. Biasiori-Poulanges, K. Schmidmayer, A phenomenological analysis of droplet shock-induced cavitation using a multiphase modeling approach, Phys. Fluids
+     35 (1) (2023) 013312.
+[19] K. Schmidmayer, S.H. Bryngelson, T. Colonius, An assessment of multicomponent ﬂow models and interface capturing schemes for spherical bubble dynamics,
+     J. Comput. Phys. 402 (2020) 109080.
+[20] T. Trummler, S.H. Bryngelson, K. Schmidmayer, S.J. Schmidt, T. Colonius, N.A. Adams, Near-surface dynamics of a gas bubble collapsing above a crevice, J.
+     Fluid Mech. 899 (2020) A16.
+[21] B. Dorschner, L. Biasiori-Poulanges, K. Schmidmayer, H. El-Rabii, T. Colonius, On the formation and recurrent shedding of ligaments in droplet aerobreakup, J.
+     Fluid Mech. 904 (2020) A20.
+[22] O. Le Métayer, J. Massoni, R. Saurel, Dynamic relaxation processes in compressible multiphase ﬂows. Application to evaporation phenomena, in: Esaim:
+     Proceedings, vol. 40, EDP Sciences, 2013, pp. 103–123.
+[23] K. Schmidmayer, F. Petitpas, S. Le Martelot, E. Daniel, Ecogen: an open-source tool for multiphase, compressible, multiphysics ﬂows, Comput. Phys. Commun.
+     251 (2020) 107093.
+[24] A. Zein, M. Hantke, G. Warnecke, Modeling phase transition for compressible two-phase ﬂows applied to metastable liquids, J. Comput. Phys. 229 (8) (2010)
+     2964–2998.
+[25] R. Saurel, F. Petitpas, R. Abgrall, Modelling phase transition in metastable liquids: application to cavitating and ﬂashing ﬂows, J. Fluid Mech. 607 (2008)
+     313–350.
+[26] A. Murrone, H. Guillard, A ﬁve equation reduced model for compressible two phase ﬂow problems, J. Comput. Phys. 202 (2) (2005) 664–698.
+[27] M. Pelanti, K.-M. Shyue, A mixture-energy-consistent six-equation two-phase numerical model for ﬂuids with interfaces, cavitation and evaporation waves, J.
+     Comput. Phys. 259 (2014) 331–357.
+[28] M. Pelanti, K.-M. Shyue, A numerical model for multiphase liquid–vapor–gas ﬂows with interfaces and cavitation, Int. J. Multiph. Flow 113 (2019) 208–230.
+[29] O. Le Métayer, J. Massoni, R. Saurel, Élaboration des lois d’état d’un liquide et de sa vapeur pour les modèles d’écoulements diphasiques, Int. J. Therm. Sci.
+     43 (3) (2004) 265–276.
+[30] O. Le Métayer, R. Saurel, The Noble-Abel stiﬀened-gas equation of state, Phys. Fluids 28 (4) (2016) 046102.
+[31] B. Cushman-Roisin, M. Manga, Introduction to geophysical ﬂuid dynamics, Pure Appl. Geophys. 144 (1) (1995) 177–178.
+[32] J. Pedlosky, J. Robertson, Geophysical ﬂuid dynamics by Joseph Pedlosky, 1988.
+[33] A. Prachar, Local low speed preconditioning in rotating reference frame, Appl. Math. Sci. 9 (5) (2015) 209–218.
+[34] J. Chen, A. Ghosh, K. Sreenivas, D. Whitﬁeld, J. Chen, A. Ghosh, K. Sreenivas, D. Whitﬁeld, Comparison of computations using Navier-Stokes equations in
+     rotating and ﬁxed coordinates for ﬂow through turbomachinery, in: 35th Aerospace Sciences Meeting and Exhibit, 1997, p. 878.
+[35] R. Agarwal, J. Deese, Euler calculations for ﬂowﬁeld of a helicopter rotor in hover, J. Aircr. 24 (4) (1987) 231–238.
+
+
+                                                                                  21
+J. Cazé, F. Petitpas, E. Daniel et al.                                                                            Journal of Computational Physics 502 (2024) 112817
+
+
+[36] R. Biedron, J. Thomas, Recent enhancements to the fun3d ﬂow solver for moving-mesh applications, in: 47th AIAA Aerospace Sciences Meeting including The
+     New Horizons Forum and Aerospace Exposition, 2009, p. 1360.
+[37] N.M. Musehane, M.L. Combrinck, L.N. Dala, Eulerian derivation of the conservation equation for energy in a non-inertial frame of reference in arbitrary motion,
+     Appl. Math. Comput. 399 (2021) 126002.
+[38] J.A. Owczarek, Fundamentals of Gas Dynamics, TBS The Book Service Ltd, 1964.
+[39] J. Cazé, F. Petitpas, E. Daniel, S. Le Martelot, M. Queguineur, Modeling and simulation of the cavitation phenomenon in a turbopump: a multiphase approach,
+     in: Turbo Expo: Power for Land, Sea, and Air, vol. 86113, American Society of Mechanical Engineers, 2022, V10CT32A002.
+[40] A. Kageyama, M. Hyodo, Eulerian derivation of the Coriolis force, Geochem. Geophys. Geosyst. 7 (2) (2006).
+[41] M. Combrinck, L. Dala, Eulerian derivations of non-inertial Navier–Stokes equations, in: 29th Congress of the International Council of the Aeronautical Sciences,
+     vol. 577, 2014.
+[42] M. Combrinck, L. Dala, I. Lipatov, Eulerian derivation of non-inertial Navier–Stokes and boundary layer equations for incompressible ﬂow in constant pure
+     rotation, Eur. J. Mech. B, Fluids 65 (2017) 10–30.
+[43] M. Combrinck, L. Dala, I. Lipatov, Non-inertial forces in aero-ballistic ﬂow and boundary layer equations, R&D J. 33 (2017) 85–96.
+[44] E.F. Toro, Riemann Solvers and Numerical Methods for Fluid Dynamics: a Practical Introduction, Springer Science & Business Media, 2013.
+[45] H. Lewy, K. Friedrichs, R. Courant, Über die partiellen diﬀerenzengleichungen der mathematischen physik, Math. Ann. 100 (1928) 32–74.
+[46] M. Pelanti, Arbitrary-rate relaxation techniques for the numerical modeling of compressible two-phase ﬂows with heat and mass transfer, Int. J. Multiph. Flow
+     153 (2022) 104097.
+[47] C. Rebattet, Rapport d’essai bvi (h2o) inducteur n1, tech. rep., Rapport technique interne, AVP-PE-2350000-1-CREM, Centres de Recherches et d’Essais de
+     Machines Hydrauliques de Grenoble (CREMHyg), Centres National des Etudes Spatiales (CNES), France, 2010.
+[48] S. Osher, S. Chakravarthy, Upwind schemes and boundary conditions with applications to Euler equations in general geometries, J. Comput. Phys. 50 (3) (1983)
+     447–481.
+[49] C. Geuzaine, J.-F. Remacle, Gmsh: a 3-d ﬁnite element mesh generator with built-in pre- and post-processing facilities, Int. J. Numer. Methods Eng. 79 (11)
+     (2009) 1309–1331.
+[50] S. LeMartelot, B. Nkonga, R. Saurel, Liquid and liquid–gas ﬂows at all speeds, J. Comput. Phys. 255 (2013) 53–82.
+
+
+
+
+                                                                                 22
+

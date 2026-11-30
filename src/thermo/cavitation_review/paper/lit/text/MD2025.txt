@@ -1,0 +1,730 @@
+                                                                 Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+                                                                   Contents lists available at ScienceDirect
+
+
+                                                               Ultrasonics Sonochemistry
+                                                          journal homepage: www.elsevier.com/locate/ultson
+
+
+
+
+Molecular dynamics simulation study of ultrasound induced cavitation☆
+Weixiang Lin , Xudong Duan , Song He , Jiarui Wang , Simin Wang *
+School of Chemical Engineering and Technology, Xi’an Jiaotong University, Xi’an 710049, China
+
+
+
+
+A R T I C L E I N F O                                     A B S T R A C T
+
+Keywords:                                                 Cavitation, though widely studied, has aspects that remain poorly understood, especially at the microlevel. This
+Ultrasonic                                                study employs molecular dynamics simulations using LAMMPS to investigate cavitation processes under sinu­
+Cavitation                                                soidal ultrasonic forces, examining the effects of varying ultrasound pressures and frequencies. Voronoi tessel­
+Bubble dynamics
+                                                          lation was utilized to analyze cavity volume and cavity volume distributions. Our study reveals a two-stage
+Molecular dynamics simulation
+                                                          cavitation process characterized by an initial cavity formation phase followed by a rapid growth phase. Higher
+                                                          ultrasound pressures significantly increase cavity volumes and promote transient cavitation, whereas higher
+                                                          frequencies suppress system expansion, leading to steady-state cavitation with smaller cavity sizes. Interestingly,
+                                                          despite variations in the largest molecular volume across different conditions, the cavitation time remains
+                                                          consistently at one-quarter of the ultrasound period. This invariance highlights that the amplitude of ultrasound
+                                                          pressure primarily dictates bubble size, thereby influencing the localized hotspots and micro-jet impacts
+                                                          generated during compression and collapse. Furthermore, as the ultrasound frequency increases, the cavitation
+                                                          time extends notably. At frequencies as high as 20 GHz, the bubble radius does not reach a critical intersection
+                                                          point, represented by 30 % of the maximum bubble radius, due to the high-frequency oscillations. These os­
+                                                          cillations hinder full bubble compression after expansion, maintaining higher gas-phase content and suppressing
+                                                          significant cavitation effects. These findings underscore the complex interplay between pressure and frequency in
+                                                          determining cavitation dynamics and their associated microstructural impacts.
+
+
+
+
+1. Introduction                                                                                 temperature and pressure during the collapse of cavitation bubbles
+                                                                                                under ultrasonic excitation. Yusof et al. [3] reviewed various in­
+    Cavitation, the formation of bubbles within a liquid, is a fundamental                      vestigations concerning the high-temperature “hot zone” within cavi­
+phenomenon extensively studied in fluid dynamics[1]. These bubbles                              tation bubbles. They concluded that direct measurement of Tmax is
+typically contain a mixture of evaporated liquid and dissolved gases and                        impractical due to the extremely small volume of the hot zone (less than
+occur when the fluid experiences a sudden drop in pressure below its                            a micrometer in radius) and the brief duration of heat retention (pre­
+vapor pressure. In experimental contexts, ultrasonic cavitation is                              dicted to be less than a few hundred nanoseconds). Instead, indirect
+favored for its efficiency and minimal energy consumption. It is well                           techniques, often referred to as “chemical thermometers,” are utilized.
+documented that extreme localized temperature and pressure conditions                           Suslick and colleagues [8] developed a technique based on Molecular
+are generated when a cavitation bubble collapses, such temperature                              Beam-Sampling Luminescence to determine Tmax of cavitation bubbles
+spikes can reach up to ~ 1000 K-30000 K and pressure increases up to ~                          at 20 kHz. They utilized emissions from the excited state of C2, generated
+50 MPa-5000 MPa[2–4]. These conditions promote the formation and                                during sonication of a benzene/water mixture, and estimated the cavi­
+collapse of micro bubbles, which find applications in diverse fields such                       tation bubble temperature to be approximately 4300 K in water.
+as surface cleaning, medicine processing, wastewater treatment, agri­                           Didenko et al. [9] analyzed the spectra of single-bubble sonolumi­
+culture, and industrial mineral flotation [5–7]. The ability of ultrasonic                      nescence to estimate the temperatures inside the bubble under different
+cavitation to generate micro bubbles with unique properties makes it a                          conditions. For moving single-bubble sonoluminescence, the tempera­
+versatile tool in enhancing processes both in laboratory and industry.                          ture was estimated to be around 15,000 K based on the observed CN
+    So far, extensive experiments have been conducted to measure the                            emission, which disappears at higher temperatures due to thermal
+
+
+
+ ☆
+   This article is part of a special issue entitled: ‘Power Ultrasound & Cavitation’ published in Ultrasonics Sonochemistry.
+ * Corresponding author.
+   E-mail address: smwang@xjtu.edu.cn (S. Wang).
+
+https://doi.org/10.1016/j.ultsonch.2025.107445
+Received 31 July 2024; Received in revised form 31 March 2025; Accepted 23 June 2025
+Available online 25 June 2025
+1350-4177/© 2025 The Author(s). Published by Elsevier B.V. This is an open access article under the CC BY-NC license (http://creativecommons.org/licenses/by-
+nc/4.0/).
+W. Lin et al.                                                                                                          Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+dissociation. For stationary single-bubble sonoluminescence, the tem­                  Among the methods discussed for simulating ultrasonic cavitation in
+perature was estimated to be around 30,000 K using a bremsstrahlung                MDS, using wall vibration to generate cavitation is considered ideal.
+radiation model, where comparison with theoretical calculations indi­              This approach is more consistent with the actual mechanism of ultra­
+cated that the more symmetric collapse of the stationary bubble led to             sonic cavitation, as ultrasonic waves in practical applications often
+higher internal temperatures. In the application of ultrasound cavita­             induce pressure fluctuations in the liquid through the vibration of the
+tion, Petkovšek et al. [10] conducted a study focused on the degradation          equipment to generate sound wave. However, typical ultrasound devices
+of polyvinyl alcohol (PVOH) using acoustic and hydrodynamic cavita­                used in experiments and production operate at frequencies ranging from
+tion. Their research systematically investigated the effects of tempera­           20 kHz to 40 kHz. In MDS, it is impractical to simulate the entire ul­
+ture variations, the addition of an external oxidant, and methanol as a            trasonic cavitation process in this range with such fine time resolution.
+hydroxyl radical (•OH) scavenger in PVOH solutions. Size Exclusion                 Therefore, bridging the gap between macroscopic ultrasound parame­
+Chromatography/Multi-Angle Light Scattering, Fourier Transform                     ters and microscopic simulation details is crucial. To achieve this, a
+Infrared Spectroscopy, and 1H NMR techniques were employed to                      numerical solution of the Rayleigh-Plesset equation can be employed.
+analyze the degradation mechanisms. The study found that acoustic                  This equation describes the dynamics of bubble oscillation in response to
+cavitation primarily caused mechanical degradation of PVOH chains,                 pressure changes, offering a numerical framework where the radius
+emphasizing its impact on the polymer structure through physical                   evolution of bubbles can be correlated across different scales. By
+processes.                                                                         establishing this correspondence between macroscopic ultrasound pa­
+    Aside from experimental studies, computational fluid dynamics                  rameters and microscopic simulation parameters, it becomes possible to
+(CFD) simulations provide enhanced insights into cavitation processes,             accurately model and understand ultrasonic cavitation processes in
+specifically in understanding bubble dynamics and the temporal varia­              MDS, despite the computational challenges posed by the high-frequency
+tions in temperature and pressure [4,11–13]. Furthermore, molecular                ultrasound conditions used in experimental settings. For example, Viet
+dynamics simulation (MDS) methods offer a powerful approach to                     et al. [19] established a molecular dynamics model of ultrasonic cavi­
+investigate the underlying mechanisms of phase transitions in water at             tation with a period of 50 ps and found that the cavitation state was
+the nanoscale [14]. Currently, MDS studies on ultrasonic cavitation                consistent with the ultrasonic test system, except for the time scale.
+achieve this by controlling system pressure or stretching, both aiming to          Similarly, Okumura et al. [20] applied ultrasonic effects with a fre­
+induce instability in the liquid and generate cavities. For instance, Li           quency of 1 GHz to the molecular dynamics model of amyloid fibers and
+et al. [15] conducted a study on cavitation by controlling the system              obtained fiber structures consistent with those resulting from actual
+pressure in water with nanoparticles, focusing on SiO2 and polyethylene            ultrasonic treatment at 20 kHz. These findings indicate that even with
+spherical nanoparticles of varying diameters. They analyzed the nucle­             different parameter ranges, the cavitation states and their effects are
+ation rate, formation of critical bubbles, and the hydrogen bond network           comparable.
+in water. The results indicated that both SiO2 and polyethylene nano­                  In this study, the evolution of the radius and temperature inside a
+particles can destabilize the hydrogen bond network. They found that               single bubble is evaluated numerically by solving the bubble dynamics
+for a given material, increasing the nanoparticle size (from half to ten           equation excited by a sinusoidal force. The results establish a connection
+times the critical bubble radius) enhances cavitation. Similarly, Zhang            between macroscopic and microscopic ultrasound. Subsequently, a
+et al. [16] simulated ultrasonic cavitation processes in pure water and            molecular dynamics simulation is conducted to investigate the inception
+nanofluids. The results demonstrated that nanoparticles promote the                of cavitation in water induced by ultrasound. The methodology we
+formation of nanobubbles, which subsequently lead to nano-jets and                 employed, directly applying ultrasonic forces within an MDS system to
+nanoparticle movement during the collapse of these bubbles. The                    simulate liquid cavitation, represents an innovative approach that has
+collapse of nanobubbles generates additional tiny cavities, increasing             not been previously reported in the literature. Cavities in water are
+the number of nanobubbles in the subsequent cycle compared to the                  detected using the Voronoi tessellation method [21]. The nucleation
+initial cycle. Consequently, some of these cavities facilitate the genera­         rate of cavitation inception, defined as the number of cavities formed per
+tion of multiple ultrasonic cavitation bubbles in subsequent cycles,               unit volume and unit time, is calculated and compared across different
+resulting in a chain reaction effect of ultrasonic cavitation in nanofluids.       ultrasound amplitudes and frequencies. This work provides a robust
+    In addition, Wang et al. [17] investigate the cavitation of water              justification for reproducing ultrasonic effects in MDS and reveals the
+under volume-controlled stretching. They discovered that liquid water              mechanisms by which ultrasound amplitude and frequency impact
+exhibits nonlinear elastic compressibility (or stretch ability) under hy­          cavitation generation.
+drostatic tension, remaining stable within a confined volume until
+spontaneous cavitation occurs at a critical strain. As volume-controlled           2. Simulation methods
+stretching continues, the cavity grows stably, and hydrostatic tension
+decreases continuously until the volume is sufficient for another tran­            2.1. Numerical simulation of bubble radius oscillation
+sition, forming a water droplet. A modified nucleation theory was pro­
+posed to predict the critical condition for cavitation. Both the MDS and               The bubble radial motion equation can be described by a radial dy­
+the modified nucleation theory indicated that the critical stress for              namic equation, which accounts for the compressibility of the liquid and
+cavitation decreases with increasing temperature, attributed to                    the effects of evaporation and condensation of water vapor at the bubble
+temperature-dependent elastic moduli (compressibility) and surface                 wall. The energy dissipation is evaluated through heat transfer between
+tension. Meanwhile, Zhang et al. [18] developed a microlevel near-wall             the bubble interior and the surrounding liquid, as well as by viscous
+model to investigate the ultrasonic cavitation process by adding force to          friction in the radial motion of the liquid around the bubble. The bubble
+atoms located in the upper wall. Molecular dynamics simulations                    dynamics can thus be described by Eq. (1)[22]:
+revealed the fluctuation of liquid near the wall in response to pressure
+changes. Analysis of the void volume fraction and density distribution
+identified two stages of cavitation: the initial cavitation stage and the
+rapid growth stage. The study demonstrated the effects of wettability
+and initial system temperature on near-wall cavitation. Results showed
+that a hydrophobic wall forms a gas layer that weakens density fluctu­
+ations, while a hydrophilic wall has the opposite effect. Additionally,
+increasing the temperature positively impacts molecular motion and
+cavitation.
+
+                                                                               2
+W. Lin et al.                                                                                                                Ultrasonics Sonochemistry 120 (2025) 107445
+
+(                    )          (                     )
+        Ṙ    ṁ           3 2        Ṙ     2ṁ                                  and causing atoms to be lost, copper atom walls are placed on both sides
+  1−       +         RR̈ + Ṙ 1 −         +                                       of z direction boundaries. The system consists of 16,953 water mole­
+       c∞ c∞ ρL,i          2        3c∞ 3c∞ ρL,i
+           (         )[       (        )      ]                                   cules, with copper atoms arranged at the top and bottom as vibrating
+       1          Ṙ                R            m̈R        Ṙ                    and fixed walls, respectively, following a face-centered cubic structure
+    =        1+        pB − ps t +       − p∞ +       (1 −
+      ρL,∞       c∞                c∞            ρL,i      c∞                     with a lattice constant of 3.62 Å. The copper atom is chosen primarily
+                                                                                  because its EAM potential files and Lennard-Jones (LJ) parameters are
+             ṁ        ṁ         ṁ    ṁṘ     R dρL,i
+       +           )+      (Ṙ +      +        −                                  more readily available.
+           c∞ ρL,i    ρL,i       2ρL,i 2c∞ ρL,i ρL,i dt
+                                                                                      The TIP4P/2005 water model was used, which accurately describes
+            ṁR dρL,i        R dpB                                                the surface tension of water over the entire range of temperatures from
+       −               )+                                              (1)
+           c∞ ρ2L,i dt    c∞ ρL,∞ dt                                              the triple point to the critical temperature [23]. The intermolecular pair
+                                                                                  potential consists of a Lennard-Jones (LJ) term and an electrostatic part.
+where R is the bubble radius, Ṙ is the bubble surface velocity, R̈ is the        The LJ term accounts for the van der Waals forces between the oxygen
+bubble surface acceleration, and ps(t) represents the ultrasound pressure         atoms of different water molecules. The LJ potential between two oxy­
+fluctuation, given by:                                                            gen atoms i and j separated by a distance rij is given by:
+                                                                                               ⎧
+ps (t) = − pA sin(2πft)                                                (2)                              σ          σ
+                                                                                               ⎨ 4εij [( ij )12 − ( ij )6 ] rij < rc
+                                                                                               ⎪
+                                                                                  ULJ (rij ) =          rij        rij                                   (3)
+where pA is the amplitude of the ultrasound pressure, with the negative                        ⎪
+                                                                                               ⎩              0              rij ⩾rc
+sign indicating bubble expansion under the influence of the ultrasound
+wave from the initial moment, and f represents the ultrasonic frequency.
+                                                                                  where ε is the depth of the potential well, indicating the strength of the
+    The physical properties used for the numerical solution are refer­
+                                                                                  interaction between O-O particles, and σ is the distance at which the
+enced from [22]. The calculation process involves using the physical
+                                                                                  potential is zero, representing the effective diameter of the particles. The
+properties at the initial time t to compute R, Ṙ and R̈ at time t + Δt.          electrostatic part accounts for the Coulombic interactions between the
+Subsequently, the calculations include determining the bubble outer               partial charges on the hydrogen and oxygen atoms. The electrostatic
+surface temperature TL,i, mass source term ṁ, internal bubble temper­            potential between two charges qi and qj separated by a distance rij is
+ature T, bubble surface temperature TB, and internal bubble pressure pB           given by:
+at time t + Δt. This iterative calculation process is repeated as described
+by [11]. Numerical calculations are performed using MATLAB R2023b                                  Cqi qj
+                                                                                  Uelec (rij ) =            r < rc                                                    (4)
+software, employing the fourth-order Runge-Kutta method for solving                                ∊0 rij
+the bubble dynamics equation.
+                                                                                  where C is an energy-conversion constant, qi and qj are the charges on
+                                                                                  the 2 atoms, and ε is the dielectric constant. For the interaction between
+2.2. Molecular dynamics method                                                    copper atoms, the Embedded Atom Method (EAM) potential function
+                                                                                  was adopted. The total energy Ei of the atom i is given by:
+   In this study, a cubic simulation system with dimensions of 8 nm (x)                    ∑             1∑
+× 8 nm (y) × 9.45 nm (z) was constructed, as shown in Fig. 1. Periodic            Ei = Fi ( ρi (rij )) +       ϕij (rij )                                             (5)
+                                                                                           j∕
+                                                                                            =i
+                                                                                                         2 j∕
+                                                                                                            =i
+boundary conditions were applied in the x and y directions. Because
+MDS require non-periodic boundaries in the direction with boundary
+                                                                                  where Fi is the embedding energy of atom i, ρi is the electron density at
+motion, a fixed boundary was used for the lower z boundary, and a
+                                                                                  atom i, and Φij is the pair interaction potential between atoms i and j. The
+shrink-wrapped boundary was used for the upper z boundary. To pre­
+                                                                                  internal bond and angle interactions within water molecules are
+vent water molecules from passing through the non-periodic boundary
+                                                                                  neglected, and the geometry of water molecules is fixed using the
+                                                                                  SHAKE algorithm. The interaction between copper and water (oxygen or
+                                                                                  hydrogen atoms) is described by the Lorentz-Berthelot combining rules:
+                                                                                         √̅̅̅̅̅̅̅
+                                                                                  εs− l = εs εl                                                             (6)
+
+                                                                                             1
+                                                                                  σ s− l = (σ s + σ l )                                                               (7)
+                                                                                             2
+
+                                                                                  where the subscript s denotes Cu and the subscript l denotes H2O. The
+                                                                                  values of the mentioned parameters are listed in Table 1.
+                                                                                     The initial configuration was prepared by first creating the upper and
+                                                                                  bottom Cu layers as walls, then randomly placing water molecules
+
+
+                                                                                  Table 1
+                                                                                  Simulation parameters of the MDS model [14,23,24].
+                                                                                    Parameter                               Value                                units
+
+                                                                                    εCu-Cu                                  0.52031                              eV
+                                                                                    σCu-Cu                                  2.29726                              Å
+                                                                                    εO-O                                    0.008035                             eV
+                                                                                    σO-O                                    3.1589                               Å
+                                                                                    εH-H                                    0                                    eV
+                                                                                    σH-H                                    0                                    Å
+                                                                                    εCu-O                                   0.064658                             eV
+                                                                                    σCu-O                                   2.72808                              Å
+                                                                                    εCu-H                                   0                                    eV
+                                                                                    σCu-H                                   0                                    Å
+                                Fig. 1. MDS system.
+
+                                                                              3
+W. Lin et al.                                                                                                                Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+within the region enclosed by the Cu walls. An energy minimization step               under periodic ultrasonic pressure fluctuations. The initial temperature
+using the Conjugate Gradient (CG) algorithm was performed to remove                   of the bubble and the ambient fluid is set at 300 K. The pressure am­
+any high-energy overlaps. Two simulation steps were required. Firstly, a              plitudes ranging from 0.9 bar to 1.3 bar and frequencies ranging from
+10 ns equilibrium simulation at 300 K with a time step of 0.1 fs was                  20 kHz to 500 kHz were chosen to demonstrate different cavitation
+conducted in the canonical ensemble (NVT) for the Cu atom layers and                  patterns[29,30]. Fig. 2(A) shows the curve of bubble radius variation
+in the microcanonical ensemble (NVE) for the water molecules. Then, a                 with ultrasonic period. The calculations reveal that when the pressure
+2 ns nonequilibrium simulation with a time step of 1 fs was conducted                 amplitude of the ultrasound is equal to or less than 0.9 bar, the bubble
+with a sinusoidal force applied to each Cu atom in the upper wall. This               radius fluctuates sinusoidally as the same pattern of the stimulation
+sinusoidal force was imposed as:                                                      ultrasound pressure wave. As the ultrasound amplitude increases, the
+                                                                                      bubble reaches a larger radius during the rarefaction phase and is
+Fs (t) = F0 sin(2πft)                                                       (8)
+                                                                                      compressed during the compression phase. As the ultrasonic pressure
+where F0 represents the force amplitude, f represents vibration fre­                  amplitude continues to increase, for instance, when pA = 1.3 bar, the
+quency. The initial force direction is along the positive z-axis, causing             bubble expansion duration extends, and the bubble radius expands to a
+the system to stretch and cavitation to occur. The force magnitude and                maximum of 13.80 times its initial size. During the compression phase,
+frequency were determined by the numerical simulation of the bubble                   the bubble is rapidly compressed, reducing its radius to about 0.15 times
+dynamics equation mentioned above. During the simulation processes,                   the initial radius, indicating bubble collapse. Subsequently, the bubble
+the position and velocity of each atom were updated using the Velocity-               radius experienced small oscillations before eventually stabilizing, with
+Verlet algorithm. MDS were performed using the Large-scale Atomic/                    the final stable radius being close to the initial radius.
+Molecular Massively Parallel Simulator (LAMMPS).                                          During the ultrasonic cavitation process, the cavitation of the water
+                                                                                      liquid results in a slight decrease in the bubble’s internal temperature.
+3. Numerical simulation results                                                       For the initial conditions used in this numerical calculation, the tem­
+                                                                                      perature variation is within 10 K. When the ultrasound enters the
+3.1. Bubble evolution in macroscopic systems                                          compression phase, as the pressure amplitude increases, the expanded
+                                                                                      bubble radius significantly increases. Under compression, the tempera­
+    According to conclusions drawn from the literature [25–28], the                   ture inside the bubble can reach much higher levels, rising from near
+bubble radius in water containing non-condensable gases is approxi­                   ambient temperatures in the normal fluctuation state to thousands or
+mately 1–5 µm. In this study, an initial bubble radius of 3 µm is selected            tens of thousands of Kelvin. Therefore, as the ultrasonic pressure
+for numerical calculations to determine the variation of bubble radius                amplitude increases, the sonochemical effects inside the bubble are
+                                                                                      enhanced.
+
+
+
+
+Fig. 2. Numerical simulation results of macroscopic scale bubble cavitation. (A) and (C) are the bubble radius as a function of ultrasound period. (B) and (D) are the
+temperature inside the bubble as a function of ultrasound period with logarithmic vertical axis.
+
+                                                                                  4
+W. Lin et al.                                                                                                                Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+    Comparing the bubble radius changes at the same ultrasonic pressure               systems are shown in Fig. 3. As shown in Fig. 3(A), under the influence of
+amplitude but different frequencies, as shown in Fig. 2(C), it is observed            5 GHz ultrasound, as the pressure amplitude increases from 300 bar to
+that as the ultrasonic frequency increases, the rate of bubble radius                 2000 bar, the cavitation expansion ratio of the bubble significantly in­
+change during the rarefaction phase gradually decreases. This results in              creases from 1.23 times to 6.05 times. Although the pressure amplitude
+a significantly reduced expansion ratio after the bubble has fully                    increased by approximately 6.7 times from 300 bar to 2000 bar, the
+developed. During the compression phase, the bubble collapses at all                  increase in bubble radius expansion ratio is clearly less pronounced than
+frequencies, demonstrating the difficulty of transitioning from transient             in macroscopic systems. Additionally, the temperature rise inside the
+cavitation to stable cavitation by changing the frequency compared to                 bubble during compression is lower compared to macroscopic systems
+reducing the pressure amplitude. During cavitation, the high-                         as shown in Fig. 3(B). This is because the radius of the microscopic
+temperature and high-pressure effects weaken as the ultrasonic fre­                   bubble is much smaller, leading to weaker cavitation effects under high-
+quency increases, and the occurrence of high temperatures is delayed                  frequency ultrasound. However, the pattern of bubble radius changes
+with increasing frequency.                                                            under ultrasound pressure from 300 bar to 2000 bar is similar to that
+                                                                                      under 0.9 bar to 1.2 bar in macroscopic systems, suggesting that this
+3.2. Bubble evolution in microscopic systems                                          pressure range is suitable for setting ultrasound pressure amplitudes in
+                                                                                      MDS. By fixing the ultrasound pressure amplitude at 1200 bar and
+    Unlike macroscopic systems, in microscopic system, the scale of MDS               varying the frequency, the appropriate frequency for ultrasound action
+studies is at the nanometer level. Therefore, the initial bubble radius for           in microscopic systems can be determined. As shown in Fig. 3 (C) and
+numerical studies should be suitable for this scale. Based on some                    (D), as the ultrasonic frequency increases, the bubble expansion ratio
+existing MDS studies on cavitation processes [31], this study assumes an              significantly decreases, and the temperature inside the bubble during
+initial bubble radius of 3 nm in the microscopic system. To simulate the              cavitation compression also decreases, following a pattern similar to
+vibrating period of ultrasound within the time scale of MDS, the ultra­               that in macroscopic systems. Considering the feasibility and time cost of
+sonic frequency is set around 5 GHz. According to studies by Li and Zhou              MDS, a frequency range of 2 GHz to 20 GHz is selected for this study.
+[15,32], MDS studies using the same TIP4P/2005 water model have                       Based on these numerical results, the parameters for imposing ultra­
+demonstrated that water can withstand negative pressures exceeding                    sound in MDS are shown in Table 2.
+− 1200 atm. Therefore, the ultrasound pressure amplitude is set at 1200
+bar as a reference benchmark. Numerical calculations are then used to                 4. MDS results
+find the pressure amplitude under ultrasonic fluctuations that can pro­
+duce bubble radius variations similar to those in macroscopic systems.                4.1. Cavitation evolution under sinusoidal force
+    Through numerical calculations, the variations in bubble radius and
+internal temperature during the ultrasonic process in microscopic                        After stabilizing the simulation system in NVT and NVE ensembles,
+
+
+
+
+Fig. 3. Numerical simulation results of microscopic scale bubble cavitation. (A) and (C) are the bubble radius as a function of ultrasound period. (B) and (D) are the
+temperature inside the bubble as a function of ultrasound period with logarithmic vertical axis.
+
+                                                                                  5
+W. Lin et al.                                                                                                            Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+Table 2                                                                             so the two-dimensional number density diagram can be drawn to intu­
+Ultrasound parameters in MDS.                                                       itively reveal the occurrence of cavitation in the system. The system is
+  Case                     Frequency/GHz                      Amplitude/bar         divided into one block every 1 Å along the x and z directions, and the
+                                                                                    volume of each cube after segmentation is 80 Å3. The data of each block
+  1                        5                                  300
+  2                        5                                  600                   is output every 50 ps, as shown in Fig. 5. The locations of Cu walls are
+  3                        5                                  1200                  marked in the diagram at 0 ps, and the length in the Z-direction of the
+  4                        5                                  2000                  MDS system under ultrasonic stimulation is also indicated at the top of
+  5                        2                                  1200                  each diagram. The water liquid phase boundary layers attached to the
+  6                        10                                 1200
+  7                        20                                 1200
+                                                                                    Cu walls are clearly visible under the stimulation of ultrasound. When
+                                                                                    the time reaches 100 ps, the average number density in the cavity region
+                                                                                    is 0.0015 Å-3, indicating that there are very few water molecules in the
+ultrasound is imposed, making the cavitation process a transient phe­               cavity. The average number density in the boundary layer is 0.0833 Å-3.
+nomenon. Case 3 in Table 2 serves as the baseline for this analysis. This           It can be observed that after the first ultrasonic period, as the system
+section presents the evolution of the system through snapshots, number              continues to be stretched and compressed, the potential energy gener­
+density, and voronoi tessellation analysis. This study uses the open-               ated by the vibrating wall is converted into the internal energy of water
+source software OVITO to visualize the simulation data, and a con­                  molecules, resulting in more intense thermal motion and causing more
+structed surface mesh is employed to render the images to show the                  water molecules to fill the cavities in a gaseous state. By the time the
+cavity evolution progress. The simulation trajectory allows for the visual          simulation reaches 300 ps, the average number density in the cavity
+observation of changes in the system. Some snapshots of the system are              region has increased to 0.01 Å-3, with a significant number of cavitation
+shown in Fig. 4. The surface mesh from 0 to 200 ps is not displayed in the          bubbles spread homogeneously between the water liquid boundary
+figure.                                                                             layers on the vibrating wall and fixed wall, where the average number
+    During the initial 0 ps to 200 ps, the system temperature is relatively         density is 0.076 Å-3. As the ultrasonic stimulation continues to 500 ps,
+low, hence, molecular thermo motion is slow. Due to the sudden ultra­               the average number density in the cavity rises to 0.0102 Å-3, while the
+sonic vibrations, the upper copper wall moves, causing water molecules              average number density in the boundary decreases to 0.0756 Å-3. This
+to move upward with it, while others remain near the bottom due to the              indicates that water is constantly evaporating into the gaseous state
+weaker attraction between O-O molecules compared to O-Cu. This                      from the liquid phase water molecules in the boundary layer under the
+movement causes the system Z-dimension to expand, creating cavities                 stimulation of ultrasound.
+between the layers of water molecules as liquid phase. Between 100 and                  Voronoi tessellation is utilized to calculate the vapor phase volume
+150 ps, the cavity between the upper and lower water molecules layers               within the simulation domain. Voronoi tessellation partitions space
+contains more water molecules than at the start of the ultrasound                   based on the distances among a set of points, where each point is con­
+application. The rapid compression of the system due to the downward                tained in a unique Voronoi cell. The boundaries of a Voronoi cell are the
+motion of the vibrating wall causes a sharp increase in temperature,                perpendicular bisectors of the lines connecting pairs of points. The
+accelerating water molecules thermo motion, expanding the gaps be­                  detailed methodology of Voronoi tessellation has been thoroughly dis­
+tween water molecules. Some water molecules at the cavity-water                     cussed in previous studies [33]. The properties of Voronoi polyhedra
+interface were excited into the cavity and transitioned into a gaseous              (VP) associated with atoms can be used to distinguish water molecules
+state or a supercritical state. At 200 ps, the vibrating wall completes one         between liquid and vapor phases. Fig. 6 illustrates the relationship be­
+cycle of ultrasonic motion, and the increased system energy results in              tween VP face numbers and VP volumes. Previous research has found
+the Z-dimension being larger than its initial state. From 250 to 600 ps,            that the distributions of the VP number of faces exhibit minimal dif­
+the cavitation development process is shown using the surface mesh.                 ferences between liquid water and water with cavitation nuclei or
+After the first cavitation cycle, the significant increase in temperature           bubbles. In contrast, the VP volume distributions show significant
+means that during the upward motion of the vibrating wall, there are no             variation [34]. This result is intuitive because water molecules in the
+large cavities like those at 50 ps. Instead, many water molecules are               vapor phase are more sparsely distributed compared to those in the
+scattered chaotically between the two water liquid boundary layers. At              condensed liquid phase. Therefore, liquid water and water containing
+300 ps, the surface mesh area between the two walls significantly in­               cavitation nuclei or bubbles can be distinguished using the diagram of
+creases, indicating large-scale cavitation as the system volume expands.            VP volume versus VP number of faces, with a linear separator defined by
+By 400 ps, the walls return to a position close to the initial state, and the       y = x-33, as indicated by the purple dotted line in Fig. 6. This method has
+surface mesh disappears, indicating that the cavitation bubbles have                also been employed by Li [15] and Zhang [16].
+collapsed, corresponding to transient cavitation. The subsequent ultra­                 In Fig. 6(A), data points from the original water system are
+sonic cavitation process enters a relatively stable periodic development            concentrated in a small region on the left side of the purple dotted line.
+state.                                                                              Even after compression, the water system does not fully revert to its
+    This simulation system is established on a three-dimensional model,             initial state, suggesting that some cavities generated during cavitation
+
+
+
+
+                                    Fig. 4. Evolution of cavitation bubbles in the MDS system under ultrasonic stimulation.
+
+                                                                                6
+W. Lin et al.                                                                                                                Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+
+
+                                          Fig. 5. Two-dimensional number density diagram under ultrasonic stimulation.
+
+
+
+
+Fig. 6. Distribution of the VP number of faces (the purple dotted line represents the line separator). (A) Initial status and the compression status of the MDS system
+under the stimulation of ultrasound. (B) Initial status and the stretched status of the MDS system under the stimulation of ultrasound. (For interpretation of the
+references to colour in this figure legend, the reader is referred to the web version of this article.)
+
+
+
+
+                Fig. 7. Temporal evolution of (A) largest atomic volume and (B) gaseous status molecular fraction, system Z length and temperature.
+
+                                                                                  7
+W. Lin et al.                                                                                                               Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+persist. Specifically, some data points on the right side of the dotted line
+represent remaining cavitation nuclei, while others correspond to water
+molecules in a supercritical state. In the stretched system shown in Fig. 6
+(B), data points from water under stretched conditions with cavitation
+cavities are more sparsely distributed across the linear separator. The
+points on the right side represent water molecules inside or at the in­
+terfaces of the bubbles. As bubbles grow, the number of molecules with
+large VP volumes increases, indicating that more water molecules
+evaporate into the vapor phase.
+     By extracting the largest atomic volume in the system of each
+exported data, the evolution profile of the largest atomic volume is
+illustrated in Fig. 7 (A). During the system’s compression process, a
+supercritical environment is established; as a result, some water mole­
+cules enter a supercritical state while others do not. For convenience, we
+continue to use the dotted line to separate the water molecules in the
+supercritical state into those possessing larger volumes (indicative of
+gas-like behavior) and others. Using this separator, the water molecules
+in the gaseous state—or those in the supercritical state exhibiting
+gaseous characteristics—can be identified, and their evolution profile
+(expressed as gaseous state molecular fraction) is shown in Fig. 7 (B).
+Each value of the largest atomic volume and gaseous status molecular
+fraction in these plots has been averaged over 20 output steps. The
+cavitation time is defined as the point when the bubble volume reaches
+30 % of its final volume, corresponding to the rapid growth period of the
+bubble [35]. Based on the previous analysis, the final bubble volume is            Fig. 8. VP face number distribution in the stretched MDS system under ultra­
+defined from the second ultrasound period onwards. In the case pre­                sound stimulation of different pressure amplitude (the purple dotted line rep­
+sented in Fig. 7, this corresponds to bubble volume of 456.4 Å3, repre­            resents the line separator). (For interpretation of the references to colour in this
+sented by the black dashed line in Fig. 7(A). The intersections of the             figure legend, the reader is referred to the web version of this article.)
+atomic volume profile and the black dashed line indicate that the cavi­
+tation time is approximately 50 ps, which is one-quarter of the ultra­             4.2. Influence of ultrasound driven pressure
+sound vibrating period.
+     Fig. 7(B) shows that during the first cycle (0 to 200 ps), as the ul­             This section compares the cavitation progresses induced by
+trasound is applied, the maximum atomic volume in the system rapidly               ultrasound-driven pressure of varying intensities. Fig. 8 illustrates the
+increases. However, the gaseous status molecular fraction does not show            distribution of Voronoi polyhedra (VP) number of faces generated by
+a significant increase because the temperature of the water molecules is           pressures of different intensities. It is evident that higher intensity
+still relatively low, between 400–600 K, resulting in weak thermal mo­             pressures stretch the system further in the Z direction, resulting in water
+tion. As the vibrating wall moves upward, a cavity forms within the                molecules with larger volumes. The scatter points are more sparsely
+system, but there are very few water molecules in the cavity.                      distributed within the range of 5 to 32 faces. To better evaluate the ef­
+     With continued ultrasound application, during the downward                    fects of different intensity ultrasound-driven pressures, the probability
+compression of the vibrating wall in the first cycle, there is a significant       density function (PDF) of water molecular volumes and the distribution
+increase in the system’s temperature. The temperature of the water                 of atoms in the Z direction for vapor-phase water molecules are plotted
+molecules jumps to between 600–700 K, and their thermal motion in­                 in Fig. 9.
+tensifies markedly. As a result, more water molecules appear inside the                In Fig. 9(A), the probability density function (PDF) curves are plotted
+cavity, increasing the proportion of gaseous water molecules in the                by grouping the water molecular volumes into consistent groups, each
+system. During compression, the proportion of gaseous water molecules              with a size of 5 Å3 for all cases. Due to varying volume ranges in each
+rapidly decreases but does not completely disappear, indicating cavi­              case, the number of groups differs. The PDF curves exhibit a similar
+tation bubble collapse while much amount of cavitation nuclei remain.              distribution of probability along volume sizes, with a peak appearing in
+Additionally, the system temperature sharply increases to around 1000              all cases for relatively small volumes. Therefore, the volume axis is
+K during compression, which follows a pattern similar to the bubble                plotted on a logarithmic scale. Two intersections can be identified at
+radius changes observed in numerical simulations of the bubble dy­                 volume sizes of approximately 55 Å3 and 200 Å3, which are used to
+namics equation.                                                                   divide the volume distribution into three regions. The probabilities of
+     In subsequent cycles, the ultrasound cavitation process forms a re­           water molecular existence in each region are indicated in Fig. 9(A).
+petitive state different from the first cycle. Initially, during the ultra­            As shown in Fig. 9(B) for the 300 bar-5 GHz case, in the first region,
+sound stretching process, the largest atomic volume follows a sinusoidal           where the volume is less than 55 Å3, cavitation nuclei induced by ul­
+pattern, and the proportion of water vapor molecules rapidly increases             trasound are concentrated near the fixed and vibrating walls. The per­
+to a maximum during the cavitation time. During this period, the sys­              centage of water molecules in this region increases with the ultrasound-
+tem’s temperature decreases due to the cavitation effect. As the                   driven pressure from 7.97 % to 9.82 %, but drops slightly at 2000 bar.
+vibrating wall continues to stretch, the system temperature further de­            The initial increase is due to the transition from steady to transient
+creases, weakening molecular thermal motion and reducing the water                 cavitation, resulting in more cavitation nuclei. At 2000 bar, more nuclei
+vapor molecule proportion by about 15 %, even as the largest atomic                are activated to form cavities, leading to a slight decrease in the per­
+volume reaches its peak. Subsequently, as the vibrating wall moves                 centage of small-volume water molecules.
+downward to compress the system, the rate of descent in the gaseous                    In the second region, with volumes ranging from 55 Å3 to 200 Å3,
+molecular fraction accelerates with the wall motion, and the rate of               cavitation nuclei are primarily located near the fixed or vibrating walls,
+temperature rise increases, again leading to cavitation bubble collapse            and small cavities are located in the middle of the MDS system. The
+and the formation of localized high-temperature hotspots.                          percentage of water molecules in this region decreases from 74.29 % to
+                                                                                   42.70 % as ultrasound-driven pressure increases, due to the system’s Z-
+
+                                                                               8
+W. Lin et al.                                                                                                               Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+
+
+Fig. 9. (A) VP volume distribution at cavitation states under different ultrasound intensity with logarithmic horizontal axis. Gaseous status molecular distribution
+along Z direction: (B) 300 bar-5 GHz case and (C), (D) and (E) representing each volume range.
+
+
+length stretching, which results in more water molecules transitioning to                Overall, the analysis demonstrates how varying ultrasound-driven
+larger volumes. From the Z-direction distribution in Fig. 9(D), molecules            pressures influence water vapor molecular volumes and their spatial
+are primarily found near the walls in all cases. As ultrasound-driven                distribution within the system. Higher pressures increase the formation
+pressure increases, the PDF increases at both sides and decreases in                 and size of cavities, affecting the distribution patterns observed in the
+the middle of the MDS system. This shift occurs because the central                  PDF and Z-direction analysis. This detailed examination provides insight
+region is occupied by more large-volume water vapor molecules,                       into the cavitation behavior under different pressure intensities, high­
+reducing the PDF in the center. As for the wall side, it follows the trend           lighting the transition from steady to transient cavitation and the
+in the first region with increasing water nuclei percentage near the                 resulting spatial and volumetric changes in water molecules.
+walls.                                                                                   As shown in Fig. 10(A), the curves depict the largest water vapor
+    In the third region, where volumes exceed 200 Å3, large cavities are             molecular volume in the system under varying pressure conditions
+predominantly in the central part of the stretched MDS system. The                   changes over time. At any given moment, increased ultrasound pressure
+percentage of water vapor molecules in this region increases with                    results in a larger stretched volume of the simulated system, leading to
+ultrasound-driven pressure, as more water molecules attain larger vol­               an increased largest water vapor molecular volume under cavitation
+umes due to the system’s extended Z length, resulting in the formation of            conditions. Despite variations in largest molecular volume under
+larger cavities. As pressure increases, the PDF distribution becomes                 different conditions, the cavitation time consistently remains one-
+more rectangular, and the maximum value decreases. This suggests a                   quarter of the ultrasound period, as indicated by the magnified co­
+more uniform distribution of large-volume water vapor molecules across               ordinates in Fig. 10(A). This consistency suggests that changes in ul­
+the system, with a more significant presence in the central region and               trasound pressure amplitude primarily affect the size of cavitation
+consistent lower probabilities near the walls.                                       bubbles, subsequently influencing localized hotspots and micro-jet
+
+
+
+
+      Fig. 10. Temporal evolution of (A) largest molecular volume and (B) gaseous status molecular fraction stimulated by ultrasound of different intensity.
+
+                                                                                 9
+W. Lin et al.                                                                                                                   Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+impacts generated after compression and collapse.                                          cavitation, caused by higher ultrasound frequency, results in more
+    Fig. 10(B) illustrates the variation in the content of gaseous water                   cavitation nuclei not having enough time to grow into cavities. From
+molecules in the system over time under different ultrasound conditions.                   Fig. 12 (B) to (E), by comparing the molecular volume lower than 55 Å3
+As ultrasound pressure increases, the content of water molecules                           from each case, show that the concentration of gaseous water molecules
+initially rises rapidly during cavitation. However, the final maximum                      increases as the vibrating frequency decreases. At lower vibrating fre­
+content of gaseous water molecules decreases with increasing ultra­                        quencies, the MDS system experiences longer stretching periods,
+sound pressure amplitude. This trend occurs because, during cavitation,                    resulting in a larger Z-direction length and a sharper distribution near
+severe expansion of the system leads to a sharp drop in temperature, as                    the fixed and vibrating walls. Lower vibrating frequencies allow cavi­
+shown in Fig. 7(B). Consequently, larger pressure amplitudes cause                         tation nuclei in the middle of the MDS system to grow into large cavities.
+more significant system volume expansion, resulting in a more pro­                         Conversely, higher vibrating frequencies restrain stretching, leaving
+nounced temperature drop during cavitation. Ultimately, this manifests                     more cavitation nuclei in the middle of the MDS system. Consequently,
+as weakened thermal motion of the water molecules and a reduction in                       the PDF value decreases as vibrating frequency increases.
+cavitated water molecules within the MDS system.                                                In the second region, which represents the transition state from
+    Overall, these findings highlight the critical role of ultrasound                      cavitation nuclei to large cavities, the percentage of water vapor mo­
+pressure amplitude in influencing the dynamics of cavitation bubbles                       lecular increases with frequency from 19.99 % to 84.46 %, but slightly
+and the thermal behavior of water molecules in the system. By under­                       decreases from 10 GHz to 20 GHz. This decrease is due to shorter
+standing these relationships, we can better predict and control the ef­                    stretching periods at higher frequencies, allowing less time for cavita­
+fects of ultrasound-driven cavitation in various applications.                             tion nuclei to grow into large cavities, resulting in more small cavities at
+                                                                                           2 GHz and 10 GHz. At 20 GHz, fewer small cavities are generated,
+                                                                                           leaving more cavitation nuclei in the first region. Similar to the first
+4.3. Influence of ultrasound driven frequency
+                                                                                           region, the Z-direction distribution shows sharp peaks on both sides at 2
+                                                                                           GHz and 5 GHz, transitioning to a trapezoidal distribution at 10 GHz and
+    This section compares the cavitation progress induced by ultrasound
+                                                                                           20 GHz.
+at different frequencies. In Fig. 11, the distribution of the number of VP
+                                                                                                In the third region, lower frequencies generate larger cavities. As the
+faces generated by different vibration frequencies shows that higher
+                                                                                           frequency increases, the percentage of water vapor molecular decreases
+frequencies constrain the system’s stretching in the Z direction, resulting
+                                                                                           from 70.96 % to 3.34 % due to the insufficient development of cavitation
+in cavitation with smaller volumes and scatter points confined to a small
+                                                                                           nuclei. The distribution of molecular volume transitions from a rectan­
+volume range. As in the previous section, the PDF curves and the Z-di­
+                                                                                           gular shape at low frequencies to a trapezoidal and finally to a triangular
+rection distribution of vapor-phase water molecules are plotted in
+                                                                                           shape at 20 GHz.
+Fig. 12.
+                                                                                                By comparing the differences in water vapor molecular volume dis­
+    In Fig. 12(A), the PDF distribution for volume differs from that in
+                                                                                           tribution and Z-direction water vapor molecular volume distribution,
+Fig. 9(A) as it lacks clear intersections for each line. Therefore, the same
+                                                                                           the influence of ultrasound driven frequency on the cavitation evolution
+limits used in the different pressure cases are adopted to divide the
+                                                                                           process is demonstrated. Higher frequencies restrain the evolution of
+volume distribution into three regions.
+                                                                                           cavitation nuclei, transitioning cavitation from transient to steady and
+    In the first region, the proportion of water vapor molecular increases
+                                                                                           resulting in a weaker cavitation effect.
+from 9.06 % to 13.69 % with the rise in ultrasound driven frequency.
+                                                                                                Fig. 13(A) shows the changes in the largest molecular volume in the
+This increase occurs because the transition from transient to steady
+                                                                                           system over time, with the x-axis normalized to the vibration period.
+                                                                                           During the first ultrasound cycle, the peak value of the largest molecular
+                                                                                           volume increases with frequency. Initially, the system temperature is
+                                                                                           relatively low, indicating weak thermal motion of the water molecules.
+                                                                                           Thus, during the upward movement of the vibrating wall, a cavity with
+                                                                                           almost no water molecules is formed. As frequency increases, the
+                                                                                           vibrating wall’s speed accelerates, resulting in larger cavity between the
+                                                                                           fixed wall and vibrating wall, leading to an increase in the largest mo­
+                                                                                           lecular volumes in the first cycle. From the second cycle onward, except
+                                                                                           for the 20 GHz condition, the peak value of the largest molecular volume
+                                                                                           decreases with increasing frequency due to the sharp rise in system
+                                                                                           temperature after the first cycle. This rise enhances thermal motion,
+                                                                                           filling the cavity with more water molecules. At 20 GHz, the significant
+                                                                                           frequency increase weakens the cavitation effect, conforming to the
+                                                                                           aforementioned pattern from the third cycle onward. The zoomed co­
+                                                                                           ordinates in Fig. 13(A) show that as ultrasonic frequency increases, the
+                                                                                           cavitation time lengthens. At 20 GHz, there is no intersection point
+                                                                                           between 30 % of the maximum bubble radius and the bubble radius
+                                                                                           change curve. The high-frequency vibration prevents the bubble from
+                                                                                           being fully compressed after expansion, resulting in no intersection
+                                                                                           point for 20 GHz. Fig. 13(B) shows that despite different initial cavita­
+                                                                                           tion states, the gas phase content variation pattern becomes consistent
+                                                                                           after several cycles. With increasing vibration frequency, the maximum
+                                                                                           gas phase content decreases, and the minimum content after compres­
+                                                                                           sion also decreases. At 20 GHz, high-frequency vibration results in
+                                                                                           insufficient compression after expansion, preventing a significant
+Fig. 11. VP face number distribution in the stretched MDS system under ul­                 decrease in gas phase content.
+trasound stimulation of different frequency (the purple dotted line represents                  The results for different ultrasound frequencies show that at lower
+the line separator). (For interpretation of the references to colour in this figure        frequencies, cavitation is transient, with bubbles collapsing at the end of
+legend, the reader is referred to the web version of this article.)                        each cycle, leaving cavitation nuclei that make subsequent cavitation
+
+                                                                                      10
+W. Lin et al.                                                                                                                 Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+
+
+Fig. 12. (A) VP volume distribution at cavitation states under different ultrasound frequency with logarithmic horizontal axis. (B), (C), (D) and (E) represent gaseous
+status molecular distribution along Z direction under stimulation of different frequency ultrasound, respectively.
+
+
+
+
+      Fig. 13. Temporal evolution of (A) largest molecular volume and (B) gaseous status molecular fraction stimulated by ultrasound of different frequency.
+
+
+easier. At significantly higher frequencies, cavitation transitions to a               ultrasound cycle, driven by compression effects. In subsequent cycles,
+steady state, where bubbles are compressed but do not collapse, weak­                  the periodic formation and collapse of cavitation bubbles followed the
+ening the local high-temperature hotspots and micro-jet effects associ­                sinusoidal nature of the ultrasonic forces, demonstrating a consistent
+ated with cavitation.                                                                  and repeatable cavitation pattern.
+                                                                                           Impact of ultrasonic pressure on cavitation: Higher ultrasound
+5. Conclusions                                                                         pressures were found to amplify cavity volumes and drive the transition
+                                                                                       from steady-state to transient cavitation. Higher pressures facilitate the
+    In the present study, the molecular dynamics simulation method is                  growth and collapse of cavitation bubbles, resulting in the formation of
+conducted to investigate the cavitation process of water under sinusoi­                larger cavities in the system’s central region while concentrating small-
+dal ultrasonic forces with varying pressures and frequencies. The evo­                 volume water molecules near the walls. Notably, while the maximum
+lution of cavitation and water molecular behavior is analyzed in detail                bubble size varies with pressure, the cavitation time remains fixed at
+using Voronoi tessellation. The findings provide insights into the effects             one-quarter of the ultrasound period. This consistency emphasizes that
+of ultrasound parameters on cavitation dynamics and their underlying                   pressure amplitude governs the scale of cavitation effects, such as
+mechanisms. The conclusions are summarized as follows.                                 localized hotspots and micro-jet impacts during bubble collapse.
+    Cavitation evolution analysis: During transient cavitation, the                        Impact of ultrasonic frequency on cavitation: Increasing ultra­
+molecular dynamics simulation system exhibited significant tempera­                    sound frequency suppresses Z-direction expansion, leading to smaller
+ture increases and intensified molecular motion during the initial                     cavities and steady-state cavitation, where bubbles fail to achieve
+
+                                                                                  11
+W. Lin et al.                                                                                                                                    Ultrasonics Sonochemistry 120 (2025) 107445
+
+
+complete collapse during each cycle. This incomplete collapse di­                                    [6] Q.T. Nguyen, V.T. Nguyen, T.H. Phan, T.N. Duy, S.H. Park, W.G. Park, Numerical
+                                                                                                         study of dynamics of cavitation bubble collapse near oscillating walls, Phys. Fluids
+minishes localized energy concentrations, reducing the intensity of
+                                                                                                         35 (2023) 013306.
+hotspots and micro-jets. At ultra-high frequencies, such as 20 GHz, the                              [7] W.X. Lin, Y.L. Wu, G.C. Su, J. Xiao, S.M. Wang, Ultrasound irradiation for
+rapid oscillations prevent bubbles from compressing to critical di­                                      upgrading vacuum residue: a comprehensive study on its effects on rheological,
+mensions, sustaining a higher proportion of gas-phase content and                                        structural, thermal behavior, and catalytic hydrocracking Performance, Ind. Eng.
+                                                                                                         Chem. Res. 62 (2023) 21120–21129.
+significantly limiting cavitation effects. Conversely, lower frequencies                             [8] Y.T. Didenko, W.B. McNamara, K.S. Suslick, Temperature of Multibubble
+encourage transient cavitation, allowing bubbles to fully collapse and                                   Sonoluminescence in Water, Chem. A Eur. J. 103 (1999) 10783–10788.
+generate stronger localized effects. As frequency rises, cavitation nuclei                           [9] Y.T. Didenko, W.B. McNamara Iii, K.S. Suslick, Molecular emission from single-
+                                                                                                         bubble sonoluminescence, Nature 407 (2000) 877–879.
+have less time to expand into larger cavities, shifting the gaseous status                          [10] M. Petkovšek, A. Kržan, A. Šmid, E. Žagar, M. Zupanc, Degradation of water
+molecular distribution from rectangular to trapezoidal and eventually to                                 soluble poly(vinyl alcohol) with acoustic and hydrodynamic cavitation: laying
+triangular profiles, indicating a concentration of cavities in the center of                             foundations for microplastics, npj Clean Water 6 (2023) 35.
+                                                                                                    [11] K. Yasui, Alternative model of single-bubble sonoluminescence, Phys. Rev. E 56
+bubbles.                                                                                                 (1997) 6750–6760.
+    Through a comprehensive analysis, this study advances our under­                                [12] H. Ferkous, S. Merouani, O. Hamdaoui, Y. Rezgui, M. Guemini, Comprehensive
+standing of ultrasound-induced cavitation dynamics by revealing the                                      experimental and numerical investigations of the effect of frequency and acoustic
+                                                                                                         intensity on the sonolytic degradation of naphthol blue black in water, Ultrason.
+molecular-scale mechanisms underlying cavitation inception and                                           Sonochem. 26 (2015) 30–39.
+continuous cavitation activity. The innovative methodology of applying                              [13] Y.A. Gadi Man, F.J. Trujillo, A new pressure formulation for gas-compressibility
+ultrasonic forces directly within a molecular dynamics simulation sys­                                   dampening in bubble dynamics models, Ultrason. Sonochem. 32 (2016) 247–257.
+                                                                                                    [14] Y.J. Chen, X.J. Chen, B. Yu, W.J. Zhou, Q. Cao, W.Q. Tao, Investigation of water
+tem not only bridges macroscopic ultrasound parameters with micro­
+                                                                                                         bubble nucleation by using molecular dynamics simulation, J. Mol. Liq. 334 (2021)
+scopic cavitation phenomena but also lays the groundwork for exploring                                   116037.
+sonochemical effects.                                                                               [15] B.X. Li, Y.W. Gu, M. Chen, Cavitation inception of water with solid nanoparticles: A
+                                                                                                         molecular dynamics study, Ultrason. Sonochem. 51 (2019) 120–128.
+                                                                                                    [16] D.W. Zhang, C.A. Duan, J. Guan, S.X. Chen, X.L. Ha, T.L. Liu, D.P. Liu, S.Z. Tang,
+CRediT authorship contribution statement                                                                 Molecular dynamics simulation of ultrasound cavitation occurring in copper–water
+                                                                                                         nanofluid, Phys. Fluids 35 (2023).
+   Weixiang Lin: Validation, Formal analysis, Writing – original draft,                             [17] P. Wang, W. Gao, J. Wilkerson, K.M. Liechti, R. Huang, Cavitation of water by
+                                                                                                         volume-controlled stretching, Extreme Mech. Lett. 11 (2017) 59–67.
+Conceptualization, Software, Data curation, Investigation. Xudong                                   [18] D.W. Zhang, J. Guan, M.Z. Li, S.X. Chen, S.Z. Tang, X.L. Ha, J.B. Song, Near-wall
+Duan: Writing – original draft, Investigation, Conceptualization, Soft­                                  cavitation effect: a molecular dynamics study, Langmuir 39 (2023) 12975–12986.
+ware. Song He: Investigation, Software, Conceptualization. Jiarui                                   [19] M. Hoang Viet, P. Derreumaux, P.H. Nguyen, Nonequilibrium all-atom molecular
+                                                                                                         dynamics simulation of the bubble cavitation and application to dissociate amyloid
+Wang: Supervision, Funding acquisition, Writing – review & editing,                                      fibrils, J. Chem. Phys. 145 (2016) 174113.
+Formal analysis. Simin Wang: Supervision, Conceptualization, Funding                                [20] H. Okumura, S.G. Itoh, Amyloid fibril disruption by ultrasonic cavitation:
+acquisition, Writing – review & editing.                                                                 nonequilibrium molecular dynamics simulations, J. Am. Chem. Soc. 136 (2014)
+                                                                                                         10549–10552.
+                                                                                                    [21] H. Wu, F. Niu, N. Gui, X. Yang, J. Tu, S. Jiang, A thermal resistance model of
+Declaration of competing interest                                                                        conduction–thermal radiation heat transfer in pebble-bed nuclear reactors, Exp.
+                                                                                                         Comput. Multiph. Flow 6 (2024) 59–66.
+                                                                                                    [22] K. Yasui, Variation of Liquid Temperature at Bubble Wall near the
+    The authors declare the following financial interests/personal re­
+                                                                                                         Sonoluminescence Threshold, J. Phys. Soc. Jpn. 65 (1996) 2830–2840.
+lationships which may be considered as potential competing interests:                               [23] J.L.F. Abascal, C. Vega, A general purpose model for the condensed phases of
+Jiarui Wang reports financial support was provided by National Science                                   water: TIP4P/2005, J. Chem. Phys. 123 (2005) 234505.
+Basis Research Plan in Shaanxi Province of China. Jiarui Wang reports                               [24] V.P. Filippova, S.A. Kunavin, M.S. Pugachev, Calculation of the parameters of the
+                                                                                                         Lennard-Jones potential for pairs of identical atoms based on the properties of solid
+financial support was provided by Tsinghua University Key Laboratory                                     substances, Inorg. Mater. Appl. Res. 6 (2015) 1–4.
+of Advanced Reactor Engineering and Safety of Ministry of Education.                                [25] L.Z. Ye, X.J. Zhu, Y. He, T.J. Song, Effect of frequency ratio and phase difference on
+Jiarui Wang reports financial support was provided by National Natural                                   the dynamic behavior of a cavitation bubble induced by dual-frequency
+                                                                                                         ultrasound, Chem. Eng. Process. - Process Intesif. 165 (2021) 108448.
+Science Foundation of China. If there are other authors, they declare that                          [26] X. Wang, W.Z. Chen, M. Zhou, Z.K. Zhang, L.I. Zhang, Dynamics of double bubbles
+they have no known competing financial interests or personal re­                                         under the driving of burst ultrasound, Ultrason. Sonochem. 84 (2022) 105952.
+lationships that could have appeared to influence the work reported in                              [27] E. Hasani Malekshah, W. Wróblewski, Merging theory-based cavitation model
+                                                                                                         adaptable with non-condensable gas effects in prediction of compressible three-
+this paper.                                                                                              phase cavitating flow, Int. J. Heat Mass Transf. 196 (2022) 123279.
+                                                                                                    [28] P. Guida, G. Viciconte, A. Ceschin, E. Colleoni, F.E. Hernández Pérez, S. Saxena, H.
+Acknowledgments                                                                                          G. Im, W.L. Roberts, Numerical model of an ultrasonically induced cavitation
+                                                                                                         reactor and application to heavy oil processing, Chemical Engineering Journal
+                                                                                                         Advances 12 (2022) 100362.
+    This work was supported by the Natural Science Basis Research Plan                              [29] R. Toegel, B. Gompf, R. Pecha, D. Lohse, Does Water Vapor Prevent Upscaling
+in Shaanxi Province of China (No. 2023-JC-QN-0503), the Key Labora­                                      Sonoluminescence? Phys. Rev. Lett. 85 (2000) 3165–3168.
+                                                                                                    [30] O. Louisnard, A simple model of ultrasound propagation in a cavitating liquid. Part
+tory of Advanced Reactor Engineering and Safety, Ministry of Education,
+                                                                                                         I: Theory, nonlinear attenuation and traveling wave generation, Ultrason.
+Tsinghua University (ARES-2022-01) and the National Natural Science                                      Sonochem. 19 (2012) 56–65.
+Foundation of China (No. 22308273).                                                                 [31] W. Xu, R.S. Zhu, J. Wang, Q. Fu, X.L. Wang, Y.Y. Zhao, G.H. Zhao, Molecular
+                                                                                                         dynamics simulations of the distance between the cavitation bubble and
+                                                                                                         benzamide wall impacting collapse characteristics, J. Clean. Prod. 352 (2022)
+References                                                                                               131633.
+                                                                                                    [32] Y.S. Zhou, B.X. Li, Y.W. Gu, M. Chen, A molecular dynamics simulation study on
+ [1] P. Zhang, C. Chen, M. Feng, C. Sun, X. Xu, Hydroxide and hydronium ions                             the cavitation inception of water with dissolved gases, Mol. Phys. 117 (2019)
+     modulate the dynamic evolution of nitrogen nanobubbles in water, J. Am. Chem.                       1894–1902.
+     Soc. (2024).                                                                                   [33] J.C.G. Montoro, J.L.F. Abascal, The voronoi polyhedra as tools for structure
+ [2] F. Grieser, P.K. Choi, N. Enomoto, H. Harada, K. Okitsu, K. Yasui, Sonochemistry                    determination in simple disordered systems, J. Phys. Chem. 97 (1993) 4211–4215.
+     and the acoustic bubble, Elsevier, Amsterdam, 2015.                                            [34] J.L.F. Abascal, M.A. Gonzalez, J.L. Aragones, C. Valeriani, Homogeneous bubble
+ [3] N.S.M. Yusof, S. Anandan, P. Sivashanmugam, E.M.M. Flores, M. Ashokkumar,                           nucleation in water at negative pressure: a Voronoi polyhedra analysis, J. Chem.
+     A correlation between cavitation bubble temperature, sonoluminescence and                           Phys. 138 (2013) 084508.
+     interfacial chemistry – A minireview, Ultrason. Sonochem. 85 (2022) 105988.                    [35] M. Pellegrin, Y. Bouret, F. Celestini, X. Noblin, Cavitation mean expectation time in
+ [4] D. Qin, S. Lei, B. Chen, Z.Y. Li, W. Wang, X.J. Ji, Numerical investigation on                      a stretched lennard-jones fluid under confinement, Langmuir 36 (2020)
+     acoustic cavitation characteristics of an air-vapor bubble: effect of equation of state             14181–14188.
+     for interior gases, Ultrason. Sonochem. 97 (2023) 106456.
+ [5] Z.D. Wang, Z.P. Shi, L.Y. Liu, Numerical simulation of cavitation performance in a
+     scaled-up bath-type sonoreactor considering inhomogeneous bubble cloud, Chem.
+     Eng. J. 465 (2023) 143070.
+
+
+                                                                                               12
+

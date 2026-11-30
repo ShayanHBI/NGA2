@@ -1,0 +1,802 @@
+                                                                     Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+                                                                       Contents lists available at ScienceDirect
+
+
+                                                                   Ultrasonics Sonochemistry
+                                                             journal homepage: www.elsevier.com/locate/ultson
+
+
+
+
+Numerical simulation of cavitation threshold in water and viscoelastic
+medium based on bubble cluster dynamics☆
+Xiaozhuo Shen a,b , Pengfei Wu a,b,* , Weijun Lin a,b,*
+a
+    State Key Laboratory of Acoustics, Institute of Acoustics and Marine Information, Chinese Academy of Sciences, Beijing 100190, China
+b
+    University of Chinese Academy of Sciences, Beijing 100049, China
+
+
+
+
+A R T I C L E I N F O                                        A B S T R A C T
+
+Keywords:                                                    The ultrasonic cavitation threshold is a significant area of research in therapeutic ultrasound. This study conducts
+Cavitation threshold                                         a numerical simulation of the ultrasound cavitation threshold by solving the dynamic equations of bubble
+Bubble cluster dynamics                                      clusters composed of bubbles with varying sizes. The effects of different criteria for cavitation threshold, bubble
+Viscoelasticity
+                                                             dynamics models, medium types, viscoelasticity and number of bubbles on the cavitation threshold are analyzed.
+                                                             Moreover, a comparison is made between calculation outcomes and those from previous experimental research.
+                                                             The results show that the relationship between the cavitation threshold P and frequency f can be expressed as P =
+                                                             Af α + B, where A, B and α depend on the properties of the medium and different criteria of cavitation threshold.
+                                                             As the number of bubbles increases, the cavitation threshold initially rises and then falls, indicating a non-
+                                                             monotonic trend. Furthermore, the influence of the medium’s shear modulus on the cavitation threshold is
+                                                             more intricate, and the cavitation threshold in viscoelastic medium is not consistently higher than that in water.
+                                                             Among all parameters in this study, the cavitation threshold is more sensitive to the change of frequency.
+
+
+
+
+1. Introduction                                                                                    radius (e.g., Rmax ≥ 2R0 [17], where Rmax and R0 are the maximum
+                                                                                                   radius during the bubble vibration and the initial radius of the bubble),
+    Acoustic cavitation refers to the formation and subsequent dynamic                             bubble wall velocity (e.g., Umax ≥ cl [18] and Umax ≥ cg [19], with Umax
+behavior of bubbles when a liquid suffers from a sufficient pressure drop                          denoting the maximum vibration velocity of the bubble wall during
+[1]. It is highly valuable across numerous domains, including biomed­                              vibration, cl and cg being the sound velocities of the liquid outside the
+ical engineering [2–4], food processing [5,6], petrochemical industry                              bubble and the gas inside the bubble, respectively), temperature inside
+[7,8], environmental treatment [9,10] and chemical reactions catalysis                             the bubble (e.g., Tmax ≥ 1550 K [20] and Tmax ≥ 5000 K [21], where
+[11–13]. In medical science, microbubbles not only serve as contrast                               Tmax is the maximum temperature inside the bubble during the vibra­
+agents to enhance the imaging quality and diagnostic efficiency [14],                              tion), as well as criteria based on subharmonic components [22] and the
+but also play a crucial role in tumor ablation treatment [15]. However,                            broadband noise [23] in the cavitation noise spectrum. The cavitation
+cavitation may also lead to mechanical or thermal damage to healthy                                thresholds derived from these diverse criteria exhibit variations.
+biological tissues surrounding the treatment target. Therefore, precise                                Three general types of methods can be used in the research of the
+control of ultrasonic parameters is essential to minimize the risk of un­                          cavitation threshold, i.e., theoretical approaches [16], experimental
+necessary damage. The acoustic cavitation threshold refers to the min­                             investigations [24–26], and numerical simulations [27–29]. The clas­
+imum sound pressure amplitude required to induce cavitation in a liquid                            sical Blake cavitation threshold theory provides a certain degree of
+under defined conditions [16]. A comprehensive understanding and                                   insight into the difficulty of nucleated cavitation; however, it neglects
+precise control of the cavitation threshold are crucial for ensuring the                           the impact of frequency, thereby diminishing the accuracy of its pre­
+safety of therapeutic ultrasound treatments and for developing more                                dictions in the high-frequency range (several megahertz) [30]. Since the
+effective therapeutic methods. Several different criteria are used to                              theory of bubble dynamics can provide a reference for the motion of
+determine the onset of cavitation, including those based on bubble                                 bubbles in the cavitation field, it can also be used for the numerical
+
+
+
+    ☆
+      This article is part of a special issue entitled: ‘Power Ultrasound & Cavitation’ published in Ultrasonics Sonochemistry.
+    * Corresponding authors at: State Key Laboratory of Acoustics, Institute of Acoustics and Marine Information, Chinese Academy of Sciences, Beijing 100190, China.
+      E-mail addresses: wpf@mail.ioa.ac.cn (P. Wu), linwj@mail.ioa.ac.cn (W. Lin).
+
+https://doi.org/10.1016/j.ultsonch.2025.107414
+Received 19 March 2025; Received in revised form 16 May 2025; Accepted 1 June 2025
+Available online 2 June 2025
+1350-4177/© 2025 The Authors. Published by Elsevier B.V. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+X. Shen et al.                                                                                                          Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+calculation of the cavitation threshold. In this regard, Sponer [20] used         significantly influence the bubble dynamics behavior [39–45]. These
+the Keller equation to simulate nonlinear oscillations of a single bubble         factors, in turn, impact the calculation of the cavitation threshold. So far,
+in water, and found that the cavitation threshold increases with vis­             there have been no numerical calculations of the cavitation threshold for
+cosity, especially in the high-frequency (10 MHz) region, and an in­              bubble clusters containing a large number of bubbles of different sizes,
+crease in surface tension also raises the cavitation threshold. Hong et al.       and no quantitative relationship between the cavitation threshold and
+[31] employed the Rayleigh-Plesset and Keller-Miksis equations to                 frequency in such case either. To fill in this gap, this study employed
+simulate the bubble dynamics behaviors, incorporating the energy                  numerical simulations to investigate the variations in the cavitation
+equations for both the bubble and liquid regions along with the phase             threshold in water and viscoelastic media by using a previously bubble
+transition rate. This approach allowed them to develop a numerical                cluster dynamics model we have previously established [46]. Then we
+model for determining the cavitation threshold of a single bubble in              gave the empirical equations of cavitation threshold versus frequency
+water. The numerical calculation results show that phase change vapor             under different criteria. The effects of different cavitation threshold
+has significant influences on the bubble dynamics during acoustic                 criteria, bubble dynamics models, the number of bubbles and the me­
+cavitation. With the increase of bubble size and frequency, the cavita­           dium’s viscoelasticity on the cavitation threshold were systematically
+tion threshold will exceed the Black threshold. Yang et al. [32] devel­           analyzed, and also compared the calculation results with the experi­
+oped a single-bubble dynamics model in a viscoelastic medium and                  mental data of previous researchers. The work aims to enhance our
+predicted the cavitation threshold using the Rmax ≥ 2R0 criterion, and            understanding and predictive capabilities regarding ultrasonic cavita­
+they found that the presence of elasticity increased the threshold of in­         tion phenomena, thereby providing more accurate theoretical guidance
+ertial cavitation. Wang et al. [33] numerically solved the dynamics               for its applications in ultrasound therapy and industrial processes. Not
+equation of a single bubble in viscoelastic medium and investigated the           only will this study help optimize the application effects of ultrasound
+effect of dual-frequency excitation on the cavitation threshold by using          technology, but it may also offer novel perspectives and methodologies
+the Rmax ≥ 2R0 criterion, and their findings revealed that introducing an         for future research on the cavitation threshold.
+additional acoustic wave frequency significantly reduced the inertial
+cavitation threshold. Specifically, the cavitation threshold was found to         2. Theoretical foundation
+be lower when the two frequency components had the same amplitude,
+a phase difference of 0, and a larger frequency difference. Suo et al. [34]           In this study, we employ the bubble cluster dynamics model we
+used a single-bubble model to numerically simulate the cavitation                 previously developed [46], which is grounded on the Keller-Miksis
+threshold in water and viscoelastic medium under dual-frequency and               bubble dynamics equations and the Kelvin-Voigt viscoelastic constitu­
+triple-frequency ultrasonic excitation. They selected the judgment                tive relationship. The Kelvin-Voigt model is chosen here because of the
+criteria of the cavitation threshold as Rmax ≥ 2R0 and Umax ≥ cl, and             simpler form of its constitutive equation and the fact that there do exist
+concluded that on the basis of the dual-frequency excitation, the intro­          some properties of biological tissues that can be described by it (such as
+duction of a third frequency component can further reduce the cavita­             the liver) [47]. In addition, this model also provides some experimental
+tion threshold, but the effect of its enhancement is relatively small, and        data [48], which offers the possibility of comparing theoretical calcu­
+the combination effect may be weaker than single-frequency excitation             lation results with experimental data under certain conditions.
+if there is a multiplicative relationship between two frequencies. Some               This model enables us to characterize the vibration behavior of a
+scholars further used GPU accelerated computation to analyze the effect           bubble cluster containing a large number of bubbles of varying sizes in a
+of dual-frequency ultrasound on cavitation thresholds [35,36]. Qin et al.         viscoelastic medium.
+[37] established the envelope double-bubble model in viscoelastic me­                 The number of types of bubble radius in the bubble cluster is q, and
+dium and performed numerical calculations to determine the cavitation             the initial radius for the bubble of each radius is R0i, the instantaneous
+threshold by Rmax ≥ 2R0 criterion. They found that the inertial cavita­           radius is Ri(t) (i = 1,2,…,q). The vibration of a bubble of the i-th (i = 1,2,
+tion threshold decreases as bubble surface tension increases, and rises           …,q) size can be described by the following equation:
+with an increase in shell viscoelasticity. Furthermore, as the distance           ⎛          ⎞             ⎛       ⎞ ⎛              ⎞
+between bubbles decreases or the initial radius of larger bubbles in­                                 3                                         ∑ (
+                                                                                                                                                 q
+                                                                                  ⎝1 −   Ṙi             2
+                                                                                             ⎠Ri R̈i + Ṙ ⎝1 − Ṙi ⎠ = ⎝1 + ⎠ pi + Ri dpi −
+                                                                                                                               Ṙ i                           2
+                                                                                                                                                     Sj 2Rj Ṙj
+creases, the inertial cavitation threshold progressively rises.                          cl           2  i
+                                                                                                               3cl              cl ρ ρcl dt     j=1
+    The research on cavitation threshold faces many challenges in                                                                )
+practical applications. In therapeutic ultrasound, high-frequency signals                                              + R2j R̈j
+are predominantly used. However, the classical Blake cavitation
+threshold theory does not account for frequency effects, leading to                                                                                            (1)
+inaccuracies in high-frequency scenarios. Compared with low-frequency                 where
+signals, the attenuation of high-frequency signals is more rapid, this                 (                )( )3κ
+characteristic may lead to the loss of effective information, affect the                            2σ    R0i              2σ 4μ       4G ( 3
+                                                                                  pi = p0 − pv +               − p0 + pv −   −   Ṙi −      Ri
+accuracy of cavitation event detection, and further affect the judgment                             R0i   Ri               Ri Ri       3R3i
+                                                                                             )
+of cavitation threshold. In addition, high-frequency ultrasound is often               − R30i − ps (t)                                                         (2)
+accompanied by the coupling of thermal effect and mechanical effect.
+The heat generated by the cavitation effect may change the local char­                ρ is the density of the liquid outside the bubble, R is the instanta­
+acteristics of the medium, thereby affecting the cavitation threshold.            neous radius of the bubble, the addition of ⋅ above represents the de­
+Furthermore, the biological tissue is a kind of viscoelastic medium with          rivative of time, cl is the sound velocity in the medium, p0 is the ambient
+complex constitutive relations [38]. The growth and collapse processes            static pressure, pv is the vapor pressure inside the bubble, σ is the surface
+of cavitation bubbles in it are regulated by viscosity, shear modulus,            tension coefficient of the bubble, κ is the polytropic index of the gas, μ
+relaxation time, etc., and their dynamic behaviors are different from             and G are the viscosity and shear modulus of the medium, respectively,
+those in Newtonian fluids. These nonlinear responses make the tradi­              ps(t) is the instantaneous driving sound pressure:
+tional bubble dynamics model based on Newtonian fluids can not be                 ps (t) = − pa sin(2πft)                                                      (3)
+directly applied to the determination of the cavitation threshold of
+biological tissue.                                                                   The model assumes that all the bubbles of the same size are uni­
+    In the field of therapeutic ultrasound, ultrasonic cavitation typically       formly distributed and vibrate, so
+occurs as bubble clusters within biological tissues. The interactions
+among bubbles, as well as the viscoelasticity of the medium,
+
+                                                                              2
+X. Shen et al.                                                                                                                          Ultrasonics Sonochemistry 119 (2025) 107414
+
+       Ni
+       ∑  1
+                     ∫ δri
+                             1                                                                        Attention:
+Si =             ≈              4πni rʹ2 drʹ = 2πni δri2                                (4)           The following conditions need to be met when using the model for
+           r
+        k=1 ik        0      rʹ
+                                                                                                  numerical calculations:
+    rik (i = 1,2,…,q; k = 1,2,…,Ni) represents the distance between the                               a. The number of bubbles in the studied area is sufficient so that Eqs.
+center of the k-th bubble among all (Ni bubbles) of the i-th size and the                         (5) and (6) can be established;
+currently solved bubble. δri (i = 1,2,3…, q) is the distance considered for                           b. To avoid the shielding effect of bubbles, the ratio of the total
+the bubble–bubble interactions of the i-th type, which can be taken as a                          volume of bubbles to the volume of the study area does not exceed 5 %;
+value related to the bubble number density (ni) − the average bubble                                  c. To satisfy the condition of simultaneous vibration of bubbles of
+distance [49,50]:                                                                                 each size, the average bubble distance δri is not more than one eighth of
+                                                                                                  the wavelength, i.e., δri < λ/8.
+           1
+δri =                                                                                   (5)
+        (ni )1/3
+                                                                                                  3.1. Comparison of cavitation thresholds under different criteria (In water
+    Substituting Eq. (5) into Eq. (4), we can get                                                 and viscoelastic medium)
+
+Si = 2πn1/3
+        i                                                                               (6)            Fig. 1 and Fig. 2 show the relationship between the cavitation
+   Details regarding the model establishment can be referred to [46].                             threshold and the frequency in water and viscoelastic medium calcu­
+   Our assumption is that the gas within the nucleus behaves as an ideal                          lated by the Multi-bubble with different radii model under five criteria.
+gas and the transition from the initial state to a radius R(t) is an adiabatic                    Here the number of bubbles ’Number’ is 4 × 105. We also calculated the
+process. Therefore, the temperature within the bubble can be deter­                               value of the Blake cavitation threshold. As the larger the initial radius of
+mined by the following equation:                                                                  the bubble, the lower the Blake cavitation threshold. In the bubble
+                                                                                                  cluster, the Blake cavitation threshold of the largest bubble (R0 = 10 μm)
+         ( )κ− 1      ( )3(κ− 1)
+          V0           R0                                                                         represents that of this bubble cluster, which is 102.5 kPa. Since it does
+T = T0           = T0                                                                   (7)
+          V            R                                                                          not reflect the relationship with frequency, the value of the Blake
+                                                                                                  cavitation threshold is marked with a hollow pentagram at a horizontal
+   T0 is the initial temperature inside the bubble, and here κ is the
+                                                                                                  coordinate (frequency) of 0. Some previous experimental results
+adiabatic coefficient of the gas.
+                                                                                                  [51–53] are also labeled in Fig. 1. The image of the frequency range
+                                                                                                  0–400 kHz indicated by the arrow is enlarged and displayed with a gray
+3. Numerical calculations and analysis
+                                                                                                  background in the upper middle part of Fig. 1. It can be seen that the
+                                                                                                  Blake cavitation threshold is closer to the numerical calculation curves
+    The bubble dynamics equation is solved numerically by using the
+                                                                                                  at low frequencies (about 20 kHz), and its difference between the nu­
+adaptive four-fifth-order Runge-Kutta algorithm with variable step size.
+                                                                                                  merical calculation curves and experimental results gradually increases
+The target equation Eq. (1) (a system of differential equations containing
+                                                                                                  as the frequency rises.
+q second-order differential equations) is written in matrix form to
+                                                                                                       The calculation reveals that the curves in Fig. 1 and Fig. 2 can be
+facilitate its solution. The solution to the equation is the bubble radius
+                                                                                                  expressed in the form of P = Af α + B, where P (in Pa) represents the
+function R(t) and bubble wall velocity U(t). Subsequently, R(t) is
+                                                                                                  cavitation threshold, f (in Hz) represents the frequency, A, B and α
+substituted into Eq. (7) to calculate the temperature T. In the following
+                                                                                                  depend on the medium properties and different criteria of the cavitation
+numerical calculations, liver is selected as the specific viscoelastic me­
+                                                                                                  threshold. Specifically, writing the cavitation thresholds determined by
+dium, with its parameter values sourced from the literature [36]. Unless
+                                                                                                  Rmax ≥ 2R0, Umax ≥ cg, Umax ≥ cl, Tmax ≥ 1550 K and Tmax ≥ 5000 K as PR,
+otherwise specified, the values of parameters are shown in Table 1,
+                                                                                                  Pcg, Pcl, PT1, PT2, respectively. The values of A, B and α can be obtained by
+where ’Number of bubble radius types’ is for the Multi-bubble with
+                                                                                                  fitting the curves in Fig. 1 and Fig. 2, as shown in Table 2. In water, the
+different radii model. In this model, as long as cavitation occurs in a
+                                                                                                  value of constant term B of the criteria Umax ≥ cg is 9 × 104, which is
+bubble of any size, it is considered that the excitation sound pressure
+                                                                                                  closest to the Blake cavitation threshold. It can be found that with the
+amplitude has reached the cavitation threshold (This statement is
+                                                                                                  exception of PT1 and PT2 in viscoelastic medium, the exponential term α
+explained in detail in Section 3.1). In this study, 60 cycles were calcu­
+                                                                                                  takes a value between 0.5 and 1. α in viscoelastic medium is generally
+lated for the solution of Eq. (1). To avoid the influence of transient
+                                                                                                  greater than that in water.
+processes, the data within the 35th to 55th cycle were selected to
+                                                                                                       As shown in Fig. 1 and Fig. 2, due to the existence of viscoelasticity,
+determine the cavitation threshold. Unless otherwise specified, it is
+                                                                                                  the cavitation threshold in the viscoelastic medium is generally higher
+considered that the number of bubbles of each size is the same, which is
+                                                                                                  than that in water at the same frequency, and the cavitation threshold
+Number/q.
+                                                                                                  curves in the viscoelastic medium are smoother than those in water
+                                                                                                  (more obvious above 1000 kHz). No matter it is in water or in the
+                                                                                                  viscoelastic medium, the cavitation threshold with the increase of the
+Table 1
+Parameter values in numerical calculations.                                                       frequency shows an upward trend. Because both the acoustic oscillation
+                                                                                                  period and the duration of the rarefaction phase are shortened with the
+                                                           Water       Viscoelastic medium
+                                                                                                  increase of frequency, it is not easy to generate cavitation bubbles [54]
+  Surface tension coefficient σ (N/m)                      0.0725      0.056                      and to accumulate energy in the cavitation bubbles. Therefore, in order
+  Sound velocity cl (m/s)                                  1500        1549
+                                                                                                  to generate acoustic cavitation at high frequencies, there must be a
+  Density ρ (kg/m3)                                        998         1060
+  Viscosity μ (mPa⋅s)                                      1           9                          higher sound pressure.
+  Shear modulus G (kPa)                                    0           40                              The highest cavitation thresholds are determined by Tmax ≥ 5000 K
+  Static pressure p0 (kPa)                                 101.3                                  and Umax ≥ cl criteria, followed by Umax ≥ cg, Tmax ≥ 1550 K and Rmax ≥
+  Vapor pressure pv (kPa)                                  2.33                                   2R0 in that order. In water, the cavitation thresholds determined by
+  Adiabatic coefficient κ                                  1.4
+  Initial temperature inside the bubble T0 (K)             290
+                                                                                                  Tmax ≥ 5000 K can reach 2000 kPa at a frequency of 2500 kHz, whereas
+  Sound velocity of the gas inside bubbles cg (m/s)        340                                    that determined by Rmax ≥ 2R0 is only 600 kPa. In viscoelastic medium,
+  Initial radius R0 (μm)                                   0.5, 1, 3, 6, 8, 10                    the cavitation threshold determined by Tmax ≥ 5000 K can reach 4800
+  Number of bubble radius types q                          6                                      kPa, while that determined by Rmax ≥ 2R0 is only 1500 kPa. It can be
+  Volume of the bubble cloud V (m3)                        2.7 × 10-8 *
+                                                                                                  found that there is a big difference between the cavitation thresholds
+*: The bubble cloud is a cube with a side length of 3 mm.                                         calculated by different criteria. Only by calculating the cavitation
+
+                                                                                              3
+X. Shen et al.                                                                                                               Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+
+
+                 Fig. 1. Cavitation threshold versus frequency for five criteria calculated by the Multi-bubble with different radii model (in water).
+
+
+
+
+          Fig. 2. Cavitation threshold versus frequency for five criteria calculated by the Multi-bubble with different radii model (in viscoelastic medium).
+
+
+threshold in accordance with the actual conditions can one obtain re­                  experimental results of Tam et al. [53] in 2017 (Fig. 1 solid black circle
+sults with practical implication. For example, when used for treatment,                markers) are closer to the pink curve (Rmax ≥ 2R0).
+the Rmax ≥ 2R0 criterion is the most appropriate criterion due to the                     As mentioned before, since bubbles in a bubble cluster vary in size,
+lower cavitation threshold calculated from the safety point of view. In                the cavitation threshold of a bubble cluster is calculated as follows: as
+water, the experimental results of Gubrielli et al. [51] in 1963 (Fig. 1               long as bubbles of any size reach the cavitation condition, the current
+solid black triangle markers) are closer to the purple (Tmax ≥ 5000 K)                 excitation sound pressure is regarded as the cavitation threshold of the
+and red (Umax ≥ cl) curves. The experimental results of Hodnett et al. in              bubble cluster. The following example is given to explain this point.
+2008 [52] (Fig. 1 solid black diamond marker) is closer to the pink (Rmax              Fig. 3 has two y-axes on the left and right. The values of the blue curve
+≥ 2R0) and the yellow curve (Tmax ≥ 1550 K) at low frequencies. The                    are marked by the left y-axis, which represents the variation of the
+
+                                                                                   4
+X. Shen et al.                                                                                                                Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+Table 2                                                                                   bubbles), the value of the cavitation threshold at this time is very high.
+Values of A, B and α in the fitted curves for cavitation threshold versus frequency           To gain a better understanding of the vibrational characteristics of
+(P = Af α + B) in water and viscoelastic medium.                                          bubbles of varying sizes within a bubble cluster, we plot the frequency
+                                           A              α            B                  response curve, which illustrates the maximum expansion ratio (Rmax /
+  Water                        PR            0.36         0.97         5 × 104
+                                                                                          R0), defined as the ratio of the maximum radius to the initial radius of
+                               PT1          18.03         0.72         5 × 104            the bubble, as a function of frequency. In the case of Multi-bubble with
+                               Pcg         244.6          0.54         9 × 104            different radii, at a given frequency, the maximum value of R / R0 among
+                               Pcl          28.68         0.75         1.7 × 105          all bubbles, regardless of size, is chosen as the representative maximum
+                               PT2           4.10         0.89         1.3 × 105
+                                                                                          expansion ratio for that frequency. The corresponding calculation re­
+  Viscoelastic medium          PR            7.58         0.83         9 × 104
+                               PT1           0.70         1.02         1.3 × 105          sults are shown in Fig. 4.
+                               Pcg           1.38         0.99         1.9 × 105              Fig. 4(a) shows the frequency response curve for the Multi-bubble
+                               Pcl          10.85         0.88         2.3 × 105          with different radii model, while Fig. 4(b), Fig. 4(c), Fig. 4(d) present
+                               PT2           0.47         1.09         2.1 × 105          the frequency response curves for the Single bubble model at R0 = 3 μm,
+                                                                                          6 μm and 10 μm, respectively. In Fig. 4(a), the blue curve (scaled by the
+cavitation threshold with frequency in water calculated by the criterion                  left y-axis) represents the frequency response curve, whereas the red
+of Tmax ≥ 5000 K (i.e., the purple curve in Fig. 1). The red solid circles                solid circles (scaled by the right y-axis) indicate the bubble size that
+are calibrated by the right y-axis, which represents the size of bubbles                  exhibits the maximum expansion ratio at each frequency. Due to their
+undergoing cavitation at the current frequency. As is shown in Fig. 3,                    high density, these circles appear as continuous horizontal red solid and
+when the frequency is lower than 300 kHz, only the bubbles with R0 =                      dashed lines in the figure. The size of bubble with the maximum
+10 μm, 8 μm, 6 μm and 3 μm can reach the cavitation threshold. As the                     response within the bubble cluster varies across different frequency
+frequency rises, generally only the bubbles with R0 = 3 μm can reach the                  ranges. Below 100 kHz, bubbles with R0 = 10 μm exhibit the maximum
+cavitation threshold in the frequency band of 1000 kHz-1800 kHz. As                       expansion ratio, thus determining the frequency response curve within
+the frequency rises above 2000 kHz, only bubbles with R0 = 0.5 μm can                     this frequency range. As the frequency increases to 250kH − 750 kHz,
+reach the cavitation threshold, and the cavitation threshold is very high                 bubbles with R0 = 6 μm display the maximum expansion ratio, char­
+at this point (close to 2000 kPa). In summary, the larger bubbles in the                  acterized by a large amplitude and an obvious response. Consequently,
+cluster reach the cavitation threshold first at lower frequencies. As fre­                the frequency response curve in this range is based on the maximum
+quency increases, the size of the bubbles that first cavitate decreases and               expansion ratio of bubbles with R0 = 6 μm. Similarly, within the 800
+the cavitation threshold rises. At low frequencies, Blake’s cavitation                    kHz-1700 kHz range, bubbles with R0 = 3 μm become dominant, while
+threshold theory indicates that smaller bubbles have higher cavitation                    at frequencies exceeding 1800 kHz, smaller bubbles with R0 = 1 μm
+thresholds. Therefore, the first to cavitate are the large-sized bubbles in               exhibit the most substantial response. In each frequency band, the
+the bubble cluster. As frequency increases, the difference between large                  dominant role in the bubble cluster is played by bubbles of different
+bubbles’ resonance frequency and the current frequency becomes                            sizes. The red-shaded regions in Fig. 4(b), Fig. 4(c), and Fig. 4(d)
+greater. Consequently, these large bubbles have low amplitudes and                        correspond to the frequency bands in which the respective bubbles play
+rarely cavitate. At this time, the small bubbles in the cluster are the most              a dominant role, as indicated in Fig. 4(a).
+likely to reach the cavitation threshold. Due to the reason mentioned
+before (higher frequency means less energy accumulation per cycle for
+
+
+
+
+                    Fig. 3. The cavitation threshold and the corresponding bubble radius calculated by the Tmax ≥ 5000 K criterion (in water).
+
+                                                                                      5
+X. Shen et al.                                                                                                              Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+                                                                                      Notably, the blue curves remain the same across all six subfigures of
+                                                                                      Fig. 5. This consistency arises from the fact that the bubble cluster
+                                                                                      represented by the blue curves encompasses all bubble sizes within the
+                                                                                      same cluster, leading to a unique cavitation threshold. Consequently, the
+                                                                                      blue curves serve as a reference. When the bubble size is small (R0 = 0.5
+                                                                                      μm and R0 = 1 μm represented by Fig. 5(a) and Fig. 5(b)), the red and
+                                                                                      green curves exhibit minimal fluctuation. This indicates that the cavi­
+                                                                                      tation threshold computed by the Multi-bubble with the same radius and
+                                                                                      Single bubble models do not change significantly with frequency in this
+                                                                                      range. Furthermore, for frequencies above 1300 kHz, the amplitudes of
+                                                                                      the red and green curves are lower than the blue curves. As the bubble
+                                                                                      radius increases (i.e., Fig. 5(a)-(f)), the amplitudes of the red and green
+                                                                                      curves computed by Multi-bubble with the same radius and Single
+                                                                                      bubble models increase accordingly. Finally, in the case of R0 = 10 μm
+                                                                                      represented by Fig. 5(f), the amplitude of the red curve is greater than
+                                                                                      that of the green one, whereas the blue curve maintains the lowest
+                                                                                      amplitude, particularly at high frequencies (above 1000 kHz). Above all,
+                                                                                      different bubble dynamics models significantly influence the value of
+                                                                                      cavitation threshold. In practical applications, the selection of an
+                                                                                      appropriate bubble dynamics model depends on the specific re­
+                                                                                      quirements and the primary objectives of the study.
+
+                                                                                      3.3. Comparison of cavitation thresholds in water and viscoelastic
+                                                                                      medium
+
+                                                                                          The preceding subsection analyzed and compared the effect of
+                                                                                      different bubble dynamics models on the cavitation threshold. In this
+                                                                                      section our focus is to examine how variations in medium type influence
+                                                                                      the cavitation threshold.
+                                                                                          Fig. 6 illustrates the frequency variation of cavitation thresholds
+                                                                                      calculated by Rmax ≥ 2R0 under three models in water and viscoelastic
+                                                                                      medium. Specifically, Fig. 6(a) presents results for a Multi-bubble with
+                                                                                      different radii model while Fig. 6(b) and Fig. 6(c) depict the models of
+                                                                                      Multi-bubble with the same radius and Single bubble, respectively, both
+                                                                                      with an initial radius of R0 = 6 μm. Across all models, the red curve
+                                                                                      remains consistently lower than the blue curve over most frequency
+                                                                                      ranges. This indicates that the presence of viscoelasticity results in a
+                                                                                      higher cavitation threshold compared to water under the same condi­
+                                                                                      tions. This trend aligns with our general expectations. However, two
+                                                                                      exceptions are observed: at approximately 360 kHz in Fig. 6(b) and 580
+                                                                                      kHz in Fig. 6(c), the red and blue curves overlap. These two positions are
+Fig. 4. The frequency response curve. (a)Multi-bubble with different radii; (b)
+Single bubble (R0 = 3 μm); (c) Single bubble (R0 = 6 μm); (d) Single bubble (R0
+                                                                                      marked with arrows and magnified (the small black-framed figures in
+= 10 μm).                                                                             Fig. 6(b) and Fig. 6(c)). These points, highlighted with arrows and
+                                                                                      magnified in the inset figures, reveal that at these specific frequencies,
+                                                                                      the red curve surpasses the blue curve in amplitude, indicating that the
+3.2. Comparison of cavitation thresholds in different bubble dynamics
+                                                                                      cavitation threshold in water is higher than that in the viscoelastic
+models (in water)
+                                                                                      medium. Fig. 7 further illustrates these points by presenting the corre­
+                                                                                      sponding bubble radius variations. Fig. 7(a) corresponds to the case of f
+    Following the analysis of the vibration and cavitation characteristics
+                                                                                      = 360 kHz, pa = 110 kPa in Fig. 6(b), and Fig. 7(b) corresponds to the
+of the Multi-bubble with different radii model, this section presents a
+                                                                                      case of f = 580 kHz, pa = 150 kPa in Fig. 6(c). In both cases of Fig. 7(a)
+comparative study with other bubble dynamics models. Specifically,
+                                                                                      and Fig. 7(b), the amplitude of the blue curve exceeds that of the red
+three models are considered, namely, the previously discussed Multi-
+                                                                                      curve, indicating that the normalized bubble radius represented by the
+bubble with different radii, a Multi-bubble with the same radius, and
+                                                                                      blue curve has reached 2. This confirms that under the same excitation
+a Single bubble model. From the preceding subsection, it was estab­
+                                                                                      sound pressure and frequency, cavitation occurs in the viscoelastic
+lished that the cavitation threshold determined by Rmax ≥ 2R0 criterion
+                                                                                      medium, but not in water. This phenomenon is observed in both the
+is the lowest among the evaluated thresholds. Since safety is an impor­
+                                                                                      Multi-bubble with the same radius and Single bubble model. Due to the
+tant factor in ultrasound treatment, the Rmax ≥ 2R0 criterion is adopted
+                                                                                      involvement of nonlinear effects, bubble responses, and other complex
+for all the following calculations of cavitation threshold to ensure a
+                                                                                      factors, it is challenging to generalize that the cavitation threshold in the
+conservative approach in treatment applications.
+                                                                                      viscoelastic medium is always higher than that in water under identical
+    Fig. 5 presents the cavitation threshold as a function of frequency,
+                                                                                      excitation conditions.
+calculated based on the Rmax ≥ 2R0 criterion in water. The horizontal
+                                                                                          By observing and comparing the Multi-bubble with different radii
+axis represents frequency, while the vertical axis denotes the cavitation
+                                                                                      model (Fig. 6(a)) with the Multi-bubble with the same radius model
+threshold. The curves in different colors correspond to different bubble
+                                                                                      (Fig. 6(b)), we raise a question: In the extreme case of Fig. 6(a) − when
+dynamics models; the blue one represents the Multi-bubble with
+                                                                                      the number of R0 = 6 μm bubbles is much greater than that of bubbles of
+different radii model, the red one corresponds to Multi-bubble with the
+                                                                                      other sizes, will the two curves in Fig. 6(b) intersect, that is, the cavi­
+same radius model, and the green one represents the Single bubble case.
+                                                                                      tation threshold in the viscoelastic medium is lower than that in water?
+
+                                                                                  6
+X. Shen et al.                                                                                                               Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+
+
+Fig. 5. Variation of cavitation thresholds with frequency calculated by three models in water. (a) R0 = 0.5 μm; (b) R0 = 1 μm; (c) R0 = 3 μm; (d) R0 = 6 μm; (e) R0 =
+8 μm; (f) R0 = 10 μm; The blue curve: Multi-bubble with different radii. The red curve: Multi-bubble with the same radius. The green curve: Single bubble.
+
+
+
+
+Fig. 6. The relationship of cavitation threshold with frequency calculated by three models in water and viscoelastic medium. (a)Multi-bubble with different radii; (b)
+Multi-bubble with the same radius (R0 = 6 μm); (c) Single bubble (R0 = 6 μm); The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+To check this issue, some additional numerical calculations were done.                closest to the Multi-bubble with the same radius model. However, the
+In the Multi-bubble with different radii model, change the number of                  two curves in Fig. 8(c) do not cross. The blue curve is always higher than
+bubbles of R0 = 6 μm, define the number of R0 = 6 μm bubbles as a                     the red one, that is, the cavitation threshold in the viscoelastic medium
+percentage of the total number of bubbles as Q6, keep the total number                is always higher than that in water. This is somewhat different from the
+of bubbles constant at 4 × 105, change the value of Q6. Except for R0 = 6             rule reflected in Fig. 6(b). Because in the Multi-bubble with different
+μm bubbles, the number of bubbles of other sizes is the same. The                     radii model, although the number of bubbles with R0 = 6 μm is the
+calculation results of the cavitation threshold are shown in Fig. 8. In               largest, it is not necessarily the bubbles with R0 = 6 μm that undergo
+Fig. 8(a), the number of bubbles with R0 = 6 μm is 6.67 × 104, ac­                    cavitation (i.e., the phenomenon reflected in Fig. 3). While in the Multi-
+counting for 16.7 % of the total number of bubbles, this is also a uniform            bubble with the same radius model, there is only one size of bubble, R0
+distribution of the number of bubbles of each size. In Fig. 8(b) and Fig. 8           = 6 μm. If cavitation occurs, it must be that the bubble of this size meets
+(c), the number of bubbles with R0 = 6 μm is 2.5 × 105 and 3.8 × 105                  the cavitation conditions. The setting of models lead to unique patterns
+respectively, accounting for 62.5 % and 95.0 % of the total number of                 in the calculation results of the two figures.
+bubbles. With the increase of Q6, the cavitation threshold gradually                      Similar to Fig. 6, Fig. 9 shows the variation of cavitation thresholds
+decreases. The Q6 = 95 % represented by Fig. 8(c) is the case that is                 with frequency in water and viscoelastic media. Fig. 9(b) and Fig. 9(c)
+
+
+                                                                                  7
+X. Shen et al.                                                                                                               Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+
+
+Fig. 7. Bubble radius versus time curves for the two points labeled in Fig. 4(b) and Fig. 4(c). (a)Multi-bubble with the same radius (R0 = 6 μm) for f = 360 kHz, pa =
+110 kPa; (b) Single bubble (R0 = 6 μm) for f = 580 kHz, pa = 150 kPa; The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+
+
+Fig. 8. The relationship of cavitation threshold with frequency when the proportion of bubbles of R0 = 6 μm in the total number of bubbles Q6 is different. (a) Q6 =
+16.7 %; (b) Q6 = 62.5 %; (c) Q6 = 95.0 %;The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+
+
+Fig. 9. The relationship of cavitation threshold with frequency calculated by three models in water and viscoelastic medium. (a)Multi-bubble with different radii; (b)
+Multi-bubble with the same radius (R0 = 0.5 μm); (c) Single bubble (R0 = 0.5 μm); The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+are respectively the models of Multi-bubble with the same radius and                  the cavitation threshold in Fig. 9(b) and Fig. 9(c) changes less than 300
+Single bubble for R0 = 0.5 μm. It can be seen that in Fig. 9(b) and Fig. 9            kPa, while in Fig. 9(a), the cavitation threshold changes nearly 1500
+(c), both curves show a trend of slowly increasing with frequency, and                kPa.
+there is no situation where the cavitation threshold in the viscoelastic                 Observe the bubbles with R0 = 10 μm. Fig. 10 shows the variation of
+medium is lower than that in water. Within the studied frequency range,               the cavitation threshold with frequency in water and viscoelastic media.
+
+                                                                                  8
+X. Shen et al.                                                                                                             Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+
+
+Fig. 10. The relationship of cavitation threshold with frequency calculated by three models in water and viscoelastic medium. (a)Multi-bubble with different radii;
+(b) Multi-bubble with the same radius (R0 = 10 μm); (c) Single bubble (R0 = 10 μm); The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+Fig. 10(b) and Fig. 10(c) respectively show the models of Multi-bubble               curves start to overlap, and Q10 continues to increase. When it reaches
+with the same radius and Single bubble for R0 = 10 μm. The ampli­                    95 % (Fig. 11(c)), the two curves intersect near f = 190 kHz, pa = 70 kPa.
+tudes of the two curves in Fig. 10(b) and Fig. 10(c) increase with the               Specifically magnified at the position indicated by the black arrow, it
+increase of frequency. Within the studied frequency range, the cavita­               indicates that the cavitation threshold in the viscoelastic medium at this
+tion threshold in Fig. 10(b) and Fig. 10(c) changes approximately 3000               time is lower than that in water, resulting in a situation similar to the
+kPa, while in Fig. 10(a), the cavitation threshold only changes nearly               Multi-bubble with the same radius model shown in Fig. 10(b).
+1500 kPa. From Fig. 6, Fig. 9 and Fig. 10, in the case of Multi-bubble                   To observe the bubble vibration at the intersection of the two curves
+with the same radius and Single bubble models, the larger the bubble                 in Fig. 11(c), the bubble radius curves at f = 190 kHz, pa = 70 kPa and
+radius, the higher the increase amplitude of its cavitation threshold with           Q10 = 95 % were plotted in Fig. 12. The blue curve represents the
+frequency. Similar to Fig. 6, the intersection of the two curves also oc­            calculation results in the viscoelastic medium, and the red curve rep­
+curs in Fig. 10(b) and Fig. 10(c). The detailed situation is magnified and           resents that in water. It can be seen that at this time, the amplitudes of
+marked by the black arrows. In Fig. 10(b), cavitation has occurred in the            almost all sizes of bubbles in the viscoelastic medium will be greater
+viscoelastic medium when f = 180 kHz, pa = 90 kPa, whereas no cavi­                  than those in water. The bubbles with R0 = 8 μm in the viscoelastic
+tation has occurred in the water.                                                    medium (Fig. 12(e)) reach the cavitation criterion Rmax ≥ 2R0, rather
+    Using the same analytical method, in the Multi-bubble with different             than the larger number of bubbles with R0 = 10 μm. Although the
+radii model, change the number of bubbles with R0 = 10 μm, define the                bubbles with R0 = 10 μm do not undergo cavitation, the change in their
+percentage of the number of bubbles with R0 = 10 μm to the total                     number is also one of the factors that promote the bubbles with R0 = 8
+number of bubbles as Q10, keep the total number of bubbles at 4 × 105                μm to reach the cavitation criterion. Therefore, in the cases of the Multi-
+unchanged, and change the value of Q10. Except for the R0 = 10 μm                    bubble with different radius model (Q10 = 95 %) in Fig. 11(c) and the
+bubble, the number of bubbles of other sizes is the same. The calculation            Multi-bubble with the same radius model in Fig. 10(b), although the
+results of the cavitation threshold are shown in Fig. 11. Fig. 11(a) rep­            cavitation threshold in viscoelastic media is lower than that in water in
+resents the situation where the number of bubbles of each size is uni­               both cases, the causes of this phenomenon may not be the same.
+formly distributed. In Fig. 11(b) and Fig. 11(c), the number of bubbles
+with R0 = 10 μm accounts for 62.5 % and 95.0 % of the total number of                3.4. The effect of viscosity and elasticity on the cavitation threshold
+bubbles, respectively. Observe Fig. 11(a)-(c). With the increase of Q10,
+the cavitation threshold in the viscoelastic medium represented by the                   To further investigate the influence of the viscoelasticity of the me­
+blue curve gradually decreases, but the decrease is not significant, while           dium on the cavitation threshold, all other parameters held constant,
+the cavitation threshold in water represented by the red curve remains               including the density of the medium, the speed of sound and the surface
+basically unchanged. In Fig. 11(a), when Q10 = 16.7 %, the two curves                tension coefficient of the bubbles, which are assigned values corre­
+do not intersect. When Q10 increases to 62.5 % (Fig. 11(b)), the two                 sponding to the viscoelastic medium. Only the viscosity μ and shear
+
+
+
+
+Fig. 11. The relationship of cavitation threshold with frequency when the proportion of bubbles of R0 = 10 μm in the total number of bubbles Q10 is different. (a)
+Q10 = 16.7 %; (b) Q10 = 62.5 %; (c) Q10 = 95.0 %;The blue curve: Viscoelastic medium. The red curve: Water.
+
+                                                                                 9
+X. Shen et al.                                                                                                                Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+
+
+Fig. 12. Bubble radius versus time curves for the point labeled in Fig._R 4(c) f = 190 kHz, pa = 70 kPa, Q10 = 95 %; (a) R0 = 0.5 μm; (b) R0 = 1 μm; (c) R0 = 3 μm; (d)
+R0 = 6 μm; (e) R0 = 8 μm; (f) R0 = 10 μm; The blue curve: Viscoelastic medium. The red curve: Water.
+
+
+modulus G are varied. The cavitation threshold is determined using the                 other two. In the Multi-bubble with different radii model represented by
+criterion Rmax ≥ 2R0 at a fixed frequency of f = 1000 kHz. The results are             Fig. 13(a), when the viscosity remains constant, the cavitation threshold
+shown in Fig. 13, where Fig. 13(a) corresponds to a Multi-bubble with                  exhibits a fluctuating but generally increasing trend of shear modulus.
+different radii, while Fig. 13(b) and Fig. 13(c) represent models of Multi-            However, these fluctuations do not follow a simple pattern, indicating a
+bubble with the same radius and Single bubble at R0 = 6 μm, respec­                    more complex dependence. In the Multi-bubble with the same radius
+tively. The horizontal axis denotes the shear modulus G in unit kPa, and               model with R0 = 6 μm represented by Fig. 13(b), cavitation threshold
+the vertical axis represents the coefficient of viscosity μ in unit mPa⋅s.             also presents a fluctuating trend with the increase of shear modulus, but
+    Fig. 13 illustrates that the cavitation threshold calculated by the                the law is slightly simpler than that in Fig. 13(a). Notably, the maximum
+Multi-bubble with different radii model at f = 1000 kHz is larger than                 cavitation threshold does not occur at the highest shear modulus value
+that calculated by the Multi-bubble with the same radius and Single                    (G = 1000 kPa), but rather around G = 630 kPa. The Single bubble
+bubble models at R0 = 6 μm, and the cavitation threshold in Fig. 13(a)                 model with R0 = 6 μm represented in Fig. 13(c) exhibits a comparatively
+can reach more than 2500 kPa when G = 850 kPa and μ = 45 mPa⋅s,                        simpler trend. In the case of low viscosity (less than 20 mPa⋅s), for
+whereas the cavitation thresholds in Fig. 13(b) and Fig. 13(c) are only                constant viscosity, the cavitation threshold initially increases with shear
+about 1470 kPa and 1850 kPa. In terms of the dependence on viscous                     modulus, then decreases, followed by another increase. The inflection
+and elastic variations, Fig. 13(a) also has a not so similar law with the              points are around G = 170 kPa and G = 600 kPa. In the region of higher
+
+
+
+
+Fig. 13. Variation of cavitation threshold with viscosity and shear modulus calculated by three models. (a) Multi-bubble with different radii; (b) Multi-bubble with
+the same radius (R0 = 6 μm); (c) Single bubble (R0 = 6 μm).
+
+                                                                                  10
+X. Shen et al.                                                                                                             Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+viscosity where μ＞20 mPa⋅s, the cavitation threshold increases with the               maximum Number of 6 × 105 bubbles, the ratio of total bubble volume to
+increase of shear modulus, and when G = 900 kPa and μ = 45 mPa⋅s, the                 the computational region volume is only 0.0093 %. The sparse bubble
+cavitation threshold can be up to 1920 kPa. Since the medium shear                    distribution minimizes bubble–bubble interactions, allowing the system
+modulus may affect the response of the bubble cluster [46], its effect on             to be approximated as a single-bubble vibration case, resulting in a
+the cavitation threshold is more complex. Despite some variations, all                nearly constant cavitation threshold. However, the yellow curve (R0 = 3
+three subfigures in Fig. 13 generally indicate an increasing trend of the             μm), with a slightly larger bubble radius, exhibits more noticeable
+cavitation threshold with viscosity, except in Fig. 13(c) for shear                   variation. When the total number of bubbles is less than 2.1 × 105, the
+modulus values exceeding 800 kPa, where the variation is minimal.                     yellow curve fluctuates and rises with the increase of bubble count.
+Overall the effect of shear modulus (elasticity) on the cavitation                    When Number = 2.1 × 105, the cavitation threshold reaches more than
+threshold is larger than that of viscosity. In numerical calculations of the          120 kPa. Then it shows a slightly downward trend, with the increase of
+cavitation thresholds, the laws obtained from the Single bubble model or              Number. When the bubble count exceeds 5 × 105, it has no significant
+the Multi-bubble with the same radius model are inaccurate and differ                 impact on the cavitation threshold. For purple (R0 = 6 μm), green (R0 =
+significantly from those obtained from the Multi-bubble with different                8 μm) and light blue (R0 = 10 μm), curves fluctuate more prominently.
+radii model. While the latter does not fully replicate real-world condi­              Bubbles with these radii are larger in volume and closer in the bubble
+tions, it provides the most accurate approximation among the three                    cluster. Thus, changes in the number of bubbles affect them more
+models.                                                                               considerably. Then we analyze the black dotted curve representing the
+                                                                                      Multi-bubble with different radii model: when the total number of
+                                                                                      bubbles is less than 3 × 105, the black dotted curve shows an upward
+3.5. The effect of bubble number on the cavitation threshold (in water)
+                                                                                      trend with the increase of Number, that is, the larger the Number, the
+                                                                                      larger the cavitation threshold calculated by the Multi-bubble with
+    The preceding discussion assumes that the total number of bubbles
+                                                                                      different radii model. When Number = 3 × 105, the cavitation threshold
+remains constant. In this section, we analyze the variation of the cavi­
+                                                                                      can reach more than 220 kPa. When Number continues to increase, the
+tation threshold with the number of bubbles. In order to reduce the in­
+                                                                                      cavitation threshold shows a slight decline before stabilizing. When
+fluence of other factors, the medium for calculation is selected as water
+                                                                                      Number is greater than 5 × 105, it has no significant effect on the cavi­
+with relatively simple properties. Fig. 14 shows the relationship between
+                                                                                      tation threshold. Above all, these results indicate that a larger bubble
+the cavitation threshold and the number of bubbles at f = 500 kHz,
+                                                                                      population does not necessarily correspond to a higher cavitation
+where the black dotted curve is the Multi-bubble with different radii
+                                                                                      threshold. A possible reason is that, as mentioned in our previous work
+model, and other colored curves represent the results calculated by the
+                                                                                      [46], the acoustic pressure radiated by the bubble cluster does not vary
+Multi-bubble with the same radius model for different R0.
+                                                                                      monotonically with the increase in the number of bubbles, which
+    As Fig. 14 shows, among all the colored curves, the dark blue curve
+                                                                                      consequently leads to a non-monotonic relationship between cavitation
+(R0 = 0.5 μm) exhibits the highest magnitude. Within the studied range,
+                                                                                      threshold and bubble population.
+only the dark blue curve remains consistently above the black dotted
+curve, which represents the Multi-bubble with different radii model.
+                                                                                      3.6. Summary and discussion
+Conversely, the yellow curve (R0 = 3 μm) has the lowest magnitude,
+remaining below the black dotted curve throughout. Notably, the dark
+                                                                                          From the analysis of the effect of each parameter on the cavitation
+blue curve (R0 = 0.5 μm) shows minimum variation with increasing
+                                                                                      threshold in Section 3, it can be observed that in comparison, the cavi­
+bubble quantity, maintaining a nearly constant value around 237 kPa.
+                                                                                      tation threshold is the most sensitive to changes in frequency. Observing
+The red curve (R0 = 1 μm) remains stable at around 170 kPa with
+                                                                                      Fig. 2, when the frequency increases from 500 kHz to 2500 kHz, the
+increasing bubbles and little variation. This is because, for bubbles with
+                                                                                      corresponding cavitation threshold will increase by approximately
+R0 = 0.5 μm and R0 = 1 μm, the bubble volume is small. In the multi-
+                                                                                      1000 kPa (Rmax ≥ 2R0 criterion), while in actual therapeutic ultrasound,
+bubble with the same radius model, when R0 = 1 μm, even with the
+                                                                                      the sound wave frequency will reach a higher level. For example, it can
+                                                                                      reach 3 MHz in Histotripsy and 5 MHz in HIFU [55]. Correspondingly,
+                                                                                      the cavitation threshold will also increase to a higher value. If calculated
+                                                                                      based on the parameters in Table 2, when the frequency is 5 MHz, the
+                                                                                      cavitation threshold in the viscoelastic medium will reach 2843 kPa. At
+                                                                                      this point, the variation range is approximately 2300 kPa. The influence
+                                                                                      of viscoelasticity is demonstrated in Fig. 13(a). By selecting the cavita­
+                                                                                      tion thresholds corresponding to the viscosity range of 0–20 mPa⋅s and
+                                                                                      the shear modulus range of 0–200 kPa (which can cover most biological
+                                                                                      tissues [56]) in Fig. 13(a) for analysis, it can be obtained that the range
+                                                                                      they span is approximately 1300 kPa. Observe the black dotted line in
+                                                                                      Fig. 14, within the range of the number of bubbles in this study, the
+                                                                                      value of the cavitation threshold is approximately 120 kPa-240 kPa,
+                                                                                      with a variation range of only 120 kPa.
+                                                                                          Whether applied to ultrasonic therapy or industrial processing, the
+                                                                                      selection and optimization of ultrasonic parameters of cavitation signal
+                                                                                      are of vital importance.
+                                                                                          When using the ultrasonic cavitation effect for treatment, optimizing
+                                                                                      the ultrasonic parameters can improve the therapeutic effect and ensure
+                                                                                      safety. In this case, multiple factors such as the acoustic characteristics
+                                                                                      of the signal and the tissue characteristics of the patient need to be
+                                                                                      considered comprehensively. It is first necessary to assess the charac­
+                                                                                      teristics of the tissue to obtain information such as tissue hardness, water
+Fig. 14. Variation of cavitation threshold in water with the number of bubbles        content, vascular distribution and position. Adjust the ultrasonic pa­
+for f = 500 kHz. The black dotted curve: Multi-bubble with different radii;           rameters based on the sound velocity, attenuation coefficient and
+Other colored curves: Multi-bubble with the same radius for different R0.             impedance data of the tissue. The frequency adopted is determined by
+
+                                                                                 11
+X. Shen et al.                                                                                                                   Ultrasonics Sonochemistry 119 (2025) 107414
+
+
+the depth of the target. Low-frequency signal penetrates deeper and has             cavitation threshold, it is also closely related to the depth and size of the
+a lower cavitation threshold. When applying to the treatment of deep                target object. It is necessary to conduct in-depth research on a more
+tissues, the dose needs to be carefully controlled to avoid damage to non-          precise correspondence between frequency and cavitation threshold in
+target areas. High-frequency signal has shallow penetration and is                  the future.
+suitable for the treatment of superficial tissues. However, its cavitation              Although the models used in this study do not perfectly replicate
+threshold is higher and a greater excitation sound pressure is required.            real-world conditions, the Multi-bubble model with different radii
+The required frequency needs to be comprehensively considered based                 model more closely approximates the cavitation bubble clusters that
+on the specific conditions of different patients. Of course, it is also             occur in reality compared to the Single-bubble and the Multi-bubble
+related to the characteristics of the tissues along the sound wave prop­            with the same radius models. The insights derived from the relevant
+agation path. If there are tissues that have a strong attenuation effect on         numerical calculations can provide guidance for the subsequent esti­
+sound waves, a lower frequency is needed to adjust the penetration                  mation and analysis of the cavitation threshold. Future studies can
+depth. For the determination of the amplitude of the signal, we should              enhance the theoretical model by considering factors such as the non-
+first ensure the approximate range of the cavitation threshold by pre-              spherical deformation of bubbles and the excitation sound pressure in
+experiments or numerical calculations. The sound pressure is adjusted               the form of pulse waves, which are closer to the real world conditions.
+to be slightly below the cavitation threshold. While monitoring in real             Based on these improvements, experiments can be designed to compare
+time, gradually increase the amplitude of the sound pressure to excite              the numerically calculated cavitation thresholds, with the aim of iden­
+the cavitation effect. The sound pressure should be precisely controlled            tifying the appropriate range of cavitation thresholds for specific
+to avoid unnecessary damage caused by overly intense inertial cavita­               applications.
+tion. Short pulses (such as 1–5 cycles) and long intervals (duty cycle 5
+%-20 %) are adopted to reduce heat accumulation and damage to non-                  CRediT authorship contribution statement
+target areas. The mechanical effect of cavitation is utilized to destroy the
+target. The pulse repetition frequency (PRF) is adjusted according to the              Xiaozhuo Shen: Writing – original draft, Software, Investigation,
+duration of cavitation bubbles to ensure that most bubbles can dissipate            Formal analysis. Pengfei Wu: Writing – review & editing, Methodology,
+during the intervals.                                                               Conceptualization. Weijun Lin: Writing – review & editing,
+    When using the ultrasonic cavitation effect for industrial processing,          Supervision.
+the matching of material properties and ultrasonic parameters is the key
+to improving the processing efficiency and quality. The ultrasonic fre­
+quency of cavitation signal used in industrial processing is usually lower          Declaration of competing interest
+than that in treatment. The ultrasonic parameters should be reasonably
+selected by comprehensively considering the characteristics such as                     The authors declare that they have no known competing financial
+material density, hardness and heat sensitivity. Dealing with high-                 interests or personal relationships that could have appeared to influence
+hardness materials usually requires high-power, low-frequency signals               the work reported in this paper.
+to enhance the mechanical effect of cavitation. For low-density or brittle
+materials, the intensity of cavitation needs to be controlled to avoid              Acknowledgements
+excessive damage. For heat-sensitive materials, the processing time
+should be shortened or a pulse mode should be adopted to avoid ma­                     This work is supported by Science Foundation of the Chinese Acad­
+terial denaturation caused by the high-temperature effect of cavitation.            emy of Sciences (No. ZDBS-LY-SLH037), Youth Innovation Promotion
+The power or duration of the signal should be adjusted according to the             Association CAS (No.2023031), Young Elite Scientists Sponsorship
+material’s tolerance to avoid damaging the material.                                Program by CAST (No.2022-2024QNRC001) and National Natural Sci­
+                                                                                    ence Foundation of China (No.11904384).
+4. Conclusion and outlook
+                                                                                    References
+    In this paper, the cavitation threshold in both water and viscoelastic
+medium is calculated using different criteria based on bubble radius,                [1] P. Wu, X. Wang, W. Lin, et al., Acoustic characterization of cavitation intensity: A
+                                                                                         review, Ultrason. Sonochem. 82 (2022) 105878.
+bubble wall velocity and internal bubble temperature. The results are
+                                                                                     [2] Q. Zhang, Y. Zhu, G. Zhang, H. Xue, B. Ding, J. Tu, X. Guo, 2D spatiotemporal
+compared across different models, including the models of Multi-bubble                   passive cavitation imaging and evaluation during ultrasound thrombolysis based
+with the same radius and Single bubble, to assess the influence of                       on diagnostic ultrasound platform, Ultrason. Sonochem. 110 (2024) 107051.
+different bubble models, bubble number and viscoelasticity of the me­                [3] Z. Lei, X. Dong, X. Zuo, C. Wang, Y. Wu, S. Lin, J. Guo, Evolutionary mechanism of
+                                                                                         Y-branches in acoustic Lichtenberg figures just below the water surface, J. Acoust.
+dium. The results are also compared with the Blake cavitation threshold                  Soc. Am. 156 (5) (2024) 3373–3383.
+and previous experimental findings.                                                  [4] Z. Hu, S. Chen, Y. Yang, et al., An affordable and easy-to-use focused ultrasound
+    From the calculation, we find that there is a P = Af α + B relationship              device for noninvasive and high precision drug delivery to the mouse brain, IEEE
+                                                                                         Trans. Biomed. Eng. 69 (9) (2022) 2723–2732.
+between cavitation threshold and ultrasonic frequency. A, B and α are                [5] Y. Tao, Y. Wu, Y. Han, F. Chemat, D. Li, P. Show, Insight into mass transfer during
+related to the medium properties and different cavitation judgment                       ultrasound-enhanced adsorption/desorption of blueberry anthocyanins on
+criteria. The Blake cavitation threshold is closer to the numerical                      macroporous resins by numerical simulation considering ultrasonic influence on
+                                                                                         resin properties, Chem. Eng. J. 380 (2020) 122530.
+calculation results at low frequencies (about 20 kHz). For smaller bubble            [6] T.C. Pereira, A.G. Cruz, J.T. Guimarães, et al., Ultrasonication for honey processing
+sizes (R0 = 0.5 μm and R0 = 1 μm), the cavitation thresholds calculated                  and preservation: a brief overview, Food Res. Int. 113579 (2023).
+using the Multi-bubble with the same radius and Single bubble models                 [7] J. Gao, J. Zhu, Q. Gao, et al., Mechanism study of aging oil demulsification and
+                                                                                         dehydration under ultrasonic irradiation, Ultrason. Sonochem. 105 (2024) 106859.
+exhibit minimal change with frequency, and increase as the bubble                    [8] J. Gao, X. Shen, X. Mo, et al., Study on the real-time variation laws and mechanism
+radius enlarges. Due to the combined effects of the medium and the                       of oil sample viscosity during ultrasonic irradiation, Ultrason. Sonochem. 98
+complexity of the bubble response, the cavitation threshold in visco­                    (2023) 106460.
+                                                                                     [9] X. Wu, S. Yang, W. Li, J. Wang, M. Dular, X. Tan, Improving Microcystis aeruginosa
+elastic media is not always higher than that in water, and it does not
+                                                                                         removal efficiency through enhanced sonosensitivity of nitrogen-doped
+follow a simple trend with increasing shear modulus. Furthermore, as                     nanodiamonds, Ultrason. Sonochem. 109 (2024) 106993.
+the number of bubbles increases, the cavitation threshold exhibits a non-           [10] S. Parthasarathy, R.R. Mohammed, C.M. Fong, et al., A novel hybrid approach of
+monotonic trend, initially increasing before stabilizing. The cavitation                 activated carbon and ultrasound cavitation for the intensification of palm oil mill
+                                                                                         effluent (POME) polishing, J. Clean. Prod. 112 (2016) 1218–1226.
+threshold is more sensitive to the change of frequency. The frequency is            [11] M.H. Abdurahman, A.Z. Abdullah, N.F. Shoparwe, “A comprehensive review on
+an important parameter in treatment. Besides being related to the                        sonocatalytic, photocatalytic, and sonophotocatalytic processes for the degradation
+
+
+                                                                               12
+X. Shen et al.                                                                                                                                 Ultrasonics Sonochemistry 119 (2025) 107414
+
+     of antibiotics in water: Synergistic mechanism and degradation pathway.”, Chem.             [34] D. Suo, B. Govind, S. Zhang, Y. Jing, Numerical investigation of the inertial
+     Eng. J. 413 (2021) 127412.                                                                       cavitation threshold under multi-frequency ultrasound, Ultrason. Sonochem. 41
+[12] M. Foroughi, S.J. Peighambardoust, B. Ramavandi, et al., Simultaneous anionic                    (2018) 419–426.
+     dyes degradation via H2O2 activation using Zeolite 4A/ZnO/Fe2 (MoO4) 3                      [35] F. Hegedüs, K. Klapcsik, W. Lauterborn, U. Parlitz, R. Mettin, GPU accelerated
+     nanoparticles in a sono-photocatalytic process, Adv. Powder Technol. 35 (1)                      study of a dual-frequency driven single bubble in a 6-dimensional parameter space:
+     (2024) 104320.                                                                                   The active cavitation threshold, Ultrason. Sonochem. 67 (2020) 105067.
+[13] R. Pflieger, M. Lejeune, C. Noel, et al., Diagnosing the plasma formed during               [36] T. Filonets, M. Solovchuk, GPU-accelerated study of the inertial cavitation
+     acoustic cavitation in [BEPip][NTf 2] ionic liquid, PCCP 21 (3) (2019) 1183–1189.                threshold in viscoelastic soft tissue using a dual-frequency driving signal, Ultrason
+[14] S. Golemati, D.D. Cokkinos, Recent advances in vascular ultrasound imaging                       Sonochem. 88 (2022) 106056.
+     technology and their clinical implications, Ultrasonics 119 (2022) 106599.                  [37] D. Qin, Q. Zou, S. Lei, et al., Cavitation dynamics and inertial cavitation threshold
+[15] Z. Xu, T. Khokhlova, C. Cho, V. Khokhlova, Histotripsy: a method for mechanical                  of lipid coated microbubbles in viscoelastic media with bubble-bubble interactions,
+     tissue ablation with ultrasound, Annu. Rev. Biomed. Eng. 26 (2024).                              Micromachines 12 (9) (2021).
+[16] F.G. Blake, Jr. Onset of Cavitation in Liquids. Thesis –HARVARD UNIVERSITY,                 [38] B. Corominas-Murtra, N.I. Petridou, Viscoelastic networks: forming cells and
+     1949.                                                                                            tissues, Front. Phys. 9 (2021).
+[17] H.G. Flynn, Cavitation dynamics: II. Free pulsations and models for cavitation              [39] L. Zhang, W. Chen, Theoretical study on the movements of bubbles, Ultrason.
+     bubbles, J. Acoust. Soc. Am. 58 (6) (1975) 1160–1170.                                            Sonochem. 110 (2024) 107050.
+[18] L. Gaete-Garretón, Y. Vargas-Hernández, R. Vargas-Herrera, J.A. Gallego-Juárez,          [40] Y. An, Formulation of multibubble cavitation, Phys. Rev. E Stat. Nonlin. Soft Matter
+     F. Montoya-Vitini, On the onset of transient cavitation in gassy liquids, J. Acoust.             Phys. 83 (6 Pt 2) (2011) 066313.
+     Soc. Am. 101 (1997) 2536–2540.                                                              [41] C. Wang, S. Lin, The coupled motion of bubbles in ultrasonic field, Acta Acust. 36
+[19] E.A. Neppiras, Acoustic cavitation, Phys. Rep. 61 (3) (1980) 159–251.                            (3) (2011) 325–331.
+[20] J. Sponer, Dependence of the cavitation threshold on the ultrasonic frequency,              [42] K. Yasui, Y. Iida, T. Tuziuti, et al., Strongly interacting bubbles under an ultrasonic
+     Czech J. Phys. 40 (10) (1990) 1123–1132.                                                         horn, Phys. Rev. E (2008).
+[21] R.E. Apfel, C.K. Holland, Gauging the likelihood of cavitation from short-pulse,            [43] E. Zilonova, M. Solovchuk, T.W.H. Sheu, Dynamics of bubble-bubble interactions
+     low-duty cycle diagnostic ultrasound, Ultrasound Med. Biol. 17 (2) (1991)                        experiencing viscoelastic drag, Phys. Rev. E 99 (2–1) (2019) 023109.
+     179–185.                                                                                    [44] Q. Zou, X. Zhong, B. Zhang, et al., Bubble pulsation characteristics in multi-bubble
+[22] E.A. Neppiras, Subharmonic and Other Low-Frequency Emission from Bubbles in                      systems affected by bubble size polydispersity and spatial structure, Ultrasonics
+     Sound-Irradiated Liquids, J. Sound Vib. 10 (3B) (1969) 176–180.                                  134 (2023) 107089.
+[23] R.E. Apfel. Acoustic cavitation. Methods in experimental physics. Vol. 19, Chapter          [45] G. Zhao, W. Chen, F. Tao, et al., Dynamics of bubbles in cavitation cloud based on
+     7. In: Edmonds, PD ed. New York: Academic Press, 1981, 355-413.                                  lattice model, J. Appl. Phys. 127 (24) (2020) 244701.
+[24] R.A. Roy, A.A. Atchley, L.A. Crum, J.B. Fowlkes, J.J. Reidy, A precise technique for        [46] X. Shen, P. Wu, W. Lin, A new model for bubble cluster dynamics in a viscoelastic
+     the measurement of acoustic cavitation thresholds and some preliminary results,                  media, Ultrason. Sonochem. 106890 (2024).
+     J. Acoust. Soc. Am. 78 (5) (1985) 1799–1805.                                                [47] E.L. Madsen, H.J. Sathoff, J.A. Zagzebski, Ultrasonic shear wave properties of soft
+[25] E. Vlaisavljevich, K.W. Lin, A. Maxwell, et al., Effects of Ultrasound Frequency and             tissues and tissuelike materials, J. Acoust. Soc. Am. 74 (5) (1983) 1346–1355.
+     Tissue Stiffness on the Histotripsy Intrinsic Threshold for Cavitation, Ultrasound          [48] B. Dollet, P. Marmottant, V. Garbin, Bubble Dynamics in Soft and Biological
+     Med. Biol. 41 (6) (2015) 1651.                                                                   Matter, Annu. Rev. Fluid Mech. 51 (1) (2019).
+[26] G. Viciconte, P. Guida, T.T. Truscott, W.L. Roberts, A general description of the           [49] M. Arora, C.D. Ohl, D. Lohse, Effect of nuclei concentration on cavitation cluster
+     cavitation threshold in acoustic systems, Phys. Fluids 37 (2025) 012104.                         dynamics, J Acoust Soc Am. 121 (6) (2007) 3432–3436.
+[27] M. Guédra, C. Cornu, Inserra C.A derivation of the stable cavitation threshold             [50] K. Ando, T. Colonius, C.E. Brennen, Numerical simulation of shock propagation in
+     accounting for bubble-bubble interactions, Ultrason. Sonochem. 38 (2017) 168.                    a polydisperse bubbly liquid, Journal of Multiphase Flow 37 (6) (2011) 596–608.
+[28] G.A. Volkov, Y.V. Petrov, A.A. Gruzdkov, Acoustic strength of water and effect of           [51] I. Gabrielli, G. Iernetti, Cavitation and chemical effects in ultrasonic stationary
+     ultrasound on the liquid-vapor phase diagram, Tech. Phys. 60 (2015) 753–756.                     fields, Acoustica 13 (3) (1963) 165–174.
+[29] I.V. Smirnov, N.V. Mikhailova, B.A. Yakupov, et al., Analysis of dependences of             [52] M. Hodnett, B. Zeqiri, Toward a reference ultrasonic cavitation vessel: Part 2 -
+     threshold parameters for acoustic cavitation onset in a liquid on an ultrasonic                  investigating the spatial variation and acoustic pressure threshold of inertial
+     frequency, hydrostatic pressure, and temperature, Tech. Phys. (2022).                            cavitation in a 25 kHz ultrasound field, IEEE Trans. Ultrason. Ferroelectr. Freq. 55
+[30] C.K. Holland, R.E. Apfel, An improved theory for the prediction of microcavitation               (8) (2008) 1809–1822.
+     thresholds, IEEE Trans. Ultrason. Ferroelectr. Freq. Control 36 (1989) 204–208.             [53] T.T. Nguyen, Y. Asakura, S. Koda, K. Yasuda, Dependence of cavitation, chemical
+[31] S. Hong, G. Son, Numerical modelling of acoustic cavitation threshold in water                   effect, and mechanical effect thresholds on ultrasonic frequency, Ultrason.
+     with non-condensable bubble nuclei, Ultrason. Sonochem. 83 (2022) 105932.                        Sonochem. 39 (2017) 301–306.
+[32] X. Yang, C.C. Church, A model for the dynamics of gas bubbles in soft tissue,               [54] K. Yasui, Dynamics of acoustic bubbles, in: Sonochemistry and the Acoustic
+     J. Acoust. Soc. Am. 118 (6) (2005) 3595.                                                         Bubble, Elsevier, 2015, pp. 41–83.
+[33] M. Wang, Y. Zhou, Numerical investigation of the inertial cavitation threshold by           [55] Z. Xu, T.L. Hall, E. Vlaisavljevich, et al., Histotripsy: the first noninvasive, non-
+     dual-frequency excitation in the fluid and tissue, Ultrason. Sonochem. 42 (2018)                 ionizing, non-thermal ablation technique based on ultrasound, Int. J. Hyperth. 38
+     327.                                                                                             (1) (2021) 561–575.
+                                                                                                 [56] F.H. Silver, D.L. Christiansen, Mechanical Properties of Tissues. Biomaterials
+                                                                                                      Science and Biocompatibility, Springer, New York, NY, 1999.
+
+
+
+
+                                                                                            13
+

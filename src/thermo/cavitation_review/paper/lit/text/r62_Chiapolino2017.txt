@@ -1,0 +1,1119 @@
+                                                                      Computers and Fluids 150 (2017) 31–45
+
+
+
+                                                                   Contents lists available at ScienceDirect
+
+
+                                                                    Computers and Fluids
+                                                          journal homepage: www.elsevier.com/locate/compfluid
+
+
+
+
+A simple and fast phase transition relaxation solver for compressible
+multicomponent two-phase ﬂows
+Alexandre Chiapolino a,b, Pierre Boivin a,∗, Richard Saurel a,b,c
+a
+  Aix Marseille Univ, CNRS, Centrale Marseille, M2P2, Marseille, France
+b
+  RS2N, Chemin de Gaumin, Saint-Zacharie 83640, France
+c
+  University Institute of France
+
+
+
+
+a r t i c l e             i n f o                           a b s t r a c t
+
+Article history:                                            The present paper aims at building a fast and accurate phase transition solver dedicated to unsteady mul-
+Received 11 August 2016                                     tiphase ﬂow computations. In a previous contribution (Chiapolino et al. 2017), such a solver was success-
+Revised 20 March 2017
+                                                            fully developed to compute thermodynamic equilibrium between a liquid phase and its corresponding
+Accepted 24 March 2017
+                                                            vapor phase. The present work extends the solver’s range of application by considering a multicompo-
+Available online 27 March 2017
+                                                            nent gas phase instead of pure vapor, a necessary improvement in most practical applications. The solver
+Keywords:                                                   proves easy to implement compared to common iterative procedures, and allows systematic CPU savings
+Multiphase ﬂows                                             over 50%, at no cost in terms of accuracy. It is validated against solutions based on an accurate but expen-
+Interfaces                                                  sive iterative solver. Its capability to deal with cavitating, evaporating and condensing two-phase ﬂows is
+Hyperbolic systems                                          highlighted on severe test problems both 1D and 2D.
+Relaxation
+Phase transition                                                                                                               © 2017 Elsevier Ltd. All rights reserved.
+
+
+
+
+Introduction                                                                                   In the present paper, we aim at extending the model to liquid
+                                                                                           in equilibrium with multicomponent gases. In this case, p and T
+    Phase transition between liquid and gas phases is a well-
+                                                                                           are not directly on the saturation curve, but are related through
+established phenomenon, which tends to relax thermochemical
+                                                                                           the partial pressure of the vapor component in the multicompo-
+potentials toward equilibrium. Yet, ﬁnding the thermodynamic
+                                                                                           nent gas phase. This allows the well-known existence of water
+equilibrium can be tedious, as the corresponding equations
+                                                                                           vapor in air at atmospheric conditions, albeit a temperature below
+are non-linear, the culprit being the non-trivial relation linking
+                                                                                           the boiling point.
+pressure (p) and temperature (T) at saturation. In multiphase com-
+                                                                                               The range of ﬂow solvers to which the present model applies is
+pressible ﬂows modeling, phase transition has dominant effects
+                                                                                           identical to its previous version: it is designed in association with
+in many applications, and has to be accounted for via appropriate
+                                                                                           non-equilibrium hyperbolic ﬂow models, such as Baer and Nun-
+phase transition models. Iterative equilibrium solvers are usually
+                                                                                           ziato’s [2] and its reduced versions. This includes the 5-equation
+computationally expensive, as they require complex root-ﬁnding
+                                                                                           model of Kapila et al. [3] and its extension for cavitating ﬂows
+procedures, sometimes draining more CPU time than the ﬂow
+                                                                                           [4–6], as well as formulations for thermal equilibrium two-phase
+computation itself. Their coding is not trivial, as for example, pure
+                                                                                           mixtures such as the Homogeneous Relaxation Model (HRM) and
+phase bounds require special attention.
+                                                                                           Homogeneous Equilibrium Model (HEM) [7,8].
+    Our previous work [1] presented a robust, fast and accurate
+                                                                                               This paper is organized as follows. The ﬁrst two sections
+alternative to the exact equilibrium solver in the case of ﬂows
+                                                                                           remind the 4-equation ﬂow model [6] and the corresponding ther-
+consisting of a liquid phase in equilibrium with its own vapor.
+                                                                                           modynamic closure, backbone of the present study. The 4-equation
+Speedup on the order of 50% was achieved on computations of
+                                                                                           two-phase model is indeed the simplest ﬂow model for the relax-
+such ﬂows. When only liquid and the corresponding vapor are
+                                                                                           ation solver. Also, a wide range of applications can be addressed
+present, p and T are linked by the saturation curve p = psat (T ),
+                                                                                           with this approach [6]. The third section presents the system of
+simplifying somewhat the system to solve.
+                                                                                           equations to be solved to relax thermochemical potentials, while
+                                                                                           the fourth details how to do so. The last sections are dedicated
+                                                                                           to displaying and validating the algorithm capabilities, through a
+    ∗
+        Corresponding author.                                                              series of 1D and 2D test cases involving cavitating, evaporating
+        E-mail address: pierre.boivin@univ-amu.fr (P. Boivin).                             and condensing ﬂows.
+
+
+http://dx.doi.org/10.1016/j.compﬂuid.2017.03.022
+0045-7930/© 2017 Elsevier Ltd. All rights reserved.
+32                                              A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+1. Flow model                                                                       This notation for the species conservation equation is more
+                                                                                 convenient, as Yk is now the mass fraction for the kth species in
+1.1. Temperature-pressure equilibrium two-phase ﬂow model                        the entire mixture (containing both liquid and gas), so that the
+                                                                                 conservation equation for each species within the gas phase is of
+    The phase transition relaxation solver may be used with mod-                 the same form as the liquid mass conservation equation.
+els mentioned previously (with 7, 5, 4 and 3 partial differential                   The extended two-phase ﬂow model consequently reads,
+equations) but its presentation is simpliﬁed in the context of the               ⎧ ∂ρ
+4-equation model (often called HRM). When dealing with more                      ⎪
+                                                                                 ⎪ ∂ t + div (ρ u ) = 0,
+                                                                                 ⎪
+sophisticated formulations, as for example the 7-equation model,                 ⎨ ∂ρ u + divρ u  u + pI = 0,
+                                                                                 ⎪
+                                                                                    ∂t
+extra ingredients have to be presented, such as velocity, pressure                                                                                  (1.4)
+                                                                                 ⎪ ∂ρ E
+and temperature relaxation solvers, as done for example in [9,10].               ⎪
+                                                                                 ⎪
+                                                                                 ⎪  ∂ t + div ( (ρ E + p)u ) = 0,
+Here, there is a single step that makes the connection from the                  ⎩ ∂ρY
+                                                                                    ∂ t + div (ρYk u ) = 0,
+                                                                                       k
+4-equation model (modeling mixtures out of thermodynamic equi-
+librium) and the 3-equation model (mixtures in full equilibrium).                with
+The 4-equation model for a two-phase mixture reads:
+                                                                                              1 2                      
+                                                                                                                       N
+⎧ ∂ρ                                                                             E =e+          u ,               e=         Yk ek .
+⎪
+⎪ ∂ t + div (ρ u ) = 0,                                                                       2
+⎪                                                                                                                      k=1
+⎨ ∂ρ u + divρ u  u + pI = 0,
+⎪
+                                                                                 System (1.4) is clearly reminiscent of the reactive (or multicom-
+   ∂t
+                                                                     (1.1)       ponent) Euler equations widely used in chemically reacting ﬂows.
+⎪ ∂ρ E
+⎪
+⎪
+⎪  ∂ t + div ( (ρ E + p)u ) = 0,                                                 However, the thermodynamic closure differs signiﬁcantly from the
+⎩ ∂ρ α                                                                           one used in gas mixtures as examined hereafter.
+    ∂ t + div (ρl αl u ) = 0,
+      l l
+
+
+
+where the liquid mass conservation equation can be written                       2. Thermodynamic closure
+alternatively as,
+                                                                                    This section presents the equations of state (EOS) used for
+∂ρYl
+     + div(ρYl u ) = 0.                                             (1.2)        each pure component as well as the mixture equation of state.
+ ∂t                                                                              Preliminarily, let us demonstrate the equivalence between the
+Here Yl, g , α l, g , ρ l, g denote respectively the mass fraction, the          ideal gas mixture model that follows Dalton’s law, and a gas phase
+volume fraction and the material density of the liquid (l subscript)             within each constituent is assumed to occupy its own volume, in
+and gas (g subscript) phases. ρ represents the mixture density, u                the speciﬁc context of temperature and pressure equilibrium.
+represents the mixture center of mass velocity, p denotes the mix-
+ture pressure and E the mixture total energy (E = e + u2 /2). The                2.1. The gas phase is ideally mixed: Dalton’s law
+mixture speciﬁc internal energy is deﬁned as e = Yl el + Yg eg . Mass
+transfer has been omitted in System (1.1) as it is addressed later.                  Associated mixture rules are:
+                                                                                 ⎧
+                                                                                 ⎪
+                                                                                 ⎪V = Vk : each chemical species occupies the entire volume
+                                                                                 ⎪
+                                                                                 ⎪
+1.2. Extension to a multicomponent gas phase                                     ⎪
+                                                                                 ⎨T = Tk : mixture in temperature equilibrium
+                                                                                              N
+                                                                                    p=k=2              p partial, k : the mixture pressure is the
+   Considering multicomponent effects within the gas phase                       ⎪
+                                                                                 ⎪
+                                                                                 ⎪
+                                                                                 ⎪ sum of partial pressures
+needs additional mass balance equations that can be written as,                  ⎪
+                                                                                 ⎩    N
+                                                                                   e=         k=2 Yk ek : mixture internal energy deﬁnition
+∂ρg αg yk
+          + div(ρg αg yk u ) = 0,                                   (1.3)
+  ∂t                                                                             The ideal gas law for a given species reads,
+
+where yk denotes the kth gas component mass fraction within the                  p partial, kV = nk RˆT ,
+gas phase. In the thermodynamic closure considered in this study,                and the gas mixture pressure reads,
+and detailed in the next section, the gas phase is assumed to obey
+the ideal gas equation of state.                                                              
+                                                                                              N
+
+   As the molar volume is independent on the gas constituent,
+                                                                                 pV = RˆT              nk ,
+                                                                                               k=2
+it is equivalent to consider that the constituents are ideally
+mixed within the gas phase (each occupying the whole gas phase                   where Rˆ denotes the universal gas constant in molar units and
+volume), or assume that each component within the gas phase                      nk is the number of moles. In this relation the temperature is
+occupies its own separate volume. The equivalence between these                  deduced from the caloric equation of state for the mixture,
+two approaches is clariﬁed in the next section. Under the latter
+                                                                                           
+                                                                                           N
+                                                                                             Yk /Wk
+assumption, all mass balance equations can be written as:                        e = RˆT                          ,
+                                                                                                   γk − 1
+∂ρYk                                                                                       k=2
+     + div(ρYk u ) = 0,
+ ∂t                                                                              where Wk denotes the molar mass and γ k the polytropic coeﬃ-
+                                                                                 cient of chemical species k. Consequently, the pressure reads,
+where the subscript k refers to the various physical and chemical
+                                                                                         N                              N  nk Wk 1
+components. In the following, let us introduce the following                         e
+                                                                                              nk   e                    k=2 V Wk
+convention:                                                                      p = V N k=2
+                                                                                           Y /W
+                                                                                                 =                      N   Yk /Wk
+                                                                                                                                       ,
+                                                                                                   k     k
+                                                                                           k=2 γk −1                    k=2 γk −1
+
+ – k = 1 for the liquid,                                                         ﬁnally,
+ – k = 2 for the gas component corresponding to vapor of species
+   1,                                                                                   ρe        N   Yk
+                                                                                                  k=2 Wk
+                                                                                 p=              Yk /Wk
+                                                                                                              .                                     (2.1)
+ – k = 3, . . . , N for the remaining gas components, considered non-                        N
+                                                                                             k=2 γk −1
+   condensable in this work.
+                                                  A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                       33
+
+
+2.2. Each gas constituent occupies its own volume in pressure and                  Table 1
+                                                                                   Noble Abel Stiffened Gas (NASG) coeﬃcients for water and air determined in the
+temperature equilibrium
+                                                                                   temperature range [273–500 K].
+
+   We now consider another conﬁguration with separate chemical                       Coeﬃcients                  Liquid water             Water vapor          air
+species. Corresponding mixture rules are,                                            Cp (J/kg/K)                 4285                     1401                 1007
+⎧                                                                                    Cv (J/kg/K)                 3610                     955                  719
+⎪T = Tk : mixture in temperature equilibrium                                         γ
+⎪
+⎪
+                                                                                                                 1.19                     1.47                 1.4
+⎨v = Nk=2 Yk vk : the total speciﬁc volume                                           P∞ (Pa)                     7028 × 105               0                    0
+                                                                                     q (J/kg)                    −1177788                 2077616              0
+          is the sum of ﬂuids’speciﬁc subvolumes
+⎪
+⎪ p = pk : pressure equilibrium among the chemical species
+                                                                                     q (J/kg/K)                 0                        14317                0
+⎪
+⎩       N
+                                                                                     b (m3 /kg)                  6.61 × 10−4              0                    0
+  e=         k=2 Yk ek : mixture internal energy deﬁnition                           W (g/mol)                   18                       18                   29
+
+The ideal gas law for a given species now reads,
+
+pkVk = nk RˆT ,                                                                    EOS read for a given constituent k = 1, . . . , N (liquid, vapor, gas),
+                                                                                  ⎧
+In mass units it becomes,
+                                                                                  ⎪
+                                                                                  ⎪pk (vk , ek ) = (γk − 1 ) (vek −q   k)
+                                                                                                                           − γk p∞,k ,
+                                                                                  ⎪
+                                                                                  ⎪
+                                                                                                                   k −bk
+                                                                                                    ( k k )( k ∞,k )
+       nkWk Rˆ        Rˆ                                                          ⎪
+                                                                                  ⎪T (p , v ) =
+                                                                                                     v −b      p + p
+                                                                                                                          ,
+pk =           T = ρk    T.                                                       ⎪
+                                                                                  ⎨k k k                Cv,k (γk −1 )
+                                                                                                                                                  γ
+        Vk Wk         Wk                                                                                                                        Tk k
+                                                                                   gk ( pk , Tk ) = (γkCv,k − qk )Tk − Cv,k Tk ln         ( pk + p∞,k )γk −1
+                                                                                                                                                               (2.3)
+Consequently the speciﬁc volume of a given chemical species as a                  ⎪
+                                                                                  ⎪
+                                                                                  ⎪
+                                                                                  ⎪                 + bk pk + qk ,
+function of pressure and temperature reads,                                       ⎪
+                                                                                  ⎪
+                                                                                  ⎪
+                                                                                  ⎩c ( p , v ) = v γk vk ( pk + p∞,k ) .
+       Rˆ T                                                                           k    k   k       k          vk −bk
+vk =         .
+       Wk pk                                                                       where the following parameters are needed for each phase: γ k ,
+This result is inserted into the speciﬁc volume deﬁnition,                         p∞, k , Cv, k , qk , qk and bk . These parameters are constant coeﬃ-
+                                                                                   cients characteristic of the thermodynamic properties of the ﬂuid.
+     
+     N
+                                                                                   Among them the coeﬃcient b represents the covolume of the ﬂuid.
+v=          Yk vk ,
+                                                                                   gk denotes the phase Gibbs free energy of ﬂuid k, gk = hk − T sk
+     k=2
+                                                                                   with hk and sk respectively the speciﬁc enthalpy and entropy. ck
+yielding,                                                                          denotes the speed of sound of ﬂuid k.
+                                                                                       The following results can be adapted to the SG EOS framework
+p    
+     N
+          Rˆ                                                                       by setting bk = 0. For all gaseous constituents (k = 2, . . . , N), bk = 0
+  =ρ   Yk    .
+T         Wk                                                                       and p∞,k = 0, and the above system reduces to the ideal gas EOS.
+          k=2
+                                                                                   Note that, for the kth gaseous constituent, the pressure pk is based
+The mixture energy deﬁnition is now considered, resulting in the                   on the subvolume containing the constituent. It is therefore equal to
+same relation as in Section 2.1:                                                   the pressure of the whole gas phase, and not to the partial pressure
+          
+          N                                                                        of the constituent in the gas phase. In the following, it is explicitly
+            Yk /Wk
+e = RˆT                      .                                                     stated when a partial pressure is introduced.
+           k=2
+                 γk − 1                                                                The same strategy as in [11] and [12] is repeated in order to
+                                                                                   ﬁnd a formulation connecting the saturation pressure and tem-
+Eliminating the temperature by combining these two relations, the
+                                                                                   perature, by equating the liquid and the vapor chemical potentials
+following result is obtained:
+                                                                                   g1 = g2 , leading to the following equation:
+       ρe      N   Yk
+               k=2 Wk                                                                                              B + E psat
+p=          N   Yk /Wk
+                         .                                            (2.2)        ln ( psat + p∞,2 ) = A +                   + C ln (Tsat ) + D ln ( psat + p∞,1 ),
+            k=2 γk −1                                                                                                 Tsat
+                                                                                                                                                               (2.4)
+It is clear that both ideal mixtures models (Dalton’s law
+Eq. (2.1) and separate chemical species Eq. (2.2)) are equiva-                     where,
+lent when the ﬂuids are ideal gases evolving in both temperature
+and pressure equilibrium. This remark simpliﬁes dramatically the                          C p,1 − C p,2 + q2 − q1               q1 − q2
+                                                                                   A=                               ,      B=                ,
+building of the mixture EOS. Before addressing this topic, let us                               C p,2 − Cv,2                    C p,2 − Cv,2
+present the EOS for the liquid phase and its vapor.                                       C p,2 − C p,1             C p,1 − Cv,1            b1 − b2
+                                                                                   C=                   ,   D=                   ,   E=                .       (2.5)
+                                                                                          C p,2 − Cv,2              C p,2 − Cv,2          C p,2 − Cv,2
+2.3. EOS for pure constituent
+                                                                                   For liquid water and steam, the NASG ﬂuid parameters, determined
+                                                                                   in the [273–500K] temperature range are given in Table 1. In the
+    In this frame, it is assumed that each gaseous constituent
+                                                                                   same table, the coeﬃcients for air1 are given (in the frame of the
+(k = 2, . . . , N) obeys the ideal gas equation of state. The EOS coef-
+                                                                                   ideal gas assumption).
+ﬁcients for the vapor (species k = 2) must be carefully computed,
+                                                                                      These parameters are used in the computational examples of
+in accordance with the liquid (k = 1) EOS, as to ﬁt the phase
+                                                                                   the present paper. A comparison between the NASG EOS and ex-
+diagram. The building of such an EOS has been addressed in Le
+                                                                                   perimental data is displayed in Fig. 1, showing good agreement.
+Métayer et al. [11], on the basis of the Stiffened Gas (SG) EOS. In
+later developments, the same authors proposed the “Noble–Abel
+Stiffened Gas” (NASG) [12], which improves considerably the                          1
+                                                                                       Note that we only consider mass transfer between liquid and vapor, so the ref-
+liquid speciﬁc volume accuracy by taking into account the repulsif                 erence energies of the other gas components have no importance. If other mass
+molecular effects in addition to those already present in the SG                   transfers are to be considered (between gas species), reference energies have to be
+EOS (agitation and attraction). The main formulas for the NASG                     set appropriately.
+34                                                       A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+
+
+Fig. 1. Comparison between experimental and theoretical saturation curves for liquid water and steam with coeﬃcients determined in the temperature range [273 − 500 K].
+The symbols represent the experimental data. The thick lines represent the NASG theoretical saturation curve. Psat denotes the saturation pressure, Lv the latent heat, h the
+speciﬁc enthalpy and v the speciﬁc volume.
+
+
+
+2.4. Mixture equation of state                                                            which can be rewritten to give two expressions for the tempera-
+                                                                                          ture (since Tk = T , ∀k):
+   Each constituent is assumed to follow the NASG EOS (re-
+                                                                                                         N
+duced to the ideal gas EOS for gaseous constituents). However                                     v−     k=1 Yk bk
+                                                                                          T =                          ,                                                                 (2.8)
+the mixture equation of state, based on mechanical and thermal                                     N   Yk (γk −1 )Cv,k
+                                                                                                   k=1     p+ p∞,k
+equilibrium has yet to be built. Under the assumption of me-
+chanical and thermal equilibrium, an inherent assumption to the                                        e−         N
+                                                                                                                  k=1 Yk qk
+4-equation model, we have:                                                                T =                                     .                                                    (2.9)
+                                                                                                   N                   p+γk p∞,k
+                                                                                                   k=1 YkCv,k
+⎧                                                                                                                       p+ p∞,k
+⎪T = Tk ∀k,
+⎨ p = p ∀k,                                                                               Equating these two expressions, and taking into account that
+       k
+                                                                             (2.6)        p∞,k = 0 and bk = 0, ∀k > 1, a quadratic expression for the mix-
+        k=1 (Yk vk ),
+        N
+⎪v  =
+⎩                                                                                         ture pressure is obtained as:
+ e = k=1 (Yk ek ).
+        N
+                                                                                                       √
+                                                                                                 b+     b2 + 4ac
+with v the mixture speciﬁc volume.                                                        p=                     ,                                                                      (2.10)
+                                                                                                         2a
+    As shown at the beginning of this section, considering (2.6) for
+the mixture of gases is equivalent to Dalton’s law. Therefore the                         with:
+                                                                                          ⎧
+computed mixture pressure for the gas mixture is in agreement                             ⎪
+                                                                                          ⎪a = C¯v ,
+with both Dalton’s law in the gas mixture and with the liquid-                            ⎪
+                                                                                          ⎨                                                                        
+                                                                                                  e−q̄
+gas interface condition of equal pressures. Consequently, System                            b=               C¯p − C¯v − p∞,1C¯v − p∞,1Y1 C p,1 − Cv,1 ,                                (2.11)
+                                                                                                    v−b̄
+(2.6) summarizes correctly the separate phase mixture model                               ⎪
+                                                                                          ⎪    
+                                                                                          ⎪
+                                                                                          ⎩c = e−q̄ p∞,1 [C¯p − C¯v − Y1 (Cp,1 − Cv,1 )],
+between the liquid and the gas mixture on one hand and the ideal                                    v−b̄
+gas mixture on the other hand.
+    From the expressions given in Eq. (2.3) for pure constituents,                        where mixture quantities are introduced:
+the speciﬁc volumes and internal energies read:
+                                                                                                 
+                                                                                                 N                            
+                                                                                                                              N                        
+                                                                                                                                                       N                      
+                                                                                                                                                                              N
+                                                                                         C¯v =         YkCv,k ,     C¯p =           YkC p,k ,   q̄ =         Yk qk ,   b̄ =         Yk bk .
+  vk ( pk , Tk ) = (γpk −1  )Cv,k Tk
+                        k + p∞,k
+                                     + bk                                                        k=1                          k=1                      k=1                    k=1
+                   pk +γk p∞,k                                               (2.7)
+  ek ( pk , Tk ) = p + p Cv,k Tk + qk ,                                                                                                                                                 (2.12)
+                      k     ∞,k
+                                                A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                         35
+
+
+Although not trivial, Eq. (2.10) ensures the strict positivity of the            In our approach, phase transition is decoupled of transport and
+mixture pressure p: if Y1 = 1, both a and c are strictly positive               wave propagation using a fractional step method, essentially
+leading to p > (b + |b| )/a. The mixture pressure is then strictly               reducing the model to setting Y1 = Y1∗ and Y2 = Y2∗ after each
+positive. When Y1 = 1, a > 0 and c = 0, and the strict positivity                hyperbolic step (resolution of System (1.4) without mass transfer).
+of the pressure is less trivial to demonstrate. However, combining
+Eqs. (2.7) and (2.11) in this limit leads to b > 0, and consequently             3.2. Expression of the thermochemical equilibrium
+p > 0, where p follows the NASG EOS for the pure liquid phase.
+Let us add that when Y1 = 0 (absence of liquid), the pressure                        When only liquid and vapor are present (Yk≥3 = 0), as in
+equation (2.10) reduces to                                                       our previous paper [1], the thermochemical equilibrium directly
+                                                                               translates into p∗ = psat (T ∗ ), independently of Y1∗ . Here an extra
+         e − q̄       (C¯p − C¯v )
+p=                                   ,                                           complexity is added, as the vapor partial pressure in the gas phase
+           v                C¯v                                                  is equal to the saturation pressure at the current temperature.
+which after substituting e = N                                                       The relation between p∗ and T∗ then depends on the composi-
+                                     k=2 Yk ek , and    noticing     that
+                                                                                 tion of the multicomponent gas Yk ≥ 2 . Within ideal gas mixtures,
+(C¯p − C¯v ) = N Yk Rˆ/Wk for ideal gases, leads to:
+                      k=2
+                                                                                 the vapor partial pressure is directly proportional to the vapor
+     
+     N
+                                                                                 molar fraction:
+p=         Yk ρ RˆT /Wk ,
+                                                                                                   Y2 /W2
+     k=2                                                                         p partial =                    p,                                (3.2)
+                                                                                                   k≥2 Yk /Wk
+or, in other words, the classical law of Dalton for the gas mixture.
+This provides an additional veriﬁcation as to the possibility of                 so that the expression satisﬁed at thermochemical equilibrium is
+considering each gas constituent to be in its own volume, as                                                      Y2∗ /W2
+discussed in the ﬂow model section. Albeit the apparent simplicity               psat (T ∗ ) = p partial =             ∗
+                                                                                                                             p∗ .                 (3.3)
+                                                                                                                  k≥2 Yk /Wk
+of the thermodynamic closure chosen, the phase transition model
+presented here may be extended to other thermodynamic closures                   This relation is indeed essential as it allows equilibrium of liquid
+provided each phase EOS is convex.                                               and multicomponent gas in conditions below saturation (for
+                                                                                 instance, existence of water vapor at ambient temperature and
+3. Phase transition model                                                        pressure).
+
+3.1. Objective                                                                   3.3. Solution of a simpliﬁed problem
+
+   When phase transition is addressed between the liquid and its                     Instead of solving thermochemical equilibrium at constant
+vapor, only the conservation equations of the ﬁrst two constituents              v∗ = v, e∗ = e and Yk∗≥3 = Yk≥3 , and computing ( p∗ , T ∗ , Y1∗ ), let
+are modiﬁed as:                                                                  us assume p∗ = p, T ∗ = T and Yk∗≥3 = Yk≥3 are constant, and v
+ ∂ρY1                                                                           and e are varying. The thermochemical equilibrium problem is
+   ∂ t + div (ρY1 u ) = ρν (g2 − g1 )                                            straightforward to solve analytically in these conditions:
+  ∂ρY2
+                                                                    (3.1)
+   ∂ t + div (ρY2 u ) = −ρν (g2 − g1 )
+                                                                                 Case 1 T > Tsat (p): the mixture is necessarily purely gaseous. We
+where gk denotes the phase k Gibbs free energy gk = hk − T sk
+                                                                                        then have Y1∗ = 0.
+with hk and sk respectively the speciﬁc enthalpy and entropy
+                                                                                 Case 2 T < Tsat (p): the mixture can be purely gaseous when the
+and ν (AI , T, p) represents a relaxation parameter that controls
+                                                                                        vapor quantity does not exceed its saturation limit, to be
+the rate at which thermodynamic equilibrium is reached. It is
+                                                                                        established hereafter. If this value is reached, then liquid is
+a function of the speciﬁc interfacial area AI , temperature and
+                                                                                        present.
+pressure. Its determination is possible only when the interfacial
+area AI is available, as with droplets and bubbly ﬂows (see Furfaro                  The attainable limit for the vapor mass fraction before con-
+and Saurel, for example [13]) and sometimes for stratiﬁed ﬂows.                  densation in the multicomponent gas is obtained by solving
+A natural way to determine this exchange area would be to use                    p partial = psat (T ). Using Eq. (3.2), one gets
+a very high resolution mesh to capture interfaces at all spatial
+scales. However this strategy would require tremendous com-                               psat (T )W2 
+                                                                                Y2sat =                 Yk /Wk .                                  (3.4)
+puting resources and can hardly be envisaged when considering                             p − psat (T )
+                                                                                                            k≥3
+large-sized problems. Nevertheless a realistic method in speciﬁc
+                                                                                 Below the saturation temperature, we then have
+limit situations is to consider instantaneous thermodynamical re-
+                                                                                                                     
+laxation between phases by the use of additional source terms [9].                                           
+In the present work, ν is considered very large, so that relaxation             Y2∗ = min Y2sat , 1 −                Yk .                         (3.5)
+to thermodynamic equilibrium is immediate.                                                                   k≥3
+
+    During the phase transition process, the mixture speciﬁc vol-                The equilibrium mass fraction Y2∗ cannot exceed the available room
+ume v = 1/ρ and energy e do not vary. The mass fractions for                     (1 − k≥3 Yk ), nor can it exceed the saturation limit, after which
+all gas species other than the vapor (Yk ≥ 3 ) also remain constant.             liquid is present. Y1∗ is then deduced from mass conservation. Fig. 2
+However, pressure and temperature do vary, reaching their equi-                  shows the solution for Y1∗ and Y2∗ of this simple problem, for a mix-
+librium values (p∗ , T∗ ). The phase transition model thus reduces to            ture of liquid water, water vapor and air (N = 3), at atmospheric
+computing the equilibrium state ( p∗ , T ∗ , Yk∗ ), at every time step,          pressure, and a mixture temperature of 350 K. On the right-hand
+from the state described by (p, T, v, e, Yk ).                                   side of the plot, there is so much air content that water vapor is di-
+    Since pressure and temperature are functions of (v, e, Yk ), and             luted enough (below the saturation limit), and no liquid is present.
+v and e are constant during the phase transition, the primary goal               On the left part, Y2∗ varies linearly with Y3 , as a consequence of
+of the procedure is to compute accurately Y1∗ , since Y2∗ is linked              the saturation relation p partial = psat (T ). The ﬁgure also indicates
+through mass conservation:                                                       the variation of the mixture speciﬁc volume, which increases up
+                                                                                to the saturation limit (since the liquid fraction diminishes), and
+Y2∗ = 1 − Y1∗ −             Yk .
+                                                                                 then decreases, because air is heavier than water vapor.
+                      k≥3
+36                                                       A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+                                                                                          system has to be solved
+
+                                                                                            p partial = x∗v .p∗ = psat (T ∗ ),
+                                                                                            v = Y1∗ v1 (T ∗ , p∗ ) + Y2∗ v2 (T ∗ , p∗ ) +             N
+                                                                                                                                                               v(∗
+                                                                                                                                                      k=3 Yk k T , p ,
+                                                                                                                                                                       ∗
+                                                                                                                                                                             )        (4.2)
+                                                                                            e = Y1∗ e1 (T ∗ , p∗ ) + Y2∗ e2 (T ∗ , p∗ ) +             N
+                                                                                                                                                         Y  e
+                                                                                                                                                      k=3 k k  T(∗
+                                                                                                                                                                   , p∗
+                                                                                                                                                                         ,   )
+                                                                                          leaving us with three equations for three unknowns ( p∗ , T ∗ , Y1∗ ).
+                                                                                          The vapor molar fraction x∗v is deﬁned as,
+                                                                                                            Y2∗ /W2
+                                                                                          x∗v =                  N
+                                                                                                                                 .                                                    (4.3)
+                                                                                                  Y2∗ /W2 +      k=3 Yk /Wk
+
+                                                                                          We will now evaluate three approximate expressions for Y1∗ .
+                                                                                          Rewriting the speciﬁc volume deﬁnition from System (4.2) leads
+                                                                                          to the following approximate expression:
+                                                                                                                          v − vg ( p, T )
+                                                                                                   Y1m ( p, T ) =                              ,
+                                                                                                                     v1 ( p, T ) − v2 ( p, T )
+                                                                                                                                  
+                                                                                                                               
+                                                                                                                               N                              
+                                                                                                                                                              N
+                                                                                          with      vg ( p, T ) = 1 −                Yk       v2 ( p, T ) +         Yk vk ( p, T ).   (4.4)
+Fig. 2. Equilibrium mass fractions obtained from water liquid/vapor, as a function
+                                                                                                                               k=3                            k=3
+of the air mass fraction. Conditions: atmospheric pressure, T=350K. dashed line:
+Y1∗ , dashed-dotted: Y2∗ . The thick line represents the speciﬁc volume obtained for
+                                                                                          Any mass fraction computed from this formula after the hyperbolic
+the mixture in these conditions.
+                                                                                          step will satisfy the mass conservation ∀(p, T). Similarly, we can
+                                                                                          rewrite the speciﬁc mixture energy deﬁnition from System (4.2):
+    This simpliﬁed problem is convenient for two reasons: it illus-
+                                                                                                                          e − eg ( p, T )
+trates well the problem to be solved, and also provides a simple                                    Y1e ( p, T ) =                             ,
+                                                                                                                     e1 ( p, T ) − e2 ( p, T )
+way to compute initial conditions in a simulation.                                                                                       
+    When the problem is to be solved at constant (v, e), instead of                                                            
+                                                                                                                               N                              
+                                                                                                                                                              N
+
+(p, T), an analytic approach is no longer possible, and the problem                       with eg ( p, T ) =              1−         Yk e2 ( p, T ) +               Yk ek ( p, T ).   (4.5)
+has to be solved numerically. In the following section, we present                                                             k=3                            k=3
+an alternative to a tedious iterative process.
+                                                                                          Equations for Y2m ( p, T ) and Y2e ( p, T ) (expressed for the vapor phase
+                                                                                          instead of the liquid phase) can be obtained as,
+4. Thermochemical relaxation algorithm
+                                                                                                             
+                                                                                                             N
+
+    The idea of our method is to gradually reach the exact solution                      Y2 = 1 − Y1 −             Yk .
+(typically in 1 to 3 time steps of the ﬂow solver), by providing a                                           k=3
+
+fair approximation for Y1∗ , while iterative approaches, such as the                      In our previous work [1], these two functions of (p, T) could be
+one promoted in Le Métayer et al. [9], directly computes the exact                        reduced to functions of p in ﬁnding the equilibrium as p = psat (T )
+solution. In that direction, we will follow a similar strategy than                       for a liquid-vapor mixture. As shown in Eq. (3.3), the new relation
+in our previous work [1], extended to the fact that the relation                          p partial = psat (T ∗ ) includes an additional dependence on Y2∗ (or,
+between pressure and saturation pressure is modiﬁed compared to                           equivalently, on Y1∗ ), leading to Eq. (3.3), reminded here:
+(3.3), and now depends on the result (since the partial pressure is
+a function of Y2 ). First, let us bound the equilibrium mass fractions                                      psat (T )W2 
+                                                                                         Y2sat ( p, T ) =                 Yk /Wk .                                                    (4.6)
+Y1∗ and Y2∗ :                                                                                               p − psat (T )
+                                                                                                                               k≥3
+
+  Ymin =  ,                                                                              The exact solution to the problem is found in pressure and tem-
+                           N                                                  (4.1)
+  Ymax = 1 − Ymin −        k=3 Yk .                                                       perature conditions satisfying all three Eqs. (4.2), or, equivalently:
+
+With  → 0 for numerical purposes, typically on the order of 10−8 .                      Y2m ( p∗ , T ∗ ) = Y2e ( p∗ , T ∗ ) = Y2sat ( p∗ , T ∗ ).
+As in our previous work [1], we ﬁrst assume Y1∗ = Ymin , to check if
+                                                                                          This is illustrated in Fig. 3, for a set of conditions initially out of
+the system has a solution without liquid. Under this assumption,
+                                                                                          equilibrium (30K below saturation). In this graph,
+pressure and temperature are computed by use of the mixture
+equation of state (2.8) and (2.10):
+                                                                                          – the light gray surface represents the mass conservation condi-
+  p = p(v, e, Y ),                                                                           tion: Y2m ( p, T ),
+  T = T (v, e, Y ),                                                                        – the medium gray surface represents the energy conservation
+                                                                                             condition: Y2e ( p, T ),
+since the mixture variables v and e are invariant through phase                            – the dark gray surface, represents the thermochemical equilib-
+transition. Additionally, we compute the corresponding partial                               rium condition: Y2sat ( p, T ).
+pressure for vapor (3.2), and compare it to the saturation pressure
+(2.4). If the partial pressure is below the saturation pressure, no                              The algorithm consists in computing three approximations for
+liquid is present and the solution is Y1∗ = Ymin and Y2∗ = Ymax . Note                   Y2∗ :
+that, unlike in our last contribution [1], there is no need to check
+the existence of the pure liquid phase: no matter how small  is                           – Y m = Y2m ( p, T ) is evaluated for the initial values of (p, xv ) (from
+chosen, there will always be a (very small) solution for Y2∗ satis-                          the hyperbolic step), and T = Tsat (xv .p),
+fying that its partial pressure is equal to the saturation pressure.                       – Y e = Y2e ( p, T ) is evaluated for the initial values of (p, xv ) (from
+Section 5 (about the algorithm’s stability) provides additional                              the hyperbolic step), and T = Tsat (xv .p),
+comments and clarify this last feature. If Y1∗ = Ymin , the following                     – Y sat = Y2sat ( p, T ) is evaluated at the initial (p, T).
+                                                             A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                            37
+
+
+
+
+Fig. 3. Illustration of the algorithm for the multicomponent phase transition solver. From light gray to dark gray: Ym (p∗ , T∗ ), Ye (p∗ , T∗ ), Ysat (p∗ , T∗ ). The exact solution of
+the problem is found at the intersection of the three surfaces. The value from hyperbolic step corresponds to the initial conditions of the algorithm: Y2 = 2.Y2∗ (far from
+equilibrium) at p = 1 atm, T = Tsat ( p) − 30 K = 343 K, and Y3 = 0.1. Here, computations lead to Y2∗ = 0.1, Y m = 0.11, Y e = 0.9, Y sat = 0.03, so that the algorithm retains Ym ,
+within 10% of the exact solution.
+
+
+
+   As in [1], the idea of this method is then to pick the value with                          and important pressure ﬂuctuations could be observed. This mo-
+the smallest variation, under the condition that all three associated                         tivated the introduction of a correction on the pressure used to
+mass transfers are of the same sign. This idea is reminiscent of the                          estimate Ym and Ye , in order to improve the method capabilities
+well known Minmod slope limiter widely used in high order CFD                                 to deal with the transition from pure liquid to two-phase mixture
+solvers for gradients limitation. In other words, we introduce:                               in the limit Yk ≥ 2 → 0.
+                                                                                                 Here, there is no need for such a correction. The situation
+    r1 = (Y m − Y2 )(Y e − Y2 ),                                                              detailed above, in which a mixture can be found very far off
+                                                                                  (4.7)
+    r2 = (Y m − Y2 )(Y sat − Y2 ),                                                            equilibrium after the hyperbolic step, can not be encountered.
+                                                                                              In the present work’s context, we can ﬁnd a value for the vapor
+where Y2 is the initial mass fraction (from the hyperbolic step),
+                                                                                              mass fraction Y2 = Yvap , no matter the conditions given, as traces
+and Ym , Ye , Ysat are three estimates for the equilibrium Y2∗ .
+                                                                                              of incondensable gas are present Y3 = Yair . At 300 K and 1 atm for
+                                                                                              a mixture of liquid water, vapor water and air, assuming Y3 = 
+ – If r1 < 0, or r2 < 0, no mass transfer happens: Y2∗ = Y2
+                                                                                              (which can be as small as numerically allowed) will lead to a
+ – Else, the minimum mass transfer is used. For instance, if Ym is
+                                                                                              very small but non zero Y2 . With these considerations, the lack
+   the closest value to Y2 (out of Ym , Ye , Ysat ), then Y2∗ = Y m .
+                                                                                              of continuity in the transition from pure liquid to two-phase mix-
+     Under the latter condition, it can be implemented as:                                    ture, present in the liquid-vapor model, vanishes in the present
+                                                                                            context.
+Y2∗ = Y2 + sgn[Y m − Y2 ] × Min |Y m − Y2 |, |Y e − Y2 |, |Y sat − Y2 |                           Additionally, let us note that presence of air in water is phys-
+                                                                                  (4.8)       ical (dissolved), and can be estimated through Henry’s law. For
+                                                                                              instance, in ambient conditions, the air mass fraction dissolved is
+                                                                                              on the order of Y3 = 10−5 , leading to a value of Y2 of the same
+5. Algorithm’s stability                                                                      order, satisfying System (4.2). Indeed, such low values do not have
+                                                                                              signiﬁcant effect on mean density and energy, which remain close
+    In a previous contribution [1] in which only liquid and vapor                             to the pure phase values.
+were considered, a major challenge was to deal with the pure                                      In practical computations presented in this paper, unless stated
+liquid limit. Let us consider pure liquid water, initially at 300 K                           otherwise, a small value is set for Y3 in the “pure” liquid, and Y2 is
+and 1 atm. If a small quantity  of vapor appears, the system has                             computed accordingly, following Eq. (3.5) for the initial prescribed
+to go to thermochemical equilibrium, no matter how far off the                                pressure and temperature.
+initial conditions are. Because of the high heat capacity and low                                 Another key property responsible for the algorithm’s stability is
+compressibility of liquid water, the process is mostly isothermal,                            that ∀(p, T) (a priori away from the equilibrium point), the exact
+38                                                               A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+
+
+Fig. 4. Comparison of the present relaxation algorithm (thick lines) versus the non-linear iterative solver (symbols). Shock tube test with a two-phase mixture made of liquid
+water, vapor water and air. The dotted lines represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 × 105 Pa, pr = 105 Pa,
+ul = ur = 0 m.s −1 , Y1le f t = Y1right = 0.1, Y2le f t = Y2right = 0.2 and Y3le f t = Y3right = 0.7. Final time: t ≈ 1 ms. Mesh: 100 cells. For the sake of clarity, only 50 symbols out of 100 are
+plotted for the iterative method.
+
+
+
+
+solution for Y2∗ always lies between the minimum and maximum                                         bringing additional diﬃculties. The corresponding iterative solver
+values of Y2m ( p, T ), Y2e ( p, T ), Y2sat ( p, T ) This is clearly visible in                      is consequently recalled and modiﬁed in Appendix.
+Fig. 3. Although we have not proved this result because of the                                           To illustrate robustness and accuracy of the relaxation algo-
+non-linear dependence of psat (T) (as in our previous contribution),                                 rithm, a shock tube containing liquid water, its own vapor and
+we have not found a case in which this does not apply. As a                                          some non-condensable air is considered, with variable initial con-
+consequence:                                                                                         ditions. Shock tube tests appear as excellent benchmarks as the
+                                                                                                     ﬂow contains shock waves, contact discontinuities and rarefaction
+ – If Y2 > Y2∗ initially, mass transfer will be activated only if Ym , Ye
+                                                                                                     fans that create some arduous conditions. In this section, the
+   and Ysat are all smaller than Y2 . Given the above property, one
+                                                                                                     tube is 1 m long and the initial discontinuity is located at 0.5 m.
+   of them at least is superior to Y2∗ . The algorithm then cannot
+                                                                                                     Boundary conditions are non-reﬂecting ones. The computations
+   “overestimate” the mass transfer.
+                                                                                                     that follow are addressed with the MUSCL Hancock method using
+ – The same thing can be said when Y2 < Y2∗ initially.
+                                                                                                     van Leer’s slope limiter and the HLLC Riemann solver (see Toro
+ – Last but not least, since 0 < Y2 < 1 − k≥3 Yk (given the hyper-
+                                                                                                     [14], Saurel et al. [6] for details). This section compares the re-
+   bolic step is properly implemented), and the exact solution also
+                                                                                                     sults obtained with the present relaxation solver and the classic
+   satisﬁes 0 < Y2∗ < 1 − k≥3 Yk , the approximate solution from
+                                                                                                     root-ﬁnding procedure method given in Appendix. Unless stated
+   the algorithm can never go out of bounds.
+                                                                                                     otherwise, the one-dimensional simulations are carried out on
+                                                                                                     meshes with 100 cells.
+6. Numerical results
+
+    Robustness and accuracy of the present thermochemical relax-
+ation algorithm have been illustrated in a previous contribution
+[1] for two-phase ﬂows containing a liquid and its own vapor                                         6.1. Shock tube test with a mixture far from the phase bounds
+only. In the current context, non-condensable gases are present.
+The proposed relaxation solver is to be compared to an iterative                                         A two-phase mixture with initial mass fractions set to Y1 = 0.1
+algorithm such as the one promoted in Le Métayer et al. [9].                                         (liquid), Y2 = 0.2 (vapor) and Y3 = 0.7 (air) is considered through-
+Unlike this last algorithm, the notion of vapor molar fraction and                                   out the entire tube with an initial pressure ratio of 2, resulting in
+partial pressures in the gas phase must be taken into account,                                       the presence of initial density and temperature discontinuities.
+                                                                A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                                  39
+
+
+
+
+Fig. 5. Comparison of the present relaxation algorithm (thick lines) versus the non-linear iterative solver (symbols). Shock tube test with a two-phase mixture with air
+in major proportions. The dotted lines represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 × 105 Pa, pr = 105 Pa,
+ul = ur = 0 m.s −1 , Y1le f t ≃ 1.073 × 10−2 , Y1right ≃ 1.186 × 10−3 , Y2le f t ≃ 9.263 × 10−3 , Y2right ≃ 1.881 × 10−2 and Y3le f t = Y3right = 0.98. Final time: t ≈ 1 ms. Mesh: 100 cells. For
+the sake of clarity, only 50 symbols out of 100 are plotted for the iterative method. Full liquid evaporation is correctly computed by both methods.
+
+
+
+   In order to ﬁnd an initial thermodynamic equilibrium, the                                            The following test considers a shock tube with an initial pres-
+temperatures of both chambers are deduced as                                                        sure ratio of 2 and initial temperature of T = 293 K throughout
+                                                                                                    the tube. The air mass fraction is initially set to Y3 = 0.98 in the
+                                                    Y2 /W2
+T = Tsat (xv p) with xv =                               N
+                                                                     .                (6.1)         whole tube. The liquid and vapor mass fractions are then deduced
+                                       Y2 /W2 +         k=3 Yk /Wk                                  as Y1 ≃ 1.073 × 10−2 and Y2 ≃ 9.263 × 10−3 in the left chamber
+The mixture density is then computed as,                                                            and Y1 ≃ 1.186 × 10−3 and Y2 ≃ 1.881 × 10−2 in the right chamber.
+                                                                                                    The results are shown at time t ≈ 1 ms in Fig. 5.
+      1                     
+                            N
+                                                                                                        Perfect agreement is obtained between the two solvers. The
+ρ=          with      v=          Yk vk ( p, T ),                                     (6.2)         shock compression results in total evaporation of the liquid water
+       v                    k=1
+                                                                                                    and the rarefaction results in condensation. Disappearance of
+where vk (p, T) is given by Eq. (2.7). The results are shown at time                                liquid water is computed without oscillations by the two methods.
+t ≈ 1 ms in Fig. 4.
+    Perfect agreement is obtained between the present relaxation                                    6.3. Shock tube test with a mixture mainly made of water
+solver and the non-linear iterative method. The shock compression
+yields evaporation and the expansion wave results in condensation                                     Mass fractions from the previous test case are reversed by
+in this example.                                                                                   considering Y3 = 10−5 and T = 293 K initially throughout the tube,
+                                                                                                   corresponding to a subcooled liquid. The following test considers
+6.2. Shock tube test with a mixture with air in major proportions                                  a shock tube with an initial pressure ratio of 2. The liquid and
+                                                                                                   vapor mass fractions are then deduced as Y1 ࣃ 0.9999899 and
+   Mass fractions of the previous test were given as inputs and                                    Y2 ≃ 9.426 × 10−8 in the left chamber and Y1 ࣃ 0.99989 and
+the temperatures were deduced in order to respect initial ther-                                    Y2 ≃ 1.919 × 10−7 in the right chamber. The results are shown at
+modynamic equilibrium. Let us now consider a different point of                                    time t ≈ 1.5 ms in Fig. 6.
+view. As it is easier to measure or impose temperature in a given                                     Perfect agreement is again obtained between the two solvers.
+ﬂow, it is now used as initial input. Pressures, velocities and the                                The liquid phase having the highest internal heat capacity, the
+mass fraction of the non-condensable gas (air) remain inputs as                                    resulting ﬂow is quasi-isothermal despite the slight evaporation
+well. Proportions of liquid and vapor are then deduced according                                   and condensation processes appearing through the shock and
+to Eq. (3.5).                                                                                      rarefaction.
+40                                                              A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+
+
+Fig. 6. Comparison of the present relaxation algorithm (thick lines) versus the non-linear iterative solver (symbols). Shock tube test with a two-phase mixture mainly made
+of liquid water. The dotted lines represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = 2 × 105 Pa, pr = 105 Pa, ul = ur = 0
+m.s −1 , Y1le f t ≃ 0.9999899, Y1right ≃ 0.99989, Y2le f t ≃ 9.45 × 10−8 , Y2right ≃ 1.919 × 10−7 and Y3le f t = Y3right = 10−5 . Final time: t ≈ 1.5 ms. Mesh: 100 cells. For the sake of clarity,
+only 50 symbols out of 100 are plotted for the iterative method.
+
+
+
+6.4. Double expansion test with a two-phase mixture mainly made of                                  the calculation of the saturation pressure via Eq. (2.4) at each
+liquid water                                                                                        iterative step, which itself requires an iterative method.
+                                                                                                        In practical applications, ﬁne discretization is usually used on
+    The following test mimics cavitation in an initial subcooled                                    zones of interest. However, as the method is not iterative, and
+liquid. The initial pressure, temperature and air mass fractions are                                converges after some time steps, it is interesting to address its
+respectively 1 bar, T = 293 K and Y3 = 10−5 throughout the entire                                   robustness and accuracy in situation with both coarse space and
+tube. The liquid and vapor mass fractions are then deduced as Y1                                    time resolutions. To this end, Fig. 8 repeats the test case already
+ࣃ 0.99989 and Y2 ≃ 1.919 × 10−7 in the left and right chambers.                                     presented in Fig. 5, with a 10-cell mesh and ﬁrst order Godunov
+The initial velocity is set to −1 m.s −1 at left and +1 m.s −1 at                                   numerical scheme. These results are very reasonable, illustrating
+right. The results are shown at time t ≈ 3.5 ms in Fig. 7.                                          the robustness of the method and its correct behavior even on
+    Perfect agreement is again obtained between the two solvers.                                    coarse meshes. Results for the same test case are also given in
+Appearance of vapor in the liquid is computed without oscillations                                  Fig. 8 for a higher-order solver (MUSCL-Hancock scheme with the
+by the two methods.                                                                                 Superbee limiter), on a 10 0 0-cell mesh. Again, perfect agreement
+                                                                                                    is found between the present relaxation solver and the non-linear
+7. Computational time, eﬃciency and simplicity                                                      iterative method. Robustness of the present method thus seems
+                                                                                                    quite independent of mesh resolution and order of accuracy of the
+    All computational examples considered in this paper led to                                      numerical scheme.
+the same observation: the present relaxation solver is much faster
+than the root-ﬁnding iterative algorithm given in Appendix. In                                      8. Multi-dimensional illustrations
+our previous work [1] CPU savings from 5 to 50% were obtained,
+depending on the conditions. Due to the increased complexity of                                     8.1. Evaporating liquid jet
+the iterative algorithm for the multi-component version, the CPU
+saving is now 50% in all reported cases. The main argument for                                         In this section, the capabilities of the ﬂow model are illustrated
+this time gain is related to its simplicity: the relaxation solver                                  on an evaporating liquid jet conﬁguration in conditions typical of
+is direct whereas the iterative method requires solving a non-                                      cryotechnic rocket engines during the ignition phase (for which
+linear-algebraic system that may cause diﬃculties as a result of                                    the engine has not yet reached supercritical conditions). The ﬂow
+non-linearities. Besides, the root-ﬁnding iterative method requires                                 consists of a coaxial liquid oxygen jet surrounded by a high-speed
+                                                              A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                               41
+
+
+
+
+Fig. 7. Comparison of the present relaxation algorithm (thick lines) versus the non-linear iterative solver (symbols). Double expansion test with a mixture mainly made of
+liquid water. The dotted lines represent the solutions without phase transition. The dashed lines represent the initial conditions: pl = pr = 105 Pa, pr = 105 ul = −1 m.s −1 ,
+ur = +1 m.s −1 , Y1le f t = Y1right ≃ 0.99989, Y2right = Y2right ≃ 1.919 × 10−7 and Ylair = Yrair = 10−5 . Final time: t ≈ 3.5 ms. Mesh: 100 cells. For the sake of clarity, only 50 symbols
+out of 100 are plotted for the iterative method.
+
+
+
+Table 2                                                                                          and one subsonic outlet, along segments GH and HI, where non-
+Stiffened gas coeﬃcients for the simulation of the evaporating liquid jet.
+                                                                                                 reﬂecting subsonic boundary condition is imposed at 3 MPa. The
+  Coeﬃcients         Liquid phase (O2 )        Vapor phase (O2 )        Hydrogen (H2 )           remaining walls are treated as symmetric boundary conditions.
+  Cp (J/kg/K)        1702                      780                      14256                    The mesh consists of 360,0 0 0 triangles, with a spatial discretiza-
+  Cv (J/kg/K)        695                       531                      10183                    tion varying from 0.1 mm in the jet to 0.6 mm in the far ﬁeld.
+  γ                  2.45                      1.47                     1.4                          The small scale destabilization of the liquid jet requires to ex-
+  P∞ (bar)           1062                      0                        0                        tend the numerical solver presented in Saurel et al. [6] to second
+  q (J/kg)           −2580 0 0                 6900                     −1.2 × 106
+                                                                                                 order. This was achieved following the MUSCL-Hancock scheme
+  q (J/kg/K)        0                         −9280                    0
+                                                                                                 with the Superbee limiter, as detailed for example in Toro [14].
+                                                                                                     Two computations have been carried out on the same mesh,
+                                                                                                 with the aim of studying the effect of the thermochemical re-
+hydrogen ﬂow, injected in conditions above the saturation point of                               laxation on jet destabilization. The contours of mass fraction of
+the inner oxygen core, which then evaporates whilst being desta-                                 liquid oxygen as obtained with and without evaporation effects
+bilized. Such a case is very challenging, because there is initially                             are compared in Figs. 10(a) and (b), showing serious changes due
+no vapor oxygen, and the phase transfer model developed is the                                   to phase transition.
+only possible term for vapor production. The Stiffened Gas EOS is                                    As expected, the ﬁlaments separating the main liquid core and
+used, the parameters for oxygen and hydrogen are given in Table 2.                               the gas gradually vanish as a consequence of evaporation, resulting
+    The 2D computations are carried out on a simpliﬁed geometry                                  in much steeper contours of liquid mass fraction in the vicinity
+given in Fig. 9.                                                                                 of the jet, and very few pockets of liquid with signiﬁcant life
+    The inlet boundary conditions correspond to two subsonic                                     time. Fig. 10(d) shows the contour of vapor oxygen (which indeed
+inﬂows:                                                                                          remains at zero in the case without phase transfer). Fig. 10(c)
+                                                                                                 plots the total oxygen mass fraction contour (Y1 + Y2 ). It can also
+ – central ﬂow made of nearly pure liquid oxygen, at 100 K and
+                                                                                                 be compared to Fig. 10(a).
+   30 m.s −1 , pressure 3 MPa along segment AB of Fig. 9,
+                                                                                                     Although the results in terms of total mass fraction for oxygen
+ – peripheral ﬂow made of nearly pure gaseous hydrogen, at 150
+                                                                                                 qualitatively seem close whether or not the mass transfer is
+   K and 200 m.s −1 , with the pressure of 3 MPa along segment
+                                                                                                 activated, it is clear that the vapor mass fraction is of utmost
+   DE of Fig. 9,
+42                                                               A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+
+
+Fig. 8. Comparison of the present relaxation algorithm (thick lines) versus the non-linear iterative solver (symbols). Shock tube test with a two-phase mixture mainly made
+of air, computed on coarse (left ﬁgure) and ﬁne (right ﬁgure) meshes to assess method robustness. The dashed lines represent the initial conditions: pl = 2 × 105 Pa, pr = 105
+Pa, ul = ur = 0 m.s −1 , Y1le f t ≃ 1.073 × 10−2 , Y1right ≃ 1.186 × 10−3 , Y2le f t ≃ 9.263 × 10−3 , Y2right ≃ 1.881 × 10−2 and Y3le f t = Y3right = 0.98. Final time: t ≈ 0.5 ms. The ﬁgure on the
+left represents the solutions with a 10-cell mesh and ﬁrst order Godunov numerical scheme. The ﬁgure on the right represents the solutions with a 10 0 0-cell mesh and
+MUSCL-Hancock scheme with Superbee limiter. For the sake of clarity, only 50 symbols out of 10 0 0 are plotted for the iterative method in the ﬁgure on the right. The
+relaxation method and iterative one tend to the same solution even with the coarse mesh.
+
+
+
+
+                                               Fig. 9. Geometrical data for half the computational domain of the evaporating liquid jet.
+
+
+
+importance for our future work, which shall include the gaseous                                      equilibrium requires extra ingredients such as velocity, pressure
+combustion between vapor oxygen and hydrogen.                                                        and temperature relaxation solvers such as the ones given in
+    Capillary effects are not included in these simulations, as the                                  [9,10]. We propose here to repeat the explosive liquid water
+intense velocity gradients make them negligible in the present                                       dispersal test presented in Furfaro and Saurel [16] with the 4 and
+jet destabilization conditions. However, capillary effects may be                                    7-equation models. The test consists in a cylindrical gas-liquid
+of importance when the ﬁlaments start separating from the jet,                                       explosion schematically represented in Fig. 11. The results are
+and our future work will include them, following the approach                                        given in Fig. 12 .
+presented in Le Martelot et al. [15].                                                                    No noticeable changes are visible in Fig. 12 illustrating the
+                                                                                                     capabilities of the relaxation solver to model phase change in both
+                                                                                                     7-equation and 4-equation models . An evaporation front is clearly
+8.2. Explosive liquid water dispersal into air
+                                                                                                     visible with both models.
+   The present relaxation solver has been presented in the context
+                                                                                                     9. Conclusions
+of the 4-equation formulation. This model considers mechanical
+and thermal equilibrium but thermochemical disequilibrium. How-
+                                                                                                        A simple relaxation solver has been built, able to deal with
+ever the relaxation solver is not restricted to such a model and can
+                                                                                                     phase transition between a liquid phase, and a multicomponent
+be extended to non-equilibrium hyperbolic ﬂow models, such as
+                                                                                                     gas phase. Several features are in favor to the present solver
+Baer and Nunziato’s [2] and its reduced versions. This last model
+                                                                                                     compared to iterative ones:
+is a 7-equation formulation assuming mechanical, thermal and
+chemical disequilibrium. Thereby, ﬁnding local thermodynamic                                          – CPU savings over 50%,
+                                                         A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                      43
+
+
+
+
+Fig. 10. Fragmentation of a liquid O2 jet by a coaxial high-speed H2 current. The results from Figs. b,c and d are from the same computation, whereas Fig. a is taken at
+the same time, from a computation without phase transition. All results present mass fraction contours, on the same color map.Figs. (a) and (b) compare the liquid mass
+fraction of oxygen without and with phase transfer. Fig. (d) shows the contour of vapor oxygen resulting from the liquid jet evaporation. Fig. (c) represents the sum Y1 + Y2
+(Fig. b and c), showing a total mass fraction of oxygen, to be compared to the case without mass transfer (Fig. a).
+
+
+
+
+Fig. 11. Schematic representation of the cylindrical gas-liquid explosive system. A
+cylindrical explosive charge is surrounded by a liquid water layer. The internal
+cylinder is 160 mm long with a 52 mm radius and is initially ﬁlled with nearly
+pure dense gas (1500 kg/m3 ) at high pressure (70 0 0 Mpa). The external cylinder is
+160 mm long with a 96 mm radius and is initially ﬁlled with nearly pure liquid
+water (10 0 0 kg/m3 ) at atmospheric pressure (0.1 MPa). Atmospheric conditions
+with nearly pure gas (1 kg/m3 ) at 0.1 MPa are considered around both cylinders.
+
+
+
+ – high simplicity of implementation and veriﬁcation,
+ – increased robustness with high-order methods.
+
+   This is reached without any noticeable loss of accuracy.
+   This research can be continued in many directions. Among
+them, consideration of supercritical ﬂuids in the same theoretical
+frame appears important. Another perspective deals with the
+consideration of combustion effects within the gas phase.
+                                                                                          Fig. 12. Vapor mass fraction created during a 2D cylindrical gas-liquid explosive
+                                                                                          dispersal. The ﬁgure compares the results obtained with the 4-equation model (me-
+Acknowledgments                                                                           chanical and thermal equilibrium, top) and with the 7-equation model (total dise-
+                                                                                          quilibrium, bottom) after relaxation of the pressures, velocities, temperatures fol-
+                                                                                          lowing the relaxations solvers presented in [9] and phase transition consideration
+   Part of this work has been carried out in the framework of
+                                                                                          through the relaxation method presented in this paper. The results computed by
+the Labex MEC (ANR-10-LABX-0092) and of the A∗ MIDEX project                              both models are in close agreement.
+(ANR-11-IDEX-0 0 01-02), funded by the Investissements d’Avenir
+44                                                                 A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45
+
+
+                                                                                                    Subtracting Eq. (A.5) to Eq. (A.3), it is straightforward to ﬁnd
+  Algorithm 1: Summary of the procedure.
+                                                                                                    another formulation connecting the saturation pressure and
+      1) Search for a solution without liquid                                                       temperature,
+                                                                                                                                                                                                             
+       • The limit case Yl∗ →  is considered with computation of the       psat + p∞,2                Tre f         Tsat         psat + p∞,1
+                                                                                                                                                D
+
+         pressure and temperature according to the mixture equation of p + p              = exp C             + ln           −1
+                                                                             re f    ∞,2               Tsat          Tre f        pre f + p∞,1
+         state (2.8) and (2.10). Additionally the corresponding saturation                                               
+         pressure and partial pressure for vapor are computed                                                psat   pre f
+                                                                                             × exp E              −           .                (A.6)
+         according to Eqs. (2.4) and (3.2).                                                                  Tsat   Tre f
+       • If the partial pressure is below the saturation pressure, no
+
+         liquid is to be considered and the solution is Y1∗ = Ymin and     The algebraic system thus reads,
+                                                                           ⎧                                                
+         Y2 = Ymax according to Eq. (4.1).
+                                                                           ⎪ f1 ( p , T , Y2 ) = v − 1 − Y2 − k⩾3 Yk v1 ( p , T )
+                                                                                   ∗   ∗   ∗                    ∗               ∗  ∗
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪    − Y2∗ v2 ( p∗ , T ∗ ) − k⩾3 Yk vk ( p∗ , T ∗ ),
+      2) If liquid is present, thermodynamic equilibrium is to be                                   ⎪
+                                                                                                    ⎪                                                   
+                                                                                                    ⎪
+                                                                                                    ⎪ f2 ( p∗ , T ∗ , Y2∗ ) = e − 1 − Y2∗ − k⩾3 Yk e1 ( p∗ , T ∗ )
+      computed                                                                                      ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪
+           Computation of the liquid mass fraction at equilibrium Y1∗ is                            ⎪
+                                                                                                    ⎪    − Y2∗ e2 ( p∗ , T ∗ ) − k⩾3 Yk ek ( p∗ , T ∗ ),
+       •
+                                                                                                    ⎨                                       ∗                 Y
+           done according to the Minmod-like procedure Eq. (4.8) using                                                                                           2
+                                                                                                                                                                                                                   (A.7)
+                                                                                                         f3 ( p∗ , p∗sat , Y2∗ ) = p∗sat −                        p ,              ∗
+                                                                                                                                                                W2
+
+           Eqs. Y m (4.4), Y e (4.5), Y sat (4.6), (4.7), and the EOS (2.7).                        ⎪
+                                                                                                    ⎪
+                                                                                                                                                         Y∗Yk
+                                                                                                                                                         W2 +
+                                                                                                                                                          2
+                                                                                                    ⎪
+                                                                                                    ⎪                                              k⩾3 Wk                    
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                    ⎪ f   ( p∗
+                                                                                                                   , T ∗
+                                                                                                                         ) =
+                                                                                                                               p∗sat + p∞,2
+                                                                                                                                            − exp   C
+                                                                                                                                                         Tre f
+                                                                                                                                                                + ln   T∗
+                                                                                                                                                                            − 1
+                                                                                                    ⎪
+                                                                                                    ⎪
+                                                                                                        4     sat              pre f + p∞,2               T∗          Tre f
+                                                                                                    ⎪
+                                                                                                    ⎪                                                
+                                                                                                    ⎪
+                                                                                                    ⎪                        D
+French Government program managed by the French National                                            ⎪
+                                                                                                    ⎩        p∗sat + p∞,1                   p∗
+                                                                                                                               exp E Tsat∗ − Tre f
+                                                                                                                                                  p
+                                                                                                                                                              .
+Research Agency (ANR). We also acknowledge funding from ANR                                                  pre f + p∞,1                          re f
+
+through project ANR-14-CE22-0014.
+                                                                                                    Four variables are unknown, p∗ , T∗ , Y2∗ , p∗sat and System (A.7) is
+   Damien Furfaro and François Fraysse are gratefully acknowl-
+                                                                                                    non-linear calling for an iterative method such as Newton–
+edged for carrying out the simulations presented in Fig. 12.
+                                                                                                    Raphson’s. Let us then denote,
+Appendix A. Summary of the iterative algorithm                                                                 ⎛ ∗ ⎞                                 ⎛                                 ⎞
+                                                                                                                  p                                       f1 ( p∗ , T ∗ , Y2∗ )
+                                                                                                          ⎜T ∗ ⎟                                     ⎜ f ( p∗ , T ∗ , Y ∗ ) ⎟
+      The algebraic system to be solved is,                                                               ⎜ ⎟                                        ⎜ 2                 2    ⎟
+⎧                                                                                                     X = ⎜ ∗ ⎟,                      F (X ) = ⎜                              ⎟.                                   (A.8)
+ v = Y1∗ v1 ( p∗ , T ∗ ) + Y2∗ v2 ( p∗ , T ∗ ) +                 v ( p∗ , T ∗ ),
+                                                          k⩾3 Yk k
+                                                                                                          ⎝Y2 ⎠                                      ⎝ f3 ( p∗ , p∗sat , Y2∗ )⎠
+⎪
+⎪
+⎨e = Y ∗ e ( p∗ , T ∗ ) + Y ∗ e ( p∗ , T ∗ ) +                                                                    p∗sat                                f4 ( p∗sat , T ∗ )
+                                                          k⩾3 Yk ek ( p , T ),
+                                                                       ∗   ∗
+        1 1                 2 2
+                        Y∗
+                                                                                      (A.1)
+⎪
+⎪                         2
+                                                                                                    The system F (X ) = 0 has to be resolved. Its solution is given by,
+⎩ psat (T ∗ ) = Y2∗ 2 Yk p∗ ,
+                         W
+
+
+                        W +
+                         2      k⩾3 W
+                                     k                                                              X n = X n−1 − J{F (X n−1 )}−1 F (X n−1 ),                                                                      (A.9)
+where the superscript ∗   denotes the thermodynamic equilibrium                                     with n denoting the current iteration and J{F (X n−1 )}−1 the inverse
+state. Since Y1 = 1 − Y2 − k⩾3 Yk , the algebraic system reads,                                     of the Jacobian matrix,
+⎧                                                   
+⎪ f1 ( p∗ , T ∗ , Y2∗ ) = v − 1 − Y2∗ − k⩾3 Yk v1 ( p∗ , T ∗ )                                      J ( f1 , f2 , f3 , f4 )
+⎪
+⎪                                                                                                          ⎛ ∂ f1 ( p∗ ,T ∗ ,Y2∗ )
+⎪
+⎪    − Y2∗ v2 ( p∗ , T ∗ ) − k⩾3 Yk vk ( p∗ , T ∗ ),                                                                                   ∂ f1 ( p∗ ,T ∗ ,Y2∗ )     ∂ f1 ( p∗ ,T ∗ ,Y2∗ )      ∂ f1 ( p∗ ,T ∗ ,Y2∗ ) ⎞
+⎪
+⎪                                                                                                                   ∂ p∗                    ∂T ∗                      ∂ Y2∗                     ∂ p∗sat
+⎨                                                                                                          ⎜ ∂ f2 ( p∗ ,T ∗ ,Y2∗ )     ∂ f2 ( p∗ ,T ∗ ,Y2∗ )     ∂ f2 ( p∗ ,T ∗ ,Y2∗ )      ∂ f2 ( p∗ ,T ∗ ,Y2∗ ) ⎟
+  f2 ( p∗ , T ∗ , Y2∗ ) = e − 1 − Y2∗ − k⩾3 Yk e1 ( p∗ , T ∗ )                                             ⎜                                                                                                       ⎟
+                                                                                       (A.2)            = ⎜∂ f3 ( p∂∗ ,p                      ∂T ∗                      ∂ Y2∗                     ∂ p∗sat
+                                                                                                                       p∗
+
+⎪    − Y2∗ e2 ( p∗ , T ∗ ) − k⩾3 Yk ek ( p∗ , T ∗ ),                                                                     ∗
+                                                                                                                           ,Y ∗ )     ∂ f3 ( p∗ ,p∗sat ,Y2∗ )   ∂ f3 ( p∗ ,p∗sat ,Y2∗ )    ∂ f3 ( p∗ ,p∗sat ,Y2∗ ) ⎟ (A.10)
+⎪
+⎪                                                                                                        ⎝             sat 2
+                                                                                                                                                                                                                   ⎠
+⎪
+⎪                                           Y∗
+                                                                                                                    ∂ p∗                      ∂T ∗                      ∂ Y2∗                     ∂ p∗sat
+⎪
+⎪
+                                             2                                                                  ∂ f4 ( p∗sat ,T ∗ )     ∂ f4 ( p∗sat ,T ∗ )       ∂ f4 ( p∗sat ,T ∗ )        ∂ f4 ( p∗sat ,T ∗ )
+⎩ 3
+  f  ( p∗
+          , p ∗
+              sat , Y2
+                      ∗
+                        ) = p∗
+                              sat −   Yv∗
+                                            W2
+                                               Yk    p∗ .                                                             ∂ p∗                    ∂T ∗                      ∂ Yv∗                     ∂ p∗sat
+                                          +
+                                          W2     k⩾3 W
+                                                      k
+                                                                                                    In order to gain accuracy and robustness, it is convenient to write
+However the relation between psat (T∗ ) and T∗ ,                                                    Eq. (A.9) as,
+                                  B + E psat                                                        
+ln( psat + p∞,v ) = A +                      + C ln(Tsat ) + D ln( psat + p∞,l ),                     J (F (X n−1 )) X = −F (X n−1 )),
+                                     Tsat                                                                                                                                                                        (A.11)
+                                                                                                         X = X n − X n−1 .
+                                                                             (A.3)
+                                                                                                    Thereby, for a given X, a linear system is found and the variation
+is non-linear and no analytical relation can be found. An additional
+                                                                                                      X is determined via the Gauss elimination method. The variables
+equation is consequently added to System (A.2).
+                                                                                                    are then updated as,
+    It is convenient to use a reference state deﬁned with the
+other NASG or SG coeﬃcients which have been determined via                                          Xn =         X + X n−1 .                                                                                     (A.12)
+theoretical equations and experimental data (see Le Métayer et al.                                  A solution is obtained when X <  or alternatively when |f1 | <
+[11], [12]). Let us deﬁne,                                                                           , |f2 | <  , |f3 | <  , |f4 | <  , with  → 0.
+  Tre f = Cp,q12 − v2
+                 −Cv,2
+                       = CB ,                                                                            This procedure is robust and accurate. It is used in all test
+               (Cp,2 −Cv,2 ) p∞,1 −(Cp,1 −Cv,1 ) p∞,2 = p∞,1 −Dp∞,2 .                  (A.4)        problems of Section 6.
+     pre f =
+                    (Cp,1 −Cv,1 )−(Cp,2 −Cv,2 )            D−1
+                                                                                                    References
+Eq. (A.3) is now written with the built reference state pref , Tref ,
+                                                                                                     [1] Chiapolino A, Boivin P, Saurel R. A simple phase transition relaxation solver for
+                                   B + E pre f                                                           liquid–vapor ﬂows. Int J Numer Methods Fluids 2017;83(7):583–605.
+ln( pre f + p∞,2 ) = A +                       + C ln(Tre f ) + D ln( pre f + p∞,1 ).                [2] Baer MR, Nunziato JW. A two-phase mixture theory for the deﬂagration–
+                                      Tre f
+                                                                                                         to-detonation transition (DDT) in reactive granular materials. Int J Multiphase
+                                                                                       (A.5)             Flow 1986;12(6):861–89.
+                                                        A. Chiapolino et al. / Computers and Fluids 150 (2017) 31–45                                                        45
+
+
+[3] Kapila AK, Menikoff R, Bdzil JB, Son SF, Stewart DS. Two-phase modeling of           [10] Lallemand MH, Saurel R. Pressure relaxation procedures for multiphase com-
+    deﬂagration-to-detonation transition in granular materials: reduced equations.            pressible ﬂows. INRIA Rep 20 0 0;403(8).
+    Phys Fluids 20 01;13(10):30 02–24.                                                   [11] Le Métayer O, Massoni J, Saurel R. Elaborating equations of state of a liquid and
+[4] Saurel R, Petitpas F, Abgrall R. Modelling phase transition in metastable                 its vapor for two-phase ﬂow models; elaboration des lois d’état d’un liquide
+    liquids: application to cavitating and ﬂashing ﬂows. J Fluid Mech                         et de sa vapeur pour les modèles d’écoulements diphasiques. Int J Therm Sci
+    2008;607:313–50.                                                                          2004;43(3):265–76.
+[5] LeMartelot S, Nkonga B, Saurel R. Liquid and liquid-gas ﬂows at all speeds. J        [12] Le Métayer O, Saurel R. The Noble-Abel Stiffened-Gas equation of state. Phys
+    Comput Phys 2013;255:53–82.                                                               Fluids 2016;28(4):046102.
+[6] Saurel R, Boivin P, Le Métayer O. A general formulation for cavitating, boiling      [13] Furfaro D, Saurel R. Modeling droplet phase change in the presence of a mul-
+    and evaporating ﬂows. Comput Fluids 2016;128:53–64.                                       ti-component gas mixture. Appl Math Comput 2016;272:518–41.
+[7] Downar-Zapolski P, Bilicki Z, Bolle L, Franco J. The non-equilibrium relax-          [14] Toro EF. Riemann solvers and numerical methods for ﬂuid dynamics: a practi-
+    ation model for one-dimensional ﬂashing liquid ﬂow. Int J Multiphase Flow                 cal introduction. Springer Science & Business Media; 1997.
+    1996;22(3):473–83.                                                                   [15] Le Martelot S, Saurel R, Nkonga B. Towards the direct numerical simulation of
+[8] Barret M, Faucher E, Hérard JM. Schemes to compute unsteady ﬂashing ﬂows.                 nucleate boiling ﬂows. Int J Multiphase Flow 2014;66:62–78.
+    AIAA 2002;40(5):905–13.                                                              [16] Furfaro D, Saurel R. A simple HLLC-type riemann solver for compressible
+[9] Le Métayer O, Massoni J, Saurel R. Dynamic relaxation processes in compress-              non-equilibrium two-phase ﬂows. Comput Fluids 2015;111:159–78.
+    ible multiphase ﬂows. Application to evaporation phenomena. In: ESAIM: Pro-
+    ceedings, vol. 40. EDP Sciences; 2013. p. 103–23.
+

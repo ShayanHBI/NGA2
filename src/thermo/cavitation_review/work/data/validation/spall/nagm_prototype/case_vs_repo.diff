@@ -1,0 +1,78 @@
+--- examples/spall_stag/src/simulation.f90	2026-11-26 19:19:04
++++ /private/tmp/claude-501/-Users-shayanhbi-Repositories-NGA2/8e70dac9-e3bb-49ca-836c-8c6ea217035d/scratchpad/spallke/src/simulation.f90	2026-11-27 09:18:06
+@@ -399,6 +399,16 @@
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
++         ! NAGM cavitation: the liquid carries the nuclei moments as 4 passive species (the NASG EOS ignores composition)
++         block
++            character(len=str_medium) :: cav_early
++            call param_read('Cavitation model',cav_early,default='none')
++            if (trim(cav_early).eq.'NAGM') then
++               liquid%ns=5
++               deallocate(liquid%species_names); allocate(liquid%species_names(5))
++               liquid%species_names=[character(len=str_medium) :: 'nagM0','nagM1','nagM2','nagM3','water']
++            end if
++         end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Ambient state of liquid and air
+@@ -463,7 +473,7 @@
+          use amrmpcompstag_class,  only: BC_LIQ,BC_GAS
+          use messager,             only: log
+          use string,               only: str_long
+-         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,CAV_CONSTANT,CAV_CNT
++         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,CAV_CONSTANT,CAV_CNT,CAV_NAG
+          use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
+          character(len=str_long) :: message
+          character(len=str_medium) :: closure_name,cav_name
+@@ -477,6 +487,9 @@
+          call param_read('Surface tension',sigma,default=0.0_WP)
+          fs%sigma=sigma
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('KE mass split',fs%ke_mass_split,default=fs%ke_mass_split)
++         call param_read('KE attribution',fs%ke_attrib,default=fs%ke_attrib)
++         call param_read('KE debug',fs%ke_dbg,default=fs%ke_dbg)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
+@@ -507,8 +520,21 @@
+                relax_model%cav_model=CAV_CNT
+                call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+                call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++            case ('NAGM')
++               ! Nuclei moments transported with the liquid gate cavitation; per-cell p_cav set by the solver (scratch prototype)
++               relax_model%cav_model=CAV_CONSTANT
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
++               fs%nag_hist=.true.
++            case ('NAG')
++               ! Peak tension of nucleation and inertial growth at the cell strain rate, Herbert type-I sites (scratch prototype)
++               relax_model%cav_model=CAV_NAG
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
+             case default
+-               call die('[simulation_init] Cavitation model must be constant or CNT')
++               call die('[simulation_init] Cavitation model must be constant, CNT or NAG')
+             end select
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+             call param_read('Condensation temperature tolerance',relax_model%Tctol)
+@@ -636,6 +662,8 @@
+          call consfile%add_column(fs%Qint(1),'Liquid Mass')
+          call consfile%add_column(fs%Qint(2),'Gas Mass')
+          call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
++         call consfile%add_column(fs%Qint(3),'Liquid Energy')
++         call consfile%add_column(fs%Qint(4),'Gas Energy')
+          call consfile%add_column(fs%rhoUint,'U Momentum')
+          call consfile%write()
+          ! Create grid monitor
+@@ -734,6 +762,7 @@
+          call mfile%write()
+          call sfile%write()
+          call consfile%write()
++         if (amr%amRoot) print '(a,es24.16,3es26.17)','ETOT',time%t,fs%Qint(3)+fs%Qint(4),fs%Qint(1)+fs%Qint(2),fs%rhoUint
+          call cflfile%write()
+ 
+       end do

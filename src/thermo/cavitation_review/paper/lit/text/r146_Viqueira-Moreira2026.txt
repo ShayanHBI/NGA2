@@ -1,0 +1,708 @@
+Shock Waves        (2026) 36:31
+https://doi.org/10.1007/s00193-026-01292-2
+
+    ORIGINAL ARTICLE
+
+
+
+Shock structures and post-impact jetting in hypervelocity droplet
+impingement
+M. Viqueira-Moreira1 · A. R. Dworzanczyk2                   · J. D. Langhorn2        · M. A. Libeau3    · J. B. Middlebrooks3       ·
+N. J. Parziale2 · C. Brehm1
+
+Received: 31 January 2026 / Revised: 28 August 2026 / Accepted: 1 September 2026
+© The Author(s) 2026
+
+
+Abstract
+The shock dynamics resulting from high-speed droplet impingement on a rigid surface are investigated employing high-
+resolution schlieren imaging and numerical simulations based on the five-equation model. A key finding is that, in contrast
+to the common emphasis on jetting-induced dynamics, the long-time shock morphology is governed not by explosive shocks
+generated during jetting, but rather by the reflection of the droplet’s own shock wave off the solid wall. The resulting shock
+structure is found to be robust across a wide range of densities and breakup states, and its evolution is shown to depend
+primarily on the impact Mach number. Axisymmetric and 3D simulations both capture the wall-reflected envelope with
+high fidelity, despite shared limitations in modeling post-impact jetting dynamics. The presented results clarify the physical
+mechanisms shaping post-impingement shock evolution and highlight the modeling trade-offs involved in capturing jet-driven
+transients. This paper provides a unique experimental and numerical dataset that can be used as a reference for future studies.
+
+Keywords High-speed droplet impingement · Computational fluid dynamics · Wall-shock reflection
+
+
+1 Introduction                                                             degradation. A salient feature of these impacts is the forma-
+                                                                           tion of strong shock waves and high-pressure zones generated
+High-speed droplet impingement on solid surfaces involves                  during the initial compressive interaction between the droplet
+complex multiphase interactions in which shock evolution,                  and the solid substrate.
+droplet deformation, and jetting phenomena are coupled                        Foundational studies of high-speed liquid drop impact
+nonlinearly. This process is of particular relevance in the                [1–3] have predominantly focused on the early phase of the
+context of hypersonic vehicle design, where exposure to rain               impact. These works rigorously analyzed the transient pres-
+and particulate environments can lead to significant material              sure distributions during the initial compression, often using
+                                                                           either simplified analytical models or axisymmetric acoustic
+                                                                           approximations. Engel et al. [1] systematically characterized
+Communicated by H. Kleine.
+                                                                           the no-flow regime and derived criteria for the onset of radial
+This paper is based on work that was presented at the 35th                 liquid motion based on pressure wave propagation within
+International Symposium on Shock Waves (ISSW35), Brisbane,                 the drop. Heymann et al. [2] extended these findings using
+Australia, July 5–14, 2025.
+                                                                           a quasi-steady compressible formulation, explaining that the
+B M. Viqueira-Moreira                                                      maximum pressures occur at the rim just before lateral out-
+     manuel.viqueiramoreira@dlr.de                                         flow commences, but still within the first tens of nanoseconds
+     C. Brehm                                                              post-impact. Lesser et al. [3] introduced an elegant self-
+     cbrehm1@umd.edu                                                       similar geometric-acoustics framework that reinforced these
+                                                                           early-time perspectives, albeit with added insight into wave-
+1    Department of Aerospace Engineering, University of                    front curvature and shock attachment limits.
+     Maryland, College Park, MD 20740, USA
+                                                                              What unites these classical studies is their confinement to
+2    Department of Mechanical Engineering, Stevens Institute of            the pre-ejection regime, where either analytical tractability or
+     Technology, Hoboken, NJ 07030, USA
+                                                                           experimental constraints restrict attention to short timescales
+3    Integrated Engagement Systems Department, Naval Surface               and radial expansion zones near the contact edge. As a
+     Warfare Center Dahlgren Division, Dahlgren, VA 22448, USA
+
+
+                                                                        0123456789().: V,-vol                                   123
+ 31   Page 2 of 12                                                                                         M. Viqueira-Moreira et al.
+
+
+result, the dynamics beyond this initial phase—especially         speed visualizations and numerical validation studies [10],
+those governing the formation, evolution, and reflection of       we demonstrate that the long-term shock morphology is dic-
+shocks in the post-impingement and jetting regime—have            tated not by what has been believed to be “explosive shocks”
+remained underexplored. Yet, it is precisely these phenom-        triggered by jetting events, but rather by the trajectory and
+ena that become dominant in practical contexts involving          wall reflection of the droplet’s own reflected shock wave. The
+high-Mach-number projectiles, where flow structures persist       shock features are robust across a range of impact conditions
+long after initial impact and can involve repeated shock inter-   and are ultimately governed by the projectile Mach number,
+actions and complex water jet physics.                            independent of the fine details of droplet breakup.
+   In the broader fluid dynamics literature, the long-term           The early shock evolution is characterized by two distinct
+physical processes following droplet impingement—such             dynamic events. When the droplet retains coherence upon
+as maximum spreading, splashing, receding, and secondary          impact, transient shocks generated from high-speed wall jets
+atomization—have been extensively characterized under             can reach the wall-reflected shock and momentarily alter the
+low-to-moderate velocity regimes [4, 5]. These classic stud-      shock structure. However, if the droplet is sufficiently bro-
+ies demonstrate how parameters like surface wettability,          ken up before impingement, the jets lack the coherence and
+topological roughness, and liquid viscosity dictate the late-     velocity to catch up, and the wall-reflected wave advances
+stage lamella development and subsequent rim destabiliza-         cleanly, dominating the flow field. Figure 1 presents numer-
+tion or crown formation. Similarly, the macro-mechanics           ical schlieren snapshots confirming this behavior: in the less
+governing aerodynamic droplet breakup (aerobreakup) prior         disintegrated case (top), jet-driven shocks visibly interact
+to wall impact have been well-mapped across various Weber         with the wall-reflected shock; in the more broken-up case
+number conditions [6]. However, while these conventional          (bottom), the primary shock structure remains undisturbed
+long-time descriptions are primarily driven by an interplay       by the weaker jet-induced disturbances. The two sequences
+of inertial, viscous, and capillary forces, the physics shifts    of schlieren images establish a clear link between droplet
+dramatically in hypersonic regimes.                               breakup state and shock envelope evolution.
+   Wu et al. [7] conducted a detailed numerical study of cylin-      To the best of our knowledge, this is the first system-
+drical droplet impacts at velocities up to 200 m/s, focusing      atic investigation into the shock–shock and shock–surface
+on internal shock formation, rarefaction focusing, and cavi-      interactions occurring after the primary droplet impingement
+tation effects within the liquid phase. This work, performed      phase. While prior work has laid essential groundwork in
+in 2D axisymmetric geometry, captured the emergence of            characterizing early-time pressure and damage mechanisms,
+curved internal shock fronts but did not consider the sur-        we extend the analysis into the complex, multi-reflection
+rounding gas or any post-ejection dynamics. In a follow-up        regime that defines the true long-time shock dynamics of
+study, Wu et al. [8] introduced embedded air and vapor            high-speed droplet impacts.
+cavities into the droplets, analyzing their collapse under
+compressive shock loading and the resulting internal jetting
+phenomena—still within a purely numerical and axisym-
+metric framework. More recently, Wu et al. [9] examined           2 Governing equations and modeling
+the influence of concave and convex wall geometries on              approach
+internal shock behavior, showing how substrate curvature
+modifies wave focusing and cavitation onset. While these          The numerical simulations in this study are based on the
+three studies offer valuable insights into compressible liq-      five-equation model of Allaire [11]. This model describes
+uid response, they remain limited by their moderate impact        compressible two-phase flow, assuming mechanical equilib-
+speeds, simplified two-dimensional geometries, and absence        rium between the phases, and has been widely adopted for
+of experimental validation. Crucially, they do not simulate       problems involving shock–interface interactions.
+the air phase at all. As such, they cannot be considered truly       Unless explicitly stated otherwise, all simulations are per-
+multiphase in nature: without capturing the joint evolution       formed in three dimensions. Cases using the two-dimensional
+of gas and liquid domains—especially in the post-impact           axisymmetric reduction are explicitly identified.
+regime where shocks, jets, and ejecta interact across phase          The five-equation model comprises two phase-mass con-
+boundaries—their approach remains fundamentally single-           servation equations (k = 1, 2), one mixture momentum
+medium in scope.                                                  conservation law, one mixture total-energy conservation
+   Our study addresses this gap by focusing on the tem-           law, and one independent volume-fraction equation, giving
+poral evolution of shock structures in the far field after        2 + 1 + 1 + 1 = 5. The vector momentum equation counts
+droplet impingement has occurred. Based on recent high-           as one conservation law. Only one volume fraction is inde-
+                                                                  pendent because α1 + α2 = 1. These governing equations
+                                                                  are:
+
+
+123
+Shock structures and post-impact jetting in hypervelocity…                                                    Page 3 of 12   31
+
+Fig. 1 Numerical schlieren
+rendering of impact dynamics
+for a less disintegrated droplet
+(top), where jet-driven shocks
+catch up with the main reflected
+wave, and a more broken-up
+droplet (bottom), where the
+wall-reflected shock propagates
+cleanly ahead and dominates the
+shock dynamics
+
+
+
+
+1. Conservation of mass (for each phase):
+
+    ∂(αk ρk )                                                      pk = (γk − 1)ρk ek − γk p∞,k ,      k = 1, 2,              (5)
+              + ∇ · (αk ρk u) = 0,                           (1)
+      ∂t
+                                                                   where ek is the specific internal energy of phase k. Mechani-
+   which governs the transport of mass for each phase. Here,       cal equilibrium implies p1 = p2 = p. The equation of state
+   αk is the volume fraction and ρk is the density of phase        is a closure relation and is not included in the five-equation
+   k, where k denotes either the liquid or gas phase; t is         count. Here, γk is the ratio of specific heats and p∞,k is the
+   time; u is the common velocity vector; and ∇ is the             stiffened-gas reference pressure for phase k. We use the val-
+   spatial-gradient
+                   operator. The total mixture density is         ues from Wong et al. [12]: for liquid water, γ1 = 6.12 and
+   ρ = k αk ρk .                                                   p∞,1 = 3.43 × 108 Pa; for air, γ2 = 1.3 and p∞,2 = 0.
+2. Conservation of momentum:                                           Although surface tension and viscous forces influence
+                                                                   microscale droplet deformation and atomization in low-
+    ∂(ρu)                                                          speed flows, they can be safely neglected in the present
+          + ∇ · (ρu ⊗ u + pI) = 0,                           (2)
+      ∂t                                                           high-speed regime. To justify this omission quantitatively, we
+                                                                   estimate the characteristic length scales (ri ) at which these
+   where p is pressure and I is the identity tensor.
+                                                                   effects become comparable to the dominant inertial forces,
+3. Conservation of total energy:
+                                                                   following the scaling rationale in Hébert et al. [13]. Capillary
+                                                                   forces become relevant when the local Weber number is of
+    ∂E                                                             order unity, yielding a characteristic radius r1 ∼ σ/(ρV 2 ),
+       + ∇ · [(E + p)u] = 0,                                 (3)
+    ∂t                                                             where σ is surface tension and V is the gas velocity. For
+                                                                   post-shock gas densities ρ ∈ [5.97, 6.53] kg/m3 , gas veloc-
+   where E = ρe + 21 ρ|u|2 is the total energy density and         ities V ∈ [1180, 1408] m/s, and σ ∼ 0.07 N/m, we find
+   e is the specific internal energy.                              r1 ∈ [5.41, 8.42] nm.
+4. Advection of the independent volume fraction α1 :                   Viscous effects become important when the local Reynolds
+                                                                   number is of order unity, leading to r2 ∼ μ/(ρV ),
+    ∂α1                                                            where μ is the liquid dynamic viscosity. Taking
+        + u · ∇α1 = 0.                                       (4)
+     ∂t                                                            μ = 1.0×10−3 kg/(m s) and using the same flow conditions,
+                                                                   we obtain r2 ∈ [108.76, 141.95] nm. Both r1 and r2 are sev-
+    The second volume fraction is given by α2 = 1 − α1 .           eral orders of magnitude smaller than our finest grid spacing
+                                                                   x = 0.0252 mm, corresponding to 75 points per droplet
+   To close the system, we employ the stiffened-gas equation       diameter, meaning these interfacial features cannot be resolved
+of state:                                                          on a macroscale computational mesh.
+
+
+                                                                                                                        123
+ 31   Page 4 of 12                                                                                            M. Viqueira-Moreira et al.
+
+
+   Furthermore, the immense dynamic pressures involved at           phase—the macroscopic shock dynamics remain completely
+hypersonic speeds completely overwhelm capillary forces.            intact. Crucially, the denseBC layer acts as an effective,
+For instance, during a Mach 4.22–4.96 impact, the initial           high-inertia “no-slip” boundary that forces the local fluid
+water hammer pressure scales as Pwh ∼ ρl cl V and reaches           velocity to zero. During the impact and subsequent jetting
+the gigapascal regime (∼ 1.77–2.11 GPa), where ρl and cl            phases, the liquid jet velocities are amplified by a factor
+are the liquid density and liquid sound speed, respectively. In     of 2–3 relative to the already hypersonic projectile velocity
+contrast, the capillary pressure Pc ∼ 2σ/R, where R is the          (UP , where P denotes projectile). Resolving a true physical
+droplet radius, is only of order 102 Pa (∼ 140.70–148.15 Pa)        viscous boundary layer at these extreme speeds and small
+for millimeter-sized droplets with dd ∈ [1.89, 1.99] mm; the        scales is computationally intractable.
+subscript d denotes droplet. Finally, estimating the thermal-          Capturing this velocity deceleration at the wall is
+conduction depth via r3 ∼ (λtc /ρd c p )1/2 over the charac-        paramount for accurately modeling the macroscale physics.
+teristic hydrodynamic timescale tc ∈ [14.4, 20.9] µs, where         As demonstrated in the Appendix, a standard no-slip wall
+λ = 0.5 W/m/K is thermal conductivity, c p = 4180 J/kg/K            boundary condition forces the high-speed jet to remain non-
+is specific heat at constant pressure, and ρd = 1000 kg/m3          physically parallel and attached to the wall—a behavior
+is the droplet density, yields r3 ∈ [1.31, 1.58] µm, which          similar to that of an inviscid slip wall. This artificial attach-
+also remains strictly sub-grid. Because the primary objec-          ment subsequently distorts the lateral shock propagation in
+tive of this study is to characterize the far-field macro-          the gas phase. In contrast, the denseBC approach successfully
+shock envelope in the gas phase—which is robustly dic-              yields the physically expected jet-lifting behavior under rea-
+tated by the projectile Mach number rather than sub-                sonable grid resolutions, making it a physically justified and
+grid microscale mist physics—excluding surface tension              numerically robust surrogate for the solid wall.
+and viscosity is physically justified and computationally
+necessary.                                                          2.2 Applicability and limitations of the
+                                                                        five-equation model
+2.1 Numerical approach
+                                                                    The five-equation model employed in the present study
+The numerical simulation approach relies on using the               has demonstrated substantial utility in the simulation of
+positivity-preserving weighted compact nonlinear scheme             compressible multiphase flows, particularly in aerobreakup
+(WCNS) [12]. This scheme is designed to maintain high-              scenarios [10]. Owing to its relative simplicity and com-
+order accuracy in smooth flow regions while resolving shocks        putational efficiency, this formulation remains a widely
+and contact discontinuities without spurious oscillations. The      adopted numerical approach for resolving shock–drop inter-
+compact stencil ensures minimal numerical diffusion, and the        actions and the associated deformation processes. However,
+nonlinear weighting mechanism adapts to local flow features.        as shown in prior work [18], this model exhibits signif-
+Time integration is performed with a third-order strong-            icant limitations when applied to flow regimes involving
+stability-preserving Runge–Kutta method. The numerical              post-impingement jetting dynamics, which emerge follow-
+scheme has been implemented in the CHAMPS solver                    ing droplet impact.
+[14, 15], supporting different immersed boundary method                In particular, the seven-equation model, specifically the
+(IBM) schemes [16, 17] and adaptive mesh refinement                 dense–dilute formulation, introduces independent evolution
+(AMR).                                                              equations for phase velocities and energies, thereby enabling
+   A key challenge in applying high-order schemes near solid        a more detailed description of phase separation dynam-
+boundaries is the severe reduction of accuracy and potential        ics. This capability is critical for resolving the hollow jet
+loss of conservation properties caused by stencil truncation.       structures, termed “water arrows” in previous studies, that
+To overcome this, we implement a specialized dense bound-           characterize the post-impingement flow field. These jets were
+ary condition (denseBC), which substitutes the rigid wall           observed to exhibit concentrated liquid mass at their tips, with
+with an artificial, high-density fluid layer. This treatment pre-   a well-defined hollow core along their length, and numerous
+serves a sufficiently large acoustic impedance contrast (ρc )       features are entirely absent in the predictions when employ-
+to ensure accurate shock reflection modeling while allowing         ing the five-equation system. Instead, the five-equation model
+the full numerical stencil to remain intact. Consequently, the      yields a much smaller number of jets that are non-hollow,
+positivity-preserving qualities and robustness of the high-         fully water-filled, and significantly diffused at the tip.
+order algorithm are maintained without ad-hoc boundary                 The primary source of this discrepancy lies in the inability
+stencil modifications.                                              of the five-equation model to adequately relax negative pres-
+   While minor numerical artifacts appear over time in the          sures in regions of intense expansion. In the absence of phase
+immediate impact region—such as microscopic filaments of            pressure disequilibrium handling, the model artificially sus-
+the dense-fluid layer stripping and merging with the liquid         tains tensile stresses inside the jets at stages where water
+
+
+123
+Shock structures and post-impact jetting in hypervelocity…                                                    Page 5 of 12   31
+
+
+should have already atomized. The real jets, as observed          Consequently, while the five-equation model provides an
+experimentally, are composed of small, dispersed water par-       exceptionally robust and quantitatively reliable framework
+ticles. In contrast, the seven-equation model incorporates a      for mapping the macroscale shock structures investigated in
+pressure relaxation treatment that mitigates these nonphysi-      this study, fine-scale conclusions regarding liquid jet topolo-
+cal effects, while enabling treating water as a dispersed phase   gies must be interpreted as qualitative indicators of the
+by default. This allows the formation and evolution of jets       underlying momentum exchange.
+whose shapes are qualitatively similar to those observed in
+experiments.
+   Nevertheless, despite its superior qualitative performance     3 Simulation setup
+in modeling post-impingement jetting, the seven-equation
+model suffers from numerical stability challenges, particu-       To study the post-breakup shock dynamics resulting from
+larly in the presence of strong shocks and steep interfacial      high-speed droplet impingement, we adopt a numerically
+gradients. The pressure relaxation step is not inherently         tractable approach that isolates the essential gas–liquid inter-
+boundedness-preserving with respect to the volume fractions,      action while avoiding the complexity of simulating the
+and under these extreme conditions, the method is prone to        full projectile geometry. The initial breakup phase is mod-
+numerical failure. These stability issues significantly hin-      eled as a canonical shock–droplet interaction, in which a
+der its robustness in fully capturing the initial shock–drop      planar shock propagates toward and interacts with a station-
+interaction phase and the subsequent aerobreakup process.         ary droplet. Comparison with full-domain simulations that
+For this reason, the present study adopts the five-equation       retain the projectile throughout confirms the validity of this
+model as the primary tool for investigating the shock-driven      approach. After a time corresponding to the experimentally
+deformation and breakup dynamics, as well as late-stage           measured interval between shock impact and droplet–wall
+shock structures, while recognizing its inherent limitations      contact, the simulation is reinitialized in a disintegrated
+in describing the post-impingement jetting behavior.              post-shock configuration. The entire computational domain
+   Crucially, the nature and internal structure of the jets       is then Galilean-transformed so that the post-shock gas
+influence their localized, transient dynamics. The hollow,        becomes stationary, and a static wall is introduced to emulate
+low-inertia jets predicted by a seven-equation model eject at     the impingement surface. Further details on the dense-fluid
+higher initial velocities but decelerate rapidly. Conversely,     boundary condition are provided in the Appendix.
+the dense, fully water-filled jets generated by the five-            To minimize artificial boundary reflections and ensure
+equation model eject at lower initial speeds but maintain their   numerical robustness, the Galilean transformation is per-
+momentum over longer distances due to their higher localized      formed using the post-shock gas velocity u 2 , i.e., the gas
+inertia. However, by fundamental principles of momentum           velocity behind the incident shock in the laboratory frame.
+conservation, the integrated kinetic energy transferred from      This differs from a transformation into the pure projectile-
+the droplet to the surrounding gas phase remains invariant.       fixed frame (which would adopt UP ), but it preserves well-
+Because the high-speed liquid phase acts as an aerodynamic        posedness at the domain boundaries and eliminates spurious
+piston driving the gas regardless of its internal phase distri-   back-pressure buildup at the newly introduced wall. While
+bution, the outer gas-phase shocks are observed to converge       this approach introduces a slight discrepancy with respect
+onto common, identical trajectories within less than 5 µs         to the experimental frame of reference, it enables a clean
+following impact.                                                 and repeatable numerical setup that isolates the essential
+   To ensure a balanced interpretation of the narrative, the      shock–droplet physics without introducing numerical arti-
+findings presented herein must therefore be demarcated into       facts. Importantly, the transformation maintains the correct
+two distinct categories of modeling reliability:                  relative velocity between the shock and the droplet, thus pre-
+                                                                  serving the fidelity of the interaction dynamics.
+1. Quantitatively reliable features: The gas-phase macro-            A schematic of the simulation domain and mesh layout is
+   shock envelope trajectories (both normal and lateral           shown in Fig. 2a, b, illustrating the shock orientation, droplet
+   shocks), macro-shock propagation velocities, and the           initialization, and transformed flow direction. To facilitate
+   peak substrate impact pressures prior to ejection. Driven      direct comparison with experiments, two representative cases
+   by global conservation laws and gas-phase aerody-              are simulated: drop 1, corresponding to a more disintegrated,
+   namics, these macro-features are robustly captured and         lower-Mach-number condition in the test matrix, and drop 4,
+   remain insensitive to sub-grid liquid morphology.              representing a higher-speed, more energetic impact. The key
+2. Qualitative/illustrative features: The fine-scale internal     operational and thermodynamic parameters for each case are
+   morphology of the liquid jets (solid vs. hollow cores),        summarized in Table 1. Here, ρ1 and ρ2 denote the ambient
+   the exact number of localized micro-jets, and late-stage       pre-shock and post-shock gas densities, respectively; UP and
+   liquid mist atomization patterns.                              MP represent the projectile velocity and Mach number; dd
+
+
+                                                                                                                        123
+ 31   Page 6 of 12                                                                                              M. Viqueira-Moreira et al.
+
+
+                                                                       WCNS. An axisymmetric grid-convergence study, shown in
+                                                                       the Appendix, confirms that this resolution is sufficient to
+                                                                       accurately capture the dominant flow features of interest.
+                                                                           We emphasize that, although the current simulations
+                                                                       employ some simplifications—most notably the use of
+                                                                       a Galilean transformation rather than resolving the full
+                                                                       projectile–droplet interaction—they represent a significant
+                                                                       advancement over previous numerical studies of high-speed
+                                                                       droplet impact. For example, Tretola and Vogiatzaki [19]
+                                                                       simulated droplet impacts up to 500 m/s using a wedge-
+                                                                       domain compressible volume-of-fluid (VoF) framework, but
+                                                                       employed a simplified axisymmetric geometry with imposed
+                                                                       symmetry and no post-impact shock evolution. Their anal-
+                                                                       ysis focused on internal compression waves and lamella
+                                                                       formation on a solid wall, without resolving jet dynam-
+                                                                       ics, reflected shocks, or realistic shock–droplet interactions.
+                                                                       In contrast, the present setup explicitly captures both the
+                                                                       initial and wall-reflected shocks, along with the transient,
+                                                                       jet-driven flow features that characterize physically realis-
+                                                                       tic impingement scenarios. A snapshot in Fig. 2c shows the
+                                                                       three-dimensional post-impingement state for drop 4, visu-
+                                                                       alized using water-volume-fraction contours. By matching
+Fig. 2 a Simulation setup, b planar view of flow and mesh, and c 3D    pre-impingement states to experimental measurements, the
+post-impingement 10% water volume contour                              model retains physical fidelity while avoiding the initializa-
+                                                                       tion errors and interfacial noise seen in prior work.
+
+is the initial droplet diameter; and u 2 is the induced post-
+shock gas velocity. The primary kinematics (UP , MP , and
+dd ) are taken directly from the experimental shot conditions          4 Results and discussion
+reported in Dworzanczyk et al. [10], whereas the post-shock
+gas states (ρ2 , u 2 ) are analytically computed via standard          4.1 Comparison of the evolution of the shock
+one-dimensional normal shock relations. Also listed is the                 envelope
+time to impact (tI ), which quantifies the exact time elapsed
+between the initial shock-droplet encounter and physical               The evolution of the shock envelope following droplet
+wall contact, serving as the temporal initialization point for         impingement is assessed through comparison between exper-
+the subsequent impingement phase; the subscript I denotes              imental schlieren imaging and numerical simulations. Fig-
+impact. Details about the experimental configurations can be           ure 3 presents time-resolved schlieren images from high-
+found in Dworzanczyk et al. [10].                                      speed experiments, spanning t = 2–7 µs for two representa-
+    All simulations used for experimental comparison were              tive cases—drop 1 and drop 4. In the early stages, the shock
+conducted using AMR, with the finest level corresponding               structure is influenced by transient shocks generated during
+to a uniform resolution of 75 points per droplet diam-                 the jetting phase. At later times, the flow is dominated by
+eter (ppd). While our previous aerobreakup [10] studies                the outward propagation of the wall-reflected shock, which
+employed higher resolutions (150 ppd) to resolve small-scale           defines the long-time morphology of the envelope.
+surface instabilities and detailed mass-loss mechanisms, such              To compare simulations against these measurements, we
+fidelity is not required here. The present work focuses on the         extract the shock envelope from both three-dimensional and
+global shock dynamics following impingement, which are                 axisymmetric simulations and overlay them with experimen-
+well resolved at 75 ppd when combined with the high-order              tal data, as shown in Fig. 4. These comparisons reveal strong
+
+Table 1 Shot conditions used in
+                                   Drop       ρ1 (kg/m3 )      ρ2 (kg/m3 )    UP (m/s)      MP       dd (mm)       u 2 (m/s)       tI (µs)
+simulation cases
+                                   1          1.18             5.97           1469          4.22     1.89          1180            20.9
+                                   4          1.18             6.53           1717          4.96     1.99          1408            14.4
+
+
+
+123
+Shock structures and post-impact jetting in hypervelocity…                                                                                                  Page 7 of 12   31
+
+                                           0.66                    2.33                3.0                      4.33           5.66                 7.33
+
+
+
+
+                         drop 1
+
+
+
+
+                                           1.25                    2.5                 3.5                      4.25           5.5                  6.25
+
+
+
+
+                         drop 4
+
+
+
+
+Fig. 3 Schlieren images with time measured from the moment of wall impact
+
+                10
+                                                                                                    10
+                                                       10                                                                                      10
+
+
+                5
+                                                           5                                            5                                      5
+
+                         S 3.07Ps                                  S 3.00Ps                                     S 3.5 Ps                                S 3.00Ps
+
+       Y (mm)                                     Y (mm)                                       Y (mm)                                 Y (mm)
+                         S 5.61Ps                                  S 7.00Ps                                     S 6.31Ps                                S 7.00Ps
+                0        E 3.00Ps                          0       E 3.00Ps                             0       E 3.5 Ps                       0        E 3.00Ps
+                         E 5.67Ps                                  E 7.00Ps                                     E 6.25Ps                                E 7.00Ps
+
+
+
+                                                     −5                                           −5                                     −5
+            −5
+
+
+                                                  −10                                                                                  −10
+                                                                                               −10
+         −10
+                     0                     5                   0                   5                        0              5                        0              5
+                                  X (mm)                                  X (mm)                                   X (mm)                                    X (mm)
+
+                                  (a) 3D                                   (b) 2D                                (c) 3D                                       (d) 2D
+
+Fig. 4 Comparison of experimental (E) and numerical (S) shock envelopes for drops 1 (a, b) and 4 (c, d)
+
+
+agreement across both cases, with the numerical shock fronts                                 initial pressure pulse and associated jet-driven shocks are
+closely tracking the experimental envelope throughout the                                    stronger. While these effects briefly influence the envelope
+simulation window. For drop 1, where the droplet is more                                     at early times, they decay rapidly, and the dominant shock
+disintegrated prior to impact, jetting is weaker and plays a                                 structure again becomes the wall-reflected shock. As with
+limited role in shaping the envelope. The shock dynamics are                                 drop 1, both simulation approaches yield comparable results,
+governed almost entirely by the wall-reflected structure, and                                with only minor deviations from the experimental envelope.
+both axisymmetric and three-dimensional simulations repro-                                      Complementary schlieren cut-plane renderings from the
+duce the envelope with high fidelity. This is consistent with                                three-dimensional simulations are provided in Fig. 5. These
+findings by Hebert et al. [13], Viqueira-Moreira et al. [20],                                snapshots capture the temporal evolution of the shock field,
+who showed that the reflected shock structure generated                                      from initial impact through the formation of the late-time,
+by a disintegrated droplet can be captured accurately using                                  outward-propagating wall-reflected shock.
+axisymmetric approaches. For drop 4, which features a less                                      For drop 1, a persistent spurious structure is visible
+disintegrated droplet and higher impact momentum, the                                        throughout the entire time sequence, marked by a red
+
+
+
+                                                                                                                                                                       123
+ 31   Page 8 of 12                                                                                                  M. Viqueira-Moreira et al.
+
+
+
+
+Fig. 5 Numerical schlieren images for drops 1 and 4. Time is measured from the moment of wall impact
+
+
+circle in the figure. This feature—referred to here as a
+“bad jet”—is a numerical artifact arising from the limita-
+tions of the five-equation model, which does not adequately
+capture post-impingement jetting dynamics. The resulting
+jet-like structure is overly coherent and unphysical, differ-
+ing significantly from experimentally observed behavior. To
+ensure the fidelity of the quantitative comparison, this region
+is excluded from all shock envelope extractions and normal
+shock position tracking for drop 1.
+   The tracked positions of the normal and lateral shocks
+are shown in Fig. 6a, b, comparing simulation results with
+experimental measurements. Close agreement is found in
+both directions, particularly for drop 1, where the shock
+field is dominated by the wall-reflected structure and remains
+largely unaffected by the spurious jet. Overall, these results
+highlight that, for the shock envelope associated with
+post-impingement wall reflections, three-dimensional and
+axisymmetric models perform similarly, and both are capa-
+ble of reproducing experimental observations with high
+accuracy—even when using a simplified five-equation for-
+mulation.
+
+4.2 Influence of droplet material on shock structure
+
+To isolate how droplet density and compressibility influ-              Fig. 6 Experimental and numerical shock positions for drops 1 (a) and
+ence the resulting shock dynamics, simulations were per-               4 (b)
+formed across a wide parametric sweep of four materials:
+methanol (0.787 g/cm3 ), water (1.0 g/cm3 ), “fake alu-                were modeled using a stiffened-gas equation of state (SG-
+minum” (2.7 g/cm3 ), and gallium (6.1 g/cm3 ). These fluids            EOS) to provide a broad range of ambient densities and
+                                                                       internal acoustic impedances (Z l = ρl cl , where Z l is the liq-
+
+
+123
+Shock structures and post-impact jetting in hypervelocity…                                                                   Page 9 of 12     31
+
+
+
+
+                                                                            Fig. 8 Surface pressure distribution just prior to jet ejection. Higher-
+                                                                            density liquids exert larger impact pressures
+
+                                                                            energy transfer from the liquid phase into the normal direc-
+                                                                            tion. Instead, its late-time evolution is exclusively dictated
+                                                                            by gas-phase shock reflection and the surrounding aerody-
+                                                                            namics.
+                                                                                Conversely, the lateral shock propagation (Fig. 7b)
+                                                                            remains strongly coupled to the specific fluid material prop-
+                                                                            erties during the early stages (t < 3 µs) due to an active,
+                                                                            jet-driven mechanism. Denser and stiffer liquids possess
+                                                                            a significantly higher acoustic impedance, which restricts
+                                                                            internal droplet compressibility and drastically elevates the
+                                                                            initial impact footprint. As corroborated by the surface pres-
+                                                                            sure profiles just prior to jet ejection in Fig. 8, liquids
+                                                                            with higher densities and stiffnesses—most notably fake Al
+                                                                            and gallium—generate highly elevated wall pressures. These
+Fig. 7 Normal (a) and lateral (b) shock positions for droplets of differ-   extreme localized pressures drive intensely vigorous lateral
+ent densities                                                               liquid jetting almost parallel to the substrate. Because these
+                                                                            high-speed jets act as active aerodynamic pistons pushing
+uid acoustic impedance). The “fake aluminum” configuration                  into the surrounding gas, the resulting lateral blast waves
+adopts the properties of liquid aluminum at ambient temper-                 exhibit sharper, more rapidly expanding fronts that are clearly
+ature to serve as a high-density, stiff proxy—allowing us to                stratified by the material properties.
+isolate heavy material impacts without introducing complex,                     Ultimately, this comparative material study reveals that
+temperature-dependent phase changes. For all comparative                    while the internal fluid properties and liquid speed of sound
+cases, the AMR resolution was held strictly constant at 140                 heavily influence the transient, early-time localized jetting
+points per droplet diameter (ppd).                                          shocks, they exert virtually no influence on the long-term far-
+   Figure 7a, b plots the temporal evolution of the normal                  field macro-shock scenario, which remains a robust feature of
+and lateral shock positions across the material matrix. A pro-              gas-phase dynamics. To definitively substantiate this decou-
+found physical decoupling is observed in the normal shock                   pling and isolate the pure gas-phase mechanics from any
+trajectory (Fig. 7a): Despite the massive discrepancies in liq-             lingering liquid jet interactions, a targeted numerical experi-
+uid density, internal speed of sound, and acoustic impedance                ment is presented in the following section wherein the droplet
+among the four fluids, all trajectories converge seamlessly                 is artificially removed from the computational domain imme-
+onto a common path beyond t  2 µs. This convergence                        diately after the impact transient.
+robustly demonstrates that the normal component of the
+macro-shock envelope becomes completely independent of                      4.3 Disentangling jet-driven and wall-reflected
+the internal droplet material or its specific EOS parameters                    shocks by artificial droplet removal
+after the initial transient splash. Because the normal shock
+is a gas-phase wave propagating vertically away from the                    Simulated shock envelopes for drops 1 and 4 are presented in
+substrate, the flattened droplet residue acts merely as a pas-              Fig. 9, comparing cases with and without the droplet present
+sive geometric boundary, preventing any further mechanical                  at the time of impact. In the “without drop” scenario, the
+
+
+                                                                                                                                       123
+ 31    Page 10 of 12                                                                                                  M. Viqueira-Moreira et al.
+
+
+                  17.5
+                                                   no drop t=3 Ps
+                                                   no drop t=7 Ps
+                                                                            5 Conclusion
+                                                   no drop t=15 Ps
+                                                   with drop t=3 Ps
+                  15.0                             with drop t=7 Ps         This study provides a comprehensive examination of shock
+                                                   with drop t=15 Ps
+                                                                            evolution in high-speed droplet impingement, with emphasis
+                  12.5
+                                                                            on distinguishing the contributions of jet-driven and wall-
+                  10.0                                                      reflected shock structures. Through direct comparison with
+         Y (mm)                                                             high-speed schlieren imaging, we show that the long-time
+                   7.5                                                      morphology of the shock envelope is dominated by the
+                   5.0
+                                                                            wall-reflected component, while transient jet-induced shocks
+                                                                            decay rapidly and exert minimal influence on the overall flow.
+                   2.5                                                         Our findings demonstrate that this dominant wall-reflected
+                                                                            structure is largely insensitive to the degree of droplet disin-
+                   0.0
+                                                                            tegration and instead scales primarily with the impact Mach
+                         5.0   7.5   10.0   12.5        15.0
+                                     X (mm)                                 number. This insight explains the close agreement of axisym-
+                                                                            metric simulations in predicting the envelope evolution, even
+                                                   no drop t=3 Ps
+                                                   no drop t=7 Ps           in scenarios where three-dimensional jetting is expected.
+                  17.5                             no drop t=15 Ps
+                                                   with drop t=3 Ps         A dedicated numerical experiment confirms that removing
+                                                   with drop t=7 Ps
+                  15.0                             with drop t=15 Ps        the droplet altogether has only a minor effect on the final
+                                                                            shock envelope, further reinforcing the secondary role of jet-
+                  12.5
+                                                                            induced structures.
+
+         Y (mm)
+                  10.0                                                         These results clarify the physics of shock–surface inter-
+                                                                            actions following droplet impact and establish a framework
+                   7.5
+                                                                            for future modeling efforts. Accurate prediction of post-
+                   5.0                                                      impingement shock morphology does not necessarily require
+                                                                            full three-dimensional jet resolution; instead, it depends on
+                   2.5
+                                                                            capturing the dominant wall-reflected wave, which can be
+                   0.0                                                      achieved with axisymmetric simulations under appropri-
+                          5          10            15                       ate boundary treatment. Future work will target improved
+                                     X (mm)                                 jet modeling using higher-fidelity multiphase formulations,
+Fig. 9 Shock envelopes at different times post-impact for two repre-
+                                                                            such as the seven-equation model, to address remaining lim-
+sentative axisymmetric shots: a drop 1 and b drop 4. Red symbols            itations in explosive water jet structure.
+represent runs in which the droplets have been artificially removed prior
+to impingement
+                                                                            Appendix
+
+                                                                            Boundary conditions and numerical implementation
+
+droplet is artificially removed just prior to wall interaction              In the present simulations, a high-order WCNS was used
+and replaced with air at the reflected shock conditions. It must            to resolve the compressible multiphase flow dynamics. Tra-
+be emphasized that this non-physically realizable flow con-                 ditional no-slip boundary conditions, although physically
+figuration serves strictly as an idealized diagnostic numerical             appropriate for solid walls, compromise the high-order accu-
+test rather than a predictive model. Its sole utility lies in               racy of WCNS discretizations near boundaries due to stencil
+isolating the standalone geometric contribution of the wall-                truncation effects and are prone to numerical instabilities
+reflected wave from the concurrent liquid dynamics.                         in extreme scenarios such as high-Mach-number droplet
+   The “with drop” cases exhibit additional transient features              impingement. To address this issue, a modified boundary
+arising from jetting, but these disturbances are short-lived.               treatment referred to as the denseBC was employed.
+Despite their early influence, jet-driven shocks do not sub-                   The denseBC introduces a high-density fluid layer
+stantially alter the final shape of the shock envelope, which               (∼ 1 × 106 g/cm3 ) inside the computational boundary.
+is ultimately governed by the dominant wall-reflected struc-                Rather than explicitly enforcing zero velocity at the wall,
+ture. This diagnostic test robustly confirms that jet-induced               the boundary condition relies on the large impedance mis-
+shocks, while visually striking, may be safely neglected in                 match between the physical fluid and the dense ghost layer to
+reduced-order models aimed at capturing the late-time shock                 strongly suppress normal velocity components and to reflect
+morphology.                                                                 acoustic waves. In addition, momentum conservation across
+
+
+123
+Shock structures and post-impact jetting in hypervelocity…                                                   Page 11 of 12   31
+
+Fig. 10 Comparison of
+post-impact jet formation
+between MUSCL + THINC
+with no-slip boundary
+conditions (upper-side) and
+WCNS with the denseBC
+approach (lower-side), across
+simulations with 4, 5, 6, and 7
+AMR levels
+
+
+
+
+the interface ensures that the effective momentum exchange        creating elongated, wall-attached shocks that are inconsistent
+with the dense layer leads to near-zero wall velocities, such     with both analytical expectations and high-speed imagery.
+that the boundary behaves, to leading order, as a no-slip wall.       The WCNS method combined with the denseBC treat-
+   The purpose of this appendix is not to advocate denseBC        ment, on the other hand, successfully captures the vertical lift
+as a physical wall model, but as a numerically consistent         of the jet even with fewer AMR levels. This correct deflection
+boundary treatment that preserves high-order accuracy and         of the jet is critical in allowing the system to relax pressure
+stability.                                                        appropriately and to avoid artificial confinement effects near
+   A comparison between a lower-order MUSCL+THINC                 the wall. Furthermore, the improved fidelity in capturing jet
+scheme using classical no-slip conditions and the present         lift directly impacts the evolution of lateral shocks, yielding
+WCNS+denseBC approach is shown in Fig. 10. Despite the            a more accurate description of shock propagation and con-
+robustness of the MUSCL+THINC method and its ability to           vergence.
+maintain sharp interfaces, it consistently fails to reproduce         These results confirm the necessity of matching high-order
+the initial vertical jet lift observed experimentally. Instead,   spatial schemes with compatible boundary strategies. For
+the jet remains confined along the wall, leading to a spurious    simulations aiming to replicate realistic post-impact dynam-
+lateral flow and the formation of nonphysical surface-parallel    ics, the denseBC boundary is a valuable tool for preserving
+jets. These features severely disrupt the shock structure by      both numerical stability and physical accuracy.
+
+
+
+
+                                                                                                                        123
+ 31    Page 12 of 12                                                                                                        M. Viqueira-Moreira et al.
+
+
+Funding Brehm and Viqueira-Moreira were supported by ONR Grant              10. Dworzanczyk, A.R., Viqueira-Moreira, M., Langhorn, J.D.,
+N00014-22-1-2443. Eric Marineau of Code 351 is the Program Officer              Libeau, M.A., Brehm, C., Parziale, N.J.: On aerobreakup in the
+for both grants. Dworzanczyk, Langhorn, and Parziale were supported             stagnation region of high-Mach-number flow over a bluff body. J.
+by ONR-MURI Grant N00014-20-1-2682.                                             Fluid Mech. 1002, A1 (2024). https://doi.org/10.1017/jfm.2024.
+                                                                                1092
+Data availability The simulation outputs used in this study are available   11. Allaire, G., Clerc, S., Kokh, S.: A five-equation model for the sim-
+from the corresponding author upon reasonable request.                          ulation of interfaces between compressible fluids. J. Comput. Phys.
+                                                                                181, 577–616 (2002). https://doi.org/10.1006/jcph.2002.7143
+Code availability The CHAMPS solver is not publicly released. Rele-         12. Wong, M.L., Angel, J.B., Barad, M.F., Kiris, C.C.: A positivity-
+vant configuration files or portions of the code are available from the         preserving high-order weighted compact nonlinear scheme for
+authors upon reasonable request.                                                compressible gas–liquid flows. J. Comput. Phys. 444, 110569
+                                                                                (2021). https://doi.org/10.1016/j.jcp.2021.110569
+                                                                            13. Hébert, D., Rullier, J.-L., Chevalier, J.-M., Bertron, I., Lescoute,
+Declarations
+                                                                                E., Virot, F., El-Rabii, H.: Investigation of mechanisms leading to
+                                                                                water drop breakup at Mach 4.4 and Weber numbers above 105 .
+Conflict of interest The authors declare that they have no conflict of          SN Appl. Sci. 2, 69 (2020). https://doi.org/10.1007/s42452-019-
+interest.                                                                       1843-z
+                                                                            14. Boustani, J., Barad, M.F., Kiris, C.C., Brehm, C.: An immersed
+Open Access This article is licensed under a Creative Commons                   boundary fluid–structure interaction method for thin, highly com-
+Attribution 4.0 International License, which permits use, sharing, adap-        pliant shell structures. J. Comput. Phys. 438, 110369 (2021).
+tation, distribution and reproduction in any medium or format, as               https://doi.org/10.1016/j.jcp.2021.110369
+long as you give appropriate credit to the original author(s) and the       15. McQuaid, J.A., Brehm, C.: Heat flux predictions for hypersonic
+source, provide a link to the Creative Commons licence, and indi-               flows with an overset near body solver on an adaptive block-
+cate if changes were made. The images or other third party material             structured cartesian off-body grid. Comput. Fluids 269, 106121
+in this article are included in the article’s Creative Commons licence,         (2024). https://doi.org/10.1016/j.compfluid.2023.106121
+unless indicated otherwise in a credit line to the material. If material    16. Brehm, C., Fasel, H.F.: A novel concept for the design of immersed
+is not included in the article’s Creative Commons licence and your              interface methods. J. Comput. Phys. 242, 234–267 (2013). https://
+intended use is not permitted by statutory regulation or exceeds the            doi.org/10.1016/j.jcp.2013.01.027
+permitted use, you will need to obtain permission directly from the copy-   17. Brehm, C., Hader, C., Fasel, H.F.: A locally stabilized immersed
+right holder. To view a copy of this licence, visit http://creativecomm         boundary method for the compressible Navier–Stokes equations.
+ons.org/licenses/by/4.0/.                                                       J. Comput. Phys. 295, 475–504 (2015). https://doi.org/10.1016/j.
+                                                                                jcp.2015.04.023
+                                                                            18. Viqueira-Moreira, M., Brehm, C.: Implementation and valida-
+                                                                                tion of a 7-equation model for high-speed droplet impingement.
+                                                                                AIAA AVIATION Forum, Las Vegas, NV, AIAA Paper 2024-3747
+References                                                                      (2024). https://doi.org/10.2514/6.2024-3747
+                                                                            19. Tretola, G., Vogiatzaki, K.: Unveiling the dynamics of ultra high
+ 1. Engel, O.G.: Damage produced by high-speed liquid-drop impacts.             velocity droplet impact on solid surfaces. Sci. Rep. 12, 7416 (2022).
+    J. Appl. Phys. 44, 692–704 (1973). https://doi.org/10.1063/1.               https://doi.org/10.1038/s41598-022-11188-7
+    1662246                                                                 20. Viqueira-Moreira, M., Dworzanczyk, A., Parziale, N.J., Brehm, C.:
+ 2. Heymann, F.J.: High-speed impact between a liquid drop and a                Numerical investigation of droplet aerobreakup and impingement
+    solid surface. J. Appl. Phys. 40, 5113–5122 (1969). https://doi.            experiments at Mach 5. AIAA AVIATION Forum, San Diego, CA,
+    org/10.1063/1.1657361                                                       AIAA Paper 2023-4251 (2023). https://doi.org/10.2514/6.2023-
+ 3. Lesser, M.B., Field, J.E.: The impact of compressible liquids.              4251
+    Annu. Rev. Fluid Mech. 15, 97–122 (1983). https://doi.org/10.
+    1146/annurev.fl.15.010183.000525
+ 4. Yarin, A.L.: Drop impact dynamics: splashing, spreading, receding,      Publisher’s Note Springer Nature remains neutral with regard to juris-
+    bouncing... Annu. Rev. Fluid Mech. 38, 159–192 (2006). https://         dictional claims in published maps and institutional affiliations.
+    doi.org/10.1146/annurev.fluid.38.050304.092144
+ 5. Josserand, C., Thoroddsen, S.: Drop impact on a solid surface.
+    Annu. Rev. Fluid Mech. 48, 365–391 (2016). https://doi.org/10.
+    1146/annurev-fluid-122414-034401
+ 6. Guildenbecher, D.R., López-Rivera, C., Sojka, P.E.: Secondary
+    atomization. Exp. Fluids 46, 371–402 (2009). https://doi.org/10.
+    1007/s00348-008-0593-2
+ 7. Wu, W., Xiang, G., Wang, B.: On high-speed impingement of
+    cylindrical droplets upon solid wall considering cavitation effects.
+    J. Fluid Mech. 857, 851–877 (2018). https://doi.org/10.1017/jfm.
+    2018.753
+ 8. Wu, W., Wang, B., Liu, Q.: Impingement of high-speed cylindri-
+    cal droplets embedded with an air/vapour cavity on a rigid wall:
+    numerical analysis. J. Fluid Mech. 864, 1058–1087 (2019). https://
+    doi.org/10.1017/jfm.2019.55
+ 9. Wu, W., Wang, B., Xiang, G.: Curved surface effect on high-speed
+    droplet impingement. J. Fluid Mech. 909, A7 (2021). https://doi.
+    org/10.1017/jfm.2020.926
+
+
+123
+

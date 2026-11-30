@@ -1,0 +1,568 @@
+JOURNAL OF APPLIED PHYSICS                                      VOLUME 92, NUMBER 5                                        1 SEPTEMBER 2002
+
+
+Computational study of high-speed liquid droplet impact
+         K. K. Haller, Y. Ventikos, and D. Poulikakosa)
+         Laboratory of Thermodynamics in Emerging Technologies, Swiss Federal Institute of Technology Zurich,
+         CH-8092 Zurich, Switzerland
+         P. Monkewitz
+         Ecole Polytechnique Fédérale de Lausanne, Fluid Mechanics Laboratory, CH-1015 Lausanne, Switzerland
+         共Received 16 November 2001; accepted for publication 30 May 2002兲
+         We are investigating the fluid dynamics of high-speed 共500 m/s兲 small size 共200 ␮m in diameter兲
+         droplet impact on a rigid substrate. Utilizing a high-resolution axisymmetric solver for the Euler
+         equations, we show that the compressibility of the liquid medium plays a dominant role in the
+         evolution of the phenomenon. Compression of the liquid in a zone defined by a shock wave
+         envelope, very high velocity lateral jetting, and expansion waves in the bulk of the medium are the
+         most important mechanisms identified, simulated, and discussed. Comparisons of computationally
+         obtained jetting inception times with analytic results show that agreement improves significantly if
+         the radial motion of liquid in the compressed area is taken into account. © 2002 American Institute
+         of Physics. 关DOI: 10.1063/1.1495533兴
+
+
+
+I. INTRODUCTION                                                               cantly higher than the speed of sound. As discussed in earlier
+                                                                              investigations,2,3 during this first stage, the shock wave re-
+     The thermofluidics of liquid impact onto a rigid surface                 mains attached to the contact edge 关Figs. 1共a兲 and 1共b兲兴.
+are of significance to technological applications, such as                         Later, a large density and pressure difference emerges
+spray cooling, cleaning of surfaces, steam turbine blade op-                  across the free surface, and a phase characterized by a strong
+eration, processing and cutting of materials, ink-jet printing,               jetting eruption at the contact edge starts 关Fig. 1共c兲兴. The
+
+
+
+
+                                                                                                                                                  24 July 2026 15:24:18
+etc. The problem of high-speed 关 O(100 m/s) 兴 droplet depo-                   ‘‘jetting time’’ is defined as the time when the liquid medium
+sition is relevant to coating technologies, where highly ac-                  breaks through the droplet free surface at the contact edge.
+celerated molten metal or ceramic droplets impact and bond                    This will occur when the contact edge velocity becomes
+on to a substrate. It is also of fundamental interest as the                  equal to the shock velocity at the contact edge. The jetting
+impact involves more general physical phenomena, such as                      phenomenon could be related to the creation of breakup pat-
+the interaction of shock and rarefaction waves with one an-                   terns such as the one shown in the photograph of Fig. 2.
+other and with the free surface, the formation and collapse of                     It is well known that the time characterizing the onset of
+cavitation bubbles, and the eruption of jets.                                 jetting obtained by theoretical considerations is lower than
+     The fluid flow associated with high-speed impinging                      what is observed in experiments, see e.g., Field et al.4,5 A
+droplets is complicated and still not fully understood. An                    systematic delay can be attributed to target compliance,
+overview of various impact scenarios is given by Rein.1                       which was explicitly included in calculations by Lesser.3
+Heymann2 found that during the first phase of the impact,                     This delay, however, was not large enough to account for the
+liquid adjacent to the contact zone is highly compressed,                     discrepancy between theory and experiment. To resolve this
+whereas the rest of the liquid droplet remains unaware of the                 disagreement, Lesser and Field6 pointed out that, as the
+impact. The two regions are separated by a shock front                        shock front moves upward, the release wave would eject the
+which travels into the bulk of the liquid after remaining                     material in the direction of the local surface normal. Their
+pinned to the surface at very early times due to the outward                  picture of jetting suggests that the trajectories of spalled liq-
+motion of the contact line 关Fig. 1共a兲兴.                                       uid particles would cross one another. Due to the very small
+     An analytical study in the acoustic limit, valid for low                 edge angle 共␤ in Fig. 1兲 at this early time, this jet of liquid
+impact velocities has been developed by Lesser.3 Figure 1共b兲                  would effectively close the gap between droplet surface and
+shows his construction of the shock front as an envelope of                   substrate and would not be observable.
+all individual wavelets emitted by the expanding contact                           Applying an one-dimensional model, Bowden and
+edge. In the acoustic limit, the shock velocity was assumed                   Field,7 Heymann,2 and Field et al.4 approximated the shock
+to be equal to the ambient speed of sound in the liquid. This                 velocity by the velocity at the initial moment of impact,
+assumption is justified for most liquids but at low impact                    where they assumed the liquid particle velocity with respect
+velocities. Since in the present study we deal with high im-                  to the undisturbed bulk liquid at the upstream side of the
+pact velocity (V⫽500 m/s), the shock speed will be signifi-                   shock to be equal to the impact velocity, u⫽V. This is true
+                                                                              only at the first instant when the falling droplet contacts the
+a兲                                                                            substrate. Later, the radial liquid movement increases,
+ Author to whom correspondence should be addressed; present address:
+ LTNT, Sonneggstrasse 3, 8092 Zurich, Switzerland; electronic mail:           whereas the normal component of the liquid velocity at the
+ dimos.poulikakos@ethz.ch                                                     wall remains equal to the impact velocity.
+
+0021-8979/2002/92(5)/2821/8/$19.00                                     2821                                © 2002 American Institute of Physics
+2822       J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                                   Haller et al.
+
+
+                                                                                dominated by compressibility effects have been previously
+                                                                                reviewed by Lesser and Field,10 who were especially con-
+                                                                                cerned with loads and erosion effects.
+
+                                                                                II. GOVERNING EQUATIONS
+                                                                                    In the present work we examine the impact of a spherical
+                                                                                water droplet of a radius R⫽10⫺4 m, moving with a velocity
+                                                                                of V⫽500 m/s toward a rigid wall. The droplet is released at
+                                                                                0.1R above the surface, i.e., the droplet center has the initial
+                                                                                coordinates (0,1.1R). The Reynolds number, Re⫽␳0RV/␩, is
+                                                                                on the order of 50 000 for the case studied. The symbol ␩
+                                                                                represents the kinematic viscosity of water. This high Re
+                                                                                value implies inertia dominated phenomena and supports an
+                                                                                inviscid approach to the problem. A similar comment is valid
+                                                                                regarding the importance of surface tension to the impact
+                                                                                process. The Weber number 共We⫽ ␳ RV 2 / ␴ , where ␴ is the
+                                                                                surface tension coefficient兲 is estimated to be on the order of
+                                                                                350 000, justifying the assumption to neglect the surface ten-
+                                                                                sion effect. The unsteady Euler and energy equations under
+                                                                                the assumption of rotational symmetry read
+                                                                                                                        1
+                                                                                ⳵ t ␳ ⫹ ⳵ r 共 ␳ u r 兲 ⫹ ⳵ z 共 ␳ u z 兲 ⫽⫺ ␳ u r ,
+                                                                                                                        r
+                                                                                                                                                       共1兲
+                                                                                ⳵ t共 ␳ u r 兲 ⫹ ⳵ z共 ␳ u ru z 兲 ⫹ ⳵ r共 ␳ 共 u z 兲 2 兲 ⫹ ⳵ r p
+
+
+
+
+                                                                                                                                                              24 July 2026 15:24:18
+                                                                                        1
+                                                                                      ⫽⫺ ␳ 共 u r 兲 2 ⫹ ␳ g r ,
+                                                                                        r
+                                                                                ⳵ t共 ␳ u z 兲 ⫹ ⳵ r共 ␳ u ru z 兲 ⫹ ⳵ z共 ␳ 共 u z 兲 2 兲 ⫹ ⳵ z p
+FIG. 1. 共a兲 Impact of a spherical liquid drop on a rigid surface. The zone of
+the highly compressed liquid 共gray兲 is bounded by the shock front and the               1
+target surface. 共b兲 Geometrical construction of shock front as an envelope of         ⫽⫺ ␳ u r u z ⫹ ␳ g z ,                                           共2兲
+                                                                                        r
+individual wavelets emitted by the expanding contact edge. 共c兲 Shock front
+overtakes the contact edge.                                                     ⳵ t共 ␳ E 兲 ⫹ ⳵ r共 ␳ u rE 兲 ⫹ ⳵ z共 ␳ u zE 兲
+                                                                                      ⫹ ⳵ r 共 pu r 兲 ⫹ ⳵ z 共 pu z 兲
+
+     Heymann,2 Lesser,3 and Lesser and Field8 have shown                                1
+                                                                                      ⫽⫺ 共 ␳ E⫹ p 兲 u r ⫹ ␳ 共 g r u r ⫹g z u z 兲 ,                     共3兲
+that the pressure in the compressed area is not uniform and                             r
+reaches its highest value just behind the contact line. A tem-
+                                                                                where ␳ is the density, u⫽u r r̂⫹u z ẑ the velocity vector with
+poral maximum will be reached at the instant when the shock
+                                                                                r̂ and ẑ the unit vectors, p the pressure, E the total energy,
+wave overtakes the contact periphery, as experimentally
+                                                                                and g⫽g r r̂⫹g z ẑ the gravitational acceleration. The left
+measured by Rochester and Brunton.9 The flow patterns
+                                                                                boundary at r⫽0 coincides with the axis of symmetry. The
+                                                                                missing states on the left of this boundary are reflected from
+                                                                                appropriate interior states to fill out the finite difference sten-
+                                                                                cil. The radial component of the velocity at the symmetry
+                                                                                boundary is set equal to zero. The wall is a no-penetration
+                                                                                boundary.
+
+                                                                                III. EQUATION OF STATE, PRINCIPAL HUGONIOT,
+                                                                                AND TEMPERATURE DETERMINATION
+                                                                                    The system of equations, Eqs. 共1兲–共3兲, is closed with the
+                                                                                appropriate equation of state. For the modeling of the liquid
+                                                                                phase we employ the stiffened gas equation of state, pro-
+                                                                                posed by Menikoff and Plohr11 and Harlow and Amsden12
+                                                                                      p⫹ 共 ⌫⫹1 兲 P ⬁ ⫽⌫ ␳ e.                                           共4兲
+FIG. 2. Splashed liquid nickel droplet after impact on a substrate and so-
+lidification, showing patterns of symmetry breakdown both in radial and         Here ⌫, e, and P ⬁ are the Grueneisen exponent, specific
+azimutal direction. Impact velocity of 180 m/s 共Courtesy: Sulzer Metco兲.        internal energy, and a fit parameter for a desired fluid,
+J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                     Haller et al.    2823
+
+
+respectively. For the modeling of the surrounding air we used
+the ideal gas equation of state, which is a special case of the
+stiffened gas equation of state. In this case, ⌫⫹1⫽ ␥
+⫽c p /c ␯ and P ⬁ ⫽0. For the modeling of water, the param-
+eters ⌫⫽4.0 and P ⬁ ⫽6.13⫻108 Pa have been used.13,14 The
+quantities c p and c ␯ represent the specific heats at constant
+pressure and volume, respectively. The total energy E is
+given by
+    E⫽ ␳ 共 u2 /2⫹e 兲 .                                         共5兲
+                                                                     FIG. 3. Comparison of the shock velocity s as a function of the jump in
+Substitution of the specific internal energy e from Eq. 共4兲          particle velocity across the shock u.
+into Eq. 共5兲 yields
+    E⫽ ␳ u2 /2⫹ 关 p⫹ 共 ⌫⫹1 兲 P ⬁ 兴 /⌫.                         共6兲
+In order to determine an analytical expression for the jetting       or for the particle velocity u⫽u(s)
+
+
+                                                                                         冋                      册
+time, we need to find the shock velocity as a function of the
+difference of the liquid particle velocities at the upstream and                    2             p 0⫹ P ⬁
+                                                                         u共 s 兲⫽       s⫺ 共 ⌫⫹1 兲          .                           共15兲
+downstream side of the shock front. The simplest form of                           ⌫⫹2               ␳ 0s
+s(u) is obtained in the reference frame in which the liquid
+particles on the upstream side of the shock wave have zero               For most fluids, the dependence of the shock velocity on
+velocity 共principal Hugoniot兲. To this end, we consider the          u can be alternatively expressed over a considerable pressure
+Rankine–Hugoniot equations in the frame in which the bulk            range by a simple linear relationship2
+of the liquid has zero velocity, e.g., the frame in which the
+droplet rests and the rigid wall impacts from beneath.                   s⫽s 0 ⫹ku.                                                    共16兲
+     The Rankine–Hugoniot jump conditions for a steady
+normal shock wave result from the requirement of conserva-           The symbol s 0 does not always correspond to the speed of
+                                                                     sound at ambient conditions. Experimental measurements for
+
+
+
+
+                                                                                                                                               24 July 2026 15:24:18
+tion of mass, momentum, and energy across the shock, i.e.,
+                                                                     water yield s 0 ⫽1647 m/s and a proportionality factor k
+    s 共 ␳ ⫺ ␳ 0 兲 ⫽ ␳ u,                                       共7兲   ⫽1.921; for details see Sesame13 and Cocchi and Saurel.14
+                                                                     In the region relevant to our computations, Eq. 共14兲 gives
+    s ␳ u⫽ ␳ u ⫹p⫺ p 0 ,
+                2
+                                                               共8兲
+                                                                     essentially the same result as the linear form of principal
+    s 共 E⫺E 0 兲 ⫽u 共 E⫹ p 兲 .                                  共9兲   Hugoniot, Eq. 共16兲 共cf. Fig. 3兲.
+                                                                          The temperature will be calculated based on (p, ␳ ) val-
+Here u is the particle velocity normal to the shock front.           ues obtained by the numerical simulation. The needed equa-
+Seeking the dependence of u on the shock speed s, we ex-             tion of state T⫽T(p, ␳ ) had to be fitted from experimentally
+press the remaining unknowns p and E in terms of s and u             obtained data. For the parametric domain of the present
+and the known values ␳ 0 and p 0 . From Eq. 共6兲, the total           study 共p⬍3 GPa and ␳⬍1300 kg/m3兲, a fit was developed
+energy difference E⫺E 0 across the shock wave is readily             from the Sesame13 tabular equation of state. A semiquadratic
+obtained as                                                          fit in p and ␳ was found to describe the compressibility of
+    E⫺E 0 ⫽ ␳ u 2 /2⫹ 共 p⫺ p 0 兲 /⌫.                          共10兲   water with sufficient accuracy 共error estimate of fitted curve
+                                                                     yields ⌬T/T⬍1.12% and ⌬T⬍6.94 K in our parametric do-
+Using Eq. 共7兲 to eliminate ␳ in Eq. 共8兲 yields                       main兲
+    p⫺p 0 ⫽ ␳ 0 su.                                           共11兲
+                                                                         T⫽T 0 ⫹a 1 p⫹a 2 p 2 ⫹ 共 a 3 p⫹a 4 兲共 ␳ / ␳ 0 ⫺1 兲 .          共17兲
+To express the energy difference across the shock wave in
+terms of shock and particle velocities, we substitute the pres-      Here, T 0 ⫽T(0,␳ 0 ) is the ambient temperature at ‘‘low’’ pres-
+sure from Eq. 共11兲 and the density from Eq. 共7兲 into Eq. 共10兲        sure and ␳ 0 the normal density. The remaining fit constants
+and obtain after some algebraic manipulations                        read      a 1 ⫽( ⳵ T/ ⳵ p) 兩 ␳ ⫽ ␳ 0 ⫽3.64⫻10⫺7 K/Pa,  a 2 ⫽2.18
+                                                                          ⫺18                                ⫺7
+                       共 ⌫⫺2 兲 u⫹2s                                  ⫻10      K/Pa , a 3 ⫽6.18⫻10 K/Pa, and a 4 ⫽⫺1.06
+                                                                                    2
+    E⫺E 0 ⫽ ␳ 0 us                  .                         共12兲   ⫻103 K. The ambient temperature and density have the val-
+                         2⌫ 共 s⫺u 兲
+                                                                     ues T 0 ⫽322.19 K and ␳ 0 ⫽1000 kg/m3 .
+With this, the energy balance equation, Eq. 共9兲, can be rear-            Upon collision, the liquid in the pressurized region ex-
+ranged as follows for u⫽0:                                           periences pressures of approximately water-hammer magni-
+    ␳ 0 s 2 关 2⫺u 共 2⫹⌫ 兲 /s 兴 ⫽ 共 ⌫⫹1 兲共 p 0 ⫹ P ⬁ 兲 .       共13兲   tude, given by15,16
+
+From Eq. 共13兲, the desired relation between the shock veloc-             p wh⫽ ␳ 0 sV.                                                 共18兲
+ity and the particle velocity behind the shock is obtained
+
+                     冉 冑                                  冊
+                                                                     After replacement of s from Eq. 共16兲 into Eq. 共18兲 we obtain
+            ⌫⫹2                       ⌫⫹1 p 0 ⫹ P ⬁
+    s共 u 兲⫽     u⫹            u ⫹16
+                                2
+                                                              共14兲
+             4                      共 ⌫⫹2 兲 2 ␳0                         p wh⫽ ␳ 0 s 0 V 共 1⫹kV/s 0 兲 .                                共19兲
+2824       J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                                        Haller et al.
+
+
+
+
+FIG. 4. Eulerian and Lagrangian discretization of the front tracking method.
+The left and right front states U l and U r are used for the construction of the
+new front position.
+
+
+
+     Having defined the expression relating the pressure with
+the impact velocity, we can provide a more rigorous defini-
+tion for the term ‘‘high-speed’’ impact. Significant density                       FIG. 5. Convergence and grid independence of the solution: 共a兲 density, 共b兲
+variation occurs after a threshold value of the pressure 关ap-                      pressure, and 共c兲 temperature distributions along the z axis 关along line OB in
+proximately of the order of P ⬁ , see Eq. 共4兲兴 is exceeded. We                     Fig. 1共a兲 for three different grids: 0.5, 1.2, and 2.0 million points兴. The
+define as ‘‘high-speed droplet impact’’ an impact scenario                         snapshot corresponds to time step 10.02 ns after impact. 共d兲 Shock position
+                                                                                   in r – z plane for two meshes, 0.5 and 2.0 million points, corresponding to
+where the density change is of non-negligible magnitude.                           time 2.05 ns after impact. The depicted region corresponds to the zoomed
+Setting the relative limit at 5%, ⌬ ␳ / ␳ ⬇p/ 关 p⫹(⌫⫹1) P ⬁ 兴                      area of the BOA quadrant in Fig. 1共a兲.
+
+
+
+
+                                                                                                                                                                    24 July 2026 15:24:18
+⫽0.05 yields p⬇1.6⫻108 Pa. Employing Eq. 共19兲 we obtain
+V⬇100 m/s. An impact above this velocity limit, for the ma-
+terial discussed in this study, is termed as ‘‘high-speed im-                      with sizes varying from 0.5 million points up to 4.0 million
+pact.’’                                                                            points and with major time steps ranging from 5⫻10⫺5 to
+                                                                                   5⫻10⫺7 R/V. For some local propagations, time steps of
+                                                                                   order O(10⫺10 R/V) have been used.
+IV. METHOD OF SOLUTION
+     A front tracking solution procedure 共FronTier17–21兲 was
+                                                                                   V. RESULTS AND DISCUSSION
+employed for the simulations. This method is particularly
+suitable for flows involving discontinuities and other singu-                           The grid independence of the results has been estab-
+larities concentrated on both lines and surfaces. It utilizes a                    lished by both one- and two-dimensional capturing of the
+front tracking approach, i.e., a modified finite difference                        accurate shock position and shape. Computations performed
+method that uses two separate grids to describe the solution                       on three meshes with grids ranging from 0.5 to 2 million
+of a system of partial differential equations. One is a fixed                      points capture essentially the same shock position and yield
+rectangular finite difference grid 共Eulerian兲 and the second is                    practically identical results for density, pressure, and tem-
+a moving lower-dimensional grid 共Lagrangian兲 which de-                             perature. The plots in Figs. 5共a兲–5共c兲 show the density, pres-
+scribes the location of the wave fronts being tracked, Fig. 4.                     sure, and temperature distributions at t⫽10.02 ns after im-
+Time marching that updates the solution consists of comput-                        pact, along the symmetry axis. Figure 5共d兲 shows the shock
+ing the propagated positions and states on the tracked data                        envelope in the r – z plane at t⫽4.64 ns after impact.
+structures and updating the data on the finite difference grid.                         The ‘‘shadowgraph’’ in Fig. 6 shows the density evolu-
+The tracked structures are propagated and then used at the                         tion in the symmetry plane of the droplet during the impact.
+beginning and the end of each time step as internal bound-                         Initially, the water has the ambient pressure and density. Im-
+aries for the solution on the fixed grid. The discretization                       mediately upon impact, we can observe the creation of a
+scheme used in our simulations is a five point stencil version                     strong shock wave which moves upward 关Fig. 6共a兲兴. The
+of the MUSCL method of van Leer.22 This method uses a                              edge velocity, which initially has in theory an infinite value,
+linear state reconstructor, a version of flux limiter due to Bell                  remains higher than the shock speed throughout this initial
+et al.,23 and a version of the Colella–Glaz Riemann solver.24                      stage. Thus, the shock wave remains attached to the contact
+The Lagrangian step is followed by Eulerian remapping. For                         periphery up to the time t⬇3 ns. After this time, the edge
+further details concerning the monotonicity algorithms and                         velocity decreases below the shock velocity, and the shock
+boundary conditions, we refer the reader to the original ar-                       wave overtakes the contact line 关Fig. 6共b兲兴, starting to travel
+ticle by van Leer.22 Moreover, the detailed application of                         along the droplet free surface 关Figs. 6共c兲– 6共e兲兴. At the free
+front tracking can be found in Grove.25 Our current axisym-                        surface, the shock wave is reflected normal to the surface as
+metric computations have been performed on a uniform grid                          an expansion wave, which focuses in the inner region of the
+J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                    Haller et al.    2825
+
+
+
+
+                                                                                                     FIG. 6. Time evolution of density dur-
+                                                                                                     ing the droplet impact showing shock
+                                                                                                     creation, propagation, and interaction
+                                                                                                     with the free surface. The graph se-
+                                                                                                     quence correspond to times: 共a兲 7.98,
+                                                                                                     共b兲 18.04, 共c兲 38.04, 共d兲 56.96, 共e兲
+                                                                                                     95.58, 共f兲 109.33, 共g兲 123.24, 共h兲
+                                                                                                     138.94, and 共i兲 162.58 ns.
+
+
+
+
+                                                                                                                                              24 July 2026 15:24:18
+
+
+
+
+water droplet. The liquid adjacent to the droplet free surface,     would occur everywhere on the free surface after the shock
+between the shock wave and the contact periphery at the             passage. This does not take place due to the previously men-
+wall, is not compressed. The shock wave propagating up-             tioned expansion wave adjacent to the free surface, which
+ward finally reaches the droplet upmost point 关Fig. 6共f兲兴,          rapidly lowers the high pressure carried by the shock and
+where it is reflected downward 关Figs. 6共g兲 and 6共h兲兴. As the        inhibits jetting across the free surface. The only region in the
+shock wave travels along the free surface, it carries a low         droplet where the pressure remains high and can produce
+pressure area behind it 关marked with a dark outline in Figs.        sustainable liquid jetting is the zone at the contact edge.
+6共d兲 and 6共e兲兴 which ultimately focuses at the droplet axis of           The flow in the compressed area 关Fig. 6共a兲兴 is initially
+symmetry, Fig. 6共i兲. At this resolution, the emanating radial       aligned along the z axis. However as the contact edge propa-
+jet is visible in Fig. 6共e兲, even though its first occurrence had   gates sideways, a radial flow develops. Since the flow adja-
+been detected numerically earlier. The shock velocity during        cent to the axis of symmetry is normal to the wall, thus
+the first stage of impact is in the range of 2600–3000 m/s,         basically one dimensional, no substantial pressure variation
+which is substantially higher than the ambient speed of             occurs in the compressed region along the z axis at r⬇0.
+sound 共1350 m/s兲.                                                   This was also shown in the pressure plot in Fig. 5. There is
+     The presence of low pressure, indicating strong rarefac-       evidence of a pressure increase toward the contact edge 共Fig.
+tion in the middle of the drop, could produce cavitation.           7兲 as theoretically predicted by Lesser,3 Heymann,2 and
+Such occurrence of a strong focused rarefaction wave in the         Field.26 The maximum pressure computed 共Fig. 7兲 reaches
+middle of the droplet has been observed experimentally by           almost double its initial value defined by Eq. 共19兲.
+Field et al.4 The sequence of plots in Fig. 6 demonstrates               An important result of the present work is the determi-
+numerically that high-velocity droplet impact is dominated          nation of the jetting time. To this end, the radial component
+by compressibility, with the development of lateral jetting         of the droplet contact edge velocity, needed for its estimation
+and the generation of shock and expansion waves. One im-            in a reference system where the droplet has zero velocity and
+portant trait of the impact process is that the high-velocity jet   the wall impacts from below, reads
+is ejected only from the contact edge. This is not necessarily
+obvious, since the traveling shock wave carries high pressure
+along the entire free surface and one might expect that jetting         U e ⫽ 关 V 共 R⫺Vt 兲兴 / 共 冑2RVt⫺V 2 t 2 兲 .                    共20兲
+2826       J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                                     Haller et al.
+
+
+
+
+FIG. 7. Pressure distribution along the r axis corresponding to six represen-
+tative times.
+
+
+
+
+The derivation of Eq. 共20兲 is based on the simple geometrical
+condition that the total contact edge velocity is tangential to
+the droplet free surface at the contact edge
+     共 U e r̂⫹Vẑ 兲⬜r.                                                 共21兲
+The instance when the shock wave overtakes the contact                          FIG. 8. 共a兲 Commencement of jetting. Radial liquid velocity shows the
+                                                                                initiation of jetting. The image corresponds to the time 3.05 ns after droplet
+line, triggering jetting eruption, can be derived from the con-                 impact. 共b兲 Accurate determination of jetting eruption time.
+dition that the edge velocity decreases to the shock velocity
+
+
+
+
+                                                                                                                                                                 24 July 2026 15:24:18
+value, i.e., U e (t)⫽ŝ(t), which in the limit V/U e Ⰶ1 yields a
+solution                                                                        contact edge velocity U e given by Eq. 共20兲. The time corre-
+                                                                                sponding to the intersection of these two curves is the nu-
+     t jet⬇RV/ 共 2ŝ 2 兲 .                                             共22兲
+                                                                                merically determined jetting time. For the case shown, t jet
+We have utilized the fact that at this stage, the height of the                 ⫽2.80 ns.
+compressed area is much smaller than the droplet radius,                             Table I reports the jetting times obtained through differ-
+VtⰆR 共see also Field et al.4兲. The variable ŝ in Eq. 共22兲                      ent approaches. The theoretical model in the acoustic limit
+represents the shock velocity at the inception of jetting com-                  significantly overestimates 共by a factor of 5兲 the onset of
+mencement. However, an analytical model for its prediction                      jetting eruption. The equations 共14兲 and 共22兲 with u
+is lacking. In the current work ŝ is calculated numerically.                   ⫽500 m/s reduce t jet significantly, but still not in acceptable
+      Figures 8共a兲 and 8共b兲 illustrate the procedure of captur-                 agreement with the numerical result. Equation 共14兲 with the
+ing the jetting time solely based on the numerical solution,                    numerically obtained value of u at jetting is in a good agree-
+without employing Eq. 共22兲. Both density and particle veloc-                    ment with the numerics.
+ity along the r axis at z⫽0 are shown in Fig. 8共a兲. These are                        Our numerical computations showed that the lateral liq-
+the density and particle velocity distribution along the line                   uid velocity u r reaches values comparable to the impact ve-
+OA in Fig. 1共a兲. We observe very high particle velocities in                    locity and therefore cannot be neglected. As shown on the
+the region where the density abruptly decreases, correspond-                    right hand side of the ‘‘liquid jet’’ region in Fig. 8共a兲, the
+ing to the area in the picture marked as ‘‘high-velocity liquid                 radial particle velocity reaches values up to 400 m/s in the
+jet.’’ This is evidence of liquid eruption across the shock                     compressed zone. Thus, as the total liquid particle velocity
+front and is tracked back to its initiation, which then is de-                  (u⫽ 兩 ur ⫹uz 兩 ) increases, the shock velocity also increases,
+fined as the jetting time.                                                      reaching its maximum at the moment of jet eruption. The
+      This procedure, even by using the finest grids feasible,                  resulting reduction of t jet is in good agreement with the nu-
+reaches its limits at some point: The highest possible spatial                  merical results in Table I.
+and temporal resolution is reached, beyond which one cannot                          The hump in particle velocity to the left of the liquid jet
+determine at which time step the expelled jet is visible. In                    in Fig. 8共a兲 represents air expelled from the gap between
+our study, this yields the estimate 2.5 ns⬍t jet⬍3.0 ns. A fur-                 droplet and substrate. Outward, the jetting reaches very high
+ther refinement of the determination of the jetting time                        velocities 共up to 6000 m/s兲, as shown in Fig. 9. The lateral jet
+within this range is achieved as follows: The highest particle                  Reynolds number, based on jet thickness and eruption veloc-
+velocity in the vicinity of the contact edge is computationally                 ity, is approximately 28 000, which provides further justifi-
+determined by sampling the velocity at the cells adjacent to                    cation of the original assumption of an inertia-driven phe-
+the contact edge. The latter is then plotted against the corre-                 nomenon at the first stages of impact.
+sponding time in Fig. 8共b兲 yielding the curve of maximum                             Previous theoretical work 共see Lesser3兲 predicts that the
+particle velocity versus time. In the same figure we draw the                   pressure developed at the contact edge reaches its highest
+J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                                  Haller et al.   2827
+
+                       TABLE I. Jetting time obtained through different approaches.
+
+                                                                                                                          Jetting
+                                                                                                                         time t jet
+                                    Approach                                      Evaluation parameters                    共ns兲
+
+                       Acoustic limit                                          t⫽RV/(2c 2 ), c⫽1350.00 m/s              13.72
+                                                                                          2
+                       Shock velocity approximated by                           t⫽RV/(2ŝ ), u⫽500.00 m/s                3.67
+                       initial shock velocity at the impact                    ŝ⫽s init⫽s 0 ⫹ku⫽2610.00 m/s
+
+                       Shock velocity approximated by the                 t⫽RV/(2ŝ 2 ), ŝ from Eq. 共14兲 with           2.86
+                       exact value corresponding to the                        P ⬁ ⫽6.13⫻108 Pa, ⌫⫽4.0,
+                       time of jetting eruption. Evaluation                         ␳ 0 ⫽1000 kg/m3 ,
+                       according to the principal Hugoniot                u⫽ 兩 ur ⫹uz 兩 ⫽640 m/s 共computation兲
+                       derived from the stiffened gas
+                       equation of state. Particle velocity
+                       obtained from numerical
+                       calculations.
+
+                       Computational calculation: tracking                                                               2.5–3.0
+                       back in time the emanated jet up to
+                       its origin
+
+                       Computational calculation:                                                                        2.8
+                       Intersection of the contact edge
+                       velocity and maximum particle
+                       velocity in the vicinity of the edge
+
+
+
+
+value 共until this time兲 at the moment when the shock wave                          reached at t⬇1.5t jet . The curve corresponding to the time t
+overtakes the contact edge 共⬃2.8 ns兲 and starts to travel                          ⫽8.15 ns in Fig. 7 shows superposed secondary waves.
+
+
+
+
+                                                                                                                                                         24 July 2026 15:24:18
+along the droplet free surface. However, there is no theoret-                      These waves have their origin in the strong rarefaction waves
+ical framework for predicting the evolution of the flow in the                     emitted at the contact edge. As the shock wave propagates
+contact line region after the shock departure. According to                        upward, the expansion wave at the contact edge fades away,
+the Huyghens principle, the contact edge impacted by the
+                                                                                   hence, it does not significantly influence the pressure created
+still falling droplet will continue to emit secondary shock
+                                                                                   in the bulk of compressed liquid, as can be seen from the
+waves, which are responsible for the persistence of a high
+                                                                                   pressure curves at times t⬎15 ns in Fig. 7.
+pressure area at the contact line. These shock waves are su-
+perimposed on the previously generated expansion wave                                   We performed numerical simulations under the same im-
+关Fig. 6共d兲兴. At a later time, a pressure release due to the                        pact parameters and grid resolution, both with and without
+produced rarefaction waves is expected. Field27 estimated                          surface tension 共Fig. 10兲. The results show that the surface
+that the stage of pressure release at the contact edge com-                        tension does not affect the scenario at the early impact, until
+mences at time t⬇3t jet , where the jetting time is given by                       jetting eruption. Thereafter, different patterns of expelled jets
+Eq. 共22兲.                                                                          are observed in the presence of surface tension. At the be-
+     Our computations 共Fig. 7兲 show that the pressure at the                       ginning of jetting, the ejected water jet has a density substan-
+contact edge increases further, for ⬃1.4 ns (⬇0.5t jet) after                      tially lower than the ambient density of water. As shown in
+the departure of the shock envelope. Thereafter, we observe a                      Fig. 10共b兲, the presence of surface tension causes the smooth
+pressure decay in time due to the spatial release of pressure                      jet 关Fig. 10共a兲兴 to break up into segments and to detach from
+in the compressed zone. Thus, the maximum pressure is                              the surface. The emanated jet contracts and forms discon-
+                                                                                   tinuous regions of higher density 共up to 250 kg/m3兲 com-
+                                                                                   pared to the previous case 共up to 130 kg/m3兲. We also ob-
+                                                                                   served higher jet velocities in the case which included
+                                                                                   surface tension. Finally, the simulations 共details not shown
+                                                                                   here for brevity兲 indicate that the surface tension does not
+                                                                                   influence the flow in the bulk of the liquid, since we ob-
+                                                                                   served no difference in the evolution of the shock wave and
+                                                                                   its interaction with the free surface.
+                                                                                        Figure 11 shows the temperature distribution in the com-
+                                                                                   pressed area along the z axis at the time 2.04 ns after impact
+                                                                                   at characteristic radial locations. We observe a reasonably
+                                                                                   constant temperature in the bulk of the compressed liquid in
+FIG. 9. High jetting velocities observed in the computations reaching values       the axial direction accompanied by a temperature increase
+up to 6000 m/s.                                                                    toward the contact line region.
+2828       J. Appl. Phys., Vol. 92, No. 5, 1 September 2002                                                                                       Haller et al.
+
+
+                                                                                 wave. The time of onset and the magnitude of the jetting
+                                                                                 eruption have been successfully determined and compared to
+                                                                                 theoretical results. Various assumptions adopted by theoreti-
+                                                                                 cal models, which could be responsible for the overpredic-
+                                                                                 tion of the jetting times by these models, have been dis-
+                                                                                 cussed. A theoretical model that accounts for the
+                                                                                 computationally predicted lateral liquid motion, agrees well
+                                                                                 with our simulation results of the jetting time.
+
+                                                                                 ACKNOWLEDGMENTS
+                                                                                     This research was financially supported by a Fellowship
+                                                                                 from the Leonhard Euler Center 共Swiss branch of ER-
+                                                                                 COFTAC兲 to one of the authors 共K.K.H.兲 and by Sulzer
+                                                                                 Metco and Sulzer Innotech. The authors thank J. Glimm,
+                                                                                 Xiaolin Li, and F. Tangerman from the State University of
+                                                                                 New York at Stony Brook and J. Grove from the Los Alamos
+                                                                                 National Laboratory for placing at their disposal the front
+                                                                                 tracking code FronTier and for the extensive help provided,
+                                                                                 including hosting one of the authors 共K.K.H兲 at SUNY Stony
+                                                                                 Brook for almost 2 months. The assistance of T. Racic 共Re-
+FIG. 10. Influence of surface tension on jetting formation and break up.         chenzentrum ETH Zurich兲 in resolving porting issues is
+Snapshot corresponds to the time 18.19 ns after impact; 共a兲 zero surface
+tension, and 共b兲 surface tension for water, ␴⫽0.073 N/m.                         gratefully acknowledged.
+                                                                                 1
+                                                                                    M. Rein, Fluid Dyn. Res. 12, 61 共1993兲.
+VI. CONCLUSIONS
+                                                                                 2
+                                                                                    F. J. Heymann, J. Appl. Phys. 40, 5113 共1969兲.
+                                                                                  3
+                                                                                    M. B. Lesser, Proc. R. Soc. London, Ser. A 377, 289 共1981兲.
+     We investigated computationally the impact of a high
+                                                                                  4
+                                                                                    J. E. Field, J. P. Dear, and J. E. Orgen, J. Appl. Phys. 65, 533 共1989兲.
+
+
+
+
+                                                                                                                                                                   24 July 2026 15:24:18
+                                                                                  5
+                                                                                    J. E. Field, M. B. Lesser, and J. P. Dear, Proc. R. Soc. London, Ser. A 401,
+velocity 共500 m/s兲 droplet on a rigid target. It has been dem-                      225 共1985兲.
+onstrated that compressible flow patterns dominate the early                      6
+                                                                                    M. B. Lesser and J. E. Field, in Proceedings of 4th International Confer-
+droplet impact process and splashing. The simulations show                          ence on Rain Erosion and Associated Phenomena, edited by A. A. Fyall
+that upon collision, a shock wave attached to the contact                           and R. B. King 共RAE, Farnborough, UK, 1974兲, p. 235.
+                                                                                  7
+                                                                                    F. P. Bowden and J. E. Field, Proc. R. Soc. London, Ser. A 282, 331
+edge of the droplet is generated. The liquid zone adjacent to                       共1964兲.
+the target surface is highly compressed and bounded by the                        8
+                                                                                    M. B. Lesser and J. E. Field, Annu. Rev. Fluid Mech. 15, 97 共1983兲.
+                                                                                  9
+shock envelope, which separates it from the unaffected bulk                         M. C. Rochester and J. H. Brunton, Proceedings of the 5th International
+of the liquid. Subsequently, the radial velocity of the contact                     Conference on ‘‘Erosion by Liquid and Solid Impact,’’ Cambridge, Sep-
+                                                                                    tember 1979 共University of Cambridge, Cambridge兲, pp. 61– 67.
+edge decreases below the shock velocity. The pressure dif-                       10
+                                                                                    M. B. Lesser and J. E. Field, in Proceedings of 5th International Confer-
+ference across the free surface at the contact edge region                          ence on Erosion by Liquid and Solid Impact, edited by Field J. E. and N.
+triggers the eruption of intense lateral jetting of high velocity.                  S. Corney 共Cavendish Lab, UK, 1983兲, paper 17.
+                                                                                 11
+                                                                                    R. Menikoff and B. Plohr, Rev. Mod. Phys. 61, 75 共1989兲.
+The shock wave travels along the free surface of the droplet                     12
+                                                                                    F. Harlow and A. Amsden, Fluid Dynamics, Los Alamos National Labo-
+and is reflected into the bulk of the liquid as an expansion                        ratory Monograph LA-4700 共1971兲.
+                                                                                 13
+                                                                                    Sesame, The Los Alamos National Laboratory Equation of State Database.
+                                                                                 14
+                                                                                    J. P. Cocchi and R. Saurel, J. Comput. Phys. 137, 265 共1997兲.
+                                                                                 15
+                                                                                    N. H. Lee and C. S. Martin, Proceedings 3rd ASME–JSME Joint Engi-
+                                                                                    neering Conference, FEDSM’99, ASME Fluids Engineering Division,
+                                                                                    Summer Meeting, San Francisco, CA, Jul. 1999, pp. 1– 8.
+                                                                                 16
+                                                                                    C. S. Martin, Proceedings of NATO Advanced Study Institute on Com-
+                                                                                    puter Modelling of Free Surface and Pressurized Flows, Washington State
+                                                                                    University, Pullman, Washington, Jun. 1993, pp. 1–33.
+                                                                                 17
+                                                                                    J. Glimm, C. Klingenberg, O. McBryan, B. Plohr, D. Sharp, and S. Yaniv,
+                                                                                    Adv. Appl. Math. 6, 259 共1985兲.
+                                                                                 18
+                                                                                    I. L. Chern, J. Glimm, O. McBryan, B. Plohr, and S. Yaniv, J. Comput.
+                                                                                    Phys. 62, 83 共1986兲.
+                                                                                 19
+                                                                                    J. Glimm, M. J. Graham, J. W. Grove, X. L. Li, T. M. Smith, D. Tan, F.
+                                                                                    Tangerman, and Q. Zhang, Comput. Math. Appl. 35, 1 共1998兲.
+                                                                                 20
+                                                                                    J. Glimm, J. W. Grove, X. L. Li, K. M. Shyue, Y. Zeng, and Q. Zhang,
+                                                                                    SIAM J. Sci. Comput. 共USA兲 19, 703 共1998兲.
+                                                                                 21
+                                                                                    J. Glimm et al., SIAM J. Sci. Comput. 共USA兲 21, 2240 共2000兲.
+                                                                                 22
+                                                                                    B. van Leer, J. Comput. Phys. 32, 101 共1979兲.
+                                                                                 23
+                                                                                    L. Bell, P. Colella, and J. Trangenstein, J. Comput. Phys. 82, 362 共1989兲.
+                                                                                 24
+                                                                                    P. Colella and H. Glaz, J. Comput. Phys. 59, 264 共1985兲.
+FIG. 11. Temperature distribution at four different radial positions along the   25
+                                                                                    J. W. Grove, Appl. Numer. Math. 14, 213 共1994兲.
+z axis in the compressed area. The edge position corresponding to this time      26
+                                                                                    J. E. Field, Proc. R. Soc. London, Ser. A 401, 225 共1985兲.
+step resides at r/R⫽0.16.                                                        27
+                                                                                    J. E. Field, Wear 235, 1 共1999兲.
+

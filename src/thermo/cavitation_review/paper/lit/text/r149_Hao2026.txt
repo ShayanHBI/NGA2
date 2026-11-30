@@ -1,0 +1,1375 @@
+                                                  This draft was prepared using the LaTeX style file belonging to the Journal of Fluid Mechanics   1
+
+
+
+                                                   An Analytical-Numerical Coupled Model of
+                                                    Liquid Droplet Impact on Solid Material
+                                                                    Surfaces
+
+
+
+
+arXiv:2603.04119v1 [physics.flu-dyn] 4 Mar 2026
+                                                  Hao Hao1 †, Maria N. Charalambides1 , Yannis Hardalupas 1 , Antonis
+                                                                  Sergis1 and Alex M. K. P. Taylor1
+                                                  1
+                                                      Department of Mechanical Engineering, Imperial College London, London SW7 2AZ, United
+                                                                                             Kingdom
+
+                                                                                (Received xx; revised xx; accepted xx)
+
+                                                  Impacts of liquid droplets on wind turbine blade surfaces, for example sea sprays, can
+                                                  result in material damage through erosion. In this study, we derive an explicit, closed-form
+                                                  analytical approximation for droplet impact and subsequent spreading on a solid surface
+                                                  in inertia-dominated regimes of large Reynolds and Weber numbers. The formulation
+                                                  extends an existing theoretical framework based on inviscid potential flow for a rising
+                                                  expanding disk in an infinite liquid domain. The modified solution provides full spatio-
+                                                  temporal pressure distributions and impact force histories on the impact surface over the
+                                                  entire impact duration, capturing both the early-time self-similar flow and the inertia-
+                                                  driven lamella spreading following the peak impact force. The predicted pressure and
+                                                  force profiles show good agreement with analytical, numerical and experimental results
+                                                  reported in the literature, including accurate reproduction of the well-known ring-shaped
+                                                  pressure distribution. Key quantities—such as the radial location and magnitude of peak
+                                                  pressure, as well as the timing and magnitude of the peak impact force—are predicted
+                                                  analytically with reasonable accuracy. To enable solid material erosion analysis, the
+                                                  analytical liquid-phase solution is coupled with a finite-element (FE) simulation for the
+                                                  solid response. This analytical-numerical coupled method (ANCM) eliminates the need
+                                                  to explicitly simulate droplet fluid dynamics, which is conventionally performed using
+                                                  smoothed particle hydrodynamics (SPH). As a result, for the purpose of material response
+                                                  analysis, the proposed approach achieves grid independence at substantially lower mesh
+                                                  resolutions and reduces computational cost by more than 97 % compared to SPH-based
+                                                  simulations, while maintaining or improving numerical accuracy.
+
+                                                  Key words: Authors should not enter keywords on the manuscript, as these must
+                                                  be chosen by the author during the online submission process and will then be added
+                                                  during the typesetting process (see http://journals.cambridge.org/data/relatedlink/jfm-
+                                                  keywords.pdf for the full list)
+
+
+
+
+                                                  1. Introduction
+                                                    Impacts between liquid droplets and solid surfaces can commonly cause erosion prob-
+                                                  lems in engineering applications, including aircraft surface erosion (Gohardani 2011),
+                                                  steam turbine blade erosion (Preece & Brunton 1980) and wind turbine blade leading-
+                                                                   † Email address for correspondence: hao.hao17@imperial.ac.uk
+2                                        Hao et al.
+edge erosion (Hoksbergen et al. 2023). More recently on wind turbines, impact between
+droplets, in particular sea sprays or rain droplets, and blade surfaces of wind turbines can
+damage blades due to leading-edge erosion (LEE), and this has become an increasingly
+serious problem on longer blades and offshore turbines due to the higher-speed impacts
+at the blade tip (Verma et al. 2020). Impacts lead to material removal from the blade,
+aerofoil geometry damage and even failure in the absence of appropriate maintenance
+(Yang et al. 2014), which considerably reduces energy production rates and eventually
+the lifetime of turbine blades. For these reasons, coating protections against liquid-drop
+impact erosion have become the highest priority for all blade manufacturers (Herring
+et al. 2019) and have motivated research on liquid-solid impact studies for decades.
+   In the pioneering experimental work on single droplet impact to solid materials, Field
+(1966) studied the relation between stress wave propagation in the solids, which react
+and reinforce to generate material damage, and the pressure loadings of liquid impact. In
+brittle materials, they found the main characteristics of damage on the impact surface is
+a ring fracture surrounding a relatively less damaged or even undamaged area. The same
+ring pattern had also been observed in previous experiments by Engel (1955) and, almost
+at the same time, by Hancox & Brunton (1966). Hancox & Brunton (1966) explained
+the ring erosion pattern due to the non-uniformity of surface loadings where high tensile
+forces, due to the lateral motion of spreading lamella (Taylor 1959), developed at the
+edge of the loaded area during impact (Field 1966) while the central region of the surface
+was elastically compressed.
+   In more recent decades, numerical fluid-structure interaction (FSI) models have been
+developed to explore liquid-solid impacts. In the context of LEE on wind turbine blades,
+Keegan et al. (2012) has employed and compared two dominant finite-element (FE)
+approaches: coupled Eulerian-Lagrangian (CEL) and smoothed particle hydrodynamics
+(SPH). Both approaches are based on the FE method which is advantageous regarding the
+solid material analysis (Doagou-Rad & Mishnaevsky 2020), however, suffers from large
+computational demands due to large deformation and small-scale interface evolutions of
+the liquid phase, or alternatively, poor resolutions on the liquid phase (Zhou et al. 2009).
+It is found that CEL is more computationally expensive than SPH in simulating droplet
+impact problems (Doagou-Rad & Mishnaevsky 2020). Alternatively, there are coupled
+methods that involve a separate computational fluid dynamics (CFD) simulation and
+a numerical FE analysis for the liquid and solid phases respectively. Amirzadeh et al.
+(2017a,b) used an in-house CFD model to calculate the pressure loadings upon a single
+droplet impact assuming rigid solid surface, and exerted the obtained pressure profiles
+onto the surface of the solid materials in an FE analysis. The coupled method benefits
+from better accuracy of the droplet dynamics, but also requires high computational power
+and, as a new consideration, a deliberate design of grids at the interface for data exchange.
+The latter is not an issue though if the two phases can be meshed in the same solver,
+such as in the recent work by Hoksbergen et al. (2023) who coupled a level-set method
+and an FE analysis for the multi-phase problem in Comsol Multiphysics®.
+   Analytical research on liquid-solid impact traces back to 1920s investigating impact
+loadings on the contact surface (Cook 1928; Kármán 1929). Throughout this paper,
+variables are made dimensionless using R0 , U0 and ρl , with R0 the droplet initial radius†m
+U0 the impact speed and ρl the liquid density; and lower-case letters denote dimensionless
+forms of corresponding upper-case variables, unless specified otherwise. In the pioneering
+work, Wagner (1932) first proposed mathematical models of the liquid-solid impact
+
+  † In the case of wedge-shaped object, droplet radius is not applicable and an arbitrary
+length-scale should be used instead.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                  3
+problem. The two-dimensional mathematical models introduced the concept of inner
+and outer regions for the impact pressure distributions regarding the wet radius a(t)
+that expands in time, t. For radius less than a(t) (named ‘outer region’ ‡), the pressure
+profile, pouter (x, t), refers to the impact pressure under the droplet and comes from the
+unsteady Bernoulli pressure to the leading order:
+                                                   1    da
+                                pouter (x, t) = q          ,                              (1.1)
+                                                     x2 dt
+                                                 1 − a2
+at dimensionless distance x from the impact centre on the surface, while at radius beyond
+a(t) (named ‘inner region’), the profile, pinner (x, t), refers to pressure in the spreading
+lamella and is in the parametric form:
+                                                  √
+                                                 2 −τ
+                                pinner (τ ) =      √        ,                           (1.2)
+                                              (1 + −τ )2
+with parameter τ implicitly defined from a conformal mapping of x and a(t). Since then,
+solutions have been further developed in other studies (Tassin et al. 2010), including
+inclusion of the steady Bernoulli pressure (Logvinovich 1969), extension to axi-symmetric
+solutions (Scolan 2004) and modification to droplet impact onto flat solid surface (Oliver
+2002; Negus et al. 2021). However, impact flow solutions from Wagner’s theoretical
+droplet impact framework are mainly limited to early impact time.
+   From the literature, we can broadly divide the droplet impact into four main regimes:
+   • Pressure-driven self-similar impact: initial impact develops a self-similar region on
+the impact surface (Philippi et al. 2016). In this regime, flow outside of the self-similar
+region continues falling with the original impact velocity until the high pressure region
+has spread over the whole droplet at time around T = R0 /U0 (where T , R0 and U0 denote
+the dimensional time, droplet radius and impact speed, respectively)(Eggers et al. 2010;
+Gordillo et al. 2018; Lagubeau et al. 2012). Approaching the end of this regime, the
+original falling flow is hence effectively reduced, and we observe that pressure within the
+flow drops rapidly (Eggers et al. 2010), and the impact force deviates from the self-similar
+theory (Gordillo et al. 2018; Hao et al. 2026);
+   • Inertia-driven self-similar spreading: the spreading of drop is driven by drop inertia
+in the radial direction (Cheng et al. 2022). As found by Eggers et al. (2010) and others
+(Yarin & Weiss 1995; Roisman et al. 2009; Roisman 2009), the flow evolution can be nicely
+approximated by a time-dependent ‘hyperbolic’ flow. During this regime, the impact force
+on the solid surface decays from the peak value to almost zero (Gordillo et al. 2018; Cheng
+et al. 2022; Mitchell et al. 2019);
+   • Maximum spreading (before breakage): the droplet eventually reaches its maximum
+spreading diameter, limited by surface tension and viscosity (Lagubeau et al. 2012; Sanjay
+& Lohse 2025; Cheng et al. 2022). As the axial momentum of impacting drops approaches
+zero near the maximum spreading diameter, the impact force will be very weak (Cheng
+et al. 2022);
+   • Splashing, pinning, retraction and jump-off: depending on the Weber number W e
+and the Ohnesorge number Oh, further physical phenomena may happen (Eggers et al.
+2010; Sanjay & Lohse 2025; Garcı́a-Geijo et al. 2020), particularly for hydrophobic
+surfaces (Zhang et al. 2022; Sanjay et al. 2025). However, in the current study, we
+limit our focus to non-hydrophobic surfaces, where impact pressure on the wall and
+corresponding force accompanying these phenomena are too small to be of any concern
+(to impact erosion).
+  ‡ The names refer to the relative positions to the wet radius; see Wagner (1932) for details.
+4                                       Hao et al.
+From the descriptions, the first two regimes are particularly important to impact erosion
+for their key contribution to impact loadings on the solid surface and the fact that
+the maximum impact force occurs during the transition from the first to the second
+regime (Hao et al. 2026). However, as noted by Gordillo et al. (2018), there is no existing
+theoretical understanding that could bridge the first two self-similar regimes. One of the
+most promising attempts was given by Mitchell et al. (2019) who empirically interpolated
+the two regimes using an exponential function. Nevertheless, the obtained empirical
+solution only provides the temporal evolution of force profile without a spatio-temporal
+pressure distribution. More recently, the present authors introduced the separation point
+of the flow to Wagner’s theoretical droplet impact framework (Hao et al. 2026), which
+was shown as a better prediction to the wet radius. The concept of separation point
+helped extend the analytical solution up to intermediate times (as the end of the first
+impact regime) and left a gap for later times and fluid-solid coupling, which this work
+now addresses.
+   From the above literature review, we see the need to develop an explicit analytical
+solution in closed form that can reasonably describe the droplet impact and spreading
+phases, which are of primary interest in engineering applications. Besides, there remains
+a notable gap in the literature on liquid impact erosion studies that couple analytical
+droplet-impact models with numerical FE analyses of the solid response. Such a coupling
+has the potential to substantially reduce the high computational cost typically associated
+with fully numerical approaches, while maintaining, or even improving, the accuracy
+of the simulation results. Accordingly, the present study aims to address these gaps.
+Section 2 introduces the theoretical framework for liquid droplet impact and derives an
+analytical solution for the impact pressure. Section 3 presents a novel coupled modelling
+approach that integrates the analytical liquid solution with numerical simulations of
+the solid material. In section 4, the coupled model is validated through comparisons
+with the conventional SPH method. Section 5 discusses the accuracy and computational
+advantages of the proposed approach, and section 6 concludes the study.
+
+
+2. Theories on Liquid Droplet Impact
+   In this section, we extend the early-to-intermediate-time solution from Hao et al.
+(2026) beyond t ≈ 0.27 to a full-duration analytic approximation by implementing new
+assumptions. To clarify the contributions of the present study relative to the previous
+study, we note that section 2.1 recapitulates the governing equations and early-to-
+intermediate-time solution from Hao et al. (2026); section 2.2 presents new evaluations
+and two simplifying assumptions—where any unavoidable reuse of results from the prior
+study is explicitly cited; while section 2.3 and subsequent sections introduce the new
+(modified) solution and its advancements, including the liquid-solid coupling in section
+3.
+
+                                2.1. Mathematical Model
+2.1.1. Governing equations
+   Hao et al. (2026) has introduced the mathematical framework of a flat rising expanding
+disk in infinite water. Flows within such framework are found to be analogous to liquid
+droplet impact on flat solid surface (see figure 1). The mathematical problem describes
+the motion of a thin circular disk of radius a(t) with constant velocity u0 normal to its
+plane in an infinite mass of liquid. It is worth-noting that the expanding disk radius a(t)
+in time introduces unsteadiness to the mathematical problem, which is the key difference
+           A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                  5
+to the original Lamb’s steady disk framework (Lamb 1916). For the described problem,
+the flow is an incompressible and inviscid axisymmetric ideal fluid field with far field
+at rest (hence irrotational), so the time-dependent velocity potential ϕ(r, z, t) can be
+defined:
+                                       u(r, z, t) = ∇ϕ(r, z, t),                             (2.1)
+where time is defined at the initial contact, and, in the inertia moving frame of reference
+at velocity u0 , the origin is taken at the centre of the disk. By the mass conservation
+law, ϕ(r, z) satisfies the Laplacian equation, written in cylindrical coordinates:
+                                                      ∂2ϕ
+                                                 
+                                2     1 ∂      ∂ϕ
+                              ∇ ϕ=           r      + 2 = 0,                           (2.2)
+                                      r ∂r     ∂r     ∂z
+and the Bernoulli’s conservation equation everywhere in the liquid:
+                                      ∂ϕ 1        p
+                                         + |∇ϕ|2 + = b(t),                                   (2.3)
+                                      ∂t  2       ρ
+where the dimensionless density ρ is 1 and the Bernoulli ‘constant’ b(t) is a function of
+time only. The ideal fluid field in the control volume satisfies three boundary conditions,
+namely:
+                          ∂ϕ
+                              (r, 0, t) = 1    for r ⩽ a(t), t ⩾ 0,                   (2.4)
+                          ∂z
+due to non-permeability at the disk surface z = 0; and:
+                                ϕ(r, 0, t) = 0    for r > a(t), t ⩾ 0,                       (2.5)
+and:
+                             ∇ϕ(r, z, t) → 0     as r2 + z 2 → ∞, t ⩾ 0,                     (2.6)
+since velocity field is undisturbed far from the disk surface.
+
+2.1.2. Solutions on the solid surface
+   Hao et al. (2026) has analytically derived the solutions of the flow, described by
+equations 2.2 and 2.3 subject to boundary conditions 2.4, 2.5 and 2.6, on the solid disk
+surface (z = 0). Particularly, solutions on the solid surface are all we need for the interest
+of solid material analysis upon liquid droplet impact. The solutions include the velocities:
+                                        2r
+        u(r, 0, t) = ∇ϕ(r, 0, t) = ( p           )r̂ + ẑ          for r < rb (t) < a(t),    (2.7)
+                                    π a(t)2 − r2
+for r̂ and ẑ as the unit vectors in r and z directions, and the unsteady flow potential:
+                    ∂ϕ              2 a(t)a′ (t)
+                       (r, 0, t) = − p                     for r < rb (t) < a(t),            (2.8)
+                    ∂t              π a(t)2 − r2
+where rb is the radial boundary of the solutions, beyond which the disk-analogy breaks
+down.
+  By equation 2.3 and solutions of equations 2.7 and 2.8, the Bernoulli pressure on the
+solid surface upon droplet impact are further derived:
+                             2       r2       2 a(t)a′ (t)
+       p(r, 0, t) = b(t) −                  +                       for r < rb (t) < a(t),   (2.9)
+                             π 2 a(t)2 − r2
+                                               p
+                                              π a(t)2 − r2
+where the Bernoulli constant has been commonly neglected in the literature (Philippi
+et al. 2016; Tassin et al. 2010) due to the relatively lower order of magnitude. By
+6                                      Hao et al.
+(a)                                           (b)
+
+
+
+
+Figure 1: The problem of liquid droplet impact (downwards at speed u0 ) on a solid
+surface (a) has been found to be analogous to the problem of a thin rising expanding
+solid circular disk (upwards at speed u0 ) in an infinite mass of liquid (b). The blue
+arrows in (b) denote the radial expansion of the disk with the wet radius. The figure is
+reproduced after Philippi et al. (2016) and Hao et al. (2026).
+
+
+integrating the impact pressure of equation 2.9 over the solid surface, impact force f (t)
+upon droplet impact can be obtained, in cylindrical coordinates (r, β, z):
+               Z ∞ Z 2π
+       f (t) =            p(r, 0, t)r dβ dr,                                       (2.10)
+                0      0
+                              Z rb                         Z rb
+                                          2r2                     2aa′
+             = πrb2 b(t) + 2π       − 2 2     2
+                                                 r dr + 2π       √        r dr,    (2.11)
+                                0     π (a − r )            0   π a2 − r2
+for t ⩾ 0, and equation 2.11 needs to be further evaluated to the radial boundary to
+obtain a closed-form impact force solution.
+
+                              2.2. Contact-line Dynamics
+   To determine the proper disk expanding speed in equations 2.7 to 2.11, in the context
+of an analogy to droplet impact, the corresponding time-dependent wet radius for liquid
+droplet is required as the disk radius a(t). The well-known Wagner (1932) condition
+reveals that the free surface meets the solid disk surface at the
+                                                               √ turnover point (namely
+wet radius), and enables derivation of the wet radius a(t) = 3t (Wagner 1932; Riboux
+& Gordillo 2014; Negus et al. 2021) for ‘small deadrise angle’ droplet impact, such as the
+case of spherical droplet impact. Furthermore, Hao et al. (2026) suggested that, following
+the principle of Wagner condition, the turnover point shall be the stagnation point in
+the moving frame of reference at velocity a′ (t) (with the magnitude a′ (t) towards the
+radial direction) standing at the disk edge, where x′ (t) indicates time-derivative dx/dt
+for general variables. The position of this stagnation point, rsep (denoted as r2 in Hao
+et al. (2026)), was named ‘separation point’ for the flow to be distinguished from the
+conventional ‘stagnation point’ concept of being stationary in the laboratory frame. This
+led to the radial boundary rb = rsep of the solutions of equations 2.7 to 2.11 (Hao et al.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces             7
+(a)
+
+
+
+
+(b)
+
+
+
+
+(c)
+
+
+
+                            𝒓𝒎𝒂𝒙 (𝒕)
+
+
+
+
+(d)
+
+
+
+                               𝒓𝒎𝒂𝒙 (𝒕)
+
+
+
+
+Figure 2: Positions of the wet radius a, the separation point rsep , and the pressure-
+maximum radius rmax at times t = 5 × 10−2 (a), t = 3 × 10−1 (b), t = 6 × 10−1 (c), and
+t = 100 (d) are shown overlaid on the streamlines of flows around a flat, rising, expanding
+disk. The dashed line indicates the droplet interface, analogous to the droplet impact on
+a solid surface.
+8                                        Hao et al.
+2026):
+                                                s
+                                                       3t
+                                   rsep (t) =            16t .                        (2.12)
+                                                    1 + 3π 2
+
+
+The positions of the separation point at t = 5 × 10−2 , t = 3 × 10−1 , t = 6 × 10−1 and
+t = 100 are illustrated in figure 2.
+   However, though the derived analytical solutions have so far the longest validations in
+time, as has been noticed by Hao et al. (2026), solutions break down at t ≈ 0.27, where
+peak impact force happens, and hence cannot describe the late-time impact processes.
+Specifically, Hao et al. found that the breakdown relates to the improper kinematic
+boundary condition of the wet radius expanding speed, a(t), which is valid at early times
+but overestimates the contact-line speed at late times. Deriving an applicable analytical
+description for the wet-radius dynamics is particularly challenging for intermediate and
+late times, when the lamella forms. On one hand, Eggers et al. (2010) and Garcı́a-
+Geijo et al. (2020) provide analytical spreading radii or diameters only for the contact
+line, encompassing both the droplet and lamella (including the rim). On the other
+hand, Sanjay & Lohse√     (2025) quantifies the contact line† rf using scaling arguments,
+maintaining rf ∼ t across both impact and spreading phases; see also figure 24b of Hao
+et al. (2026) for a sensitivity
+                            √ study showing that moderating the wet-radius dynamics,
+within the scaling of a ∼ t, effectively suppresses exaggerated impact hydrodynamics.
+Similarly, the Bernoulli constant, b(t), which was found as b(t ≪ 1) = 1/2 based on
+initial flow conditions (Wagner 1932; Riboux & Gordillo 2014), should have decreased
+with time to b(t = O(1)) → 0 at late times t ≳ 1 (Hao et al. 2026); see more details below.
+These (partly) explain why the impact loads persist too strongly in the model after the
+peak impact force instant, t ≈ 0.27. In the present work, we extend the time validity of
+the solutions of Hao et al. (2026) beyond t ≈ 0.27 by introducing new assumptions that
+specifically address these two limitations.
+   Before that, we note another important feature of the theoretical framework—the
+radius rmax :
+                                             r
+                                                     16t2
+                                   rmax (t) = 3t − 2 ,                                (2.13)
+                                                      π
+where the pressure profile of equation 2.9 has a radial maximum (Hao et al. 2026).
+rmax is known as the position of the ring pressure pattern, being widely observed from
+experiments on impact erosion studies (Field et al. 1985; Field 1966; Engel 1955; Hancox
+& Brunton 1966). Hao et al. (2026) showed the indistinguishable difference between rsep
+and rmax at early times up to O(10−1 ) (see their figure 12d), however afterwards, rmax
+quickly converges to the surface centre while rsep monotonically expands (see figure 2).
+Particularly, we note that equation 2.13 is valid for 0 ⩽ t ⩽ tter , where tter = 3π 2 /16 is
+the termination time of the ring pressure pattern as the pressure peak moves to the radial
+origin (i.e., centre-stagnated pressure pattern), as noted by Hao et al. (2026). Below, we
+evaluate the two radii, rmax and rsep , in details.
+   Figure 3a shows the temporal evolutions of the radii rmax and rsep from early times t =
+O(10−3 ) to late times t = O(1) (see also figure 20b of Hao et al. (2026) for comparison).
+The time-axis is shown on a logarithm scale to better resolve the intermediate-time
+regime, i.e. the transition between early and late times. Up to t = O(10−1 ), the two
+radii are indistinguishable, both being inboard of the wet radius a(t), consistent with
+the observations of Hao et al. (2026). A deviation between rmax and rsep emerges for
+
+               † Sanjay & Lohse (2025) used the word ‘contact footprint’ for rf .
+          A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                  9
+    (a)                                         (b)
+
+
+
+
+Figure 3: (a) Temporal evolution of the radial positions of the separation points
+                                                                               √     rsep ,
+the pressure maximum radius rmax , and the Wagner wet radius a(t) = 3t. Also
+superimposed are the contact-line evolutions from experiments (Gordillo et al. 2018)
+and numerical simulations (Hao et al. 2026), for a liquid droplet with kinematic viscosity
+20 cSt and impact velocity 1.93 m s−1 (Re = 212). (b) Fractional contribution to the
+impact force from the pressure acting in the radial interval between rmax and rsep (i.e.
+the green-shaded region in the inset), normalised by the total impact force within rsep .
+The inset in (b) shows the radial pressure distribution at t = 0.5.
+
+0.2 < t < 0.3 (Hao et al. 2026), but remains small until t ≈ 1. At late time, rsep diverges
+towards its asymptotic limit 3π/4, while rmax retreats towards the origin (i.e., r = 0).
+Interestingly, this behaviour closely mirrors that of the impact force solution in Hao et al.
+(2026), which departs from experimental measurements at t ≈ 0.27, and subsequently
+rises to a quasi-constant value‡, whereas the experimentally measured force decays to
+zero. This observation motivates the hypothesis that, instead of using rsep , adopting a
+truncated solution boundary rb = rmax can effectively suppress the overestimation of
+the wet radius from times O(10−1 ) onward. In doing so, the contribution of the pressure
+acting between radii rmax and rsep (see the inset of figure 3b) is removed, thereby reducing
+the predicted impact force. This effect is quantified in figure 3b, where the difference
+between the original and truncated solutions is negligible up to t = O(10−1 ). At later
+times, the truncation at rmax progressively offsets the overpredicted force and ultimately
+eliminates it at t = O(1), as expected.
+   For broader validation, figure 3a also superimposes the contact-line evolution obtained
+from both experiments (Gordillo et al. 2018) and numerical simulations (Hao et al. 2026).
+Both datasets exhibit trends similar to that of the separation point rsep : they agree with
+the positions of rmax at early times but progressively deviate at later times. It should
+be noted, however, that these datasets describe the contact-line dynamics, which lie
+outboard of the wet radius once sheet ejection occurs (Quintero et al. 2019; Gordillo et al.
+2019). Therefore, the distinctive late-time behaviour does not contradict the physical
+fidelity of the present assumption.
+   For a more informative comparison, figure 4 overlays the predicted positions of rmax
+onto experimentally observed droplet morphologies. Figure 4b shows a side view of the
+contact-line dynamics from early to intermediate times. Prior to sheet ejection (frames
+1-2), rmax aligns precisely with the wet radius (or equivalently the contact line). Once
+the lamella is ejected (frames 3-7), rmax becomes progressively inboard of the wet radius,
+  ‡ This value is not strictly constant and eventually decays to zero at sufficiently long times;
+see Hao et al. (2026).
+10                                       Hao et al.
+denoted as the turning point of the droplet interface curvature (Riboux & Gordillo 2014;
+Philippi et al. 2016). However, the separation between these two locations remains small
+until the final frame, where the interface curvature becomes difficult to identify. At
+intermediate to late times, figure 4a presents a perpendicular view of the impacting
+droplet and its spreading lamella. Before rmax retreats towards the origin (frames b1 to
+b4), it closely follows the shape of the bulk of the droplet. Thereafter (frames b4 to b6),
+rmax retreats together with the diminishing droplet bulk, eventually collapsing to the
+origin (frames b7 to b9) as the bulk liquid feeds into the spreading lamella. During this
+very late stage, changes in the spreading diameter are subtle as the droplet approaches
+its maximum spreading, and the associated impact loads are therefore expected to be
+weak (Cheng et al. 2022). Overall, these comparisons demonstrate that rmax provides a
+meaningful characterisation of the full hydrodynamic evolution, capturing the early-time
+impact, the intermediate-time transition, and the decaying late-time spreading regimes.
+   However, it is important to note that the above modification has inherent physical
+limitations. Truncating the flow solution at rmax effectively neglects the outer portions
+of the spreading droplet (see the inset of figure 3b), which do contribute to the pressure
+and contact area, albeit with smaller magnitudes. As a consequence, several phenomena
+associated with contact-line dynamics (Riboux & Gordillo 2014; Gordillo et al. 2019)—in-
+cluding sheet ejection, dewetting and splashing—as well as the influence of ambient air on
+the impact dynamics (Sprittles 2024), cannot be captured. Nevertheless, as demonstrated
+above, this modification yields clear benefit from a hydrodynamic perspective, notably a
+converged force profile (see section 2.3) and, consequently, a finite impact impulse on the
+fluid-solid system. This provides a sound basis for further use of the analytical solution in
+the present study (see section 3) and other in related engineering applications. Moreover,
+for practical considerations in impact-erosion studies, the primary, if not sole, quantity
+of interest is at rmax where the impact pressure attains its maximum. The proposed
+modification therefore does not sacrifice quantities of relevance for engineering erosion
+applications. In view of this trade-off, the present modification is benign for impact-
+erosion studies, although it may not be appropriate for other impact scenarios.
+   Regarding the time-dependent Bernoulli constant b(t), it can be derived as 1/2 from
+the far-field condition of equation 2.6 in the inviscid framework of potential-flow theory.
+However, at late times t ≈ 1, in the context of droplet impact—where the flow field is
+not infinite, this far-field condition should instead be corrected by the flow velocity at a
+height of O(1) above the impact surface, which would drive the Bernoulli constant towards
+zero. At present, there is no known analytical expression for a time-dependent Bernoulli
+constant in the droplet impact problem that describes the transition between these two
+limits; a detailed discussion can be found in Hao et al. (2026). In this sense, retaining
+the constant value b(t) = 1/2 leads to an overprediction of the impact pressure as time
+progresses. Figure 5 quantifies the fractional contribution of the Bernoulli constant term
+b(t) = 1/2, normalised by the peak impact pressure p(rmax , 0, t), as a function of time
+t. A behaviour similar to that shown in figure 3b is observed: the Bernoulli constant
+contribution is, notably, negligible at early times but progressively dominates the impact
+pressure magnitude at t = O(1), consistent with the findings of Hao et al. (2026).
+Motivated by this similar pattern, we introduce a secondary modelling modification in
+which the contribution of the Bernoulli constant is removed to suppress the late-time
+overestimation of the hydrodynamic response from times O(10−1 ) onward, while having
+negligible influence on early-time hydrodynamics. Accordingly, we set b = 0 throughout
+the impact duration, in line with previous studies (Philippi et al. 2016; Negus et al. 2021).
+   This choice leads to a slight underestimation of the impact loads at intermediate times
+t = O(10−2 ) (and small t = O(10−1 )), as shown in figure 5 (see also section 2.3), where
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces             11
+(a)
+
+
+
+
+(b)
+         (b1)                    (b2)                     (b3)
+
+
+
+
+         (b4)                    (b5)                     (b6)
+
+
+
+
+         (b7)                    (b8)                     (b9)
+
+
+
+
+Figure 4: (a) Comparison between the predicted radius rmax (red arrow and dashed
+line) and experimentally observed contact-line positions from Riboux & Gordillo (2016)
+for an ethanol droplet of radius R0 = 1.03 mm. The dimensionless times (from top to
+bottom) are t = 0.016, 0.049, 0.082, 0.164, 0.246, 0.328, and 0.491. The left column
+shows the corresponding numerical results in Riboux & Gordillo (2016). (b) Comparison
+between the predicted radius rmax (orange line) and experimentally observed droplet
+morphologies from Quintero et al. (2019) for a water droplet of radius R0 = 1.53 mm.
+The dimensionless times corresponding to labels b1 to b9 are t = 0, 0.4, 0.7, 0.9, 1.2, 1.4,
+1.9, 2.4, and 2.9. See Quintero et al. (2019) for other coloured lines.
+12                                            Hao et al.
+
+
+                                                           𝑏(𝑡)
+                                  fraction=        2   𝑟2        2    𝑎 𝑡 𝑎′ (𝑡)
+                                              𝑏 𝑡 − 2   𝑚𝑎𝑥    +
+                                                  𝜋 𝑎 𝑡 2 −𝑟2
+                                                            𝑚𝑎𝑥 𝜋    𝑎 𝑡 2 −𝑟2
+                                                                             𝑚𝑎𝑥
+
+
+
+
+Figure 5: Fractional contribution of the Bernoulli constant b(t) = 1/2 to the impact
+pressure, normalised by the peak impact pressure p(rmax , 0, t), as a function of √
+                                                                                  time t.
+The expression used to compute this fraction is shown in the figure, with a(t) = 3t.
+
+
+the contribution of the Bernoulli constant, although small, is not negligible. Nevertheless,
+as demonstrated above, these modifications (combine to) extend the analytical solutions
+to longer times, providing an approximate analytical closure for the impact and spreading
+phases. Although these modifications are not derived purely from first-principles physics
+(experimental and numerical evidence is provided in later sections), they yield a tractable
+analytical description of droplet impact that can be directly applied to engineering impact
+erosion studies, at the cost of only a minor loss of physical fidelity.
+   Finally, we reiterate that the purpose of the present study is not to derive a complete
+analytical solution describing the entire droplet-impact process (see literature review
+in section 1 for the four impact regimes), but rather to develop a tractable analytical
+model suitable for engineering applications. In this sense, the modified analytical solution
+is appropriate for the intended purpose, despite not capturing the (rather interesting)
+phases of maximum spreading, and splashing, pinning, retraction and jump-off. This
+limitation is justified by the fact that the impact pressure and force are weak, or even
+negligible, during these late-time regimes on non-hydrophobic surfaces (Eggers et al.
+2010; Sanjay & Lohse 2025; Garcı́a-Geijo et al. 2020; Cheng et al. 2022).
+
+        2.3. A Modified Solution to Surface Loadings upon Liquid Droplet Impact
+                                                        √
+  With the Wagner’s (Wagner 1932) wet radius a(t) = 3t for liquid droplet and the
+above considerations, namely to pose the spatial boundary at rmax and set the Bernoulli
+constant term b(t) to zero, we modify the analytical solutions in section 2.1.2, on the
+solid disk surface (z = 0), as shown below:
+                                    2r
+                   u(r, 0, t) = ( √        )r̂ + ẑ                    for r < rmax (t),           (2.14)
+                                 π 3t − r2
+and:
+                      ∂ϕ                 3
+                         (r, 0, t) = − √                             for r < rmax (t),             (2.15)
+                      ∂t              π 3t − r2
+with rmax (t) from equation 2.13. These lead to the analytical loadings on the solid surface
+upon impact as:
+                                2    r2        3
+               p(r, 0, t) = −    2       2
+                                           + √                                 for r < rmax (t),   (2.16)
+                                π 3t − r    π 3t − r2
+           A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces          13
+    (a)                                                  (b)
+                                 750
+                                       625
+                                          534                        179
+                                             469
+                                                417                        121
+                                                  375
+
+
+
+
+    (c)                                                  (d)
+
+
+
+
+Figure 6: Analytical radial pressure profiles from equation 2.16 are shown for four time
+decades: t = O(10−4 ) (a), t = O(10−3 ) (b), t = O(10−2 ) (c), and t = O(10−1 ) (d),
+compared with the analytical solutions of Hao et al. (2026). In panels (a) and (b), for
+t = 5×10−4 to t = 3×10−3 , the peak values (identical for both analytical solutions) exeed
+the plot limits, indicated by arrows pointing to each peak, but the horizontal plotting
+resolution is insufficient to fully capture them.
+
+
+and:
+               Z rmax                                   Z rmax
+                                  2r2                 3
+  f (t) = 2π            −                  r dr + 2π             √
+                                                             r dr,
+               0            π 2 (3t − r2 )   0     π 3t − r2
+            2 2                                                   √   √
+          =   rmax log(m) − (3t(log(3t) − 1) − m(log(m) − 1)) + 6( 3t − m),         (2.17)
+            π
+                                 2
+for t ⩾ 0, where m(t) = 3t − rmax   (t). The modified solutions of equations 2.14 to 2.17
+extend the solutions from Hao et al. (2026) beyond t ≈ 0.27 to a full-duration analytic
+approximation (see below) by implementing new assumptions discussed in section 2.2.
+  Impact pressure of equation 2.16 is shown in figure 6 for four decades in time O(10−4 )
+- O(10−1 ) to compare the original solutions of Hao et al. (2026). Readers are referred
+to their figure 19 for comparison. As we can see, indistinguishable difference is observed
+for times before O(10−1 ), after which the modified solution starts to have a lesser radial
+boundary. The corresponding impact force on the surface is presented in figure 7. For
+validation purpose, impact parameters are chosen from the experiment in Gordillo et al.
+(2018). As can be seen, although the modified analytical solution does not capture
+the full physics of the impact process, it does avoid the early breakdown of the prior
+solution at t ≈ 0.27 and can be run until the droplet has essentially finished spreading,
+14                                     Hao et al.
+
+
+
+
+Figure 7: Time-series of the analytical impact force from equation 2.17 on the solid
+surface, compared with experimental data from Gordillo et al. (2018) (scatter points).
+Impact parameters are: U0 = 1.93 m s−1 at normal incidence, kinematic viscosity 20 cSt,
+Re = 106, and W e = 56. Additional analytical solutions from the literature are also
+shown for comparison. The secondary x-axis at the top indicates the dimensionless time
+t.
+
+
+including a reasonable, though not exact, prediction of the tail of the time-series. The
+observation agrees with the literature that impact loadings are dominated by the impact
+and spreading phases (Eggers et al. 2010; Gordillo et al. 2018; Cheng et al. 2022; Sanjay
+& Lohse 2025; Garcı́a-Geijo et al. 2020). This provides a tractable analytical solution
+for droplet impact in engineering applications. Solutions of equations 2.16 and 2.17 of
+the impact loading on the solid surface are needed for the impact erosion study of the
+solid material, and in the subsequent sections, we will report how the modified analytical
+solution can be useful in such purposes.
+  As a final note before applying the analytical flow solution to practical impact prob-
+lems, we comment on the range of applicability of the modified analytical solution.
+The analytical solution was originally derived by Hao et al. (2026) and subsequently
+modified in the present study within the framework of inviscid potential flow theory,
+which neglects both viscous and capillary effects. As noticed in the literature, although
+viscosity may be of secondary importance at early times (Cheng et al. 2022), viscous
+damping plays a significant role in the late-time decay of the impact force during the
+spreading regime (Roisman 2009; Roisman et al. 2009; Sanjay et al. 2025; Garcı́a-Geijo
+et al. 2020), even in flow regimes that are often considered inviscid (Sanjay & Lohse
+2025). Similarly, capillary effects are known to be important in the late-time regimes
+of droplet impact (Eggers et al. 2010; Lagubeau et al. 2012; Garcı́a-Geijo et al. 2020;
+Sanjay & Lohse 2025), particularly near the maximum spreading diameter (Cheng et al.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces             15
+2022)†. This is in addition to other capillary-related flow phenomena, including bubble
+entrapment (Thoroddsen et al. 2005; Josserand & Thoroddsen 2016; Garcı́a-Geijo et al.
+2022) and gas-film cushioning (Gordillo & Riboux 2022; Sprittles 2024; Garcı́a-Geijo et al.
+2024; Gabbard et al. 2025). Accordingly, although the modifications introduced in section
+2.2 extend the potential flow solution to provide an approximate analytical closure for
+both the impact and spreading phases, we conservatively restrict the applicability of the
+modified analytical solution to inertia-dominated regime of droplet impact characterised
+by large Reynolds and Weber numbers.
+
+
+3. Numerical Models
+                                   3.1. Physical Model
+  In this section we apply the derived analytical solutions from section 2.3 to a water
+droplet impact study on solid material surfaces in the context of material impact erosion.
+We will compare results with the conventional numerical methods used in the field. To our
+knowledge, Zhang et al. (2019) is the only available experimental work on liquid droplet
+impacting solid materials (with high stiffness) with experimental data from material
+measurements. Thereby, for validation purposes, the simulated impact conditions and
+parameters in this section will model the laboratory test conditions in Zhang et al.
+(2019). The numerical simulation domain of the present study is shown in figure 8. As in
+the literature, water droplet of radius R0 = 1.35 mm, with density ρl = 995.8 kg m−3 and
+viscosity µl = 0.001 Pa s, impacts an aluminium alloy plate at a speed of U0 = 2.67 m s−1
+at normal impact angle. We note the Reynolds number Re = ρl U0 R0 /µl = 7355, Weber
+number W e = ρl U0√ 2
+                      R0 /σ = 261 (with surface tension σ = 0.073 N m−1 ), and the Froude
+number F r = U0 / gR0 = 23.3 (with gravitational acceleration g = 9.81 m s−2 ) of the
+simulated multi-phase problem, which are high enough to neglect the surface tension
+and gravity. Therefore, the liquid phase lies within the range of applicability of the
+analytical framework, and, where numerical simulations are employed, only a water
+droplet is simulated, with the ambient air neglected. The aluminium alloy plate is of
+the size 20 mm(length)×20 mm(width)×1 mm(height), and the material properties are
+summarised in table 1.
+
+                               3.2. Numerical Treatments
+   The conventional method for material analysis is the finite-element (FE) method
+(Zhang et al. 2019; Keegan et al. 2012; Verma et al. 2020), and particularly for such fluid-
+structure interaction problems, two techniques, namely the coupled Eulerian-Lagrangian
+(CEL) and smoothed particle hydrodynamics (SPH) are widely used. The former simu-
+lates the material phase using the conventional Lagrangian FE approach, while for the
+liquid phase, an Eulerian approach is used to ‘assign’ materials to the mesh grids at each
+simulation step. Similarly in SPH, the liquid phase is represented by a cloud of mass
+particles that contain the position and mass information of the fluid elements. Since the
+two methods provide similar performance (Doagou-Rad & Mishnaevsky 2020) and Zhang
+et al. used SPH in their numerical simulation (Zhang et al. 2019), here we simulate the
+impact problem using SPH.
+   The three-dimensional SPH model is implemented in the commercially available soft-
+ware ABAQUS®, version 2024 Research (Dassault-Systèmes-Simulia-Corp. 2023). The
+water droplet is modelled in ABAQUS with the continuum particle elements (PC3D).
+  † However, impact force is very weak near the maximum spreading (Cheng et al. 2022), as
+demonstrated above in section 2.2.
+16                                     Hao et al.
+
+                                                                          z
+                                                                              y
+                                                                      x
+
+
+
+
+             20 mm
+
+
+
+                                           20 mm
+
+
+
+Figure 8: Three-dimensional SPH simulation domain showing a water droplet of radius
+R0 = 1.35 mm impacting normally on an aluminium alloy plate at U0 = 2.67 m s−1 . The
+aluminium plate measures 20 mm in length and width, and 1 mm in thickness. The figure
+is for illustration purpose and not to scale.
+
+
+
+
+Table 1: Material properties of the aluminium plate used in FE simulation, as reported
+in (Zhang et al. 2019).
+
+        Material        Young’s Modulus E           Density ρs     Poisson’s Ratio ν
+
+     Aluminium Alloy          70 000 MPa            2820 kg m−3               0.3
+
+
+
+
+The aluminium alloy plate is modelled using eight-node brick elements with reduced
+integration (C3D8R) with a layer of one-way infinite elements (CIN3N8) on the four
+vertical sides and the bottom horizontal surface to eliminate wave reflections due to the
+finite geometry. The four sides and the bottom surface are fixed using encaster boundary
+conditions to be consistent with the numerical model in the literature (Zhang et al.
+2019). For the finest mesh used in the present study, the plate is bias-meshed with a
+finer mesh of size 27 µm (equivalent to 1 % of droplet diameter) towards the centre of
+the impact surface and coarser further away (150 µm, see figure 9). The size of the fine
+mesh is selected to align with the guidance in the community of FE simulation on droplet
+impact (Doagou-Rad & Mishnaevsky 2020) that the finest mesh shall be on the order
+of O(1 %) of the droplet diameter. The droplet geometry is meshed with a uniform fine
+mesh of size 80 µm. Due to the large deformation of the simulated problem, finer meshes
+would require an extremely large number of increments to converge and hence we try
+to avoid. The total number of elements (including the one-way infinite layers) is O(106 ).
+Total simulation time is 2 ms (corresponding to dimensionless time 4.0 ) at a timestep of
+10 µs. The timestep is selected so that the peak force shall be captured in no less than
+ten steps (Doagou-Rad & Mishnaevsky 2020), and our sensitivity check indeed showed
+no difference in results at finer timesteps. A typical simulation took roughly 103 CPU
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                             17
+
+
+
+
+Figure 9: Illustration of the SPH mesh used in the present study for the droplet (black)
+and aluminium plate (green). This mesh corresponds to the SP H5 simulation (and the
+aluminium plate in AN CM 5) listed in table 2.
+
+
+  Smoothed Particle Hydrodynamics                               Analytical-Numerical Coupled Method
+
+                                           Eight-node brick element with
+                                            reduced integration (C3D8R)
+
+
+                                             Eight-node linear one-way
+                                             infinite element (CIN3D8)
+
+
+
+
+                    Continuum particle element
+                             (PC3D)                                        Analytical Pressure Profile
+
+
+
+
+Figure 10: Comparison between the conventional numerical SPH method and the
+proposed ANCM method. Shared FE elements (with ABAQUS element codes) are
+highlighted in blue boxes, while differences are indicated in yellow boxes.
+
+
+hours to solve on a AMD Ryzen Threadripper PRO 5975WXTM processor with 270 GB
+of RAM.
+
+                         3.3. Analytical-Numerical Coupled Model
+   In addition to the SPH simulation described above, we propose an alternative
+analytical-numerical coupled model (ANCM) by coupling the computational FE
+material analysis with analytical solutions of liquid droplet impact.
+   Upon droplet impact, all the information from the fluid dynamics of the droplet is
+transferred to the solid material through the contact surface. Therefore, with known
+analytical solutions on the contact surface, we replace the need of liquid phase simulation
+in FE analysis. The one-way FSI coupling framework is developed by posing the analytical
+pressure solution of equation 2.16 as a time- and spatial-dependent loading on the surface
+of the solid material to model the impact loading of a liquid droplet. This is achieved in
+ABAQUS through the VDLOAD user subroutine for explicit dynamic analysis. Figure 10
+illustrates the difference between the SPH and the ANCM models. The same boundary
+conditions and mesh discretisation were used on the aluminium plate for both SPH and
+ANCM.
+18                                     Hao et al.
+
+
+
+Table 2: Five FE mesh resolutions used for SPH and ANCM simulations in the present
+study. Element sizes are presented as percentages of D0 . For the aluminium plate, the
+element sizes refer to the finest mesh at the plate’s impact surface centre.
+
+            Cases      Droplet      Aluminium Plate      Total Element Number
+
+
+           SPH 1        7.4 %            9.3 %                  40 × 103
+
+           SPH 2        4.2 %            4.2 %                 287 × 103
+
+           SPH 3        3.7 %            3.7 %                 490 × 103
+
+           SPH 4        3.0 %            3.0 %                 960 × 103
+
+           SPH 5        3.0 %            1.0 %                 1247 × 103
+
+
+          ANCM 1         N/A             9.3 %                  33 × 103
+
+          ANCM 2         N/A             4.2 %                 256 × 103
+
+          ANCM 3         N/A             3.7 %                 458 × 103
+
+          ANCM 4         N/A             3.0 %                 888 × 103
+
+          ANCM 5         N/A             1.0 %                 1175 × 103
+
+
+
+
+4. Results
+            4.1. Numerical Models: Validations and Grid-independence Test
+   Figure 11 compares the impact force acting on the aluminium plate predicted by the nu-
+merical simulations with the experimental measurements reported in Zhang et al. (2019).
+To assess numerical convergence, both the SPH and ANCM models were evaluated using
+five different mesh resolutions, as summarised in table 2. For the SPH simulations,
+the envelopes of the numerically induced spurious oscillations at each resolution are
+superimposed in figure 11a. These oscillations arise from the discrete particle dynamics
+inherent to the SPH formulation. As shown, the oscillation amplitude is pronounced
+at coarse resolutions but decreases with mesh refinement, eventually converging at
+resolutions SPH 4 and SPH 5. At these resolutions, the SPH results agree well with the
+experimental data. In particular, the converged SPH simulations reproduce the post-peak
+force decay with high fidelity, including the ‘tail’ of the time series following the peak
+force instant Tp = 0.19 ms.
+   In contrast, the ANCM results shown in figure 11b exhibit markedly improved grid-
+independence, characterised by substantially reduced oscillations at comparable mesh
+resolutions and much faster convergence, achieved already at ANCM 2. However, the
+ANCM predictions do not fully coincide with the experimental measurements, as the
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces          19
+        (a)
+
+
+
+
+        (b)
+
+
+
+
+Figure 11: Simulated impact force on the aluminium plate surface from SPH (a) and
+ANCM (b) models, compared with experimental data (Zhang et al. 2019). Impact
+parameters are as shown in figure 8. Shaded areas indicate the range of spurious
+oscillations for each method across five FE mesh resolutions listed in table 2. The peak
+impact force from the experimental data occurs at Tp = 0.19 ms (dimensionless time
+tp = 0.38).
+
+
+analytical impact force given by equation 2.16 (also shown in in figure 11b) deviates
+slightly from the experimental force history. Notably, the ANCM simulation results
+agree exactly with the analytical impact force, as expected. It should be emphasised,
+however, that this agreement is not universal for all solid materials. In cases involving
+highly deformable solids, discrepancies may arise because the ANCM simulations account
+for force transmission to a deforming solid surface during the FE analysis, whereas
+20                                     Hao et al.
+
+
+
+
+Figure 12: Comparison of the theoretical initial vertical momentum of the droplet with the
+impact momentum on the aluminium surface calculated from experimental data (Zhang
+et al. 2019), the analytical solution of the present study, and numerical predictions from
+SPH and ANCM simulations. Relative errors with respect to the theoretical momentum
+are superimposed in red.
+
+
+the analytical solution assumes impact onto a rigid boundary. To further quantify the
+differences between the analytical and numerical predictions, figure 12 compares the
+impact momentum, obtained by time integration of the impact force, with the theoretical
+initial droplet momentum
+                                             4
+                                    MT heo = ρπR03 U0 .                            (4.1)
+                                             3
+As shown in figure 12, the momentum predicted by ANCM closely follows the analytical
+solution, and both approximate the theoretical value within an acceptable margin of
+accuracy. In comparison, the experimental measurements and the conventional SPH
+simulations yield slightly more accurate estimates of the initial momentum.
+   Figure 13a presents the numerical contact radius obtained from SPH simulations using
+five different mesh resolutions. As the mesh is refined, the predicted contact radius
+increases and ultimately converges to a stable profile at SPH 3. Also shown are the
+Wagner wet radius a, the separation point rsep given by equation 2.12, and pressure-
+maximum radius rmax from equation 2.13. Consistent with the observations of Hao et al.
+(2026), the Wagner wet radius overpredicts the numerical contact line. Meanwhile, rsep
+slightly underestimates the converged SPH contact radius. By contrast, rmax predicts a
+substantially smaller radius than both the analytical and numerical contact lines, and
+decreases to zero after tter ≈ 1.85.
+   Figure 13b shows the evolution of the contact area, defined as π times the square
+of the contact radius shown in figure 13a. As the mesh resolution increases, the SPH
+simulation results exhibit a similar convergence trend to that observed for the contact
+radius. Our focus here, however, is on the behaviour of the analytical predictions. The
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces             21
+(a)                                           (b)
+
+
+
+
+Figure 13: Grid-independence test of the SPH model showing (a) the numerical contact
+radius and (b) the corresponding calculated contact area. Also shown are the analytical
+pressure-maximum radius rmax (equation 2.13), separation point rsep (equation 2.12),
+and Wagner wet radius a. In (b), the converged ABAQUS output of the total contact
+area (CAREA) from the SP H5 simulation is also superimposed.
+
+contact area computed from rmax (equation 2.13) coincides with that obtained from rsep
+(equation 2.12) up to the peak force instant Tp . Beyond this point, the two diverge, with
+the contact area associated with rsep continuing to increase monotonically. Also shown
+is the ABAQUS output of the total contact area (CAREA) from the SPH simulations,
+defined as the sum of all facets experiencing non-zero contact forces. CAREA differs from
+the geometrically calculated contact area, as it represents the effective force-transmitting
+area between the liquid and solid phases. The discrepancy between the CAREA and the
+calculated contact area reflects regions of the spreading or splashing lamella that are in
+contact geometrically but do not contribute to force transfer. After an initial increase,
+CAREA decreases and eventually vanishes as the impact transitions from predominantly
+normal loading to to lateral spreading. Notably, CAREA closely follows the contact
+area predicted by rmax , with both reaching a maximum at approximately t ≈ 0.5 and
+subsequently decaying to zero. This agreement supports the modified analytical solution
+proposed in section 2.3, indicating that rmax provides a more representative measure
+of the effective impact loading area, particularly beyond Tp , when ‘touching’ contacts
+emerge due to droplet spreading or splashing (Gordillo et al. 2019; Garcı́a-Geijo et al.
+2020).
+
+                    4.2. Material Analysis: Qualitative Comparisons
+  Following the mesh-convergence studies, all SPH results reported in this section cor-
+respond to the SPH 5 simulation, while all ANCM results are taken from ANCM 5.
+  Figure 14 compares the pressure and vertical displacement fields obtained from the
+SPH and ANCM simulations at T = 0.1 ms, 0.19 ms, and 0.5 ms, representing stages
+before, at, and after the peak force instant Tp , respectively. The SPH results exhibit
+pronounced numerical ‘noise’ in the form of spurious oscillations, arising from particle
+dynamics. This issue is well documented in structural dynamic simulations of droplet
+impact (Maheo et al. 2011; Zhou et al. 2019), particularly at high strain rates, where
+the discretised liquid phase leads to discontinuous and noisy load transfer. By contrast,
+the ANCM results are smooth in both space and time, reflecting the continuous and
+noise-free loading prescribed by the analytical solution.
+22                                          Hao et al.
+              (a)                                     (b)
+     𝑡 = 0.5 𝑚𝑠
+
+
+
+     𝑡 = 0.19 𝑚𝑠
+
+
+     𝑡 = 0.1 𝑚𝑠
+
+
+
+             Pressure [kPa]
+                              0.0   2.5           5         7.5         10
+
+              (c)                                     (d)
+     𝑡 = 0.5 𝑚𝑠
+
+
+
+     𝑡 = 0.19 𝑚𝑠
+
+
+     𝑡 = 0.1 𝑚𝑠
+
+
+        Displacement [nm]
+                              0.0   0.025         0.05      0.075       0.1
+
+
+Figure 14: Spatial distributions of pressure and vertical displacement from SPH (a, c)
+and ANCM (b, d) simulations at (from bottom to top) T = 0.1 ms, 0.19 ms, and 0.5 ms.
+
+
+
+
+Figure 15: Zoom-in of the pressure distribution from the ANCM simulation at T = 0.1 ms
+(same as the bottom plate in figure 14b) focusing on the central region of the aluminium
+plate over a length of 4 mm (between the two arrows). The colormap and arrow positions
+correspond to those in figure 14b.
+
+
+  Impact pressure distributions from both SPH (figure 14a) and ANCM (figure 14b)
+exhibit a clear ring-shaped pattern at early times for all three instants shown, consistent
+with experimentally observed ring-shaped erosion patterns (Field et al. 1985; Field 1966;
+Engel 1955; Hancox & Brunton 1966). Interestingly, this ring-pattern pressure does not
+penetrate through the plate thickness: beneath the surface, the pressure fields becomes
+dominantly centre-peaked over most of the depth (see figure 15). In contrast, the material
+(vertical) displacements fields from both SPH (figure 14c) and ANCM (figure 14d)
+consistently show a maximum displacement at the surface centre, decaying monotonically
+          A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces              23
+             (a)                                        (b)
+    𝑡 = 0.5 𝑚𝑠
+
+
+
+    𝑡 = 0.19 𝑚𝑠
+
+
+    𝑡 = 0.1 𝑚𝑠
+
+
+
+     Shear Stress 𝑆    [kPa]                                                       z
+                               −3.5    −1.8       0.0         1.8           3.5
+                                                                                       y
+
+             (c)                                        (d)
+    𝑡 = 0.5 𝑚𝑠
+
+
+
+    𝑡 = 0.19 𝑚𝑠
+
+
+    𝑡 = 0.1 𝑚𝑠
+
+
+      Axial Stress 𝑆   [kPa]                                                       z
+                               −14    −10.5      −7.0         −3.5          0.0
+
+
+Figure 16: Spatial distributions of material shear stress S23 and vertical axial stress S33
+from SPH (a, c) and ANCM (b, d) simulations at (from bottom to top) T = 0.1 ms,
+0.19 ms, and 0.5 ms. For each stress component, the associated coordinates are indicated
+next to the colormap.
+
+with radial distance. The peak displacement magnitude (excluding spurious oscillations)
+is of order O(10−10 m), corresponding to approximately 10−5 % of the droplet radius.
+   Figure 16 shows the distributions of material stresses, including the shear stress S23
+and the vertical axial stress S33, obtained from SPH and ANCM simulations at the same
+three instants (T = 0.1 ms, 0.19 ms and 0.5 ms. As before, the SPH results are affected
+by noticeable numerical noise. Nevertheless, when this is disregarded, good agreement is
+observed between the SPH and ANCM predictions. In particular, a ring-shaped pattern
+is evident in the vertical axial stress distributions (figures 16c and 16d), analogous to the
+surface pressure ring observed in figure 14b, and is captured more clearly by the ANCM
+results.
+
+                         4.3. Material Analysis: Quantitative Comparisons
+   As a quantitative comparison, we examine the simulation results at the surface centre.
+Figure 17 presents the temporal evolution of pressure and vertical displacement at the
+surface centre obtained from the SPH and ANCM simulations. For the pressure response
+(figure 17a), the analytical pressure at the surface centre (i.e. r = 0) is also shown for
+reference,
+                                                      3
+                                p(r = 0, z = 0, t) = √ .                             (4.2)
+                                                    π 3t
+An interesting discrepancy is observed between equation 4.2 and the ANCM results.
+This difference arises because equation 4.2 represents the analytical loading for a rigid
+24                                     Hao et al.
+        (a)
+
+
+
+
+        (b)
+
+
+
+
+Figure 17: Temporal distributions of (a) pressure and (b) (vertical) displacement at the
+centre of the aluminium surface from SPH (shaded areas indicate numerical oscillation
+range) and ANCM simulations. In (a), the analytical solution from equation 4.2 for the
+impact pressure on the plate surface is also superimposed.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                25
+boundary, whereas the ANCM simulation accounts for pressure redistribution associated
+with deformation of the non-rigid aluminium plate during impact (see figure 14b). In
+effect, deformation of the solid acts as a cushion that disperses the applied pressure into
+the substrate. This mechanism may also help explain the transition from a surface ring-
+shaped pressure distribution to a centre-peaked pressure profile with depth, as observed
+in figure 14b. Comparing the SPH and ANCM pressure histories in figure 17a, the SPH
+results exhibit pronounced numerical oscillations, which interestingly span the difference
+between the rigid-surface analytical prediction and the ANCM response. In contrast, the
+vertical displacement histories from SPH and ANCM show good agreement in overall
+trend, as illustrated in figure 17b.
+
+
+5. Discussion
+   This study extends the Wagner-type impact-flow framework in time to a full-duration
+analytic approximation by introducing two simplifying assumptions. One assumption√ad-
+dresses the wet-radius dynamics, a(t), whose widely used analytical approximation, 3t,
+is over-simplified (Eggers et al. 2010; Garcı́a-Geijo et al. 2020) and requires moderation
+at late times (Sanjay & Lohse 2025; Hao et al. 2026). The proposed modification of
+truncating the analytical framework at rmax (from the more outboard rsep ), while not
+fully justified from first-principles physics, provides an effective means to achieve this
+moderation. As validated by numerical results, this represents the first analytical closure
+of characterising the non-monotonic evolution of the effective impact area, which pro-
+gressively diminishes to zero as the initial normal impact transitions to lateral spreading.
+   Owing to the intrinsic limitations of the analytical framework, the flow is assumed
+to be inviscid and non-capillary. Consequently, the modified analytical solution is most
+appropriate for inertia-dominated regimes (i.e. large Reynolds and Weber numbers), as
+discussed in section 2.3, and its applicability is limited for flows characterised by different
+non-dimensional parameters (Sanjay & Lohse 2025). For the application interest in the
+present study, leading-edge erosion on wind-turbine blades induced by water-droplet
+impact typically involves impact velocities in the range 50−100 m s−1 (Barfknecht & von
+Terzi 2024), corresponding to liquid Reynolds numbers Re = O(103 ) and Weber numbers
+W e = O(104 )†. Under such conditions, viscous and capillary effects are negligible relative
+to inertial forces associated with the high-speed impact. We therefore conclude that
+the present analytical framework, together with the corresponding liquid-solid coupling
+model, is well suited for applications to impact erosion on wind-turbine blades.
+   The liquid-solid coupling model, termed the analytical-numerical coupled method
+(ANCM), is developed to analyse the response of solid materials to droplet impact
+by coupling an analytical solution for the liquid phase with a computer simulation
+for the solid response. Simulation results obtained using ANCM show good agreement
+with experimental measurements and with numerical predictions from the conventional
+smoothed particle hydrodynamics (SPH) method. This agreement holds for key quan-
+tities, including the impact force acting on the surface, as well as the pressure, stress
+and displacement fields within the solid, both temporally and spatially. Moreover, the
+proposed method effectively suppresses the numerical noise commonly encountered in
+dynamic FE simulations of contact problems (Maheo et al. 2011), including conventional
+SPH-based droplet impact simulations. As a result, ANCM enables accurate analysis
+of material response upon impact, which is often compromised in SPH simulations by
+numerical noise. As an illustrative example, the ring-shaped pressure distribution on the
+                     † These estimates assume droplet diameters of 1 mm.
+26                                      Hao et al.
+contact surface following a single droplet impact—closely linked to erosion patterns on
+solid surfaces—has been extensively studied in fluid dynamics (Riboux & Gordillo 2014;
+Philippi et al. 2016; Negus et al. 2021) and observed experimentally in materials research
+(Field et al. 1985; Field 1966; Engel 1955; Hancox & Brunton 1966). However, the spatial
+distribution and temporal evolution of this ring-pressure pattern beneath the contact
+surface have received comparatively little attention. ANCM simulations capture these
+subsurface pressure fields with high spatial and temporal resolution and smoothness,
+whereas SPH simulations struggle to achieve comparable clarity owing to numerical noise.
+   The most significant advantage of the proposed ANCM framework lies in its compu-
+tational efficiency. By eliminating the need to explicitly simulate the liquid flow during
+droplet impact, the coupled approach substantially reduces the overall computational cost
+and, alternatively, allows significantly greater computational resources to be allocated
+to the solid-material analysis. According to the program monitor in ABAQUS, the
+computational time required by ANCM is approximately 16 % of that required by the
+SPH method for the same mesh resolution. In addition, ANCM requires considerably
+fewer elements to achieve grid-independence results. When this factor is taken into
+account, the total computational time required to obtain a grid-independence solution
+using ANCM is reduced to only 2.8 % of that required by the SPH method, while the
+associated memory usage is less than 60 %.
+   To be precise about the quantified computational efficiency improvements reported
+above, it should be noted that a direct comparison between the analytical-numerical
+coupling approach and a fully numerical method is not strictly equivalent. The analytical
+solution provides only the impact loading on the contact surface (i.e. z = 0), without
+resolving the full droplet dynamics, such as droplet deformation (Riboux & Gordillo 2016;
+Josserand & Thoroddsen 2016), shock-induced oscillations (Wu et al. 2018; Gonzalez-
+Avila et al. 2024), non-axisymmetric lamella rims (Gordillo et al. 2014; Tang et al. 2014),
+or droplet breakup and coalescence processes (Cimpeanu & Papageorgiou 2018; Riboux &
+Gordillo 2015)—all of which may give rise to secondary collisions and impacts at smaller
+scales†. Such complex physical behaviours lie beyond the scope of the present analytical
+approximation. Accordingly, the reported computational efficiency should be interpreted
+in the context of solid material response analysis—such as impact erosion studies (Jr.
+Mishnaevsky et al. 2021; Slot et al. 2015)—where the primary quantity of interest is
+the transient loading imparted to the solid, rather than the detailed droplet morphology
+or fine-scale fluid dynamics. In this sense, the proposed ANCM framework genuinely
+achieves the reported reductions in computational cost by avoiding the simulation of
+fluid-phase dynamics that are not essential to the targeted engineering objectives.
+
+
+6. Conclusion
+  In this study, we derive an explicit, closed-form, full-duration analytic approximation
+for droplet impact onto a flat rigid solid surface in inertia-dominated regimes of large
+Re and W e. Building on this solution, we develop a novel fluid-solid coupling framework
+for investigating solid erosion induced by droplet impact by combining the analytical
+description of the liquid phase with numerical FE simulations of the solid response. In
+contrast to the conventional SPH approach, the proposed framework eliminates the need
+to explicitly simulate the droplet. Simulation results, including impact force and the
+distributions of pressure, stress and displacement, are validated against experimental
+  † These secondary impacts also partly explain the numerical oscillations observed in SPH
+simulations.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces              27
+data from the literature and against an SPH model developed in the present study. Key
+results are summarised as follows:
+   • By modifying a theoretical framework of the liquid flow during droplet impact, we
+derive an approximate analytical closure for the impact and spreading phases in the
+explicit form. The modified analytical solution radially covers from the surface center to
+the pressure maximum radius rmax , and hence provides information for both peak radial
+pressure (and its position) and peak impact force on the surface.
+   • By combining the derived analytical solution of the liquid phase with a simulation
+of a solid material in FE analysis, we develop an analytical-numerical coupled method
+(ANCM) for studying the FSI problem of solid erosion induced by droplet impacts. The
+developed FSI model has two points of interest: it extends the theoretical framework
+of droplet fluid dynamics, which assumes rigid surface, into non-rigid solids of finite
+geometries; and for material analysis, it provides accurate and meshless fluid loading on
+the contact surface that cannot be otherwise achieved through numerical simulations.
+   • The proposed ANCM model demonstrates clear advantages over the conventional nu-
+merical SPH approach for simulating droplet impact problem. Numerical results obtained
+using SPH exhibit spurious oscillations, which, although mitigated by mesh refinement,
+nonetheless compromise the accuracy and clarity of the predictions. In contrast, the
+ANCM model produces results with negligible numerical oscillations and achieves grid
+independence at substantially lower mesh resolutions. Consequently, the ANCM model
+requires only 2.8 % of the computational cost of the conventional SPH model. It therefore
+provides a more stable, accurate, and, most importantly, computationally efficient FSI
+framework for droplet impact erosion studies.
+   The developed ANCM model provides an alternative approach for studying liquid-
+solid impact problems in various engineering applications, such as leading-edge erosion
+on wind turbine blades, blade erosion in steam turbines, and rain erosion on aircraft.
+We expect that the analytical-numerical coupled approach allows reliable numerical
+predictions without the use of large computing resources or involved analyses.
+
+
+Acknowledgements
+ H. Hao acknowledges the Mechanical Engineering PhD Scholarship from the Depart-
+ment of Mechanical Engineering of Imperial College London.
+
+
+Declaration of Interests
+  The authors report no conflict of interest.
+
+
+                                     REFERENCES
+Amirzadeh, B., Louhghalam, A., Raessi, M. & Tootkaboni, M. 2017a A computational
+     framework for the analysis of rain-induced erosion in wind turbine blades, part I:
+     Stochastic rain texture model and drop impact simulations. J. Wind Eng. Ind. Aerodyn.
+     163, 33–43.
+Amirzadeh, B., Louhghalam, A., Raessi, M. & Tootkaboni, M. 2017b A computational
+     framework for the analysis of rain-induced erosion in wind turbine blades, part II: Drop
+     impact-induced stresses and blade coating fatigue life. J. Wind Eng. Ind. Aerodyn. 163,
+     44–54.
+Barfknecht, N. & von Terzi, D. 2024 On the significance of rain droplet slowdown and
+     deformation for leading-edge rain erosion. Wind Energy Sci. 9, 2333–2357.
+Cheng, X., Sun, T.-P. & Gordillo, L. 2022 Drop impact dynamics: Impact force and stress
+     distributions. Annu. Rev. Fluid Mech. 54, 57–81.
+28                                        Hao et al.
+Cimpeanu, R. & Papageorgiou, D. 2018 Three-dimensional high speed drop impact onto
+     solid surfaces at arbitrary angles. Int. J. Multiph. Flow. 107, 192–207.
+Cook, S. S. 1928 Erosion by water-hammer. Proc. R. Soc. A: Math. Phys. Eng. Sci. 119,
+     481–488.
+Dassault-Systèmes-Simulia-Corp.               2023        Abaqus          2024        research.
+     https://www.3ds.com/products/simulia/abaqus (Accessed April 1, 2025).
+Doagou-Rad, S. & Mishnaevsky, L. 2020 Rain erosion of wind turbine baldes: Computational
+     analysis of parameters controlling the surface degradation. Meccanica 55, 725–743.
+Eggers, J., Fontelos, M. A., Josserand, C. & Zaleski, S. 2010 Drop dynamics after
+     impact on a solid wall: Theory and simulations. Phys. Fluids 22, 062101.
+Engel, O. G. 1955 Waterdrop collisions with solid surfaces. J. Res. Natl. Bur. Stand. 54,
+     291–298.
+Field, J. E. 1966 Stress waves, deformation and fracture caused by liquid impact. Philos. Trans.
+     R. Soc. A Math. Phys. Eng. Sci. 260, 89–93.
+Field, J. E., Lesser, M. B. & Dear, J. P. 1985 Studies of two-dimensional liquid-wedge
+     impact and their relevance to liquid-drop impact problems. Proc. R. Soc. A: Math. Phys.
+     Eng. Sci. 401, 225–249.
+Gabbard, C. T., Agüero, E. A., Cimpeanu, R., Keuhr, K., Silver, E., Barotta, J.-W.,
+     Galeano-Rios, C. A. & Harris, D. M. 2025 Drop rebound at low weber number. J.
+     Fluid Mech. 1019, A25.
+Garcı́a-Geijo, P., Riboux, G. & Gordillo, J. M. 2020 Inclined impact of drops. J. Fluid
+     Mech. 897, A12.
+Garcı́a-Geijo, P., Riboux, G. & Gordillo, J. M. 2022 Role of liquid viscosity and of air
+     entrapped on the splashing of drops impacting over superhydrophobic substrates. Phys.
+     Rev. Fluids 7, 093606.
+Garcı́a-Geijo, P., Riboux, G. & Gordillo, J. M. 2024 The skating of drops impacting over
+     gas or vapour layers. J. Fluid Mech. 980, A35.
+Gohardani, O. 2011 Impact of erosion testing aspects on current and future flight conditions.
+     Prog. Aerosp. Sci. 47, 280–303.
+Gonzalez-Avila, S. R., Zeng, Q. & Ohl, C. 2024 Pressure and wall shear stress from high-
+     speed droplet impact. Int. J. Multiph. Flow 181, 104981.
+Gordillo, J. M., Lhuissier, H. & Villermaux, E. 2014 On the cusps boardering liquid
+     sheets. J. Fluid Mech. 754, R1.
+Gordillo, J. M. & Riboux, G. 2022 The initial impact of drops cushioned by an air or vapour
+     layer with applications to the dynamic leidenfrost regime. J. Fluid Mech. 941, A10.
+Gordillo, J. M., Riboux, G. & Quintero, E. S. 2019 A theory on the spreading of impacting
+     droplets. J. Fluid Mech. 866, 298–315.
+Gordillo, L., Sun, T. P. & Cheng, X. 2018 Dynamics of drop impact on solid surfaces:
+     Evolution of impact force and self-similar spreading. J. Fluid Mech. 840, 190–214.
+Hancox, N. L. & Brunton, J. H. 1966 The erosion of solids by the repeated impact of liquid
+     drops. Philos. Trans. R. Soc. Lond. A Math. Phys. Sci. 260, 121–139.
+Hao, H., Charalambides, M., Hardalupas, Y., Sergis, A. & Taylor, A. 2026 Analytical
+     solution of droplet impact on solid surfaces at short and intermediate times. Accepted by
+     J. Fluid Mech., DOI: 10.1017/jfm.2026.11320.
+Herring, R., Dyer., K., Martin, F. & Ward, C. 2019 The increasing importance of leading
+     edge erosion and a review of existing protection solutions. Renew. Sustain. Energy Rev.
+     115, 109382.
+Hoksbergen, T. H., Akkerman, R. & Baran, I. 2023 Rain droplet impact stress analysis
+     for leading edge protection coating systems for wind turbine blades. Renew. Energy 218,
+     119328.
+Josserand, C. & Thoroddsen, S.T. 2016 Drop impact on a solid surface. Annu. Rev. Fluid
+     Mech. 48, 365–391.
+Jr. Mishnaevsky, L., Hasager, C., Bak, C., Tilg, A., Bech, J., Rad, S. & Fæster,
+     S. 2021 Leading edge erosion of wind turbine blades: Understanding, prevention and
+     protection. Renew. Energy 169, 953–969.
+Keegan, M. H., Nash, D. H. & Stack, M. M. 2012 Modelling rain drop impact of offshore
+     wind turbine blades. ASME 6, 887–898.
+         A Coupled Model of Liquid Droplet Impact on Solid Material Surfaces                  29
+Kármán, T. Von 1929 The impact of seaplanes floats during landing. Tech. Rep.. NACA TN
+      321.
+Lagubeau, G., Fontelos, M. A., Josserand, C., Maurel, A., Pagneux, V. & Petitjeans,
+      P. 2012 Spreading dynamics of drop impacts. J. Fluid Mech. 713, 50–60.
+Lamb, H. 1916 Hydrodynamics, 6th edn. Cambridge University Press.
+Logvinovich, G. V. 1969 Hydrodynamics of flows with free boundaries. Naukova Dumka.
+Maheo, L., Rio, G. & Grolleau, V. 2011 On the use of some numerical damping methods
+      of spurious oscillations in the case of elastic wave propagation. Mech. Res. Commun. 38,
+      81–88.
+Mitchell, B. R., Klewicki, J. C., Korkolis, Y. P. & Kinsey, B. L. 2019 The transient
+      force profile of low-speed droplet impact: Measurements and model. J. Fluid Mech. 867,
+      300–322.
+Negus, M. J., Moore, M. R., Oliver, J. M. & Cimpeanu, R. 2021 Droplet impact onto a
+      spring-supported plate: Analysis and simulations. J. Eng. Math. 128, 3.
+Oliver, J. M. 2002 Water entry and related problems. PhD Thesis, University of Oxford.
+Philippi, J., Lagree, P. V. & Antkowiak, A. 2016 Drop impact on a solid surface: Short-time
+      self-similarity. J. Fluid Mech. 795, 96–135.
+Preece, C. M. & Brunton, J. H. 1980 A comparison of liquid impact erosion and cavitation
+      erosion. Wear 60, 269–284.
+Quintero, E. S., Riboux, G. & Gordillo, J. M. 2019 Splashing of droplets impacting
+      superhydrophobic substrates. J. Fluid Mech. 870, 175–188.
+Riboux, G. & Gordillo, J. M. 2014 Experiments of drops impacting a smooth solid surface:
+      A model of the critical impact speed for drop splashing. Phys. Rev. Lett. 113, 024507.
+Riboux, G. & Gordillo, J. M. 2015 The diameters and velocities of the droplets ejected after
+      splashing. J. Fluid Mech. 772, 630–648.
+Riboux, G. & Gordillo, J. M. 2016 Maximum drop radius and critical weber number for
+      splashing in the dynamical leidenfrost regime. J. Fluid Mech. 803, 516–527.
+Roisman, I. V. 2009 Inertia dominated drop collisions. II. an analytical solution of the
+      navier–stokes equations for a spreading viscous film. Phys. Fluids 21, 052104.
+Roisman, I. V., Berberovic, E. & Tropea, C. 2009 Inertia dominated drop collisions. I. on
+      the universal flow in the lamella. Phys. Fluids 21, 052103.
+Sanjay, V. & Lohse, D. 2025 Unifying theory of scaling in drop impact: Forces and maximum
+      spreading diameter. Phys. Rev. Lett. 134, 104003.
+Sanjay, V., Zhang, B., Lv, C. & Lohse, D. 2025 The role of viscosity on drop impact forces
+      on non-wetting surfaces. J. Fluid Mech. 1004, A6.
+Scolan, Y. M. 2004 Hydroelastic behaviour of a conical shell impacting on a quiescent-free
+      surface of an incompressible liquid. J. Sound Vib. 277, 163–203.
+Slot, H. M., Gelinck, E. R. M., Rentrop, C. & van der Heide, E. 2015 Leading edge
+      erosion of coated wind turbine blades: Review of coating life models. Renew. Energy 80,
+      837–848.
+Sprittles, J. E. 2024 Gas microfilms in droplet dynamics: When do drops bounce? Annu. Rev.
+      Fluid Mech. 56, 91–118.
+Tang, K., Adcock, T.A.A. & Mostert, W. 2014 Fragmentation of colliding liquid rims. J.
+      Fluid Mech. 987, A18.
+Tassin, A., Jacques, N., Alaoui, A. E. M., Nême, A. & Leblé, B. 2010 Assessment and
+      comparison of several analytical models of water impact. Int. J. Multiphysics 4.
+Taylor, G. I. 1959 The dynamics of thin sheets of fluid. III. Disintegration of fluid sheets.
+      Proc. R. Soc. A: Math. Phys. Eng. Sci. 253, 1274.
+Thoroddsen, S. T., Etoh, T. G., Takehara, K., Ootsuka, N. & Hatsuki, Y. 2005 The air
+      bubble entrapped under a drop impacting on a solid surface. J. Fluid Mech. 545, 203–212.
+Verma, A. S., Castro, S. G. P., Jiang, Z. & Teuwen, J. J. E. 2020 Numerical investigation
+      of rain droplet impact on offshore wind turbine blades under different rainfall conditions:
+      A parametric study. Compos. Struct. 241, 112096.
+Wagner, H. 1932 Über stoß- und gleitvorgänge an der oberfläche von flüssigkeiten. Z. Angew.
+      Math. Mech. 12, 193–215.
+30                                       Hao et al.
+Wu, W., Xiang, G. & Wang, B. 2018 On high-speed impingement of cylindrical droplets upon
+     solid wall considering cavitation effects. J. Fluid Mech. 857, 851–877.
+Yang, W., Tavner, P. J., Crabtree, C. J., Feng, Y. & Qiu, Y. 2014 Wind turbine condition
+     monitoring: Technical and commercial challenges. Wind Energy 17, 673–693.
+Yarin, A. L. & Weiss, D. A. 1995 Impact of drops on solid surfaces: Self-similar capillary
+     waves, and splashing as a new type of kinematic discontinuity. J. Fluid Mech. 283, 141–
+     173.
+Zhang, B., Sanjay, V., Shi, S., Zhao, Y., Lv, C., Feng, X.-Q. & Lohse, D. 2022 Impact
+     forces of water drops falling on superhydrophobic surfaces. Phys. Rev. Lett. 129, 104501.
+Zhang, R., Zhang, B., Lv, Q., Li, J. & Guo, P. 2019 Effects of droplet shape on impact
+     force of low-speed droplets colliding with solid surface. Exp. Fluids 60, 64.
+Zhou, J., Liu, J., ZHang, X., Yan, Y., Jiang, L., Mohagheghian, I., Dear, J. P. &
+     Charalambides, M. N. 2019 Experimental and numerical investigation of high velocity
+     soft impact loading on aircraft materials. Aerosp. Sci. Technol. 90, 44–58.
+Zhou, Q., Li, N., Chen, X., Xu, T., Hui, S. & Zhang, D. 2009 Analysis of water drop erosion
+     on turbine blades based on a nonlinear liquid-solid impact model. Int. J. Impact Eng. 36,
+     1156–1172.
+

@@ -1,0 +1,1177 @@
+RESEARCH ARTICLE | AUGUST 18 2025
+
+Transient dynamics of shock-induced cavitation bubbles
+inside the spherical droplet
+Meng Zhang (张萌)   ; Yueming Deng (邓跃鸣); Houxin He (何厚辛)   ; Zhuo Zhang (张卓)  ;
+Chengkui Wu (吴成逵)    ; Xinyao Lei (雷心尧) ; Haoyang Wang (王浩阳); Jie-Yao Lyu (吕杰尧)                    ;
+Shuai Zhou (周帅) ; Fangmian Dong (东方冕) 
+
+
+
+Physics of Fluids 37, 083378 (2025)
+https://doi.org/10.1063/5.0278637
+
+
+
+
+                                                                                           
+                                                                                          View         Export
+                                                                                          Online       Citation
+
+
+  Articles You May Be Interested In
+
+   Numerical study on cavitation generation induced by the high-speed jet impact on the water surface
+   Physics of Fluids (October 2024)
+
+   Study on dynamic mechanisms and frequency characteristics of self-pulsation in gas-centered liquid-swirl
+   coaxial injectors with recess
+   Physics of Fluids (July 2025)
+
+
+
+
+                                                                                                                  18 November 2026 16:21:13
+   Numerical study on laser-induced cavitation bubble dynamics inside a millimetric droplet
+   Physics of Fluids (February 2024)
+   Physics of Fluids                                                                        ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+
+    Transient dynamics of shock-induced cavitation
+    bubbles inside the spherical droplet
+    Cite as: Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637
+    Submitted: 1 May 2025 . Accepted: 19 July 2025 .
+    Published Online: 18 August 2025
+
+    Meng Zhang (张萌),1    Yueming Deng (邓跃鸣),2 Houxin He (何厚辛),3 Zhuo Zhang (张卓),1
+                       1                     1
+    Chengkui Wu (吴成逵),     Xinyao Lei (雷心尧),   Haoyang Wang (王浩阳),1 Jie-Yao Lyu (吕杰尧),4
+                    1
+    Shuai Zhou (周帅),  and Fangmian Dong (东方冕)1,a)
+
+    AFFILIATIONS
+    1
+     Northwestern Polytechnical University, Xi’an 710072, China
+    2
+        The Institute of Xi’an Aerospace Solid Propulsion Technology, Xi’an 710025, China
+    3
+        Beijing Space Pioneer Technology Company Limited, Fengtai, Beijing 100000, China
+    4
+        Department of Mechanical Engineering, College of Design and Engineering, National University of Singapore,
+        9 Engineering Drive 1, Singapore 117575
+
+    a)
+        Author to whom correspondence should be addressed: dongfangmian@mail.nwpu.edu.cn
+
+
+
+
+                                                                                                                                                          18 November 2026 16:21:13
+    ABSTRACT
+    Laser-induced explosions inside droplets can generate cavitation. This study investigates the transient cavitation process induced by laser-
+    induced shock waves in spherical droplets. Modeling a mixed fluid of water, vapor, and air using a barotropic equation of state. And all
+    phases are compressible. Using an explicit density based solver, 3D (three-dimensional) simulations were conducted for two eccentricity con-
+    ditions of e ¼ 0:4 and e ¼ 0:6. The results successfully captured the coupling effect between shock waves and two-phase interfaces, as well as
+    the development law of cavitation bubble clouds inside spherical droplets. A prediction of wavefront evolution process was established using
+    ray parameter equations, providing a path diagram for the development of shock/rarefaction waves. Experiments, 3D simulations, and ray
+    parameter equations confirm each other, revealing the core physical mechanism behind the generation of cavitation bubble clouds: the spatial
+    convergence of rarefaction waves within spherical droplets leads to cavitation.
+    Published under an exclusive license by AIP Publishing. https://doi.org/10.1063/5.0278637
+
+
+
+
+    I. INTRODUCTION                                                                 In addition to high-speed collisions, shock tubes, spark dis-
+          Shock waves are a very interesting physical phenomenon in fluid     charges, and lasers can all generate strong shock waves near droplets.
+    mechanics, playing a crucial role in external aerodynamics, combus-       Based on the position relationship between shock waves and drop-
+    tion, and two-phase flow.1–7 With the development of high-speed pho-      lets, research can be divided into two categories. Placing a droplet
+    tography technology, more and more phenomena of shock wave                inside a shock tube constitutes the interaction between the external
+    interaction with two-phase interfaces have been observed. J. E. Field     shock wave and the droplet, and this type of research is relatively
+    designed a series of experiments to study the interaction between         abundant. Researchers have taken high-speed photographic images
+    shock waves and two-phase interfaces, such as high-speed collisions of    and conducted theoretical analysis of the wavefront spatial struc-
+    liquid droplets with walls and high-speed jet impacts on water surfa-     ture.32–35 For the situation where shock waves are generated inside
+    ces.8–16 When shock waves couple with two-phase interfaces, micro         droplets, researchers use laser or spark discharge to induce the gener-
+    jets, cavitation, and surface atomization effects are generated.17,18     ation of spherical shock waves inside droplets and observe cavitation
+    Droplet wall collision is the most widely studied transient cavitation    bubble clouds and jet on the surface of droplets. This provides valu-
+    phenomenon. When a strong shock wave is generated during the colli-       able experimental materials for the field of shock wave droplet inter-
+    sion, cavitation bubbles are induced inside the droplet.19–27 Nikolaos    action.36–38 When a strong shock wave is generated at an eccentric
+    Kyriazis modeled a three-phase mixed fluid of water, vapor, and air       position inside a spherical droplet, a circular cavitation bubble cloud
+    using a barotropic equation of state in a two-fluid framework, and con-   will be generated inside the droplet, and eventually, the maximum
+    ducted transient dynamics studies on shock-induced cavitation.28–31       cavitation phase transition focus will be generated at a symmetrical
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                     37, 083378-1
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                             ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    position. This attracted the interest of researchers, and Mao Tang                   Therefore, this study conducted a full 3D simulation of shock-
+    attempted to capture low-pressure locations and predict potential              induced cavitation bubble clouds in spherical droplets, capturing the
+    cavitation possibilities.39                                                    cavitation phase transition caused by the intersection of rarefaction
+          Cavitation is a typical multiphase flow problem, and various             waves in the droplet. The spatial evolution process of the wavefront
+    numerical models for the cavitation flow have been developed.                  was predicted using ray parameter equations and compared with
+    According to the differences in interface processing between the two           3D simulations and experiments. Based on two research methods,
+    phases, it can be divided into interface tracking and mixture meth-            three-dimensional simulation and ray parameter equation, the typi-
+    ods.40 Interface tracking divides the computational domain into differ-        cal process of cavitation bubble cloud generation has been deter-
+    ent regions based on the fluid phase state and tracks the actual               mined: laser/spark discharge induces the generation of spherical
+                                                                                   shock waves inside droplets, the coupling of spherical shock waves
+    position of the phase interface. Mixture methods combine the treat-
+                                                                                   with two-phase interfaces produces spatially rarefaction waves, the
+    ment of fluids within the computational domain by defining the
+                                                                                   intersection of rarefaction waves produces cavitation bubble clouds,
+    equation of state for multiphase mixed fluids, including barotropics
+                                                                                   and ultimately produces the maximum cavitation phase transition
+    based on thermodynamic equilibrium assumptions,25,26,28,31 the diffu-          focus. In the two eccentricity cases of e ¼ 0:4 and e ¼ 0:6, the sim-
+    sion interface, and the interface capturing. The most used interface           ulation results are in good agreement with the experimental images,
+    capturing models are the level set method (LSM)41–43 and volume of             accurately and clearly capturing the physical mechanism of cavita-
+    fluid (VOF) method.44 The modeling strategy for the cavitation flow            tion bubble cloud formation. One of the core innovations of this
+    depends on the type of application. A key indicator for selecting              study is the use of ray parameter equations to predict the wave-
+    modeling methods is the relationship between the spatial feature scale         front. From the perspective of the spatial trajectory of shock/rarefac-
+    of physical problems and the accuracy of numerical simulations.45 It           tion waves, it reveals that the spatial convergence of rarefaction
+    is necessary to choose modeling methods reasonably based on the                waves is the core factor of cavitation phase transition in liquid
+    flow field characteristics of actual problems and the scale of comput-         droplets.
+    ing resources.46,47 For the problem of shock-induced cavitation in a
+    single droplet, the spatial characteristic scale is a small-scale cavitation
+                                                                                   II. METHODOLOGY
+    bubble cloud. The interior of cavitation bubble clouds is a two-phase
+    state where water is fully mixed with a large number of small water                  Study this problem using 3D simulation and ray parameter
+
+
+
+
+                                                                                                                                                                18 November 2026 16:21:13
+    vapor bubbles. The outer boundaries of cavitation bubble clouds are            equations. This study used a self-developed Cþþ program for simu-
+    clear and sharp, but the two-phase interface between water and water           lation and solving, and utilized Paraview for visualization processing.
+    vapor inside cannot be distinguished, which is not suitable for inter-         Under the two-fluids framework, a barotropic e equation of state is
+                                                                                   used to describe a mixture of water, vapor, and air. Water and vapor
+    face-tracking-type cavitation models. The thermodynamic equilibrium
+                                                                                   can be converted into each other through cavitation phase change,
+    model is adept at reproducing the initiation and growth of numerous
+                                                                                   while air does not dissolve or undergo phase change.5,28–31 Using a
+    microscopic cavitation nuclei. However, a completely thermodynami-
+                                                                                   density-based solver for 3D simulation, the solving process is stable
+    cally closed formula requires an iterative solution to the energy equa-        and highly efficient in parallel. Laser-induced cavitation phase transi-
+    tion for temperature. The barotropic equation of state avoids this             tion in liquid droplets is a transient process dominated by shock
+    overhead by assuming isothermal conditions. Under the isothermal               waves, ignoring the effects of surface tension and viscosity. Construct
+    assumption, pressure becomes the only algebraic function of the den-           ray parameter equations for spatial trajectory prediction of shock/rar-
+    sity of the mixture. This algebraic closure eliminates internal itera-         efaction waves, calculate trajectories using Cþþ code, and plot using
+    tions, allows for density-based direct explicit solvers, and maintains         Gnuplot. The ray parameter equation is a relatively novel analytical
+    numerical robustness. Therefore, the barotropic equation of state is           method proposed in this article, and the wavefront diagram drawn is
+    particularly suitable for transient collisions or shock-induced cavita-        mutually confirmed with the wavefront diagram obtained from 3D
+    tion, where the timescale is sub-milliseconds and computational effi-          simulation.
+    ciency is crucial.
+          In previous studies, the barotropic equation of state has been suc-
+    cessfully applied to the cavitation problem of a single droplet colliding      A. 3D simulation
+    with a wall at high speed and a jet hitting the water surface, which can            The total mass of water and vapor is conserved using a con-
+    capture clear shock/rarefaction wave structures. Taking into account           tinuity equation. In addition, add a continuity equation to
+    the spatial scale of shock-induced cavitation in a droplet and the com-        describe the conservation of mass of air. Modeling a mixed fluid
+    putational cost, the barotropic equation of state is suitable for studying     using the barotropic equation, assuming that all fluids within a
+    this problem.                                                                  grid have the same pressure and velocity, and describing convec-
+          Due to the limitations of optical experiments and simulation             tion using the mixed fluid momentum equation. Neglecting heat
+    methods, there is still a lack of physical explanations for the forma-         conduction, surface tension, and viscosity, the governing equation
+    tion mechanism of cavitation bubble clouds in liquid droplets. The             takes the form of
+    formation mechanism of cavitation bubble clouds is unknown, and
+    the evolution process is unclear, which requires numerical methods
+    to capture the cavitation induced by shock waves in transient                                 @U @F ðU Þ @GðU Þ @H ðU Þ
+                                                                                                     þ      þ      þ        ¼ 0;                        (1)
+    environments.                                                                                 @t   @x     @y      @z
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                           37, 083378-2
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                      ARTICLE                 pubs.aip.org/aip/pof
+
+
+                  2                   3           2                     3
+                      qliquid;vapor                   qliquid;vapor u                       where qcut represents the vapor density at pcut . When pcut  p < ps ,
+               6                      7        6            7                               water and vapor coexist.5
+               6      qgas            7        6 qgas u 7
+               6                      7        6            7                                     The barotropic equation supplies the pressure for a computa-
+               6                      7        6            7
+             U¼6      qu              7;
+                                      F ðU Þ ¼ 6 quu þ  p   7;                              tional grid at the current time step. After advancing the solution, the
+               6                      7        6            7
+               6                      7        6            7                               grid contains the mixture density and the partial densities of all com-
+               6       qv             7        6   qvu      7
+               4                      5        4            5                               ponents. Equation (3) links these partial densities to the mixture pres-
+                      qw                           qwu                                      sure. Rearranging it yields the quadratic Eq. (4); discarding its
+                       2                 3           2                 3              (2)   nonphysical root gives the thermodynamically consistent pressure.
+                         qliquid;vapor v               qliquid;vapor w
+                       6                 7           6                 7                    Inserting this pressure into Eqs. (3) and (5) then furnish the volume
+                       6 qgas v 7                    6 qgas w 7                             fractions and the mixture sound speed.
+                       6                 7           6                 7
+                       6                 7           6                 7                          Transient shock-induced cavitation evolves on a timescale of
+               GðU Þ ¼ 6
+                       6      quv        7; H ðU Þ ¼ 6
+                                         7           6      quw        7:
+                                                                       7                    microseconds to milliseconds, during which thermal conduction is
+                       6                 7           6                 7
+                       6 qvv þ p 7                   6      qvw        7                    several orders of magnitude slower than acoustic transmission.28,31
+                       4                 5           4                 5
+                                                                                            Meanwhile, the temperature rise generated by water compression
+                             qwv                        qww þ p                             is very small,28 which verifies the isothermal assumption used
+         The barotropic equation is the core of mixed fluid modeling.                       here.31 The Reynolds number and Weber number are very large,
+    Using mixed sound velocity to connect water, vapor, and air. The bar-                   indicating that viscous dissipation and surface tension are second-
+    otropic equation of state is                                                            ary factors of inertia.5,19,31 The numerical study of one-
+           8                                                                              dimensional Riemann problems driven by dual rarefaction waves
+           >
+           >                              1                         p                       shows that omitting viscosity and surface tension does not change
+           >
+           >  q ¼  b               q   þ    ð p  p  Þ   þ bgas            ;
+           >
+           >        liquid;vapor     s
+                                         c2        s
+                                                                R gas Tref
+                                                                                            the starting position or peak pressure of cavitation bubbles.5
+           >
+           >
+           >
+           >       8                                                                        Therefore, the model adopts the assumptions of isothermal, non-
+           >
+           >
+           <       < cliquid ;          ps  p                                              viscous, and non-surface tension to reduce computational costs while
+           >  c ¼                                                            (3)            retaining the main physical effects.
+           >       :c
+           >
+           >           liquid;vapor ; pcut  p < ps
+           >
+           >
+           >
+           >                                                                                B. Ray parameter equations
+           >
+
+
+
+
+                                                                                                                                                                         18 November 2026 16:21:13
+           >
+           >                     p                  p
+           >
+           : q ¼ bvapor R               þ bgas            ; 0  p < pcut                         In the study of jet impact on water surface, it was found that
+                             vapor Tref         Rgas Tref
+                                                                                            the wavefront is the core factor determining the morphology of
+         ps is the saturated vapor pressure of the water, below which                       cavitation bubble clouds.5 Assuming that the propagation speed
+    water undergoes cavitation and transformation into the vapor, ps                        of shock/rarefaction waves is constant and both are liquid sound
+    ¼ 2340.0 Pa; qs is the density of water at saturated vapor pressure,                    velocities, this assumption can establish a parameter equation for
+    qs ¼ 998.16 kg/m3; pcut is the cutoff pressure of water, below which                    the wavefront and capture the propagation trajectory of the
+    all water transforms into vapor, pcut ¼ 1341.85 Pa. Reference 5 for                     waves.
+    constant setting. Solve the continuity equation to obtain the mass of                        The use of parametric equations can provide a more intuitive
+    fluid components in each grid, and use the positive pressure state                      understanding of the evolution of wavefronts. The parametric equation
+    equation to solve for the pressure in the grid. The obtained qua-                       adopts ray capture for the transmission and development of shock/
+    dratic equation of pressure based on the equation of state is as                        rarefaction waves. As shown in Fig. 1, the yellow grid represents high-
+    follows:                                                                                pressure air, and the blue grid represents the two-phase interface
+                                                                                        between spherical droplets and air. The red rays are shock waves, and
+                    1               ps qg Rg Tref                                           the green rays are rarefaction waves. The geometric dimensions are
+                  p 2 þ p qs  2 
+                    2
+                                                     qliqiud;vapor                         consistent with J. E. Field’s experiment.36 Droplet radius R ¼ 11 mm,
+                    c               c         c2
+                                                                                          high-pressure air radius r0 ¼ 3 mm, center to center distance
+                                     ps                                                   d ¼ 4:4 mm, dimensionless eccentricity e ¼ 0:4.
+                    þ qgas Rgas Tref         qs ¼ 0;
+                                        c2                                                       The parameter equation for spherical droplets is
+                          (
+                             cliquid ;        ps  p                                                                 8
+                      c¼                                                              (4)                            >
+                                                                                                                     > x ¼ R sin h cos u;
+                             cliquid;vapor ; pcut  p < ps :                                                         >
+                                                                                                                     <
+                                                                                                                       y ¼ R sin h sin u;                        (6)
+            The calculation form for the volume fraction of cavitation vapor                                         >
+                                                                                                                     >
+                                                                                                                     >
+                                                                                                                     : z ¼ R cos h:
+    av is
+                       8
+                       >
+                       > 0;                                             ps  p                   The parameter equation for high-pressure bubbles is
+                       >
+                       >
+                Vvapor <              qs  qliquid;vapor                                                          8
+       avapor ¼       ¼ bliquid;vapor                    ;              pcut  p < ps ;                           >
+                 V     >
+                       >                 qs  qcut                                                                < x ¼ r0 sin h cos u;
+                                                                                                                  >
+                       >
+                       >
+                       :b ;                                             p < pcut                                    y ¼ r0 sin h sin u þ d;                      (7)
+                          l;v                                                                                     >
+                                                                                                                  >
+                                                                                                                  : z ¼ r0 cos h:
+                                                                                      (5)
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                    37, 083378-3
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                                   ARTICLE                        pubs.aip.org/aip/pof
+
+
+
+                                                                                                           The intersection point between the ray and the droplet sphere is
+                                                                                                     P1 ðx1 ; y1 ; z1 Þ. The intersection coordinates satisfy
+
+                                                                                                                  ðx0 þ cl t sin h0 cos u0 Þ2 þ ðy0 þ cl t sin h0 sin u0 Þ2
+                                                                                                                                              2
+                                                                                                                      þ ðz0 þ cl t cos h0 Þ ¼ R2 :                                          (9)
+                                                                                                           Find the coordinates P1 ðx1 ; y1 ; z1 Þ of the intersection point and
+                                                                                                     the intersection time t1 . Let the unit vector of the rarefaction wave after
+                                                                                                                   ~ ¼ ða1 ; a2 ; a3 Þ. The parameter equation of rarefaction
+                                                                                                     reflection be a
+                                                                                                     waves is
+                                                                                                                             8
+                                                                                                                             >
+                                                                                                                             >   x ¼ x1 þ cl ðt  t1 Þa1 ;
+                                                                                                                             >
+                                                                                                                             <
+                    FIG. 1. Schematic diagram of ray parameter equations.                                                        y ¼ y1 þ cl ðt  t1 Þa2 ;                  (10)
+                                                                                                                             >
+                                                                                                                             >
+                                                                                                                             >
+                                                                                                                             : z ¼ z þ c ðt  t Þa :
+                                                                                                                                        1    l      1 3
+          The position reached by the ray emitted from point P0 ðx0 ; y0 ; z0 Þ
+    after running at a speed of cl for time t is                                                           The reflection direction can be determined based on the
+                         8
+                         >  x ¼ x0 þ cl t sin h0 cos u0 ;                                            spherical reflection law. Plot the points where shock/rarefaction waves
+                         >
+                         >
+                         <                                                                           arrive at a fixed time onto a grid surface to obtain the wavefront at that
+                            y ¼ y0 þ cl t sin h0 sin u0 ;                  (8)                       time.
+                         >
+                         >
+                         >
+                         : z ¼ z0 þ cl t cos h0 :                                                          The ray parameter approach offers a concise, grid-free alternative
+                                                                                                     for modeling the transient dynamics of shock-driven cavitation clouds.
+
+
+
+
+                                                                                                                                                                                                   18 November 2026 16:21:13
+
+
+
+
+     FIG. 2. e ¼ 0:4 Initial flow field setting. (a) Initial pressure distribution, with the red area indicating 100 MPa high-pressure air. (b) The initial two-phase interface, blue represents
+     the interface between atmospheric air and liquid droplets, and yellow represents the interface between high-pressure air and liquid droplets. The position of quantitative descrip-
+     tion is represented by an orange line segment: x ¼ 15:0 mm; z ¼ 15:0 mm; y 2 ½15:0; 30:0 mm. (c) The initial setting of the ray parameter equation, blue represents the
+     interface between atmospheric air and liquid droplets, and yellow represents the interface between high-pressure air and liquid droplets.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                                              37, 083378-4
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                                ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+    By tracing wavefronts as rays in geometric-optics approximation, it                                 Calculate the area using a square with a side length of 30 mm.
+    captures their spatiotemporal evolution, reveals energy paths, and pre-                       Divide 200 grids in each direction, and the entire flow field is com-
+    dicts intersections without heavy computation. Fast, low-cost, and                            posed of 8  106 cubic structured grids. The six faces of the cube
+    experimentally verifiable, the method is ideal for rapid forecasting and                      computational domain are all subjected to transport boundary condi-
+    early-stage design.                                                                           tions. The simulation end time is 24 ls. The spherical droplet is
+                                                                                                  located at the center of the computational domain, with center coor-
+    III. TEST CASE DESCRIPTION                                                                    dinates ðx; y; z Þ ¼ ð15:0; 15:0; 15:0Þ mm and a radius of 11 mm. The
+                                                                                                  center coordinates of the high-pressure air bubble are ðx; y; z Þ
+    A. Eccentricity e 5 0:4                                                                       ¼ ð15:0; 10:6; 15:0Þ mm, with a radius of 3 mm and an initial
+         Using a cube flow field with a side length of 30 mm, the coor-                           pressure of 100 MPa. The initial pressure of the high-pressure air
+    dinate axes are shown in Fig. 2. An atmospheric pressure spherical                            bubble is chosen based on previous studies and the desired appear-
+    droplet is located at the center of the flow field, with atmospheric                          ance of the cavitation bubble clouds. At this point, the eccentricity is
+    air on the outside. A high-pressure air bubble is wrapped around                              e ¼ ð15:0–10:6Þ=11:0 ¼ 0:4. At each time step, calculate the fastest
+    an eccentric position inside a spherical droplet, with a pressure of                          wave velocity of the entire field, take the CFL number as 0.6, and
+    100 MPa, simulating laser-induced explosion bubbles. The initial                              obtain the dt of the current time step. In the ray parameter equations,
+    flow field setting is consistent with the J. E. Field experiment, with                        the radius of a spherical droplet is 11 mm, and the center is located at
+    a spherical droplet diameter of 22 mm:36 The high-pressure air                                the coordinate origin ðx; y; z Þ ¼ ð0; 0; 0Þ mm. The center coordinates
+    bubble is placed on the left side inside the droplet for easy compar-                         of the high-pressure air bubble are ðx; y; z Þ ¼ ð0; 4:4; 0Þ mm, with
+    ison with experimental images. The ray parameter equations and                                a radius of 3 mm. At this point, the eccentricity is e ¼ 4:4=11:0
+    3D simulation settings are consistent, using the same time                                    ¼ 0:4. The wavefront is composed of 225 points. Display 30 rays at
+    parameters.                                                                                   the cross section.
+
+
+
+
+                                                                                                                                                                                             18 November 2026 16:21:13
+
+
+
+
+     FIG. 3. e ¼ 0:6 Initial flow field setting. (a) Initial pressure distribution, with the red area indicating 200 MPa high-pressure air. (b) The initial two-phase interface, blue rep-
+     resents the interface between atmospheric pressure air and liquid droplets, and yellow represents the interface between high-pressure air and liquid droplets. The position
+     of quantitative description is represented by an orange line segment: x ¼ 1:75 mm; y ¼ 1:75 mm; z 2 ½1:75; 3:5 mm. (c) The initial setting of the ray parameter equa-
+     tion, blue represents the interface between atmospheric pressure air and liquid droplets, and yellow represents the interface between high-pressure air and liquid
+     droplets.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                                        37, 083378-5
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                          ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    B. Eccentricity e 5 0.6                                                     field is composed of 3.375  106 cubic structured grids. The six
+          Using a cube flow field with a side length of 3:2 mm, the pressure    faces of the cube computational domain are all subjected to trans-
+    of a high-pressure air bubble is 200 MPa (Fig. 3). The initial flow field   port boundary conditions. The simulation end time is 2:4 ls. The
+    setting is consistent with Hendrik Reese’s experiment, with a spherical     spherical droplet is located at the center of the computational
+    droplet diameter of 2:84 mm:37 A high-pressure air bubble is placed         domain, with center coordinates ðx; y; z Þ ¼ ð1:75; 1:75; 1:75Þ mm
+    on the lower side inside the droplet for easy comparison with experi-       and a radius of 1:42 mm. The center coordinates of the high-
+    mental images. The ray parameter equation and 3D simulation settings        pressure air bubble are ðx; y; z Þ ¼ ð1:75; 1:75; 0:897Þ mm, with a
+    are consistent, using the same time parameters.                             radius of 0:2 mm and an initial pressure of 200 MPa. Considering
+          Hendrik Reese’s experiment captured the evolution process of          the morphology of the cavitation bubble clouds in the experimental
+    valuable cavitation bubbles, providing comparative data for simulation      phenomenon, a higher initial pressure value is adopted. At this
+    studies.                                                                    point, the eccentricity is e ¼ ð1:75–0:897Þ =1:42  0:6. At each
+          Calculate the area using a square with a side length of               time step, calculate the fastest wave velocity of the entire field, take
+    3:5 mm. Divide 150 grids in each direction, and the entire flow             the CFL number as 0.6, and obtain the dt of the current time
+
+
+
+
+                                                                                                                                                                  18 November 2026 16:21:13
+
+
+                                                                                                                   FIG. 4. (a) Experimental shooting of
+                                                                                                                   images. (b) The cavitation focus position
+                                                                                                                   predicted by ray simulation. Reproduced
+                                                                                                                   from Obreschkow et al., Phys. Fluids
+                                                                                                                   23(10), 101702 (2011) with the permission
+                                                                                                                   of AIP Publishing. (c) The distribution of
+                                                                                                                   cavitation bubble clouds with a volume
+                                                                                                                   fraction greater than 0.001%. (d) The dis-
+                                                                                                                   tribution of cavitation bubble clouds with a
+                                                                                                                   volume fraction greater than 0.025%.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                             37, 083378-6
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                        ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    step. In the ray parameter equations, the radius of the spherical         with the experiment [Figs. 4(c) and 4(d)], and the maximum cavitation
+    droplet is 1:42 mm, and the center is located at the coordinate ori-      volume fraction is generated at the symmetrical focal point. The simu-
+    gin ðx; y; zÞ ¼ ð0; 0; 0Þ mm. The center coordinates of the high-         lation results are in good agreement with the experiment, indicating
+    pressure air bubble are ðx; y; z Þ ¼ ð0; 0; 0:853Þ mm, with a radius     that the code has the ability to capture the cavitation phase transition
+    of 0:2 mm. At this point, the eccentricity is e ¼ 0:853 =1:42  0:6.      induced by shock waves in spherical droplets.
+    The wavefront is composed of 225 points. Display 30 rays at the                 The 3D simulation results are presented using wavefront,
+    cross section.                                                            pressure cloud map, and ray parameter equation diagram (Figs.
+                                                                              5–14). The core innovation of this article is to provide the spatial
+    IV. RESULTS
+                                                                              evolution law of the wavefront, which more fundamentally
+    A. Eccentricity e 5 0:4                                                   reflects the formation of cavitation bubbles. In previous studies,
+         Compared with J. E. Field’s experiment, it is known that the spark   researchers have also attempted to interpret the formation of low-
+    discharge induced an explosion bubble in the upper left corner of a       pressure regions in liquids from the perspective of shock wave
+    spherical droplet, which can cause cavitation bubble clouds to form at    transmission trajectories.19 In the study of high-speed jet impact
+    symmetrical positions.36 The position and distribution of cavitation      on water surface, the wavefront diagram of spatial annular rare-
+    bubbles obtained from the 3D simulation in this article are consistent    faction wave convergence provides a very intuitive explanation
+
+
+
+
+                                                                                                                                                               18 November 2026 16:21:13
+
+
+
+
+                                                                                                                 FIG. 5. t ¼ 1 ls, the generation and
+                                                                                                                 development of shock waves. (a) 3D sim-
+                                                                                                                 ulation wavefront. (b) 3D simulation pres-
+                                                                                                                 sure. (c) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                          37, 083378-7
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                   ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    for the generation of cavitation.5 In the wavefront diagram, the      equations. Shock waves are represented by red rays, rarefaction
+    blue sphere represents the interface between a spherical droplet      waves are represented by green rays, and the depth of color
+    and the atmosphere. The yellow sphere is the interface between        reflects the energy intensity of the wave. Arrows indicate the direc-
+    high-pressure explosion air and liquid droplets. The purple space     tion of wave propagation. The ray parameter equations diagram
+    surface is a wavefront, represented by the equipotential surface at   reflects the coupling relationship between the shock/rarefaction
+    the location of the maximum pressure gradient [Fig. 5(a)]. In the     wave spatial structure and the geometric structure of the two-
+    pressure cloud map, the gray area represents high-pressure explo-     phase interface, which is used to compare with the 3D simulation
+    sion air [Fig. 5(b)]. When cavitation occurs within a droplet,        results.
+    drawing a cavitation bubble cloud map within the wavefront better           The following text will focus on analyzing the evolution process
+    reflects the decisive role of wave structure on bubble morphology.    of the flow field, explaining the causes and distribution patterns of
+    Add a set of cavitation bubble cloud maps to more intuitively         cavitation bubbles. According to the different wave structures and
+    depict the spatial structure of cavitation bubbles. The ray parame-   cavitation bubbles in the flow field, the evolution process can be
+    ter equations diagram depicts the direction and position of shock     divided into five typical steps: (1) The generation and development
+    wave propagation in space [Fig. 5(c)]. Assuming a constant wave       of shock waves: At this time, only spherical shock waves expand out-
+    velocity, the end point of the ray group forms a purple grid sur-     ward in the flow field (Fig. 5). (2) Generation and development of
+    face, which is the wavefront predicted by the ray parameter           rarefaction waves: When the spherical shock wave reaches the
+
+
+
+
+                                                                                                                                                        18 November 2026 16:21:13
+
+
+
+
+                                                                                                            FIG. 6. t ¼ 4 ls, the generation and
+                                                                                                            development of rarefaction waves. (a) 3D
+                                                                                                            simulation wavefront. (b) 3D simulation
+                                                                                                            pressure. (c) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                   37, 083378-8
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                             ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+    surface of the left droplet, a rarefaction wave is reflected through the                    cavitation bubbles [Figs. 8 and 14(a)]. (5) Generation of cavitation
+    two-phase interface. At this time, the shock wave and rarefaction                           bubble focal point: rarefaction waves ultimately converge at the focal
+    wave coexist in the droplet, and no cavitation bubbles are generated                        point, resulting in the formation of the maximum cavitation region
+    [Figs. 6 and 14(a)]. (3) Rarefaction waves convergence leads to the                         (Figs. 9 and 14). Each typical step will provide its shock/rarefaction
+    generation of cavitation bubbles: when the rarefaction waves on the                         wave spatial structure and analyze the evolution law of the
+    surface of a droplet converge and break through the saturated vapor                         wavefront.
+    pressure, cavitation bubbles are generated. The spherical shock wave                              The first stage is the generation and development of shock waves
+    further expands, at which point the shock wave coexists with the rar-                       (Fig. 5). After the explosion, high-pressure air expands in a spherical
+    efaction wave [Figs. 7 and 14(a)]. (4) Development and convergence                          shape and rapidly squeezes the liquid in contact. At this point, a spher-
+    of cavitation bubbles: at this point, all shock waves inside the droplet                    ical shock wave is generated from the center of the explosion and
+    are reflected by the two-phase interface into rarefaction waves, and                        transmitted to the surrounding area. It is a simple process of shock
+    there are no shock waves present. The rarefaction waves further                             wave generation and development. High-speed collisions, lasers, and
+    develop and converge, leading to the enlargement and deepening of                           spark discharges can all induce strong shock waves in liquids.36 As the
+
+
+
+
+                                                                                                                                                                                         18 November 2026 16:21:13
+
+
+
+
+     FIG. 7. t ¼ 7 ls, rarefaction wave convergence leads to the generation of cavitation bubbles. (a) 3D simulation wavefront. (b) 3D simulation pressure. (c) 3D simulation cavita-
+     tion bubbles. (d) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                                    37, 083378-9
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                        ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+    spherical shock wave expands, the pressure potential energy disperses     shock/rarefaction waves [Figs. 6(c) and 14(a)]. When the left rarefac-
+    into space and the high-pressure peak decreases.                          tion wave propagates, the right shock wave has not yet reached the
+          The second stage is the generation and development of rarefac-      two-phase interface. There are both shock waves and rarefaction waves
+    tion waves (Fig. 6). When a spherical shock wave reaches the interface    in the flow field [Figs. 6(a) and 6(c)]. According to the ray parameter
+    between a droplet and the atmosphere, due to the significant difference   equation diagram, the reflected rarefaction waves are almost parallel at
+    in acoustic impedance between the media on both sides of the inter-       this time, and the convergence effect is weak, so there will be no cavita-
+    face, pressure potential energy cannot be transmitted from the liquid     tion bubbles generated. The Riemann problem of cavitation phase
+    to the air over a short distance, causing the liquid to move toward the   transition caused by dual rarefaction wave coupling was constructed in
+    air side and pull out a strong rarefaction wave. A arched rarefaction     Ref. 5, revealing that rarefaction wave convergence is the fundamental
+    wave is reflected at the interface between the two phases and propa-      cause of cavitation phase transition.
+    gates to the right. The wavefront diagram provides a more intuitive             The third stage is the convergence of rarefaction waves leading to
+    representation of the spatial structure and morphological evolution of    the generation of cavitation bubbles (Fig. 7). When the rarefaction
+
+
+
+
+                                                                                                                                                                18 November 2026 16:21:13
+
+
+
+
+                                                                                                                  FIG. 8. t ¼ 10 ls, development and con-
+                                                                                                                  vergence of cavitation bubbles. (a) 3D
+                                                                                                                  simulation wavefront. (b) 3D simulation
+                                                                                                                  pressure. (c) 3D simulation cavitation bub-
+                                                                                                                  bles. (d) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                          37, 083378-10
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                          ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+    waves reflected at the interface of two phases converge and reach a cer-           The fourth stage is the development and convergence of cavita-
+    tain intensity, the internal stress of the liquid breaks through the lower   tion bubbles (Figs. 8 and 14). When the rightmost shock wave
+    limit of saturated vapor pressure, and the liquid undergoes cavitation.      reaches the two-phase interface, a rarefaction wave propagates to the
+    From sporadic cavitation bubble points [Figs. 12(a) and 12(g)], it grad-     left. At this time, there is no shock wave present in the flow field.
+    ually develops into a circular cavitation bubble clouds [Figs. 7(a), 7(c),   The high-pressure generated by the explosion reaches the two-phase
+    12(b), and 12(h)]. After the rarefaction wave passes through, the rare-      interface of the droplet and forms a pure rarefaction wave front
+    faction waves reflected from multiple places converge and cause the          [Figs. 8(a) and 8(d)]. The wavefront shrinks toward the focus, and
+    generation of cavitation. It can be seen that the cavitation bubble cloud    rarefaction waves further converge. The cavitation bubble cloud fur-
+    closely follows the rarefaction wavefront [Fig. 7(a)]. At this point, the    ther develops and forms a crescent shape [Figs. 8(a) and 8(c)]. The
+    rightmost shock wave has not yet reached the two-phase interface, and        first appearing cavitation bubbles on the left has disappeared, and
+    shock waves and rarefaction waves coexist in the flow field [Figs. 7(a)      the energy of the rarefaction wave is further enriched toward the
+    and 7(d)].                                                                   focal point. The ray parameter equations diagram explains the
+
+
+
+
+                                                                                                                                                                 18 November 2026 16:21:13
+
+
+
+
+                                                                                                                   FIG. 9. t ¼ 16 ls, the generation of cavi-
+                                                                                                                   tation bubbles focus. (a) 3D simulation
+                                                                                                                   wavefront. (b) 3D simulation pressure. (c)
+                                                                                                                   3D simulation cavitation bubbles. (d) Ray
+                                                                                                                   parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                           37, 083378-11
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                          ARTICLE                     pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                    18 November 2026 16:21:13
+
+
+
+
+     FIG. 10. t ¼ 0–16 ls, ray parameter equations diagram. Red represents shock wave trajectories, while green represents rarefaction wave trajectories. The purple grid repre-
+     sents the wavefront at the current moment.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                              37, 083378-12
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                               ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                          18 November 2026 16:21:13
+
+
+
+
+     FIG. 11. t ¼ 0–5 ls. (a)–(f) 3D simulation wavefront. (g)–(l) 3D simulation   FIG. 12. t ¼ 6–11 ls. (a)–(f) 3D simulation wavefront. (g)–(l) 3D simulation cavita-
+     pressure.                                                                     tion bubbles. (m)–(r) 3D simulation pressure.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                    37, 083378-13
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                            ARTICLE                      pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                18 November 2026 16:21:13
+
+
+
+
+                            FIG. 13. t ¼ 12–16 ls. (a)–(e) 3D simulation wavefront. (f)–(j) 3D simulation cavitation bubbles. (k)–(o) 3D simulation pressure.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                          37, 083378-14
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                           ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+                                                                                 the eccentricity of the focal point is e ¼ ð18:53–15:0Þ=11:0 ¼ 0:321
+                                                                                 (Fig. 14).
+                                                                                       Consistent with the physical connotation of high-speed jet
+                                                                                 impacting the water surface.5 The interaction between shock waves
+                                                                                 and two-phase interfaces generates strong rarefaction waves, and
+                                                                                 the spatial convergence of rarefaction waves leads to the genera-
+                                                                                 tion of cavitation bubbles. This article depicts the spatial evolution
+                                                                                 process of the wavefront, which more intuitively and clearly
+                                                                                 reflects the coupling effect between the shock geometry structure
+                                                                                 and the two-phase interface. Compared with experimental
+                                                                                 research, simulation research provides a deeper explanation of the
+                                                                                 connotation of cavitation bubbles and emphasizes the decisive role
+                                                                                 of shock/rarefaction wave spatial evolution in generating cavita-
+                                                                                 tion bubbles.
+
+                                                                                 B. Eccentricity e 5 0.6
+                                                                                       Hendrik Reese captured the process of laser-induced cavitation
+                                                                                 bubble clouds inside a D ¼ 2:8460:03 mm droplet.37 Obtained valu-
+                                                                                 able high-speed photographic images of the evolution process of bub-
+                                                                                 ble clouds. The distance between the centers of the circle is
+                                                                                 d ¼ 853 lm, and the dimensionless eccentricity is e ¼ 0:6. The experi-
+                                                                                 ment captured a very valuable evolution process of cavitation bubble
+                                                                                 clouds. Refer to Sec. III B for the setting of simulation and ray parame-
+                                                                                 ter equations. This study captured complete and clear physical pro-
+                                                                                 cesses using 3D simulation and ray parameter equations (Figs. 15–22).
+                                                                                 s denotes the time recorded in the experiment, while t denotes the
+
+
+
+
+                                                                                                                                                               18 November 2026 16:21:13
+                                                                                 time elapsed in the simulation, both measured in real physical time. A
+                                                                                 phase difference of 0:3 ls exists between the experiment and simula-
+                                                                                 tion, attributable to the initial setup of the high-pressure air bubble’s
+                                                                                 radius. As analyzed later, this initial setup only causes a phase differ-
+                                                                                 ence in the flow morphology and does not affect the spatial structure
+                                                                                 of shocks/rarefaction waves or the main physical phenomena. In this
+                                                                                 study, the time phase is aligned based on the morphology of the cavita-
+                                                                                 tion bubble clouds.
+                                                                                       When s ¼ 0:8–2:0 ls, cavitation bubbles are generated on the
+                                                                                 lower side inside the droplet and gradually develop upwards (Figs.
+                                                                                 15, 16, and 22). The simulated cavitation bubble clouds match well
+                                                                                 with the experimental image, further verifying the correctness of the
+                                                                                 code. At experimental time s ¼ 1:0 ls and simulation time
+                                                                                 t ¼ 0:7 ls, sporadic cavitation bubbles were generated [Figs. 15(b)
+                                                                                 and 15(g)]. Due to the larger dimensionless eccentricity, the inter-
+                                                                                 section area of rarefaction waves is further away from the center of
+                                                                                 the droplet. At this point, the rarefaction wave has already pro-
+                                                                                 duced a sufficiently strong convergence effect [Figs. 15(l) and 15(q)].
+                                                                                 s ¼ 1:2–1:6 ls corresponds to t ¼ 0:9–1:3 ls, where the annular
+                                                                                 cavitation bubble clouds gradually develop upwards and the cavita-
+                                                                                 tion area increases. At this point, the wavefront also develops
+                                                                                 upwards and precedes the cavitation region [Figs. 15(m)–15(o) and
+     FIG. 14. x ¼ 15:0 mm; z ¼ 15:0 mm; y 2 ½15:0; 30:0 mm. (a) Pressure. (b)
+                                                                                 15(r)–15(t)]. s ¼ 1:8–2:0 ls corresponds to t ¼ 1:5–1:7 ls, and the
+     Cavitation volume fraction.                                                 cavitation bubble clouds complete their convergence toward the focal
+                                                                                 point [Figs. 16(a), 16(b), 16(f), and 16(g)]. The wavefront gradually
+                                                                                 collapses to the focal point (kl). In the wavefront diagram drawn by
+                                                                                 the ray parameter equations, some rays have already intersected,
+    reason for the morphology and intensity distribution of cavitation           indicating that the rarefaction wave depth coupling intersects at this
+    bubbles, where the stronger the rarefaction wave convergence, the            point [Figs. 16(m) and 16(n)].
+    deeper the degree of phase transition. The focal coordinates of the                When s ¼ 2:2–2:6 ls, the geometric shape of the cavitation
+    cavitation bubble clouds are ðx; y; z Þ ¼ ð15:0; 18:53; 15:0Þ mm, and        bubble cloud no longer changes [Figs. 16(c)–16(e) and 22(b)]. The
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                         37, 083378-15
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                 18 November 2026 16:21:13
+
+
+
+
+     FIG. 15. t ¼ 0:8–1:6 ls. (a)–(e) Experimental shooting of images adapted from Reese et al., Int. J. Multiphase Flow 175, 104822 (2024). Copyright 2024 authors, licensed
+     under a Creative Commons Attribution (CC BY) license.37 (f)–(j) 3D simulation cavitation bubbles. (k)–(o) 3D simulation wavefront. (p)–(t) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                           37, 083378-16
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE                    pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                                                 18 November 2026 16:21:13
+
+
+
+
+     FIG. 16. t ¼ 1:8–2:6 ls. (a)–(e) Experimental shooting of images adapted from Reese et al., Int. J. Multiphase Flow 175, 104822 (2024). Copyright 2024 authors, licensed
+     under a Creative Commons Attribution (CC BY) license.37 (f)–(j) 3D simulation cavitation bubbles. (k)–(l) 3D simulation wavefront. (m)–(n) Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                           37, 083378-17
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                        ARTICLE                 pubs.aip.org/aip/pof
+
+
+
+                                                                              cavitation bubble clouds are in a stable crescent shape, and the degree
+                                                                              of internal phase transition is further deepened [Figs. 16(h)–16(j) and
+                                                                              22(b)]. After the cavitation bubble clouds complete convergence, the
+                                                                              wavefront completely disappears.
+                                                                                    Figure 17 shows the evolution process of cavitation bubble
+                                                                              cloud obtained from 3D simulation, with a time interval of 0:1 ls.
+                                                                              Figure 18 shows the evolution process of the wavefront obtained
+                                                                              from 3D simulation, and the wavefront is plotted at the position
+                                                                              with the highest pressure gradient. Figure 19 shows the wavefront
+                                                                              predicted by the ray parameter equations. The wavefront predicted
+                                                                              by the ray parameter equations match well with the simulation
+                                                                              results, providing a more intuitive indication of the propagation
+                                                                              path of shock/rarefaction waves. The focal coordinates of the cavita-
+                                                                              tion bubble clouds are ðx; y; z Þ ¼ ð1:75; 1:75; 2:56Þ mm, and the
+                                                                              eccentricity of the focal point is e ¼ ð2:56–1:75Þ=1:42 ¼ 0:57
+                                                                              (Fig. 22).
+                                                                                    Comparing the results with a low eccentricity of e ¼ 0:4, the
+                                                                              physical mechanisms of the two are consistent. Laser-induced shock
+                                                                              waves are generated inside liquid droplets, which cross the two-
+                                                                              phase interface to produce rarefaction waves. The convergence of
+                                                                              rarefaction waves produces cavitation bubble clouds. Different
+                                                                              eccentricities can lead to subtle differences in the specific morphol-
+                                                                              ogy of cavitation bubble clouds, but do not affect the similarity of
+                                                                              the entire process. The focal position of cavitation is determined by
+                                                                              eccentricity, and the wavefront diagram proves this process (Figs.
+                                                                              10 and 19).
+
+
+
+
+                                                                                                                                                          18 November 2026 16:21:13
+                                                                                    Compared with the experimental images, the 3D simulation
+                                                                              intuitively and clearly demonstrates the physical mechanism of the
+                                                                              formation and development of cavitation bubble clouds. The mor-
+                                                                              phology of cavitation bubble clouds is in good agreement with
+                                                                              experiments, providing rich flow field information and physical
+                                                                              process explanations that have not been addressed in previous stud-
+                                                                              ies. This article innovatively uses ray parameter equations to predict
+                                                                              the evolution process of wavefronts, which will be applicable to
+                                                                              most cavitation caused by the coupling effect between shock waves
+                                                                              and two-phase interfaces. The ray parameter equations provide suf-
+                                                                              ficient information and can be used as a suitable method for analyz-
+                                                                              ing such problems, with the characteristic of being extremely
+                                                                              efficient and concise.
+                                                                                    When the eccentricity is set to e ¼ f0; 0:2; 0:4; 0:6; 0:8g and
+                                                                              the initial radius of the high-pressure air bubble is maintained con-
+                                                                              stant, the influence of eccentricity on the shock/rarefaction waves
+                                                                              spatial structure is studied (Fig. 20). When the center of the high-
+                                                                              pressure air bubble deviates from the center of the spherical droplet,
+                                                                              the spherical wavefront of the shock wave successively reaches the
+                                                                              two-phase interface and reflects rarefaction waves [Fig. 20(g)–20(x)
+                                                                              and 20(aa)–20(ee)]. The focal point of rarefaction waves is located
+                                                                              on the symmetrical side of the bubble center. The larger the eccen-
+                                                                              tricity, the more the focal point of the rarefaction wave deviates
+                                                                              from the center of the droplet. The difference in eccentricity results
+                                                                              in slight variations in the geometric shape of the rarefaction wave
+                                                                              convergence, but the overall physical process remains consistent.
+                                                                              When the eccentricity is 0, the wavefront of the shock/rarefaction
+                                                                              waves and the droplet exhibit a concentric position relationship
+                                                                              [Figs. 20(a)–20(f)]. At this point, the cavitation bubble clouds don’t
+                                                                              have a specific eccentric focus, but are uniformly distributed around
+                 FIG. 17. t ¼ 0:6–2:3 ls. 3D simulation cavitation bubbles.   the center of the sphere.48 When the eccentricity e ! 1, shock
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                    37, 083378-18
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                ARTICLE   pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                           18 November 2026 16:21:13
+
+
+
+
+                                                         FIG. 18. t ¼ 0–1:7 ls. 3D simulation wavefront.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                     37, 083378-19
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                       ARTICLE                  pubs.aip.org/aip/pof
+
+
+
+                                                                                    Keeping the eccentricity constant, changing the initial radius of
+                                                                             the high-pressure air bubble, and studying the effect of the initial
+                                                                             radius on the shock/rarefaction wave spatial structure (Fig. 21). The
+                                                                             radius difference is the displacement of the sound velocity in the liquid
+                                                                             by 1 ls, which is 0:148 mm. At this point, it can be seen that there is
+                                                                             no difference in the spatial shape of shock/rarefaction waves, only a
+                                                                             phase difference in the time coordinate. Changing the initial radius of
+                                                                             a high-pressure air bubble within a certain range doesn’t affect the spa-
+                                                                             tial structure of the wavefront.
+
+                                                                             V. CONCLUSIONS
+                                                                                   This study used an explicit density-based solver considering cavi-
+                                                                             tation to investigate the problem of shock-induced cavitation phase in
+                                                                             the spherical droplet. So far, only qualitative experimental images of
+                                                                             high-speed photography have been reported on this issue. This study
+                                                                             conducted a 3D numerical simulation of the experiment for the first
+                                                                             time and obtained details of the internal flow field and the evolution
+                                                                             law of cavitation bubble clouds.
+                                                                                   In order to achieve the research objectives, a barotropic equa-
+                                                                             tion was used to model the mixed fluid of water, vapor, and air, and
+                                                                             an explicit flux solver was constructed. 3D simulation successfully
+                                                                             captured the coupling effect between shock waves and two-phase
+                                                                             interfaces, as well as the cavitation inside droplets, for two eccentric-
+                                                                             ity conditions of e ¼ 0:4 and e ¼ 0:6. The spatial development pro-
+                                                                             cess of the wavefront was established using ray parameter equations,
+
+
+
+
+                                                                                                                                                           18 November 2026 16:21:13
+                                                                             providing a path image of rarefaction wave convergence.
+                                                                             Experiments, 3D simulations, and ray parameter equations mutually
+                                                                             confirm and reveal the physical mechanism of generating cavitation
+                                                                             bubble clouds.
+                                                                                   Inside the spherical droplet, laser-induced water explosions occur,
+                                                                             leading to the formation of cavitation bubble clouds within the liquid.
+                                                                             The evolution process can be divided into five typical stages: (1) patial
+                                                                             spherical shock wave expansion; (2) the spherical shock wave reaches
+                                                                             the two-phase interface between the droplet and air, generating rare-
+                                                                             faction waves propagating in opposite directions; (3) the spatial con-
+                                                                             vergence of rarefaction waves leads to the generation of cavitation
+                                                                             bubble clouds; (4) the cavitation bubble cloud develops and eventually
+                                                                             transforms into a crescent shape; and (5) the focal position on the
+                                                                             opposite side of the shock wave starting point produces the strongest
+                                                                             cavitation.
+                                                                                   The different eccentricities at the starting point of shock waves
+                                                                             result in subtle differences in the shape of cavitation bubble clouds.
+                                                                             The higher the eccentricity, the larger the extension range of the cav-
+                                                                             itation bubble clouds, and the focal position of the maximum cavita-
+                                                                             tion is further away from the center of the droplet. Under different
+                                                                             eccentricity conditions, the physical mechanism of cavitation is con-
+                                                                             sistent, and the core factor is the convergence of spatial rarefaction
+                                                                             waves.
+                      FIG. 19. t ¼ 0–1:7 ls. Ray parameter equations.              The wavefront diagram drawn using ray parameter equations
+                                                                             is a novel and effective analytical method. It can efficiently and
+    waves are emitted from the two-phase boundaries of the droplet. At       intuitively demonstrate the coupling relationship between shock/
+    this point, the physical process of the shock wave is similar to the     rarefaction wave spatial structures and two-phase interfaces, pro-
+    experiment of high-speed collision of spherical droplets with solid      viding a geometric explanation for rarefaction wave convergence.
+    walls.31 The curvature and relative position of the initial excitation   This will be a very concise and accurate research method for the
+    wavefront determine the geometric characteristics of cavitation bub-     prior prediction of the evolution process of cavitation bubble
+    ble clouds.                                                              clouds.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                     37, 083378-20
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                         ARTICLE              pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                               18 November 2026 16:21:13
+
+
+
+
+                                                     FIG. 20. e ¼ f0; 0:2; 0:4; 0:6; 0:8g, r ¼ 0:2 mm. Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                         37, 083378-21
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                        ARTICLE               pubs.aip.org/aip/pof
+
+
+
+
+                                                                                                                                                               18 November 2026 16:21:13
+
+
+
+
+                                                   FIG. 21. r ¼ f0:05; 0:2; 0:348; 0:496g mm, e ¼ 0:6. Ray parameter equations.
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                         37, 083378-22
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                             ARTICLE                       pubs.aip.org/aip/pof
+
+
+
+                                                                                Yueming Deng: Validation (lead); Writing – original draft (equal).
+                                                                                Houxin He: Conceptualization (equal); Writing – review & editing
+                                                                                (equal). Zhuo Zhang: Conceptualization (equal); Writing – original
+                                                                                draft (equal). Chengkui Wu: Software (equal); Validation (equal).
+                                                                                Xinyao Lei: Data curation (lead); Methodology (equal). Haoyang
+                                                                                Wang: Software (equal); Visualization (equal). Jie-Yao Lyu:
+                                                                                Validation (equal); Writing – review & editing (lead). Shuai Zhou:
+                                                                                Methodology (equal); Visualization (equal). Fangmian Dong:
+                                                                                Conceptualization (equal); Methodology (lead); Software (lead);
+                                                                                Visualization (equal); Writing – original draft (lead); Writing – review
+                                                                                & editing (equal).
+
+
+                                                                                DATA AVAILABILITY
+                                                                                     The data that support the findings of this study are available from
+                                                                                the corresponding author upon reasonable request.
+
+                                                                                REFERENCES
+                                                                                 1
+                                                                                   H. Qiu, Z. Wan, G. Feng, J. Zhang, and W. Bao, “Numerical simulation of flame
+                                                                                   propagation characteristics in a strut-equipped supersonic combustor fueled
+                                                                                   with liquid kerosene,” Aerosp. Sci. Technol. 152, 109279 (2024).
+                                                                                  2
+                                                                                    H. Qiu et al., “Numerical simulation of shock wave influence on flame diffusion
+                                                                                    characteristics in supersonic multi-strut combustor,” Appl. Therm. Eng. 265,
+                                                                                    125542 (2025).
+                                                                                  3
+                                                                                    H. Qiu, Z. Kang, S. Zhang, J. Zhang, and W. Bao, “Research on mixing and
+                                                                                    combustion characteristics of large aspect ratio supersonic combustor equipped
+                                                                                    with multi-strut,” Combust. Sci. Technol. 196(15), 3181–3204 (2024).
+
+
+
+
+                                                                                                                                                                            18 November 2026 16:21:13
+                                                                                  4
+                                                                                    X. Chen, S. Zhu, B. Liu, H. Zhang, Z. Guo, and F. Qin, “Study on heat release
+                                                                                    characteristics of the dual composite flame stabilizers for the dual-mode scram-
+                                                                                    jet,” Aerosp. Sci. Technol. 157, 109703 (2025).
+                                                                                  5
+                                                                                    F. Dong, J.-Y. Lyu, M. Zhang, and S. Zhou, “Numerical study on cavitation
+                                                                                    generation induced by the high-speed jet impact on the water surface,” Phys.
+                                                                                    Fluids 36(10), 103349 (2024).
+                                                                                  6
+                                                                                    H. He, F. Dong, and S. Wu, “Optimizing supersonic side-jet in crossflow pre-
+                                                                                    dictions by afterburning modeling and detached-eddy simulation,” Phys.
+                                                                                    Fluids 37(1), 015225 (2025).
+                                                                                  7
+                                                                                    M. Zhang et al., “High-fidelity atomization simulation of kerosene swirl injec-
+                                                                                    tor using multi-resolution framework,” Phys. Fluids 37(3), 033338 (2025).
+                                                                                  8
+                                                                                    J. E. Field, J. P. Dear, and J. E. Ogren, “The effects of target compliance on liq-
+                                                                                    uid drop impact,” J. Appl. Phys. 65(2), 533–540 (1989).
+                                                                                  9
+                                                                                    J. P. Dear and J. E. Field, “A study of the collapse of arrays of cavities,” J. Fluid
+                                                                                    Mech. 190, 409–425 (1988).
+                                                                                10
+                                                                                   J. E. Field, J.-J. Camus, M. Tinguely, D. Obreschkow, and M. Farhat,
+                                                                                   “Cavitation in impacted drops and jets and the effect on erosion damage
+                                                                                   thresholds,” Wear 290–291, 154–160 (2012).
+                                                                                11
+                                                                                  S. M. Walley and J. E. Field, “Elastic wave propagation in materials,” in
+                                                                                  Reference Module in Materials Science and Materials Engineering (Elsevier,
+                                                                                  2016).
+                                                                                12
+                                                                                   J. E. Field, “ELSI conference: Invited lecture,” Wear 233–235, 1–12 (1999).
+                                                                                13
+                                                                                   J. P. Dear and J. E. Field, “High-speed photography of surface geometry effects
+     FIG. 22. x ¼ 1:75 mm; y ¼ 1:75 mm; z 2 ½1:75; 3:5 mm. (a) Pressure. (b)      in liquid/solid impact,” J. Appl. Phys. 63(4), 1015–1021 (1988).
+     Cavitation volume fraction.                                                14
+                                                                                   N. K. Bourne and J. E. Field, “Shock-induced collapse of single cavities in
+                                                                                   liquids,” J. Fluid Mech. 244(1), 225 (1992).
+                                                                                15
+                                                                                   J. E. Field, M. B. Lesser, and J. P. Dear, “Studies of two-dimensional liquid-
+    AUTHOR DECLARATIONS                                                            wedge impact and their relevance to liquid-drop impact problems,” Proc. R.
+    Conflict of Interest                                                           Soc. London A 401(1821), 225–249 (1885).
+                                                                                16
+                                                                                   M. B. Lesser and J. E. Field, “The impact of compressible liquids,” Annu. Rev.
+          The authors have no conflicts to disclose.                               Fluid Mech. 15(1), 97–122 (1983).
+                                                                                17
+                                                                                   Y. Zhang et al., “A review of the dynamics progress of bubble collapse within
+    Author Contributions                                                           droplet and droplet splash,” Appl. Sci. 13(13), 7822 (2023).
+                                                                                18
+                                                                                   A. Priyadarshi, P. Prentice, D. Eskin, P. D. Lee, and I. Tzanakis, “Synchronized
+    Meng Zhang: Conceptualization (lead); Methodology (equal);                     acoustic emission and high-speed imaging of cavitation-induced atomization:
+    Software (equal); Visualization (lead); Writing – original draft (equal).      The role of shock waves,” Ultrason. Sonochem. 113, 107233 (2025).
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                     37, 083378-23
+Published under an exclusive license by AIP Publishing
+   Physics of Fluids                                                                                       ARTICLE                      pubs.aip.org/aip/pof
+
+
+    19
+       W. Wu, Q. Liu, and B. Wang, “Curved surface effect on high-speed droplet            34
+                                                                                              K. Schmidmayer and L. Biasiori-Poulanges, “Geometry effects on the droplet
+       impingement,” J. Fluid Mech. 909, A7 (2021).                                           shock-induced cavitation,” Phys. Fluids 35(6), 063315 (2023).
+    20
+        M. Marzbali and A. Dolatabadi, “High-speed droplet impingement on dry and          35
+                                                                                              L. Biasiori-Poulanges and H. El-Rabii, “Shock-induced cavitation and
+        wetted substrates,” Phys. Fluids 32(11), 112101 (2020).                               wavefront analysis inside a water droplet,” Phys. Fluids 33(9), 097104
+    21
+      W. Wu, G. Xiang, and B. Wang, “On high-speed impingement of cylindrical                 (2021).
+      droplets upon solid wall considering cavitation effects,” J. Fluid Mech. 857,        36
+                                                                                              D. Obreschkow et al., “Confined shocks inside isolated liquid volumes: A new
+      851–877 (2018).                                                                         path of erosion?” Phys. Fluids 23(10), 101702 (2011).
+    22
+       T. Kondo and K. Ando, “One-way-coupling simulation of cavitation accompa-           37
+                                                                                              H. Reese, C.-D. Ohl, and J. M. Rossell     o, “Cavitation and jetting from shock
+       nied by high-speed droplet impact,” Phys. Fluids 28(3), 033303 (2016).                 wave refocusing near convex liquid surfaces,” Int. J. Multiphase Flow 175,
+    23
+       Y. Tatekura, M. Watanabe, K. Kobayashi, and T. Sanada, “Pressure generated             104822 (2024).
+       at the instant of impact between a liquid droplet and solid surface,” R. Soc.       38
+                                                                                              M. Tang, M. Sun, H. Zhang, and J. Lu, “Laser-induced shock inside a cylindri-
+       Open Sci. 5(12), 181101 (2018).                                                        cal water column,” Phys. Fluids 36(1), 016147 (2024).
+    24
+        K. K. Haller, D. Poulikakos, Y. Ventikos, and P. Monkewitz, “Shock wave for-       39
+                                                                                              M. Tang, H. Zhang, and J. Lu, “Pressure dynamics of an internal shock wave
+        mation in droplet impact on a rigid surface: Lateral liquid motion and multiple       emission inside a water droplet and potential cavitation,” New J. Phys. 25(12),
+        wave structure in the contact line region,” J. Fluid Mech. 490, 1–14 (2003).          123037 (2023).
+    25
+        Y.-Y. Niu and H.-W. Wang, “Simulations of the shock waves and cavitation           40
+                                                                                               E. Stavropoulos-Vasilakis, N. Kyriazis, H. Jadidbonab, P. Koukouvinis, and M.
+        bubbles during a three-dimensional high-speed droplet impingement based on             Gavaises, “Review of numerical methodologies for modeling cavitation,” in
+        a two-fluid model,” Comput. Fluids 134–135, 196–214 (2016).                            Cavitation and Bubble Dynamics (Elsevier, 2021), pp. 1–35.
+    26
+        Y. Liu, X. Chu, G. Yang, and B. Weigand, “Simulation and analytical modeling of    41
+                                                                                              S. Osher and R. P. Fedkiw, “Level set methods: An overview and some recent
+        high-speed droplet impact onto a surface,” Phys. Fluids 36(1), 012137 (2024).         results,” J. Comput. Phys. 169(2), 463–502 (2001).
+    27
+       S. R. Gonzalez-Avila, Q. Zeng, and C.-D. Ohl, “Pressure and wall shear stress       42
+                                                                                              A. Yu, Q. Tang, and D. Zhou, “Cavitation evolution around a NACA0015
+       from high-speed droplet impact,” Int. J. Multiphase Flow 181, 104981 (2024).           hydrofoil with different cavitation models based on level set method,” Appl.
+    28
+        E. Stavropoulos Vasilakis, N. Kyriazis, P. Koukouvinis, M. Farhat, and M.             Sci. 9(4), 758 (2019).
+        Gavaises, “Cavitation induction by projectile impacting on a water jet,” Int. J.   43
+                                                                                              X. Zhao, W. Ma, and K. Wang, “Simulating laser-fluid coupling and laser-
+        Multiphase Flow 114, 128–139 (2019).                                                  induced cavitation using embedded boundary and level set methods,”
+    29
+        N. Kyriazis, P. Koukouvinis, and M. Gavaises, “Numerical investigations on            J. Comput. Phys. 472, 111656 (2023).
+        bubble-induced jetting and shock wave focusing: Application on a needle-free       44
+                                                                                              C. W. Hirt and B. D. Nichols, “Volume of fluid (VOF) method for the dynam-
+        injection,” Proc. R. Soc. A 475(2222), 20180548 (2019).                               ics of free boundaries,” J. Comput. Phys. 39(1), 201–225 (1981).
+    30
+        N. Kyriazis, P. Koukouvinis, and M. Gavaises, “Numerical investigation of bubble   45
+                                                                                              N. A. Adams and S. J. Schmidt, “Shocks in cavitating flows,” in Bubble
+        dynamics using tabulated data,” Int. J. Multiphase Flow 93, 158–177 (2017).           Dynamics and Shock Waves, edited by C. F. Delale (Springer, Berlin,
+    31
+      N. Kyriazis, P. Koukouvinis, and M. Gavaises, “Modelling cavitation during
+
+
+
+
+                                                                                                                                                                                  18 November 2026 16:21:13
+                                                                                              Heidelberg, 2013), pp. 235–256.
+      drop impact on solid surfaces,” Adv. Colloid Interface Sci. 260, 46–64 (2018).       46
+                                                                                              C. P. Egerer, S. Hickel, S. J. Schmidt, and N. A. Adams, “Large-eddy simulation
+    32
+       S. Xu, W. Fan, W. Wu, H. Wen, and B. Wang, “Analysis of wave converging                of turbulent cavitating flow in a micro channel,” Phys. Fluids 26(8), 085102
+       phenomena inside the shocked two-dimensional cylindrical water column,”                (2014).
+       J. Fluid Mech. 964, A12 (2023).                                                     47
+                                                                                              T. Capurso et al., “Numerical investigation of cavitation on a NACA0015
+    33
+       L. Biasiori-Poulanges and K. Schmidmayer, “A phenomenological analysis of              hydrofoil by means of OpenFOAM,” Energy Procedia 126, 794–801 (2017).
+       droplet shock-induced cavitation using a multiphase modeling approach,”             48
+                                                                                              J. M. Rossell o, H. Reese, K. A. Raman, and C.-D. Ohl, “Bubble nucleation and
+       Phys. Fluids 35(1), 013312 (2023).                                                     jetting inside a millimetric droplet,” J. Fluid Mech. 968, A19 (2023).
+
+
+
+
+Phys. Fluids 37, 083378 (2025); doi: 10.1063/5.0278637                                                                                                            37, 083378-24
+Published under an exclusive license by AIP Publishing
+

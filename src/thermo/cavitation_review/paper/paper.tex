@@ -1,0 +1,30 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+\usepackage{amsmath,amssymb,booktabs,tabularx,siunitx,graphicx,xcolor,multirow,float,enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=1pt,topsep=3pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\pcav}{p_\mathrm{cav}}
+\newcommand{\psat}{p_\mathrm{sat}}
+\newcommand{\tbd}[1]{\textcolor{red}{#1}}
+\journal{Journal of Computational Physics}
+
+\begin{document}
+\begin{frontmatter}
+\title{Cavitation onset in compressible simulations of shock- and impact-loaded water: a kinetic threshold model and a transported nuclei-population model}
+\author{}
+\begin{abstract}
+Simulations of drop impact and shock-loaded liquids commonly start cavitation when the pressure falls below a fixed threshold, often a few MPa of tension taken from an under-resolved simulation. We derive and test two onset models for compressible two-phase simulations of water with inputs fixed a priori by independent data. The kinetic cavitation-threshold model (KCT) evaluates the classical-nucleation threshold with the water-quality factor of De Andrade et al.\ (2021) at the local temperature and relieves the tension instantaneously by pressure--temperature--chemical relaxation. The transported nuclei-population model (TNP) transports moments of an intrinsic nucleus population and of free gas nuclei, activates them by the nucleation rate and by Blake's criterion with peak-tension history, grows them by a population Rayleigh--Plesset equation, and relieves the liquid through a dispersed void with micro-inertia energy; it reduces to KCT where relief is faster than the flow step. Both models were implemented in a staggered relaxation solver with geometric volume-of-fluid transport, and the tension field of every benchmark was converged without phase change before onset was tested. KCT reproduces the temperature dependence of independent clean-water thresholds within $+8$ to $-13\,\%$ over 0--\SI{80}{\celsius}, but under-predicts the spall strength of water by 22--59\,\% and cannot represent the pulse-duration dependence of the threshold. TNP, with the same water-quality factor, reproduces four of five spall strengths within $-9$ to $+7\,\%$, nanosecond tensions, and the duration dependence of pulsed-tension thresholds with a gas-nucleus count in the documented range; its post-relief bubble dynamics are approximate, and it costs about twice a run without phase change. In a drop impact the converged focal tension ($\approx-120$ MPa) exceeds the threshold of the gel by a factor of four, and both models predict sub-surface cavitation that the photographs do not resolve; this benchmark therefore validates the tension field, not the threshold. For laboratory water under microsecond loading, onset is controlled by free gas nuclei, whose count must be measured or bracketed.
+\end{abstract}
+\begin{keyword}
+cavitation onset \sep negative pressure \sep nucleation \sep bubble nuclei \sep compressible two-phase flow \sep drop impact
+\end{keyword}
+\end{frontmatter}
+
+\input{sec_intro}
+\input{sec_methods}
+\input{sec_results}
+\input{sec_conclusions}
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{refs}
+\end{document}

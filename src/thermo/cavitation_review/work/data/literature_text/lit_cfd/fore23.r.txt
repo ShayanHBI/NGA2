@@ -1,0 +1,1327 @@
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+A numerical assessment of shock–droplet
+interaction modeling including cavitation
+Cite as: Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Submitted: 26 November 2022 . Accepted: 23 January 2023 .
+Published Online: 9 February 2023
+R. W. Forehand,1
+
+K. C. Nguyen,1
+
+C. J. Anderson,1 R. Shannon,2
+
+S. M. Grace,2 and M. P. Kinzel1,a)
+
+AFFILIATIONS
+1
+
+Mechanical and Aerospace Engineering, University of Central Florida, 12760 Pegasus Blvd., Orlando, Florida 32816, USA
+
+2
+
+Department of Mechanical Engineering, Boston University, 44 Cummington Mall, Boston, Massachusetts 02215, USA
+
+Note: This paper is part of the special topic, Cavitation.
+a)
+Author to whom correspondence should be addressed: michael.kinzel@ucf.edu
+
+ABSTRACT
+
+Published under an exclusive license by AIP Publishing. https://doi.org/10.1063/5.0136536
+
+I. INTRODUCTION
+Cavitation is not a process normally discussed as part of external
+aircraft design. However, in-ﬂight events associated with high-speed
+applications such as rockets, super/hypersonic aircraft or missiles, and
+reentry vehicles, that occur when these vehicles interact with raindrops
+may involve cavitation. This is of interest because high-speed (M > 1)
+vehicle interaction with rain drops leads to local loading that scales1 as
+ql V 2 . At hypersonic speeds, impact with a single rain droplet can provide loads of up to 40 kN to an extremely small area.2–4 Impacts of this
+magnitude can lead to major structural damage to the vehicle, and can
+result in loss of vehicle, mission, and life.
+Breakup of the rain droplet leads to a signiﬁcant reduction of the
+ﬁnal structural loads. Smaller droplets are affected by drag differently
+and are readily diverted from the ﬂuid path,5–8 thus reducing this ﬁnal
+impulsive loading. Therefore, to understand the structure loading, the
+droplet breakup character as it processes through the bow shock preceding the high-speed vehicle is critical.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+While droplet deformation is mainly guided by the Weber number,9,10 other factors can impact the propagation of the pressure wave
+through the droplet and ultimately change the breakup mechanism.
+Due to the high temperature environment, the conventional thinking
+is that such droplets will immediately boil on impact with the shock
+due to the accompanying temperature rise. These boiling processes
+occur at a ﬁnite time that are limited by both convective heat transfer
+and latent heat physics which occur over much longer time scales than
+those associated with the droplet impact.11 Cavitation however, which
+may occur inside the droplet, has an associated timescale on the order
+of or less than the impact timescale and as such should be considered.
+A scenario of the evolution of a supersonic shock wave interacting with a droplet is depicted in Fig. 1. As the shock strikes the droplet,
+a pressure wave is spawned across which the pressure rises to a value
+larger than the stagnation pressure in the gas ahead of the drop. This
+wave migrates along the droplet at the liquid acoustic speed (roughly
+1500 m=s), which for supersonic ﬂow is faster than the shock wave,
+
+35, 023315-1
+
+24 July 2026 15:24:32
+
+A computational study of the wave phenomenon and probable cavitation that occurs when a droplet interacts with a shock is presented. A
+volume-of-ﬂuid method with and without a cavitation model activated is employed. The model with no cavitation is used to clarify the
+droplet’s internal wave ﬁeld. The model is benchmarked using experimental data of a 22 mm water column impacted by a shock wave at
+Mach 2.4. Good agreement between the computational results for a two-dimensional (2D) circular droplet and the experimental results is
+demonstrated. A simpliﬁed 2D, square droplet is also considered in order to highlight the effects of interface curvature on the internal waves.
+Comparison of the results for the square and circular drops shows that the circular geometry diffuses the initial pressure wave while focusing
+the reﬂected wave. The three-dimensional (3D) spherical droplet was then analyzed. The internal wave behavior is similar to the 2D circular
+drop with enhanced diffusion and focusing. Two cavitation models were then used to explore the probability that cavitation occurs for a
+nominal sized raindrop interacting with shock waves, Mach 1.5–5. Two cavitation models, full Rayleigh–Plesset (FRP) and Schnerr-Sauer
+both predicted vapor formation at the same location with the FRP always predicting slightly higher amounts of vapor. The current setting for
+number of nuclei ensures that the simulation is not swamped by vapor formation but is unrealistically small. Therefore, while the work demonstrates that cavitation will occur, the full nature of the cavitation along with the impulsive pressure waves it should create is not currently
+captured.
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 1. Diagram displaying the inviscid wave physics of the shock-droplet interaction for a shock with a speed less than the liquid acoustic speed (supersonic).
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+future simulations of these phenomena as there are signiﬁcant sources
+of uncertainty that remain.
+This work is an extension of a previous investigation into this
+topic by Anderson.11 Through study of the wave phenomenon in the
+droplet and basic bubble dynamics, it was shown that the required
+negative pressures to cavitate a probable sized nucleus in a raindrop
+did occur. The current work continues the investigation by coupling
+cavitation modeling to the internal droplet wave analysis. The present
+work is a signiﬁcant expansion from this previous by utilizing modelbased nucleus seed densities that input a number of bubble seeds per
+unit volume of liquid, whereas the previous study input a single manual bubble at the backward focus of the droplet. The previous method
+assumed cavitation occurred and manually drove it, while the current
+model allows the physics to deﬁne both the location and extent of cavitation. Finally, the current work examines a signiﬁcantly expanded
+number of runs compared to the single case of the prior work. Two
+cavitation models are considered: Full Rayleigh–Plesset (FRP) and
+Schnerr-Sauer (SS). A range of external shock Mach numbers are
+modeled as well as different droplet geometries.
+The computational methods used in this work including the grid
+topology and cavitation models are described in Secs. II and III. The
+computational methods are ﬁrst bench-marked against experimental
+results from Sembian32 in Subsection IV B. Next, the internal droplet
+wave phenomena and its difference across different droplet geometries
+is presented. Finally, the results from simulations with cavitation models are discussed in Subsections IV C and IV D.
+II. GEOMETRY AND MESH GENERATION
+For the numerical simulations, a subsection of a shock tube
+domain previously modeled33 is considered. The shock tube has a
+14.7 cm diameter and the computational ﬂuid dynamics (CFD) model
+interrogates a subdomain of the tube that is near the droplet as shown
+in Fig. 2. The tube is air ﬁlled and the liquid phase is modeled as a discrete region in the middle of the domain.
+A mesh that conforms to the droplet interface shape is developed
+to help in capturing the droplet–wave interface effects well. The mesh
+uses a reference cell size of 1 mm to establish the far-ﬁeld cell size of
+the mesh. Near the droplet, however, the mesh is reﬁned to around
+
+35, 023315-2
+
+24 July 2026 15:24:32
+
+but is slower than the shock wave for most hypersonic conditions.
+Once the wave passes the midpoint of the droplet, reﬂections begin to
+occur as seen in the third and fourth frames. The reﬂection inverts the
+pressure. The inversion is identical to that seen in the study of underwater explosions where the generated pressure wave reﬂects from the
+free-surface12,13 and in the study of blasts that create pressure waves in
+the human head which invert at the aft part of the cranium.14 This
+research aims to develop an understanding of the importance of cavitation and highlight its ability to alter the breakup processes on a
+shorter timescale than boiling and shear-based breakup.
+Cavitation occurs when the static pressure of a ﬂuid drops below a
+critical pressure deﬁned by the size of a trapped gas region in the ﬂuid
+(i.e., nuclei).15,16 Cavitation refers to the growth of the gaseous nuclei
+into a bubble and the subsequent collapse and rebound of the bubble.15,17
+Waves produced by the cavitation can instigate or disrupt the typical
+droplet breakup mechanism. In the context of a shock, the existence of
+such low-pressure may be counter intuitive as shocks are associated with
+pressure rises. However, the reﬂected shock within the droplet creates
+the severe underpressure that can drive cavitation. Therefore, despite the
+high-pressure environment, cavitation in the droplet is very likely to
+occur and has the ability to alter the droplet-breakup dynamics18,19 that
+is vital to understanding high-speed air vehicle operation in rain.
+The current gap in knowledge this study seeks to contribute to is
+the disregard of a signiﬁcant amount of research concerning cavitation
+and shock-droplet interaction. Previous studies into high-speed droplet breakup largely ignore cavitation,20–23 while current cavitation
+work aimed at droplets is largely focused on impact with objects, liquid
+metals, or low-speed ﬂows rather than supersonic and hypersonic
+shocks.24–30 The work of Biasiori31 analyzed the problem of shockdroplet induced cavitation through a numerical lens of characterizing
+the refraction of the pressure waves that drive cavitation, but do not
+explore the effects the cavitation has on the droplet.
+The overall purpose of the present work is threefold. First, the
+work seeks to study the potential role of cavitation on droplet breakup
+during the interaction between high-speed shocks and water droplets.
+Second, it seeks to compare a no-cavitation case to two cavitation
+models using novel physics. Finally, the study seeks to identify gaps in
+knowledge that need to be patched to enhance the overall ﬁdelity of
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 2. Diagram displaying the shock
+wave generation process in a shock tube
+and the relation to the numerical domain
+for the present work.
+
+shock tube relationships. The far-left shock tube boundary is set to a
+stagnation inlet, the top boundary is a no-slip wall, the far-right
+boundary is a pressure outlet, and ﬁnally, the bottom boundary of the
+shock tube is set to a symmetry plane for the cylinder/square geometry
+and axisymmetric for the spherical geometry.
+
+FIG. 3. Overview of the 2D mesh used in
+these studies.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-3
+
+24 July 2026 15:24:32
+
+6lm. The ﬁnal mesh used for this study was approximately 750 000
+cells for a two-dimensional mesh and is depicted in Fig. 3.
+The initial boundary conditions can be seen in Fig. 4. The shock
+is positioned at one diameter away from the center of the droplet with
+initial pressure, temperature, and velocity calculated based on simple
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+4
+1
+fh¼0 ¼ f1  f2 :
+3
+3
+
+(1)
+
+Using the maximum pressure observed as the point of study, the
+theoretical inﬁnite grid convergence value yields an error of less than
+2% compared to the simulated results. Furthermore, the rate of convergence and be determined using35
+
+
+f3  f2
+ln
+f 2  f1
+(2)
+p¼
+:
+lnðrÞ
+FIG. 4. Diagram depicting the initial boundary conditions of the numerical
+simulation.
+
+III. GOVERNING EQUATIONS
+The simulations were run using the commercial CFD code
+STAR-CCMþ.36 The three deﬁned phases are air, water, and vapor.
+The model is based on a homogeneous, multiphase Volume of Fluid
+(VOF) approach with two gas phases and one liquid phase treated as
+three immiscible ﬂuids. The numerical model is formulated within a
+segregated, implicit unsteady SIMPLE-C scheme and, therefore, does
+not require a precondition system. This is consistent with the model of
+Shyy et al.37–39 The overall model tracks acoustic waves speeds in the
+gas and liquid phases as developed and validated for underwater
+explosion waves reﬂected off a free surface,40 in which the ﬁnite amplitude sound speed of the mixture is derived from the second-order
+compressible equation of state,
+c ¼ c0 þ
+
+ðb  1Þðqabs  P0 Þ
+;
+ðq0 c0 Þ
+
+(3)
+
+FIG. 5. Results of a grid independence
+study of sampled pressure at point P8 for
+three increasingly ﬁne meshes.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-4
+
+24 July 2026 15:24:32
+
+A numerical grid independence analysis was conducted to assess
+the effect of grid resolution on the accuracy of the simulation results.
+The solution pressure for the Mach 3, 2 mm spherical droplet at probe
+point P8 was sampled over time on a series of grids to compare ﬁdelity
+vs grid resolution. The grid spacing, Dx, was varied to investigate its
+impact on the solution.
+Three different grid resolutions were used in the analysis: a coarse
+grid with a minimum grid spacing of 12.72 lm, a medium grid with a
+minimum grid spacing of 6.36 lm, and a ﬁne grid with a minimum
+grid spacing of 3.18 lm where the Courant number for all grids
+remained below 0.5. The same initial and boundary conditions were
+applied to each simulation, and the solution was advanced in time
+until a secondary pressure wave reﬂection was produced.
+The results of the simulations, found in Fig. 5, were then compared to assess the effect of grid resolution on the accuracy of the solution. It was found that as the grid resolution was increased, the
+solution became more accurate, and the error decreased.
+Additionally, a Richardson extrapolation can calculate the theoretical inﬁnite grid resolution value using the values of the grid independence study,34
+
+Again using the maximum observed pressure, and a reﬁnement
+factor r of 1.3, the order of convergence can be determined to be 1.6,
+which is acceptably close to the theoretical value of 2. It was also found
+that the computational cost of the simulation increased as the grid resolution was increased. This is to be expected, as a ﬁner grid requires
+more computational resources to solve the system of equations.
+However, the increase in computational cost was found to be relatively
+small when compared to the improvement in accuracy.
+
+Physics of Fluids
+
+ARTICLE
+
+in which q0 is the ambient density of water, q is the total density of the
+mixture, P0 is the steady state ambient pressure, qabs is the absolute
+pressure, c0 is the low-amplitude speed of sound, and b is the coefﬁcient
+of non-linearity of 3.5 for water. Prior to the simulations that include
+cavitation, two-phase simulations were run that focused solely on the
+wave phenomenon, similar to the previous work by Anderson.11
+A. Compressible, multiphase flow equations
+
+in which S is the sum of product of the user-deﬁned source terms and
+phase densities for all phases from Eq. (4). The conservation of
+momentum is expressed as
+ð
+ þ
+@
+qvdV þ qv  v  da
+@t V
+A
+þ
+ð
+þ
+¼  pI  da þ T  da þ qgdV
+A
+V
+ðA
+Xð
+ai qi vd;i  vd;i  da ;
+(6)
+þ f b dV 
+V
+
+i
+
+A
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+where I, T, and f b represent the unity tensor, stress tensor, and body
+force vector. Finally, energy is conserved via the equation,
+ð
+þ 
+
+X
+@
+qEdV þ
+qHv þ p þ
+ai qi Hi v d;i  da
+@t V
+A
+i
+þ
+ð
+ð
+þ
+(7)
+¼  q_ 00  da þ T  vda þ f b  vdV þ SE dV ;
+A
+
+A
+
+V
+
+V
+00
+
+in which E and H are the total energy and enthalpy, q_ is the heat ﬂux
+vector, and SE is a user-deﬁned energy source term.
+The ﬂow is assumed laminar. Although some of these cases do
+have high Reynolds numbers (i.e., up to 2:5  106 at 22 mm for
+M ¼ 5), most cases have Reynolds numbers under 100 000 and are
+considered to be dominated by the laminar character. Additionally, it
+is important to point out that these are impulsively driven, transient
+ﬂows and the focus is on very short timescale physics. Such physics are
+faster than time scales associated with the development of turbulent
+structures, which supports the laminar ﬂow assumption.
+These governing equations are solved with STAR-CCMþ. The
+numerical schemes are second-order accurate in space and ﬁrst-order
+accurate in time. The Venkatakrishnan limiter45 with a 1:5–2:0 weighting factors is used to prevent oscillations. These schemes are implemented to be solved within the segregated SIMPLE-C algorithm.46
+B. Cavitation models
+Cavitation models used in this work are based on a common
+framework47–49 for homogeneous multiphase ﬂow models that aims
+to advect vapor mass through Eq. (4). The source terms that model
+the evaporation and condensation processes associated with cavitation
+are key. In these models, liquid turns into vapor when the local pressure falls below an activation pressure. For some models, this is the
+vapor pressure, pv , of the liquid. The cavitation number, which is calculated by dividing the difference between the static and vapor pressures by the dynamic pressure in the system, is a primary scaling
+parameter relevant to cavitation and is given by50
+Ca ¼
+
+p  pv
+:
+1
+ql U 2
+2
+
+(8)
+
+This parameter does not include the physical effects of true nuclei that
+exist due to impurities in the liquid. The nucleation sites drive incipient cavitation and have associated critical pressure values which are
+important to the physics being studied. Some cavitation models capture the critical pressure better than others.
+The total initial vapor content, by volume, can be calculated by
+using
+4
+Vvap;0 ¼ Nq pR3 ;
+3
+
+(9)
+
+where R is the total droplet radius and N is the nuclei seed density.
+The following is an expression for the vapor volume fraction of the
+system:51
+av ¼ Vvap;0 =Vtotal ;
+
+(10)
+
+while the rate of growth and collapse of the vapor present within the
+droplet is given by52
+
+35, 023315-5
+
+24 July 2026 15:24:32
+
+The ﬂow physics are represented by the Volume of Fluid (VOF)
+formulation, which resolves the position and shape of the interface
+between phases. The phase distribution is prescribed by the phase volume fraction, ai . The volume fraction is the equivalent volume of the
+cell a phase occupies and the sum of all volume fractions is 1. The
+material properties that are determined within the cells containing
+the interface are contingent upon the material properties of the constituent ﬂuids. The ﬂuids present within the same interface-containing
+cell are considered as a composite and are accordingly treated as such.
+The distribution of a given phase i is driven by the volume fraction
+transport equation, which is solved for all phases and normalized
+based on the sum of volume fractions within the cell,
+ð
+þ
+ð 
+
+@
+ai Dqi
+ai dV þ ai v  da ¼
+Sai 
+dV
+@t V
+qi Dt
+A
+V
+ð
+1
+_ evap  m
+_ cond ;
+r  ðai qi v d;i ÞdV þ m
+
+q
+V i
+(4)
+where the discrete variables are represented by the surface area vector
+(a), the mixture mass-averaged velocity (v), the diffusion velocity
+(v d;i ), a user-deﬁned source term of phase i (Sai ), and the material
+i
+derivative of the phase densities (Dq
+Dt ). The additional condensation
+and evaporation mass transfer rate terms, added to the base equation
+by the uniﬁed homogeneous multiphase cavitation model,41 represent
+the mass ﬂow between phases due to condensation and evaporation.
+The physical ﬂow properties of the phases are calculated using the
+mixture Navier–Stokes equations,42 formulated with the High
+Resolution Interface Capturing43 scheme, which implements the
+Normalized Variable Diagram to appropriately capture large spatial variations of phase volume fractions. The mixture Navier–Stokes equations
+are based on the Navier–Stokes equations,44 which describe the motion
+of single-phase ﬂuids but are extended to include the effects of multiple
+phases. The mixture Navier–Stokes equations take into account the
+interactions between different phases of the ﬂuid, such as the exchange
+of momentum and energy. Continuity is expressed by
+ð
+ þ
+ð
+@
+qdV þ qv  da ¼ SdV ;
+(5)
+@t V
+A
+V
+
+scitation.org/journal/phf
+
+Physics of Fluids
+
+Qv ¼ N
+
+ARTICLE
+
+
+
+Vvap
+dVb
+VRr vr :
+¼ 4pn0 1 
+dt
+Vcv
+
+(11)
+
+Finally, the mass ﬂow equations for condensation and evaporation within the VOF closure model are expressed based on the saturated vapor pressure offset by the estimated turbulent ﬂuctuation and
+can be expressed as
+8
+0:5
+ 
+>
+< C T C q a av ð p  pv;t Þ
+for p < pv;t
+evap f 1 v l
+ql
+q
+_ evap ¼
+m
+>
+:
+0
+for p > pv;t
+(12)
+and
+8
+>
+>
+<0
+
+
+ 
+_ cond ¼
+m
+al ð p  pv;t Þ 0:5
+D C
+>
+>
+: Ccond Tf C1 ql qv av q
+ql
+
+for p < pv;t
+for p > pv;t ;
+(13)
+
+where the speciﬁc constants for each cavitation model are stated in
+Subsections III B 1 and III B 2, and the uniﬁed cavitation constant, C1 ,
+is given by
+1=3
+
+Nb
+:
+62=3 p1=3
+
+(14)
+
+1. Schnerr-Sauer
+
+One cavitation model used in this work is denoted SchnerrSauer.53 It is based on a simpliﬁed Rayleigh–Plesset equation that
+ignores the effects of bubble development acceleration, viscous effects,
+and surface tension effects. The inertia-controlled growth mode is
+used to estimate the cavitation bubble growth rate,
+
+
+2 pv  p
+vr2 ¼
+;
+(15)
+3
+ql
+where pv is the vapor pressure corresponding to the temperature at the
+bubble surface, p is the liquid’s surrounding pressure, and ql is the
+liquid’s density.
+The mass ﬂow constants for this model are deduced from the
+above equation and given by
+pﬃﬃﬃﬃﬃﬃﬃ
+2=3
+3
+:
+(16)
+Cevap ¼ Ccond ¼ ql
+RB
+C1
+2. Full Rayleigh–Plesset
+
+The second model used in this work is the full Rayleigh–Plesset
+model (FRP) that takes into account the surface tension, viscosity, and
+bubble surface acceleration. The bubble surface velocity, vr , is computed with the Rayleigh–Plesset equation,54
+R
+
+dvr 3 2 psat  p 2r
+l
+
+þ v ¼
+ 4 l vr ;
+ql
+ql R
+dt 2 r
+ql R
+
+where r is the surface tension.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+(17)
+
+The mass ﬂow constants for this model are similar to those of the
+Schnerr-Sauer equation but are reliant on the vapor volume fraction.
+They are, respectively, given by
+pﬃﬃﬃﬃﬃﬃﬃ
+avap 2=3
+;
+(18)
+Cevap ¼
+r C1
+rﬃﬃ
+acond 2 1
+:
+(19)
+Ccond ¼
+3 C1
+r
+IV. RESULTS
+For the present study, four geometries are examined: (1) a 22 2D,
+circular water droplet; (2) a 22 2D, square water droplet; (3) a 22 3D,
+spherical water droplet; and (4) a 2 mm 3D, spherical water droplet
+(similar in size to a typical raindrop). The overall solver approach
+has previously been benchmarked in the context of a reﬂecting shock
+from a ﬂat free-surface.40 The previous results demonstrated the
+ability to predict a gas globe associated with the explosion and validated the time-varying pressure at several points below the surface.
+The present work considers a curved interface and includes the effect
+of cavitation.
+First, a 2D circular droplet case was developed based on the
+experimental setup of Sembian et al.32 that involved a cylindrical column of water. Second, a simpler, 2D square droplet is considered in
+order to isolate aspects of the internal droplet wave phenomena.
+Finally, the 3D spherical droplet is modeled. Initially, a non-cavitating
+baseline model is used. Then simulations that include cavitation
+employing either the full Rayleigh–Plesset or Schnerr–Sauer models
+are discussed.
+Pressure, temperature, and vapor volume fraction are extracted
+at various locations of the model. The three experimental sensors used
+by Sembian32 are modeled as shown in Fig. 6(a). One sensor immediately precedes the leading edge of the column, and two sensors are
+placed at the internal pressure wave focal points. The simulated data
+are integrated over a small region, the size of the experimental pressure
+sensor to obtain the pressure at the sensor. In addition, ten point
+probes (labeled as P0–P9) equally spaced along the centerline of the
+droplet/column as indicated in Fig. 6 are used. The simulation is run
+until the time corresponding to secondary reﬂection of the pressure
+wave within the droplet/column. For each case, simulations with and
+without the cavitation model were completed.
+A. Sod shock tube validation
+In this study, the numerical results of the simulation were validated against the analytical solution presented in Marzouk.55 The Sod
+shock tube is a one-dimensional test problem in gas dynamics that has
+been widely used to validate numerical codes.
+The simulation was run using an inviscid formulation of an ideal
+gas without a turbulence model applied. The initial conditions of the
+problem were set according to the standard Sod shock tube problem,
+with a left state of density qL ¼ 1:0 kg=m3 , pressure PL ¼ 1:0 Pa,
+temperature TL ¼ 0:003 484 K, and velocity uL ¼ 0:0 m=s, and a
+right state of density qR ¼ 0:125 kg=m3 , pressure PR ¼ 0:1 Pa, temperature TR ¼ 0:002 787 K, and velocity uR ¼ 0:0 m=s.
+The numerical results were compared to the analytical solutions
+of the Sod shock tube problem, which consist of a rarefaction wave, a
+contact discontinuity, and a shock wave. The results of the simulation,
+
+35, 023315-6
+
+24 July 2026 15:24:32
+
+C1 ¼
+
+scitation.org/journal/phf
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 6. Schematics of pressure and vapor volume fraction probes used in these studies.
+
+B. High-speed multiphase benchmark
+To extend the validation beyond underwater explosions, the
+Sembian et al.32 data are evaluated. In Sembian et al.32 a 22 mm diameter water column is exposed to a M 2.4 shock wave.
+First, a qualitative comparison of the overall wave structure is
+provided in Fig. 8. The Schlieren imagery from the experiment (top) is
+compared to density-gradients (numerical Schlieren) from the present
+CFD model (lower).
+
+The experimental times were not reported and as such the CFD
+times were simply chosen based on matching the external wave location. Overall, the observed wave structure predicted by the CFD simulation correlates well with the experimental imagery. The bow shock
+that forms in front of the droplet is well predicted. Note that the
+numerical Schlieren highlights the waves at different levels than the
+experiment, but when comparing features and not feature intensity,
+agreement is clearly quite reasonable. Furthermore, and most importantly, the internal pressure waves are well captured. This includes the
+focusing event due to reﬂection from the back interface and the second
+reﬂection from the front interface. Such agreement indicates that the
+present CFD model is capturing the expected wave character well.
+To quantify the accuracy, pressure at the three sensors is considered. The results from sensor 1, the sensor in the gas prior to the shock
+impacting the water column, are plotted in Fig. 9(a).
+Note that there are two presentations of the CFD data. The
+“CFD” line indicates the instantaneous pressure while the “CFD-Band
+
+FIG. 7. Comparison of the simulated and
+analytic solution to the Sod shock tube
+problem.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-7
+
+24 July 2026 15:24:32
+
+found in Fig. 7, were found to be in good agreement with the analytical
+solutions, with a maximum error of less than 1%. This study has
+shown that the numerical simulation of the Sod shock tube problem is
+able to accurately reproduce the analytical solution. This validates the
+numerical method and the accuracy of the numerical results. The
+results of this study demonstrate that the numerical method and code
+used in this study can be used with conﬁdence for simulating gas
+dynamics problems.
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 8. Estimated comparison of the ﬂow cylindrical column exposed to a shock wave (M ¼ 2:4). The top panel indicates the experimental imagery from Sembian et al.32 The
+lower panel are results from the present studies. Results indicate that the waves predicted align well with the those observed experimentally.
+
+C. Effect of focusing
+Observations made relating to the internal pressure wave for the
+2D circular droplet highlighted the complexity of the reﬂected wave
+phenomenon due to the curved interface. Veriﬁcation of the pressure
+value at the ten probes along the centerline with a back-of-theenvelope calculation is not possible. As such, a second 2D simulation
+was performed for a square droplet before considering the spherical
+droplet.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+Figure 10 shows the pressure for three geometries with diameter
+22 mm: 2D circle, 2D square, and 3D sphere. All are interacting with a
+Mach 3 shock wave. The FRP cavitation model has again been used.
+The wave front and wave reﬂection for the square droplet is much
+more planar. Still some effects of the top and bottom surfaces can be
+seen. Results from the simulations without cavitation shed light on differences seen between the three scenarios. The pressure at probe 8 for
+the simulations without cavitation is shown in Fig. 11. The nondimensional time, t  ¼ t=ðD=cÞ, is noted with D the diameter of the circle
+and c the speed of sound in the liquid. The solid green line representing the 2D square result shows that the reﬂected wave has a negative
+peak very close in magnitude to the incident wave positive peak. This
+is expected for plane wave reﬂection from the interface. The 2D circle
+(dashed line) shows a lower positive peak due to early reﬂections from
+the curved interface that have already arrived. The negative pressure
+however is still the same as for the 2D square and this is due to the
+focusing of the reﬂection from the curved interface. The same damped
+positive peak and strong negative peak are seen for the 3D spherical
+droplet case (dotted line) but are even more exaggerated because the
+reﬂections are produced by the 3D interface. The sharp rise following
+the negative peak in the 3D case has yet to be fully explained. It is possible there is another pressure inversion because the negative wave is
+encountering other reﬂections.56
+In order to better visualize the character of both the focusing and
+the overall wave interaction with the droplet, Fig. 12 presents the
+streamlines of the ﬂow within the 2 mm spherical droplet with the
+FRP cavitation model with both a Mach 2 and Mach 3 wave at a nondimensionalized time of t  ¼ 1:66.
+The streamlines in the ﬁgure show the ﬂow patterns observed
+both outside and inside the droplet, with the ﬂuid ﬂowing from left to
+right. The ﬁgure shows that the external ﬂow is in a state of turbulent
+ﬂow, as well as the redirection of the ﬂow through the forward bow
+shock. A boundary layer and ﬂow separation can be observed on the
+
+35, 023315-8
+
+24 July 2026 15:24:32
+
+Averaged” is obtained by averaging over 9:6ls to approximate the
+behavior of the pressure transducer. Little difference is seen at sensor 1
+between the two methods of reporting the CFD data which is expected
+because the pressure pulse is quite smooth (no rapid changes). In general, the CFD results agree well with the experiment measurements
+and indicate that the model shock impacting the circular droplet is
+modeled correctly.
+Sensors 2 and 3 shown in Figs. 9(b) and 9(c) capture the internal
+pressure wave character which is both more complex and more important to the cavitation study. The predicted pressure at sensor two shows
+an oscillatory pressure ﬁeld with ﬂuctuations occurring in less than 2
+105 s (blue line). These are on the timescale associated with a reﬂecting wave in the droplet, which is expected to be roughly twice the circle
+diameter divided by the acoustic speed, which is 3 105 s. Because of
+these oscillations, band averaging over 9:6  106 s makes a large difference (green curve). While the peak pressure at sensor 2 predicted
+directly from the simulation compares well, the band averaged value of
+pressure always agrees more closely with the experiments.
+Agreement at sensor 3 is not good for either the direct values or
+the band-averaged value. However, Sembian et al.32 notes that the
+pressure transducers used are not well suited for negative pressure,
+which can partially account for the discrepancy. The most troubling
+aspect of the comparison is the difference in wave arrival times. This
+will be considered in the future.
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+24 July 2026 15:24:32
+
+FIG. 9. Benchmark with the experimental measurement of pressure at various probe locations at M ¼ 2:4. Experimental data from Sembian et al.32 Instantaneous CFD (blue)
+and band-averaged CFD (green).
+
+back side of the sphere as the ﬂow begins to wraparound it. Within the
+droplet, the focusing effects can be seen as the streamlines in the back
+half of the sphere all point toward the central focusing point where
+cavitation occurs.
+D. Cavitation
+Sembian et al.32 observed cavitation in their experiments and
+annotated the location where it occurred, repeated in the top panels of
+Fig. 13. This information was used to perform a check on the simulations utilizing the cavitation model. There is no information available
+concerning the nuclei present in the experiment. As such a seed diameter was chosen based on prior work where tap water was tested, and
+the average nuclei diameter was estimated to be 7  107 m. A nucleus’
+volume then is 1:796  1019 m3 .57 Next a seed density had to be
+selected. For 2D simulations, the software assumes 1 m as the third
+dimension’s size. Therefore, the total 2D droplet volume in the simulation is 3:8  104 m3 . If there were to be one seed in the volume, the
+seed density would have to be 2630 seed/m3 . Alternatively, if one
+expected to represent a seed in every cell of the simulation, there are
+approximately 750 000 grid cells, this would require 2  1010 seed/m3 .
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+The goal of this study was to demonstrate that cavitation most likely
+occurs when a raindrop encounters a shock wave while capturing the
+internal wave phenomenon not associated with cavitation. As such, a
+very conservative seed density of 5  104 seed =m3 was selected. This
+led to formation of a slight amount of vapor. The cavitation model chosen to for the preliminary analysis was the full Rayleigh–Plesset model.
+The lower panels in Fig. 13 shows the wave phenomenon on the
+top part of the graphs and the vapor volume on the bottom. Times are
+selected based on the location of the external wave. A small volume
+fraction of vapor appears in several cells near the back side of the droplet as expected based on the large negative pressure that occurs there.
+In the ﬁrst two panels, the location and extent of the cavitation region
+is similar to that captured in the experiment. However, after the acoustic wave reﬂects from the front face, the vapor volume region seems to
+diverge from the experimental by predicting a vapor region behind the
+acoustic wave. This is most likely due to the unrealistically low seed
+density with accompanying tiny amount of vapor formed in any grid
+cell. It was concluded that the present simulations should only be run
+until the internal reﬂected wave reaches the forward face of the
+geometry.
+
+35, 023315-9
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 10. Comparison of a Mach 3 shockwave impacting three different geometries.
+All geometries have a diameter of 22 mm:
+2D circle (top), 2D square (middle), and
+3D sphere (bottom).
+
+24 July 2026 15:24:32
+
+As the focus of this work is simulation of high-speed shocks
+interacting with raindrops, the 3D spherical drop as opposed to the
+2D geometries provides the relevant test platform for evaluation of the
+cavitation simulations. The pressure and accompanying vapor volume
+predicted for a 22 mm 3D sphere encountering a Mach 3 wave is
+shown in Fig. 14.
+The top of the contour again shows the pressure ﬁeld, and the
+lower portion shows the vapor region. Qualitatively, the 3D sphere
+and 2D circle are the same in that the max vapor region is conﬁned to
+a location near the back side of the droplet. The volume of the sphere
+is 5:57  106 m3 . This means there are fewer nuclei present in the
+volume as compared to the 2D circle case (to have 1 seed in the volume, the density would have to be set to 1:79  105 seed/m3 ).
+However, a slightly stronger shock wave has been simulated. The comparison of the pressure at probe 8 between the M ¼2.4, 2D circle case
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+and the M ¼ 3, 3D sphere case is shown in Fig. 15. The negative pressure is higher for the 3D, M ¼ 3 case. Still the maximum vapor volume
+at any cell in the sphere is less than that predicted in the 2D case at the
+lower Mach number most likely due to the lower number of nuclei. In
+the future, this result will be revisited by utilizing a similar number of
+nuclei for both cases.
+Raindrops are typically on the order of 2 mm in diameter.
+Therefore, a smaller sphere was considered, and the results are
+shown in Fig. 16. The 2 mm sphere was simulated using both cavitation models; the FRP results in the top panels can be compared
+directly to the results for the larger droplet. Figure 11 demonstrates
+that the pressure at probe 8, when plotted against the nondimensional time, is the same for both spheres. Because there is now a vanishing number of seeds in the 2 mm sphere, the same negative
+pressure pulse leads to even less vapor formation. The location of
+
+35, 023315-10
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 11. Pressure at probe 8 for all four
+geometries with a Mach 3 shock wave
+with no cavitation are plotted. The solid
+line represents the square, dashed line
+represents the cylinder, the dotted line
+represents the 22 mm sphere, and the o
+markers represent the 2 mm sphere.
+
+This is most likely due to the unrealistically small number of nuclei
+and thus the small vapor volume as will be shown below.
+Before discussing this result further, it is noted that the future
+goal of this research is to analyze droplet breakup upon interaction
+with hypersonic shock waves. 5.0 is the highest Mach number simulation run thus far using the method described in this paper. The results
+for the Mach 5 case in terms of the vapor volume at probe 8 are shown
+in Fig. 19. The difference between FRP and SS is a bit larger now with
+the FRP predicting about 33% more vapor. The amount of vapor produced in the Mach 5 is predicted to be about 10 times more than for
+the Mach 3 case, which is expected even though the vapor amounts
+are still unreasonably small.
+When considering the Mach 3 results, the max vapor volume
+fraction at probe 8 is roughly 2:5  1010 . For the cell at probe 8,
+
+FIG. 12. Streamlines of the ﬂow around the 2 mm spherical droplet at time t  ¼ 1:66, for a Mach 2 and Mach 3 wave, respectively.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-11
+
+24 July 2026 15:24:32
+
+the vapor formation is as expected. Both cavitation models give qualitatively similar predictions.
+The difference between the results from the two cavitation models was investigated further by testing different shock Mach numbers.
+Figure 17 shows the pressure/vapor volume results from the FRP simulations of the 2 mm sphere at the 3 Mach numbers to simply demonstrate the increase in negative pressure and vapor volume with
+increased Mach number.
+For a quantitative comparison, the vapor volume fraction at the
+cell coinciding with the probe 8 location predicted with the two models is shown in Fig. 18. The drop off of vapor volume produced at the
+lower Mach number is clear and both cavitation models give very similar predictions of the amount of vapor produced. The very sharp drop
+of the vapor volume with no subsequent rebound is unexpected.
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+which has a volume of about 6:78  1016 , one can estimate a maximum equivalent bubble radius to be 3:43  109 m, which is less than
+the assumed nucleus size. Still, if one assumes there is a bubble with this
+maximum radius and an external pressure of about 2:5 105 Pa
+(obtained by averaging the pressure at probes 8 over time) one can determine the bubble dynamics using the Rayleigh Plesset equation directly
+
+as shown in Fig. 20. The rapid decay with no rebound is consistent with
+that seen in Fig. 18 and is due to the very small maximum radius. In
+preparation for future modiﬁed simulations, alternate conditions were
+considered. The local pressure of 2:5  105 Pa near probe 8 and the
+pressure near probe 3 of 1:25  106 Pa, which is 1 mm away are
+assumed. An equilibrium bubble radius of 3:13  107 m at probe 8 is
+
+FIG. 14. Evolution of pressure wave and cavitation in the 22 mm sphere with a Mach 3 shock wave computed using the full Rayleigh–Plesset model, Re ¼ 17:3  106 .
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-12
+
+24 July 2026 15:24:32
+
+FIG. 13. Mach 2.4 wave encountering 22 mm 2D circular water droplet, Re ¼ 13:3  106 . Experimental results of Sembian et al.32 (top) and current simulations using FRP
+(bottom).
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+growth and subsequent pulses would occur as the bubble collapses.
+Based on the Rayleigh equation,58 the initial pulses would have
+amplitude 100 times the ambient pressure at probe 3. Future simulations will include realistic nuclei density and should predict much
+larger vapor volume fractions. When this is the case, the simulations
+should also capture some of the wave phenomenon expected from
+the dynamics of the vapor region. It is the production of these impulsive pressure waves and their interaction with the droplet surface that
+is of interest when determining if cavitation is responsible for the
+droplet breakup.
+V. CONCLUSIONS
+
+FIG. 15. Pressure plots comparing the 22 mm Mach 3 sphere (solid line) and the
+22 mm Mach 2.4 circle (dashed line).
+
+• Cavitation is highly probably in hypersonic droplet breakup
+• Differences in the predicted amount of vapor for the geometries
+
+were linked to the differences in the number of nuclei as well as
+the negative pressure peak.
+
+FIG. 16. Pressure and volume fraction contours of the 2 mm droplet with a Mach 3 shock wave for (top) full Rayleigh–Plesset and (bottom) Schnerr-Sauer cavitation models at
+three times, Re ¼ 1:57  106 .
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-13
+
+24 July 2026 15:24:32
+
+computed based on initial internal pressure of an atmosphere. If this
+bubble grows to 3.5 times it is initial radius, it would be expected to then
+collapse and rebound as shown in Fig. 21. A series of pressure pulses
+would be felt at probe 3. The ﬁrst pulse would occur because of the initial
+
+This work demonstrates the probable cavitation that will occur
+inside a water droplet upon interaction with a normal shock wave.
+Several 2D and 3D droplet geometries are used to study the internal
+wave behavior that drives cavitation. The computations were benchmarked against experiments conducted by Sembian et al.32 Analysis of
+the qualitative properties of these simulations leads to good agreement
+with the propagation of the pressure wave throughout the liquid, as
+well as the approximate size and location of the cavitation. The main
+conclusions of the study are presented below:
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+24 July 2026 15:24:32
+
+FIG. 17. Pressure and volume fraction contours of the 2 mm droplet with varying Mach number using FRP cavitation model. The top panels (a)–(c) are Mach 1.5, middle panels (d)–(f) are Mach 2, and last panels (g)–(i) are Mach 3. The Reynolds numbers of the respective ﬂows are 0:79  106 , 1:05  106 , and 1:57  106 . [Left panels (a), (d),
+and (g) show initial impact, middle vertical panels (b), (e), and (h) show the focusing event, and right panels (c), (f), and (i) occur after the focusing event].
+
+FIG. 18. Probe 8 (a) volume fraction and (b) volume fraction difference for a 2 mm droplet over varied shock wave intensities.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-14
+
+Physics of Fluids
+
+ARTICLE
+
+scitation.org/journal/phf
+
+FIG. 19. Hypersonic Mach number for a 2 mm droplet. Probe 8 volume fraction predicted using full Rayleigh Plesset and Schnerr Sauer cavitation models.
+
+• Unrealistically low seen density led to very little vapor formation
+
+and expected bubble dynamic behavior was not seen.
+droplet geometries led to more complicated wave
+reﬂections.
+• For square droplets, the reﬂected wave has a negative peak that is
+very similar in magnitude to the positive peak of the incident
+wave.
+• The full Rayleigh–Plesset model always predicted more vapor
+compared to the Schnerr–Sauer model, with a slightly different
+volume fraction growth curve.
+
+FIG. 21. Expected bubble dynamics. For max radius 1 l m at probe 8.
+
+• Curved
+
+This material was based upon work supported by the Air
+Force Ofﬁce of Scientiﬁc Research under award number FA955022-1-0021 managed by Sarah Popkin. The views and conclusions
+contained herein are those of the authors and should not be
+interpreted as necessarily representing the ofﬁcial policies or
+endorsements, either expressed or implied, of the Air Force Ofﬁce
+of Scientiﬁc Research or the U.S. Government. Technical advice
+from Professor Glynn Holt is gratefully acknowledged.
+AUTHOR DECLARATIONS
+Conflict of Interest
+The authors have no conﬂicts to disclose.
+Author Contributions
+Reed W. Forehand: Data curation (equal); Formal analysis (equal);
+Investigation (equal); Methodology (equal); Writing – original draft
+(equal). Khanh C. Nguyen: Data curation (equal); Formal analysis
+(lead); Investigation (equal); Methodology (equal); Writing – review &
+editing (equal). Caroline J. Anderson: Conceptualization (supporting);
+Methodology (supporting); Writing – review & editing (supporting).
+Rebecca Shannon: Data curation (equal); Formal analysis (equal);
+Investigation (equal); Writing – review & editing (equal). Sheryl M.
+Grace: Conceptualization (equal); Data curation (equal); Funding acquisition (lead); Project administration (lead); Supervision (lead); Writing –
+review & editing (equal). Michael Kinzel: Conceptualization (equal);
+Data curation (equal); Funding acquisition (equal); Project administration (equal); Supervision (equal); Writing – original draft (equal).
+DATA AVAILABILITY
+
+FIG. 20. Bubble radius as determined from the Rayleigh Plesset equation. Max
+radius 3:5  109 m.
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+The data that support the ﬁndings of this study are available
+from the Air Force Ofﬁce of Scientiﬁc Research, AFOSR. Restrictions
+apply to the availability of these data, which were used under license
+for this study. Data are available from the authors upon reasonable
+request and with the permission of AFOSR.
+
+35, 023315-15
+
+24 July 2026 15:24:32
+
+The research supports the claim that cavitation is probable when
+a raindrop encounters a shock. It also motivates further investigations
+that include realistic nuclei settings, larger vapor regions, and impulsive wave production due to cavitation.
+
+ACKNOWLEDGMENTS
+
+Physics of Fluids
+
+REFERENCES
+1
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+scitation.org/journal/phf
+
+25
+
+A. Wei, L. Yu, L. Qiu, and X. Zhang, “Cavitation in cryogenic ﬂuids: A critical
+research review,” Phys. Fluids 34, 101303 (2022).
+26
+M. Krivokorytov, Q. Zeng, B. Lakatosh, A. Y. Vinokhodov, Y. V. Sidelnikov, V.
+Kompanets, V. Krivtsun, K. Koshelev, C. Ohl, and V. Medvedev, “Shaping and
+controlled fragmentation of liquid metal droplets through cavitation,” Sci. Rep.
+8, 597 (2018).
+27
+M. A. Bruning, C.-D. Ohl, and A. Marin, “Soft cavitation in colloidal droplets,”
+Soft Matter 17, 1861–1872 (2021).
+28
+F. J. Preiss, M. Hetz, and H. P. Karbstein, “Does cavitation affect droplet
+breakup in high-pressure homogenization? insights into local effects,” Chem.
+Ing. Tech. 94, 374–384 (2022).
+29
+Y. Yang, D. Yang, Q. Zhang, X. Guo, J. L. Raymond, R. A. Roy, D. Zhang, and
+J. Tu, “The inﬂuence of droplet concentration on phase change and inertial
+cavitation thresholds associated with acoustic droplet vaporization,” J. Acoust.
+Soc. Am. 148, EL375–EL381 (2020).
+30
+Y. Liu and Y. Peng, “Study on the collapse process of cavitation bubbles including heat transfer by lattice Boltzmann method,” J. Mar. Sci. Eng. 9, 219 (2021).
+31
+L. Biasiori-Poulanges and H. El-Rabii, “Shock-induced cavitation and wavefront analysis inside a water droplet,” Phys. Fluids 33, 097104 (2021).
+32
+S. Sembian, M. Liverts, N. Tillmark, and N. Apazidis, “Plane shock wave interaction with a cylindrical water column,” Phys. Fluids 28, 056102 (2016).
+33
+R. Forehand, “Numerical modeling of shockwave initiated combustion of a
+hydrogen-oxygen mixture within a shock tube,” M.S. thesis (University of
+Central Florida, 2021).
+34
+L. F. Richardson, “IX. The approximate arithmetical solution by ﬁnite differences of physical problems involving differential equations, with an application
+to the stresses in a masonry dam,” Philos. Trans. R. Soc. London, Ser. A 210,
+307–357 (1911).
+35
+P. J. Roache, K. N. Ghia, and F. M. White, “Editorial policy statement on the
+control of numerical accuracy,” J. Fluids Eng. 108, 2 (1986).
+36
+Siemens, STAR CCMþ Users Manual (Siemens, 2022).
+37
+I. Senocak and W. Shyy, “A pressure-based method for turbulent cavitating
+ﬂow computations,” J. Comput. Phys. 176, 363–383 (2002).
+38
+I. Senocak and W. Shyy, “Interfacial dynamics-based modelling of turbulent
+cavitating ﬂows. I. Model development and steady-state computations,” Int. J.
+Numer. Methods Fluids 44, 975–995 (2004).
+39
+I. Senocak and W. Shyy, “Interfacial dynamics-based modelling of turbulent
+cavitating ﬂows. II. Time-dependent computations,” Int. J. Numer. Methods
+Fluids 44, 997–1016 (2004).
+40
+J. J. Esplin, Bulk Cavitation Extent Modeling: An Energy-Based Approach (The
+Pennsylvania State University, 2016).
+41
+M. P. Kinzel, J. W. Lindau, and R. F. Kunz, “A uniﬁed homogenous multiphase cfd
+model for cavitation,” in Fluids Engineering Division Summer Meeting (American
+Society of Mechanical Engineers, 2017), Vol. 58059, p. V01BT11A020.
+42
+D. Butterworth and G. F. Hewitt, Two-Phase Flow and Heat Transfer (Oxford
+University Press, 1977).
+43
+S. Muzaferija, “Computation of free surface ﬂows using interface-tracking and
+interface-capturing
+methods,”
+Nonlinear
+Water–Wave
+Interaction
+(Computational Mechanics, Southampton, 1998).
+44
+J. John, Gas Dynamics (Pearson Prentice Hall, 2006).
+45
+V. Venkatakrishnan, “On the convergence of limiters and convergence to
+steady state solutions,” AIAA Paper No. 1993-880, 1993.
+46
+S. Mathur and J. Murthy, “A pressure-based method for unstructured meshes,”
+Numer. Heat Transfer 31, 195–215 (1997).
+47
+R. F. Kunz, D. A. Boger, D. R. Stinebring, T. S. Chyczewski, J. W. Lindau, H. J.
+Gibeling, S. Venkateswaran, and T. Govindan, “A preconditioned
+Navier–Stokes method for two-phase ﬂows with application to cavitation prediction,” Comput. Fluids 29, 849–875 (2000).
+48
+C. L. Merkle, “Computational modelling of the dynamics of sheet cavitation,”
+in Proceedings of the 3rd International Symposium on Cavitation, Grenoble,
+France, 1998.
+49
+R. F. Kunz, D. A. Boger, T. S. Chyczewski, D. Stinebring, H. Gibeling, and T.
+Govindan, “Multi-phase CFD analysis of natural and ventilated cavitation
+about submerged bodies,” in Proceedings of the 3rd ASME-JSME Joint Fluids
+Engineering Conference (ASME, 1999), p. 13.
+50
+Lord Rayleigh, “VIII. On the pressure developed in a liquid during the collapse of a
+spherical cavity,” London, Edinburgh, Dublin Philos. Mag. J. Sci. 34, 94–98 (1917).
+
+35, 023315-16
+
+24 July 2026 15:24:32
+
+Y. Kim and J. C. Hermanson, “Breakup and vaporization of droplets under
+locally supersonic conditions,” Phys. Fluids 24, 076102 (2012).
+2
+B. Moylan, B. Landrum, and G. Russell, “Investigation of the physical phenomena associated with rain impacts on supersonic and hypersonic ﬂight vehicles,”
+Procedia Eng. 58, 223–231 (2013).
+3
+T. Kondo and K. Ando, “Simulation of high-speed droplet impact against a
+dry/wet rigid wall for understanding the mechanism of liquid jet cleaning,”
+Phys. Fluids 31, 013303 (2019).
+4
+M. Marzbali and A. Dolatabadi, “High-speed droplet impingement on dry and
+wetted substrates,” Phys. Fluids 32, 112101 (2020).
+5
+C. Swain, W. Webber, and H. Timmer, “Particle/shock layer interaction in
+hypersonic reentry,” AIAA Paper No. 1975-110, 1975.
+6
+P. D. Hicks and R. Purvis, “Air cushioning in droplet impacts with liquid layers
+and other droplets,” Phys. Fluids 23, 062104 (2011).
+7
+A. Hess, D. A. Kessler, R. F. Johnson, C. Aguilera, J. Sosa, and G. B. Goodwin,
+“Evaluation of droplet aerodynamic breakup models in supersonic and hypersonic ﬂows,” AIAA Paper No. 2021-0751, 2021.
+8
+G. Lukasik, J. Rogers, K. R. Kota, R. D. Bowersox, T. E. Lacy, and W. D.
+Kulatilaka, “Ultra-highspeed optical diagnostics of water droplet impact,
+breakup and shock boundary layer interactions of hypervelocity projectiles,”
+AIAA Paper No. 2022-1656, 2022.
+9
+Y. Chen, E. P. DeMauro, J. L. Wagner, M. Arienti, D. R. Guildenbecher, P.
+Farias, T. W. Grasser, P. Sanderson, S. Albert, A. Turpin et al., “Aerodynamic
+breakup and secondary drop formation for a liquid metal column in a shockinduced cross-ﬂow,” AIAA Paper No. 2017-1892, 2017.
+10
+M. Kinzel, J. Turner, B. Cavainolo, C. Anderson, UIIC Team, and CFAL Team,
+“An evaluation of droplet breakup characteristics for low-and high-speed vehicle impacts,” in APS Division of Fluid Dynamics Meeting Abstracts (APS, 2019),
+pp. M04–021.
+11
+C. Anderson and M. Kinzel, “Shock-raindrop interaction and potential for
+cavitation-induced droplet breakup,” in CAV2021, 11th International
+Symposium on Cavitation, 2021.
+12
+J. J. Esplin, B. J. Kim, M. P. Kinzel, and R. L. Culver, “Measurement and quantiﬁcation of acoustic bulk cavitation extent,” Exp. Fluids 62, 158 (2021).
+13
+S. Miller, H. Jasak, D. Boger, E. Paterson, and A. Nedungadi, “A pressurebased, compressible, two-phase ﬂow ﬁnite volume method for underwater
+explosions,” Comput. Fluids 87, 132–143 (2013).
+14
+S. T. Miller, C. F. Cooper, P. Elsbernd, J. Kerwin, R. Mejia-Alvarez, and A. M.
+Willis, “Localizing clinical patterns of blast traumatic brain injury through
+computational modeling and simulation,” Front. Neurol. 459, 547655 (2021).
+15
+C. E. Brennen, Cavitation and Bubble Dynamics (Cambridge University Press,
+2014).
+16
+M. P. Kinzel, J. W. Lindau, and R. F. Kunz, “An assessment of computational
+ﬂuid dynamics cavitation models using bubble growth theory and bubble transport modeling,” J. Fluids Eng. 141, 041301 (2019).
+17
+I. Akhatov, O. Lindau, A. Topolnikov, R. Mettin, N. Vakhitova, and W.
+Lauterborn, “Collapse and rebound of a laser-induced cavitation bubble,” Phys.
+Fluids 13, 2805–2819 (2001).
+18
+€
+F. Orley,
+T. Trummler, S. Hickel, M. Mihatsch, S. Schmidt, and N. Adams,
+“Large-eddy simulation of cavitating nozzle ﬂow and primary jet break-up,”
+Phys. Fluids 27, 086101 (2015).
+19
+Y. Tomita, “Jet atomization and cavitation induced by interactions between
+focused ultrasound and a water surface,” Phys. Fluids 26, 097105 (2014).
+20
+G. Ledukhovsky, V. Zhukov, Y. E. Barochkin, and E. Barochkin, “Modeling the
+dissolved oxygen desorption when superheated water enters the rarefaction
+zone,” Therm. Eng. 68, 570–576 (2021).
+21
+T. Kamiya, M. Asahara, T. Yada, K. Mizuno, and T. Miyasaka, “Study on characteristics of fragment size distribution generated via droplet breakup by highspeed gas ﬂow,” Phys. Fluids 34, 012118 (2022).
+22
+I. M. Jackiw and N. Ashgriz, “On aerodynamic droplet breakup,” J. Fluid
+Mech. 913, A33 (2021).
+23
+D. Obenauf, “Experimental and theoretical characterization of liquid jet and
+droplet breakup in high-speed ﬂows,” Ph.D. thesis (Purdue University, 2022).
+24
+N. Kyriazis, P. Koukouvinis, and M. Gavaises, “Modelling cavitation during
+drop impact on solid surfaces,” Adv. Colloid Interface Sci. 260, 46–64 (2018).
+
+ARTICLE
+
+Physics of Fluids
+
+51
+
+A. K. Singhal, M. M. Athavale, H. Li, and Y. Jiang, “Mathematical basis and validation of the full cavitation model,” J. Fluids Eng. 124, 617–624 (2002).
+52
+H. Lin, B. D. Storey, and A. J. Szeri, “Inertially driven inhomogeneities in violently collapsing bubbles: The validity of the Rayleigh–Plesset equation,”
+J. Fluid Mech. 452, 145–162 (2002).
+53
+J. Sauer, “Instationar kavitierende Stomungen: ein neues modell, basierend auf
+front capturing (VOF) und blasendynamik,” Ph.D. thesis (University, Diss.,
+Karlsruhe, 2000).
+54
+M. S. Plesset, “The dynamics of cavitation bubbles,” J. Appl. Mech. 16, 277
+(1949).
+
+ARTICLE
+
+scitation.org/journal/phf
+
+55
+
+O. A. Marzouk, “The Sod gasdynamics problem as a tool for benchmarking face
+ﬂux construction in the ﬁnite volume method,” Sci. Afr. 10, e00573 (2020).
+56
+P. A. Anderson, Bubble cloud Dynamics in a High-Pressure Spherical Resonator
+(Boston University, 2013).
+57
+D. O. Villafranco, H. K. Do, S. M. Grace, E. M. Ryan, and R. G. Holt,
+“Assessment of cavitation models in the prediction of cavitation in nozzle
+ﬂow,” in Fluids Engineering Division Summer Meeting (American Society of
+Mechanical Engineers, 2018), Vol. 51562, p. V002T16A003.
+58
+A. Gupta, “Putting cavitation to work: Applications of strongly collapsing
+bubbles,” Ph.D. thesis (Boston University, 2022).
+
+24 July 2026 15:24:32
+
+Phys. Fluids 35, 023315 (2023); doi: 10.1063/5.0136536
+Published under an exclusive license by AIP Publishing
+
+35, 023315-17
+
+

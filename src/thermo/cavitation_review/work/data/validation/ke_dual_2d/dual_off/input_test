@@ -1,0 +1,95 @@
+# Field, Dear & Ogren (1989), J. Appl. Phys. 65, 533: 2D gelatin/water cylinder hit by a rigid (phosphor bronze) slider at 110 m/s
+# Slider frame: rigid slip wall at y=0, drop and air move down toward it at -V; staggered solver, SI units
+# Measured (Tables I-II, 1 us interframe): D=10 mm beta_J=11+-2 deg, V_J=1170+-50 m/s; D=23 mm 11 deg, 930 m/s; D=32 mm 10 deg, 1150 m/s
+# Reflected tension wave focuses near d/3 below the top of the drop and cavitates there (Fig. 5 frames i-j)
+
+# AMR grid: 40 mm along the wall (x) x 20 mm normal to it (y), base dx=0.3125 mm, 3 levels -> 39 um (256 cells per diameter)
+Base nx       : 128
+Base ny       : 64
+Base nz       : 1
+Max level     : 1
+# Length normal to the wall (y), width along the wall (x)
+Domain length : 0.02
+Domain width  : 0.04
+Regrid nsteps : 5
+# Cells whose centre is closer than this to the wall [m] are kept at the finest level (liquid and interface always are)
+Wall refinement width : 5e-4
+
+# Drop and impact
+Drop diameter               : 0.01
+# Gap 0.11 mm: geometric contact at gap/V = 1.0 us
+Wall gap                    : 1.1e-4
+Impact velocity             : 110
+Initial pressure            : 101325
+Initial temperature         : 300
+Initial vapor mass fraction : 0
+Wall BC                     : slip
+
+# EOS: NASG liquid water with rho0, c0, cp exact at 300 K, 1 atm and Hugoniot slope s=2.2; q, ideal-gas vapor, q' from the 280-400 K saturation curve; air carrier
+# vs IAPWS: rho0=996.6, c0=1501.5, Us(110 m/s)=1744 (1711), p2=191.2 MPa (187.7), Gruneisen 0.47 (0.15), psat within 1% at 280-340 K, Tsat(1 atm)=373.4 K
+Liquid gamma    : 1.12055
+Liquid pinf     : 5.1911e8
+Liquid covolume : 7.43586e-4
+Liquid cv       : 3730.32
+Liquid q        : -1.14106e6
+Liquid qp       : 0
+Vapor gamma     : 1.37242
+Vapor cv        : 1237.81
+Vapor q         : 2.04109e6
+Vapor qp        : 17025.5
+Air gamma       : 1.4
+Air cv          : 718
+
+# Relaxation (p, pT, pTg)
+Relaxation type : p
+# Cavitation threshold model: constant (pressure threshold [Pa], 1e30: at saturation), CNT (De Andrade 2021) or function (Wu 2018 line)
+Cavitation model                   : function
+Cavitation pressure threshold      : -25e6
+# CNT water-quality factor (1: clean water) and stretched volume times tension duration [m^3 s]
+Cavitation lambda                  : 1
+Cavitation Vtau                    : 2.4e-18
+# Superheat and condensation tolerances [K]
+Cavitation superheat tolerance     : 0
+Condensation temperature tolerance : 5
+# Finite relaxation rates (Pelanti 2022); omit a line for instantaneous. Closure: restore_faster_eq or energy_split (Pelanti)
+# Mechanical relaxation rate : 1.0
+# Thermal relaxation rate    : 2000
+# Chemical relaxation rate   : 1e-4
+Finite-rate closure : restore_faster_eq
+# Whole-cell relaxation (.false.: split-remix); cells with abs(VF-0.5) below the band relax whole
+Whole-cell relaxation : .false.
+VF relaxation band    : 0.49
+Sliver fraction       : 1e-2
+
+# Transport properties, surface tension and subgrid models (adiabatic over the 15 us of the impact)
+Liquid viscosity                      : 1e-3
+Gas viscosity                         : 1.8e-5
+Liquid thermal conductivity           : 0
+Gas thermal conductivity              : 0
+Surface tension                       : 0.072
+Artificial bulk viscosity coefficient : 5
+Artificial viscosity coefficient      : 1e-2
+Max viscous CFL                       : 0.5
+Vreman SGS model                      : .false.
+
+# Time integration
+Max dt        : 2e-9 !5e-9
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+# Frame j at gap/V + frame a time + 9 us = 9.72 us
+Max time      : 2.0e-6
+
+# Output
+Output period     : 1.0e-6
+# Field et al. Fig. 5 frames, written exactly whatever the output period: gap/V + frame a time + (n-1)*interval
+# Frame a time from the least-squares fit of the axis shock height in frames c-f (compare_fig5.py)
+Frame a time after contact : -2.81e-7
+Frame interval             : 1e-6
+Frame count                : 10
+Checkpoint period : 1
+Restart from      : 
+
+# Run label appended to the case name (plotfiles, restarts)
+Run label : dual_off
+Kinetic-energy dual faces : .false.

@@ -1,0 +1,1773 @@
+                                                   A robust and accurate finite element framework for cavitating flows with
+                                                                          fluid-structure interaction
+
+                                                                                     Suraj R. Kashyapa , Rajeev K. Jaimana,∗
+                                                           a Department of Mechanical Engineering, The University of British Columbia, Vancouver, BC V6T 1Z4
+
+
+
+
+                                                   Abstract
+                                                   In the current work, we present a unified variational mechanics framework for the cavitating turbulent
+                                                   flow and the structural motion via a stabilized finite element formulation. To model the finite mass trans-
+
+
+
+
+arXiv:2102.09617v1 [physics.flu-dyn] 18 Feb 2021
+                                                   fer rate in cavitation phenomena, we employ the homogenous mixture-based approach via phenomeno-
+                                                   logical scalar transport differential equations given by the linear and nonlinear mass transfer functions.
+                                                   Stable linearizations of the finite mass transfer terms for the mass continuity equation and the reaction
+                                                   term of the scalar transport equations are derived for the robust and accurate implementation. The
+                                                   linearized matrices for the cavitation equation are imparted a positivity-preserving property to address
+                                                   numerical oscillations arising from high-density gradients typical of two-phase cavitating flows. The pro-
+                                                   posed formulation is strongly coupled in a partitioned manner with an incompressible 3D Navier-Stokes
+                                                   finite element solver, and the unsteady problem is advanced in time using a fully-implicit generalized-α
+                                                   time integration scheme. We first verify the implementation on the benchmark case of Rayleigh bub-
+                                                   ble collapse. We demonstrate the accuracy and convergence of the cavitation solver by comparing the
+                                                   numerical solutions with the analytical solutions of the Rayleigh-Plesset equation for bubble dynamics.
+                                                   We find our solver to be robust for large time steps and the absence of spurious oscillations/spikes in the
+                                                   pressure field. The cavitating flow solver is coupled with a hybrid URANS-LES turbulence model with
+                                                   a turbulence viscosity corrected for the presence of vapor. We validate the coupled solver for a very high
+                                                   Reynolds number turbulent cavitating flow over a NACA0012 hydrofoil section. Finally, the proposed
+                                                   method is solved in an Arbitrary Lagrangian-Eulerian framework to study turbulent cavitating flow over
+                                                   a pitching hydrofoil section and the coupled FSI results are explored for the characteristic features of
+                                                   cavitating flows such as re-entrant jet and periodic cavity shedding.
+                                                   Keywords: Cavitation, Fluid-Structure Interaction, Homogeneous-Mixture, Stabilized Finite Element,
+                                                   Partitioned iterative, Pitching Hydrofoil
+
+
+                                                   1. Introduction
+
+                                                       Cavitation is ubiquitous in natural and industrial industrial systems such as hydrofoils, nozzles,
+                                                   pumps, underwater vehicles and marine propellers. While cavitation can be a major source of noise,
+                                                   vibration and material erosion in these systems as unwanted effects [10, 34], useful applications of cav-
+                                                   itation have been developed in underwater cleaning [55, 12], ultrasonic cleaning [11, 60], biomedical
+                                                   procedures such as lithotripsy [5, 43] and enhanced drug delivery [56, 27], etc. The phenomenon of
+                                                   cavitation involves the phase change of liquid into vapor and a highly complex interaction between the
+                                                   vapor and the liquid phases. Most liquids have inherent points of weaknesses in the form of entrained
+                                                   microscopic gas bubbles, suspended particles, crevices along the shared boundaries with solid structures,
+                                                   and ephemeral voids created by the thermal motions of the liquid. When the flowing liquid encounters a
+                                                   region of low pressure, it has a propensity to rupture at these locations of weaknesses due to the tensile
+                                                   forces [7]. This rupturing creates cavities in the fluid, which can be filled with the original entrained gas
+                                                   or by vapor generated by evaporation at the cavity interface. These cavities can then be convected by
+                                                   the flow until they encounter a region of high pressure, where they can undergo violent collapse. Cavi-
+                                                   tation is often encountered in marine propeller operations where fluid acceleration over propeller blades
+
+                                                     ∗ Corresponding author
+
+                                                      Email addresses: suraj.kashyap@ubc.ca (Suraj R. Kashyap), rjaiman@mech.ubc.ca (Rajeev K. Jaiman)
+
+
+                                                   Preprint submitted to Computers & Mathematics with Applications                                February 22, 2021
+generates low-pressure regions near the blade surface. At these locations, nuclei present in seawater are
+prone to rupturing and forming vapor/gas-filled cavities. The cavities can then remain attached to or be
+shed from the blade surface in the form of cavitating structures with varying energy content [45]. The
+onset of cavitation influences the fluid-structure dynamics of propeller operation and can have several
+undesirable effects including performance degradation, vibration, material erosion and noise emission
+[7]. Traditional approaches to model the coupled fluid-structure dynamics in cavitating flows have often
+focused on a one-way coupling between a flow solver for the cavitation hydrodynamics and a separate
+finite element solver for structural deformation.
+    The reduction of noise emission in marine vessels is of interest both from an industrial and a marine-
+environmental perspective. For example, [58] showed that in the cavitating regime, propeller noise
+dominates all other sources of self-noise from ships, including electrical noise, machinery noise and
+boundary layer noise. Recently, [10] provided an excellent review of noise from cavitating propellers and
+identified two broad categories: (i) a broadband noise component resulting from the sudden collapse of
+cavities and vortices, and (ii) tonal noise components from periodic fluctuations in the cavity volumes.
+In a classical work, [34] identified that tonal noise emission in propellers was a result of blade vibration
+due to irregular cavitation and vortex-shedding dynamics. Several experimental studies [10] have since
+confirmed this. In addition, [3, 39, 4] showed that resonance in cavity-filled vortices shed from the blade
+tip can also emit intense tonal noise. Thus, a numerical study of propeller cavitation noise needs to
+consider this complex hydrodynamic interplay between cavitation and vortex shedding, and their FSI
+effects with the propeller blades. Figure 1 demonstrates some of these predominant noise-generating
+mechanisms in hydrodynamic cavitation, with Ωf representing the fluid domain, Ωs the solid structural
+domain and Γfs the fluid-structure interface.
+
+
+
+          leading-edge partial cavities
+                                                         shed cavities
+                                                                                          resonating tip vortex cavity
+
+
+U∞                                         Ωs
+             Γfs
+                                                                 re-entrant jet
+
+
+                                                                                                collapsing cavities
+                                                                                                     & vortices
+
+                                                Ωf
+
+Figure 1: Representative schematic demonstrating some of the prominent noise sources from cavitating blades. Ωf and Ωs
+are the fluid and solid domains, Γfs represents the interface between them. The emitted noise can be decomposed into two
+main components: (i) tonal noise originating from blade vibration and resonance in tip vortex cavities, and (ii) broadband
+noise resulting from violently collapsing cavities and vortices.
+
+
+
+1.1. Transport-equation based modeling of cavitating flows
+    Cavitation in propellers manifests in the form of cavitating structures that exist across multiple orders
+of spatial and temporal scales [4, 7], making the study of marine cavitation a challenging task. Thus,
+each of the different approaches developed for the numerical modeling of cavitating flows is generally
+computationally feasible only for a select set of flow configurations. A popular approach is to represent
+the fluid as a homogeneous mixture of liquid and vapor. The homogeneous mixture-based approaches
+differ in the estimation of the density field and can be broadly classified into two categories.
+    The first category assumes equilibrium flow theory and the density is calculated using equations of
+state (EoS) [48, 52]. For isothermal flows, a barotropic equation of state is used to represent the density
+field as a function of the pressure [16, 13]. The equilibrium flow approach has the advantage of easier
+implementation. It also does not require the use of empirical coefficients for modeling and relies on
+
+
+                                                            2
+well-established equations of state. However, these models are generally used with the compressible
+Euler equations and solved using density-based solvers. In [21], the authors compared a compressible
+density-based method and an incompressible pressure-correction method to study cavitating flows with
+the barotropic EoS and reported better correlations with the compressible approach. Thus, this approach
+requires very small time-steps to capture the pressure wave propagations in the compressible fluid [19].
+Another limitation of the equilibrium flow models based on barotropic EoS is that the gradients of the
+density and the pressure fields are parallel. Thus, the baroclinic torque which is proportional to the cross
+product (∇ρ × ∇p) of these gradients is zero. This can result in inaccurate estimates of the vorticity
+production, which is an important feature of cavitating flows particularly in the closure region of attached
+cavities [22]. Hence this approach may not be appropriate for modeling the physics of cavitating flows
+over hydrofoils.
+    The second category of homogeneous mixture-based approaches assumes the pure liquid and vapor
+phases to be incompressible. The two-phase mixture density is interpolated based on a phase indicator.
+This phase indicator is generally in the form of the local phase fraction of either the liquid or the vapor
+phase. The phase indicator in the computational domain is obtained as the solution of a scalar transport
+equation. We refer to these transport-equation based models as TEMs in the rest of the article. The
+TEMs employ a source term, which is indicative of a finite mass transfer rate between the two phases
+by the process of cavitation. TEMs generally vary in the formulation of the source term based on
+phenomenological arguments. Merkle et al. [41] used dimensional arguments for bubble clusters to relate
+the source term to the local pressure and phase fraction of liquid. Kunz et al. [35] considered a similar
+source term as [41] to model the evaporation process, but modified the condensation term employing a
+simplified form of the Ginzburg-Landau potential. Later models by Schnerr-Sauer [47], Zwart et al. [61]
+and Singhal et al. [54] assumed the cavities to be present in the form of clusters of spherical bubbles
+and used directly a simplified form of the Rayleigh-Plesset equation [7] for spherical bubble dynamics to
+model the mass transfer rate. These models differ in multiplier terms that were derived using different
+phenomenological arguments for the underling bubble-bubble interaction. TEMs have been applied to
+the study of several cavitating flow configurations, including hydrodynamic cavitation over hydrofoils
+[49, 20, 29].
+    Despite wide applicability, one limitation of the TEM approach is the use of semi-empirical coefficients
+in the source terms that need to be tuned for particular flow configurations. In addition, since the
+density is interpolated using the phase indicator, large spatial gradients in the density field exist across
+the cavity interface. This can result in unphysical oscillations/spikes in the pressure in the vicinity of the
+interface. For incompressible flow simulations, these pressure spikes can propagate rapidly throughout
+the computational domain, leading to numerical instability. These numerical artifacts have been reported
+in several works such as [19], and special treatments are required for discontinuity capturing across the
+interface. [50] suggested the ability to handle these spurious pressure spikes as one of the conditions for
+a robust solver for cavitating flows.
+
+1.2. Review of numerical studies of two-phase FSI in marine propellers
+    The last decade has seen advances in the numerical study of FSI effects in non-cavitating marine
+propeller operations. Simpler approaches have used methods based on inviscid potential flow theories.
+[37] and [40] used a coupled potential theory-based boundary element method (BEM) and finite element
+method (FEM) approach for studying the hydro-elastic response of flexible marine propellers. [30]
+presented an optimization methodology for propellers considering FSI of the fluid and propeller blades
+using the panel method (PM), which is derived from BEM. A loosely coupled PM-FEM approach is
+used for the fluid-structure interaction between the hull wake and the propeller. While inviscid models
+have been demonstrated to be effective for making general design decisions for propellers because of low
+computational cost, they are unable to capture the vortex-shedding process which is an important feature
+of cavitating flows. In addition, multiple modeling decisions have to be made on a case-by-case basis
+for different propeller geometry and inflow conditions. Within the purview of viscous flow modeling,
+[36] used a tightly coupled CFD-FEM solver to study high Reynolds number flow over a flexible blade
+undergoing vortex-induced vibration. The authors presented the requirement of tightly-coupled FSI
+solvers for studying large-amplitude 3D vibrations at high Reynolds numbers.
+    Although hydrodynamic studies of cavitating flows over propellers abound in literature, only lim-
+ited examples of studies that consider FSI have been found. [25] used a one-way coupled commercial
+computational fluid dynamics (CFD) solver to determine hydrodynamic loads on a cavitating hydrofoil
+
+
+                                                      3
+undergoing prescribed pitching motion. [2] used a loose hybrid coupling to couple a commercial 2D
+URANS solver with a 2DOF hydrofoil model to study the effect of cavitation on the hydroelastic stabil-
+ity of hydrofoils. [59] used a similar approach to study the cavity shedding dynamics and flow-induced
+vibration over a hydrofoil section. Reasonable agreements were reported with experimental measure-
+ments. However, there is a need for a robust and accurate unified framework for the strongly-coupled
+FSI studies of cavitating flows over propellers.
+    The finite element method lends suitably to this purpose of modeling the caviating flows with fluid-
+structure interaction. It has long been staple for the study of structural deformations, and has also
+been successfully applied to fluid flow studies [32, 33]. However, not much work has yet been done
+on the modeling of cavitation using the finite element method. [6] presented a variational framework
+for cavitating flows applied to prescribed motions of hydrokinetic turbines. A monolithic approach
+was taken for the coupling of the cavitation TEM and flow equations. However, not much discussion
+has been made on the cavity collapse pressures, shedding dynamics or the numerical stability at high
+liquid-vapor density ratios seen in marine flows. Recently, Joshi and Jaiman [32] presented a variational
+finite element framework to study the 3D hydroelastic response of marine riser in turbulent marine
+flows, undergoing high-amplitude vortex-induced vibrations. A strongly-coupled partitioned approach
+was taken to solve the governing equations for the fluid flow, the structural deformation and the transport
+of the eddy viscosity. Further, Joshi and Jaiman [33] presented a positivity preserving variational (PPV)
+scheme for the numerical solution of two-phase flow of immiscible fluids. A discrete upwind operator
+was used locally in the interface region demonstrating oscillations. This acted in the form of added
+diffusion, ensuring positivity of the underlying element-level matrices. The scheme was demonstrated
+to be effective in reducing spurious pressure oscillations in fluids with high-density ratios. Numerical
+solutions of cavitating flows using TEMs can benefit from similar treatment. The current work extends
+this framework by introducing the physics involved in the modeling of cavitating flows.
+
+1.3. Current work and contributions
+    In the current work, we propose a novel finite element formulation for the numerical modeling of
+cavitating flows. The objective is to integrate numerical modeling of cavitation into the framework of
+the stabilized finite element methods. Two cavitation TEMs based on homogeneous flow theory are used
+to model finite mass transfer rates between the liquid and vapor phases by the process of cavitation. The
+cavitation TEMs used are by Merkle et al. [41] and Schnerr-Sauer [47]. We present stable linearizations
+of the two models for our proposed variational formulation. The linearized formulations are implemented
+in a variational finite element framework and the elemental matrices are imparted a positivity-preserving
+property for numerical stability in regions dominated by large density ratios. The fluid flow and cavitation
+solvers are coupled in a staggered partitioned manner for versatility, and predictor-corrector iterations
+are used for convergence stability and accuracy. A fully-implicit generalized-α time integration scheme
+[28] with user-controlled high-frequency damping is used to advance the solution in time, allowing for
+numerical stability at relatively coarse spatial and temporal discretizations. Consistent with the sugges-
+tions in [50], the efficacy of the proposed method is demonstrated with respect to the requirements for
+a robust computational method for cavitating flows. The requirements can be summarized as (i) the
+accurate prediction of the pressure field, (ii) the ability to handle large density ratios of the order of
+100-1000, and (iii) absence of spurious pressure spikes across the cavity interface.
+    In the sections that follow, the governing equations and the proposed formulation are first presented.
+Next, a benchmark test of spherical vaporous bubble collapse is used to verify the numerical implementa-
+tion. The implementation is then validated on a turbulent cavitating flow configuration over a hydrofoil
+section. Before concluding, the case of a pitching hydrofoil is considered to explore the compatibility of
+the formulation with FSI and its ability to predict flow features characteristic of cavitating flows. Finally,
+we close our paper with some concluding remarks.
+
+2. Numerical formulation and implementation
+
+In this section, we present a positivity preserving variational finite element implementation for the
+numerical solution of TEMs applied to cavitation modeling. In particular, we consider two types of
+TEM-based homogeneous mixture models classified as follows:
+   • Model A: Cavitation model with nonlinear mass transfer rate by Schnerr and Sauer [47]
+
+
+                                                      4
+   • Model B: Cavitation model with linear mass transfer rate by Merkle et al. [41]
+In the rest of manuscript, we shall refer to the models as A and B respectively. We design stable
+linearizations of models A and B for the numerical implementation within the proposed variational finite
+element framework.
+
+2.1. Governing equations
+The strong forms of the governing equations are presented before introducing the variational formulation.
+We consider the fluid physical domain Ωf (xf , t) with an associated fluid boundary Γf (t), where xf and
+t represent the spatial and temporal coordinates. The working fluid, consisting of the liquid and vapor
+phases, is assumed to be present in the form of a continuous homogeneous mixture. The phase indicator
+φf (xf , t) is used to represent the phase fraction of the liquid phase at any coordinate (xf , t) in the
+homogeneous two-phase liquid-vapor mixture. The fluid density (ρf ) and dynamic viscosity (µf ) are
+taken as linear combinations of φf
+                                                               
+                                         ρf = ρl φf + ρv 1 − φf ,                                     (1)
+                                                               
+                                        µf = µl φf + µv 1 − φf ,                                      (2)
+
+where ρl and ρv are the densities of the pure liquid and vapor phases, respectively. µl and µv are the
+dynamic viscosities of the liquid and the vapor phases.
+
+2.1.1. Cavitation TEM
+In the TEM approach, φf is obtained as the solution of a scalar transport equation, which can be written
+in the conservative form in the ALE framework as:
+
+                ∂φf                                    ṁ
+                          + φf ∇ · uf + uf − um · ∇φf = ,                           on (xf , t) ∈ Ωf
+                                               
+                                                                                                       (3)
+                 ∂t                                    ρl
+                      χ
+
+where χ is the referential coordinate system, uf = uf (xf , t) is the fluid velocity at each spatial point
+xf ∈ Ωf and um is the relative velocity of the spatial coordinates xf with respect to the referential
+coordinate system χ. The source term ṁ is representative of a finite mass transfer rate that governs the
+rates of destruction and production of liquid by the process of cavitation. Cavitation TEMs vary in the
+way ṁ is modeled.
+
+Cavitation Model A
+For model A by [47], ṁ is given as a non-linear function of φf and pf
+                            s             
+                     3ρl ρv         2
+                                            Cc φf (1 − φf ) max pf − pv , 0
+                                                                           
+             ṁA = f                f
+                     ρ RB 3ρl |p − pv |
+                                                                                                   
+                                                                f               f       f
+                                                                                              
+                                                         + Cv φ (1 + φnuc − φ ) min p − pv , 0         (4)
+
+Model A attempts to relate the finite mass transfer rate to the rate of growth/collapse of an equiv-
+alent spherical bubble under an external pressure field, using a simplification of the Rayleigh-Plesset
+equation. Cavitation is assumed to initiate from nucleation sites present in the flow by a heterogeneous
+nucleation process [7]. The initial concentration of nuclei per unit volume (n0 ) with an associated nuclei
+diameter(dnuc ) and is assumed to be a constant. It is also assumed that only vaporous cavitation occurs,
+and the effect of non-condensable gases is not considered. RB (xf , t) in Eq. (4) is representative of the
+equivalent radius of the vapor volume at the coordinates (xf , t), while φnuc is the phase fraction of the
+initial nucleation sites in an unit volume. These are calculated as
+
+                                                         1/3                   πn0 d3nuc
+                                                     f
+                              
+                                    3 1 + φnuc − φ                                 6
+                      RB =                                          and φnuc =                         (5)
+                                  4πn0     φf                                     πn0 d3nuc
+                                                                               1+
+                                                                                      6
+
+                                                           5
+The vapor phase at any spatial location is assumed to be present in the form of a concentration of bubbles
+with identical radii. The model requires as input the condensation coefficient Cc and the evaporation
+coefficient Cv , which require calibration for specific flow configurations. It has been applied to the study
+of different cavitating flow configurations, including the collapse of vaporous bubbles [19] and cavitating
+flow over hydrofoils [29].
+    We see from Eq. (4) that ṁA depends on the local pressure pf as
+
+                               pf − pv
+                        ṁA ∝ p                                        pf (xf , t) ∈ IR − {0}             (6)
+                                |pf − pv |
+
+It is observed that ṁA is not defined when pf = pv and can lead to numerical instability. In the current
+work, we take
+                                                         pf − pv
+                                     ṁA |pf =pv = lim p            =0                                (7)
+                                                  pf →pv |pf − pv |
+
+Cavitation model B
+For model B, ṁ is a linear function of both φf and the local pressure pf
+
+                                     ρ2l     φf
+                                                   min pf − pv , 0
+                                                                   
+                       ṁB = Cdest       1    2
+                                     ρv 2 ρl U∞ t∞
+                                                                  1 − φf
+                                                                           max pf − pv , 0
+                                                                                          
+                                                     + Cprod ρl 1     2
+                                                                                                          (8)
+                                                                2 ρl U∞ t∞
+
+where pv is the saturation vapor pressure, U∞ is the free-stream velocity and t∞ is the mean flow time-
+scale. For hydrofoils, t∞ is taken as t∞ = C/U∞ , where C is the chord length. Cdest and Cprod are
+semi-empirical coefficients influencing the rates of destruction and production of liquid by the process
+of cavitation. In the current work, we assume Cdest = 1 and Cprod = 80 [51, 25] . Model B has been
+derived using dimensional arguments for clusters of large bubbles and has been applied to macro-scale
+cavitation over hydrofoils [25, 6].
+
+2.1.2. Fluid momentum and mass conservation
+The unsteady Navier-Stokes equations for the fluid momentum and mass conservation can be written in
+an ALE framework as
+                    ∂uf
+               ρf         + ρf uf − um · ∇uf − ∇ · σ = f f ,                        on (xf , t) ∈ Ωf ,
+                                      
+                                                                                                          (9)
+                     ∂t χ
+                     ∂ρf
+                          + ρf ∇ · uf + uf − um · ∇ρf = 0,                          on (xf , t) ∈ Ωf ,
+                                               
+                                                                                                         (10)
+                     ∂t χ
+
+where f f is the body force applied on the fluid and
+
+                                                    σ = σ f + σ des                                      (11)
+
+where σ f and σ des are the Cauchy stress tensor for a Newtonian fluid and the turbulent stress tensor
+respectively, given by
+
+                                          σ f = −pf I + µf (∇uf + (∇uf )T ),                             (12)
+                                          des           f        f T
+                                      σ         = µT (∇u + (∇u ) ),                                      (13)
+
+where pf denotes the fluid pressure and µT is the turbulent viscosity. σ des is modeled using the Boussinesq
+approximation and in the current work a hybrid URANS-LES turbulence model is applied. The details
+of the turbulence model implementation can be found in Joshi and Jaiman [32].
+
+
+
+
+                                                            6
+2.1.3. Convective form of TEM and local fluid compressibility
+In the present work, the conservative form of the transport equation is re-arranged in the form a
+convection-reaction equation. Taking the material derivative of Eq. (1) in the ALE framework, we
+obtain                                                                          
+                                                            f
+                   ∂ρf                                  ∂φ                     f
+                        + uf − um · ∇ρf = (ρl − ρv )         + uf − um · ∇φ 
+                                                                        
+                                                                                              (14)
+                   ∂t χ                                  ∂t
+                                                                              χ
+
+Combining equations (3), (10) and (14), the following forms of the mass continuity equation and the
+phase indicator transport equation are obtained, which are used in the current implementation.
+                                                
+                                   f     1    1
+                              ∇·u =         −      ṁ,                 on (xf , t) ∈ Ωf ,      (15)
+                                         ρl   ρv
+                  ∂φf                           ρf
+                             + uf − um · ∇φf =                                     on (xf , t) ∈ Ωf ,
+                                      
+                                                     ṁ,                                                (16)
+                   ∂t                          ρl ρv
+                        χ
+
+It is observed that the divergence of the velocity field is no longer zero, and local dilation effects are
+introduced that are governed by the finite mass transfer rate. This local compressibility exists only
+within the two-phase mixture and the pure phases are incompressible, since for the cavitation models
+chosen no mass transfer occurs when φf equals 0 or 1.
+
+2.1.4. Turbulence viscosity modification
+The URANS implementations were developed for incompressible turbulent flows, and are not fully ca-
+pable of accounting for the local compressibility induced by the presence of vapor. For cavitating flows
+over hydrofoils, this leads to an over-prediction of the turbulent stresses at the cavity closure and has
+been reported by [15, 25]. This reduces the momentum of the characteristic re-entrant jet in cavitating
+flows and does not allow it to penetrate the cavity. Thus, the periodic cavity breakup and shedding is
+undermined and the cavity remains attached to the surface in a quasi-steady state. This has also been
+observed by the authors in preliminary investigations, although not presented here. Hence, in the current
+work the turbulent viscosity is modified in the presence of vapor. An approach similar to that adopted
+in [15] is taken. The turbulent viscosity µT is modified as
+                                             f (ρf )
+                                   µTmod =           µT                                                 (17)
+                                               ρf
+                                                              n
+                                                      ρv − ρf
+                                                    
+                                        f
+                                    f (ρ ) = ρv +                (ρl − ρv ) ,     n1                   (18)
+                                                      ρv − ρl
+A value of n = 10 is used in the current work, which has been shown to agree well with experimental
+observations of cavity shedding [15].
+
+2.1.5. FSI boundary conditions and fluid mesh deformation
+    In Section 5, we study cavitating flow over a pitching hydrofoil. We briefly review the FSI boundary
+conditions and the ALE mesh motion in the continuum setting. The modeling of FSI requires the
+satisfaction of the velocity continuity and traction equilibrium at the fluid-structure boundary Γfs . Let
+us consider a structural domain Ωs ⊂ Rd with an associated structural boundary Γs (0) at time t = 0.
+Let the mapping ϕs (xs , t) map the deformation of the structure from its initial configuration Ωs to a
+deformed configuration Ωs (t) at time t, where xs denote the material coordinates. We denote the initial
+                                       fs       f      s
+                      at t = 0 by Γ (0) = Γ (0) ∩ Γ (0). At time t the interface will then
+fluid-structure interface                                                                    be deformed
+as Γ (t) = ϕ Γ , t . The following kinematic and dynamic conditions are satisfied on Γfs
+     fs       s   fs
+
+
+                                       uf (ϕs (xs , t) , t) = us (xs , t) ,               ∀xs ∈ Γfs     (19)
+                 Z                         Z
+                             σ f · nf dΓ + σ s · ns dΓ = 0,                               ∀γ ⊂ Γfs      (20)
+                  ϕs (γ,t)                   γ
+
+where us is the velocity of the structural domain, nf and ns are the unit normals to the deformed fluid
+elements ϕs (γ, t) and their corresponding structural elements γ on the interface Γfs respectively. The
+structural stress tensor σ s is modeled depending on the type of material.
+
+
+                                                              7
+    The fluid spatial coordinates are updated to conform to the structural deformation. The motion
+of the coordinates which are not at Γfs is modeled as an elastic material in equilibrium and the mesh
+equation is solved as
+
+                             ∇ · σ m = 0,                                            on Ωf ,        (21)
+                                   η f = η fD ,                                      ∀xf ∈ Γm
+                                                                                            D       (22)
+                       h         T         i
+where σ m = (1 + km ) ∇η f + ∇η f + ∇ · η f I is the stress experienced at the fluid spatial coordi-
+nates due to the strain induced by the deformation of the interface, η f is the displacement of the fluid
+spatial coordinates. The amount of deformation of the spatial coordinates is controlled using the local
+stiffness parameter km . Dirichlet conditions for the fluid mesh displacement η fD are satisfied on the
+boundary Γm D.
+
+
+2.2. Temporal Discretization
+Both the fluid mass and momentum equations and the phase indicator transport equation are discretized
+in time using a generalized-α predictor-corrector time integration method [14, 28]. For linear problems,
+the generalized-α method can be second-order accurate and unconditionally stable. This also enables
+the use of a single parameter called the spectral radius ρ∞ , to achieve user-controlled high-frequency
+damping.
+
+2.2.1. Cavitation TEM
+Let ∂t φf,n+αm be the temporal derivative of φf at time tn+αm . Using                            f
+                                                                      the generalized-α method, φ is
+                                                               n n+1
+solved for at the n + α time-level and integrated in time t ∈ t , t   according to the rules
+
+                               φf,n+1 = φf,n + ∆t∂t φf,n + γ∆t(∂t φf,n+1 − ∂t φf,n ),
+                           ∂t φf,n+αm = ∂t φf,n + αm (∂t φf,n+1 − ∂t φf,n ),                        (23)
+                                  f,n+α        f,n           f,n+1        f,n
+                              φ           =φ         + α(φ           −φ         ),
+
+where ∆t is the time step size and ∂t φf,n+αm is the temporal derivative of φf at the n + αm time level.
+αm , α and γ are generalized-α parameters based on ρ∞ [14].
+The transport equation is arranged in the following convection-reaction form for numerical solving
+
+              G(∂t φf,n+αm , φf,n+α ) = ∂t φf,n+αm + uf − um · ∇φf,n+α + sφf,n+α − f = 0,
+                                                            
+                                                                                                   (24)
+
+
+where uf − um is the convection velocity. The reaction coefficient s and the source term f for model A
+are given by
+              s                                                                               
+            3        2                 f       f
+                                                                            f       f
+                                                                                             
+   sA = −                     Cc (1 − φ ) max p − pv , 0 + Cv (1 + φnuc − φ ) min p − pv , 0 , (25)
+           RB 3ρl |pf − pv |
+   fA = 0.                                                                                          (26)
+
+while for model B, we have
+
+                      ρf
+                                                                                          
+                              ρl Cdest                             Cprod
+                sB =       −                 min (p − pv , 0) + 1          max (p − pv , 0) ,       (27)
+                      ρv     ρv 12 ρl U∞
+                                       2 t
+                                           ∞
+                                                                      2
+                                                                2 ρl U∞ t∞
+                      ρf
+                                                        
+                             Cprod
+                fB =                   max  (p − pv , 0)  .                                         (28)
+                      ρv 12 ρl U∞
+                                2 t
+                                    ∞
+
+
+2.2.2. Navier-Stokes equations
+The Navier-Stokes equations are also discretized using the generalized-α time integration for consistency
+with the phase indicator transport equation. The variational formulation employs the following relations
+
+
+
+                                                                8
+                                         
+for time integration during t ∈ tn , tn+1
+
+                                     uf,n+1 = uf,n + ∆t∂t uf,n + γ∆t(∂t uf,n+1 − ∂t uf,n ),                            (29)
+                                      f,n+α        f,n            f,n+1          f,n
+                                  u           =u         + α(u              −u         ),                              (30)
+                                  f,n+αm               f,n                  f,n+1           f,n
+                              ∂t u            = ∂t u         + αm (∂t u             − ∂t u        ).                   (31)
+
+The semi-discrete forms of the Navier-Stokes equations are written as
+
+               ρf ∂t uf,n+αm χ + ρf uf,n+α − um,n+α · ∇uf,n+α − ∇ · σ n+α − f n+α = 0,
+                                                    
+                                                                                                                       (32)
+                                                                              
+                                                                       1    1
+                                                        ∇ · uf,n+α −      −      ṁ = 0,                               (33)
+                                                                       ρl   ρv
+
+2.3. Spatial discretization and variational statement
+    Next, we present the stabilized variational statements of the governing equations. We first present the
+positivity preserving variational form of the cavitation model, followed by the Navier-Stokes equations.
+The stabilized variational form for the incompressible Navier-Stokes has been discussed in detail in other
+work [32, 31], which we shall not reproduce here. However, the presence of the non-zero divergence of
+the fluid velocity introduces additional terms to the formulation, which merits a brief discussion.
+
+2.3.1. Cavitation TEM
+    The fluid computational domain Ωf is spatially discretized into nel number of elements such that
+Ω = ∪ne=1
+  f     el
+           Ωf,e and ∅ = ∩ne=1 el
+                                 Ωf,e . The trial solutions are taken from from the space S h , which equal the
+given Dirichlet boundary condition at the boundary ΓD . The test functions are taken from the space V h ,
+which vanish on the Dirichlet boundary. We state the variational form of the phase indicator transport
+equation to find φfh (xf , tn+α ) ∈ S h such that ∀wh ∈ V h ,
+   Z                                                                             
+               f,n+αm            f,n+α     m,n+α         f,n+α        f,n+α
+                                                                            − wh f dΩf
+                                                  
+       wh ∂t φh       + wh u            −u          · ∇φh      + wh sφh
+   Ωf
+    Xnel Z                                                                                       
+                        uf,n+α − um · ∇wh τφ ∂t φf,n+αm h + uf,n+α − um · ∇φf,n+α     f,n+α
+                                                                                                    dΩf,e
+                                                                                             
+  +                                                                         h     + sφh     − f
+              f,e
+      e=1 Ω
+       n                           f,n+α                          
+         el
+                   |Rφ | add        u      − um ⊗ uf,n+α − um
+      X     Z
+  +             χ        k ∇wh ·
+                      f| s                    f,n+α − um ) |2
+                                                                       · ∇φhf,n+α dΩf,e                                (34)
+    e=1 Ω
+            f,e   |∇φ h                  | (u
+     n                                                                    
+       el
+                                           uf,n+α − um ⊗ uf,n+α − um
+                                     
+                     |Rφ |
+    X     Z
+  +             χ     f,n+α c
+                              add
+                             k ∇wh · I −               f,n+α − um ) |2
+                                                                                · ∇φf,n+α
+                                                                                    h     dΩf,e
+    e=1    Ωf,e   |∇φ h    |                       | (u
+  = 0,
+
+where the first line represents the standard Galerkin finite element terms. The second line consists of
+linear stabilization terms with the stabilization parameter τφ given by [53]
+                                               2                                                        −1/2
+                                            2                 f     m
+                                                                                      f    m
+                                                                                                      2
+                               τφ =                   + u −u                ·G u −u                 +s             ,   (35)
+                                            ∆t
+where G is the element contravariant metric tensor, which is defined as
+
+                                                                   ∂ξ T ∂ξ
+                                                             G=            ,                                           (36)
+                                                                   ∂xf ∂xf
+where xf and ξ are the physical and parametric coordinates respectively. Rφ is the residual of the phase
+indicator transport equation given as
+
+                       Rφ = ∂t φhf,n+α + uf,n+α − um · ∇φf,n+α   + sφf,n+α
+                                                     
+                                                            h         h    − f.                     (37)
+
+The linear stabilization terms are used to address spurious oscillations in the solution when convection
+and reaction effects are dominant. However, separate treatment is required to address oscillations in
+
+
+                                                                     9
+the solution near the regions of high gradients [33]. Across the cavity interface, the transition from the
+liquid to the vapor phase takes place over the span of a few elements, and the spatial gradient of φf is
+very high. As seen in Eq. (1) and Eq. (2), physical properties of the fluid such as the density and the
+viscosity are obtained as weighted linear interpolations of φf . Unbounded oscillations in φf can result in
+negative values of ρf and µf , which are unphysical and can induce numerical instability. To address this,
+we introduce additional non-linear stabilization terms that impart a positivity property to the underlying
+element-level matrices. The third and fourth lines of Eq. (34) contain the positivity preserving nonlinear
+stabilization terms in the streamwise and crosswind directions respectively[33]. These essentially act as
+added diffusion in the region of high gradients and ensure that the element-level matrix is an M -matrix.
+    The PPV parameters χ, ksadd and kcadd for the phase indicator transport equation are obtained as:
+                                2
+                  χ=                        ,                                                       (38)
+                     |s|h + 2| (uf − um ) |
+                                                      
+                            || uf − um | − τφ | uf − um |s|h                      sh2
+                                                                                        
+             ksadd = max                                     − τφ | uf − um |2 +
+                                                                            
+                                                                                      ,0 ,          (39)
+                                              2                                     6
+                                      
+                            | uf − um |h sh2
+                                                   
+             kcadd = max                     +    ,0 ,                                              (40)
+                                   2            6
+                  
+where | uf − um | is the magnitude of the convection velocity and h is the characteristic element length
+[31]. We next present the Navier-Stokes equations and its variational form for the two-phase solver.
+
+2.3.2. Navier-Stokes equations
+The trial solution is taken from the function space S h , the values of which satisfy the Dirichlet boundary
+condition at the Dirichlet boundary ΓD . Let V h be the space of test functions which vanish on ΓD .
+We formulate the variational statement for the fluid flow equations to find [un+α h    , pn+1
+                                                                                          h   ] ∈ S h such that
+                 h
+∀[ψ h , qh ] ∈ V ,
+             Z                                                        
+                   f       f     f,n+αm      f   f,n+α   m         f,n+α
+                 ψ h · ρ ∂t uh            + ρ uh       −u     · ∇uh        dΩ
+              Ωf                        χ
+               Z                         Z                     
+             +       ∇ψ fh : σ n+α
+                               h    dΩ +         qh ∇ · uf,n+α
+                                                          h       dΩ
+               Ωf                        Ωf (tn+1 )
+              n el Z                                                                  nel Z
+              X        τm  f  f,n+α           
+                                                        f
+                                                                                    X
+          +               f
+                               ρ  u h    −  u m
+                                                  · ∇ψ  h  +  ∇q h   · R m  dΩ   e
+                                                                                   +          ∇ · ψ fh τc ρf Rc dΩe   (41)
+            e=1 Ω
+                     f  ρ                                                            e=1 Ω
+                                                                                            e
+
+             nel Z                                        nel Z
+            X                                            X         ∇ψ h
+          −            τm ψ h · (Rm · ∇un+αh    )dΩe −                    : (τm Rm ⊗ τm Rm )dΩe
+            e=1    Ω e
+                                                         e=1   Ωe  ρ(φ)
+            Z                          Z                          Z                    
+                    f       f,n+α             f     f,n+α                    1       1
+          =       ψh · f          dΩ +       ψh · h         dΓ +       qh         −       ṁf,n+α dΩ
+               Ωf                        f
+                                        ΓN                           f       ρ l    ρ v
+                                                                  |Ω                {z               }
+
+where the first and second lines contain the standard Galerkin finite element terms of the momentum
+and the continuity equation. The third line contains the Galerkin Least Squares stabilization terms for
+the momentum and mass continuity equations. The fourth line contains stabilization terms based on
+the multi-scale argument [26, 24]. The fifth line contains the Galerkin terms for the body force and the
+Neumann boundary in the momentum equation. The term in under-braces corresponds to the Galerkin
+projection of the term in the mass conservation equation dependent on pf , and has been introduced in
+this formulation. The element-wise residual of the momentum and the continuity equations denoted by
+Rm and Rc respectively are given by
+
+               Rm (uf , pf ) = ρf ∂t un+α   + ρf uf,n+α − um · ∇uf,n+α − ∇ · σ hf,n+α − f f,n+α
+                                                               
+                                       h
+                                          m
+                                                                    h                     h     ,   (42)
+                                                       
+                                                1    1
+            Rc (uf , pf , φf ) = ∇ · uf,n+α
+                                      h     −      −      ṁf,n+α .                                 (43)
+                                                ρl   ρv
+
+
+
+
+                                                            10
+τm and τc are stabilization parameters [8, 57, 18] defined as
+                                    2                       2     −1/2
+                                   2                       µ(φ)
+                          τm =           + uh · Guh + CI           G:G       ,                         (44)
+                                   ∆t                      ρ(φ)
+                                   1
+                           τc =         ,                                                              (45)
+                                tr(G)τm
+
+where CI is a constant derived from the element-wise inverse estimate [23] and tr(G) denotes the trace
+of G.
+
+2.4. Finite element matrix form
+The Navier-Stokes equations are coupled with the phase fraction transport equation in a partitioned
+manner as shown in Eq. (46) and Eq. (47). The equations are linearized with a Newton-Raphson
+technique to solve for the incremental velocity, pressure and phase indicator which are advanced in time
+using the Generalized-α time integration method. The linearized matrices for the fluid flow and the
+phase indicator transport equations are arranged in the form
+
+                                                    ∆uf,n+α
+                                                                     
+                                 K Ωf GΩf                            Rm
+                                                               =                                    (46)
+                                 −GTΩf C Ωf         ∆pf,n+1          Rc
+
+                                         [K φ ] {∆φf,n+α } = {Rφ }                                     (47)
+where K Ωf is the stiffness matrix of the momentum equation, GΩf is the discrete gradient operator and
+GTΩf is the divergence operator. C Ωf consists of the pressure-pressure stabilization term and the terms
+in the mass continuity equation having dependency on the pressure. K φ is the stiffness matrix for the
+phase indicator transport equation, consisting of the transient, convection, reaction, linear stabilization
+terms and the non-linear PPV stabilization terms. ∆uf,n+α , ∆pf,n+1 and ∆φf,n+α are the increments
+in velocity, pressure and the phase indicator respectively.
+Linearization of the phase indicator transport equation requires the derivative of the terms in Eq. (2.2.1)
+with respect to φf,n+α .
+
+                                                                :0
+                                                                                      0
+                       ∂ ∂t φf,n+αm
+                                                 
+                                        ∂ uf − um  · ∇φ    
+                                                         f,n+α
+                                                                   ∂ sφf,n+α
+                                                                             
+               ∂G                                                               ∂f  
+                                                                                      >
+                     =                +                        +             −                     (48)
+             ∂φf,n+α     ∂φf,n+α          ∂φf,n+α               ∂φf,n+α     ∂φf,n+α
+                                                                                
+                                          
+                        αm      ∂ sφf,n+α
+                     =       +                                                                         (49)
+                       αγ∆t       ∂φf,n+α
+where the derivative of the transient term reduces to a constant obtained from the generalized-α relations
+in Eq. (23). Owing to the symmetrical property of second order cross-derivatives,
+                                                                                        the convective term
+                                                            ∂ sφf,n+α
+also reduces to zero. The derivative of the reaction term                needs to be calculated. Similarly,
+                                                              ∂φf,n+α
+                                                                             ∂ ṁf,n+α
+in the linearization of the mass continuity equation we encounter the term             . Care must be taken
+                                                                             ∂pf,n+1
+                          ∂ ṁ        ∂ sφf,n+α
+in forming the terms       f,n+1
+                                 and              for a stable linearization of the matrices C Ωf and K φ
+                         ∂p            ∂φf,n+α
+respectively. In model A, ṁ varies non-linearly with both p and φf , along with a discontinuity at p = pv .
+Model B presents a simpler linearization with ṁ being a linear function of both p and φf . We propose
+linearlizations for the said terms in Tables. (1) and (2) respectively. The presented linearlizations have
+been tested to be stable over a range of temporal and spatial discretizations on two different cavitating
+flow configurations.
+
+
+2.5. Implementation details
+    Algorithm 1 shows the algorithm for the staggered partitioned coupling of the implicit Navier-Stokes
+and cavitation solvers. This provides two unique advantages compared to monolithic couplings - (i)
+simplicity of linearization and implementation, and (ii) the flexibility to couple additional governing
+
+
+                                                    11
+                                                  Model A                                               Model B
+
+                                                                                                            1 − φhf,n+α
+                                                              s
+                                                       ρl ρv          3
+     pn+1
+      h   > pv               Cc φhf,n+α (1 − φhf,n+α ) f                                            Cprod ρl
+                                                      ρ RB 2ρl pn+1                                          1
+                                                                             
+                                                                    h   − pv                                   ρl U∞2 t
+                                                                                                                       ∞
+                                                                                                             2
+                                                                                                           2 φf,n+α
+                                                                 s
+                                                   f,n+α ρl ρv           3                               ρ
+     pn+1
+      h   < pv           Cv φf,n+α
+                             h      (1 + φ nuc −  φh      )                                         Cdest l       h
+                                                            ρf RB 2ρl pv − pn+1                          ρv 1
+                                                                                
+                                                                             h                                 ρl U∞2 t
+                                                                                                                        ∞
+                                                                                                             2
+                                                      pn+1 − pv
+     pn+1
+      h   = pv                  0, using limpn+1 →pv q h         =0                                            0
+                                             h
+                                                       pn+1
+                                                         h  − pv
+
+                                              ∂ ṁf,n+α
+                                   Table 1:             in linearized matrix C Ωf
+                                              ∂pf,n+1
+
+
+                                           Model A                                                 Model B
+                                                   s
+                                                      2 pn+1
+                                                                   
+                                        f,n+α    3       h   − pv                         ρf Cprod
+     pn+1                                                                                                   pn+1
+                                                                                                                      
+      h   > pv              −Cc (1 − 2φh      )                                                              h   − pv
+                                                RB         3ρl                            ρv 1       2 t
+                                                                                                ρl U ∞   ∞
+                                                      s                                       2
+                                                        2 pv − pn+1
+                                                                     
+                                                                                           f
+                                                    3                                     ρ ρl Cdest
+     pn+1                Cv (1 + φnuc − 2φhf,n+α )                h
+                                                                                                              pn+1
+                                                                                                                        
+      h   < pv                                                                           − 2                   h   − pv
+                                                   RB         3ρl                          ρv   1      2 t
+                                                                                                  ρl U∞   ∞
+                                                                                                2
+                                                  pn+1 − pv
+     pn+1
+      h   = pv              0, using limpn+1 →pv q h         =0                                         0
+                                         h
+                                                   pn+1
+                                                     h  − pv
+
+                                              ∂ sφf,n+α
+                                                          
+                                  Table 2:                    in linearized matrix K φ
+                                               ∂φf,n+α
+
+
+equations as demanded by the case being studied. For example, in Sections 4 and 5, the additional
+equations for turbulence modeling and the ALE mesh update are similarly coupled using a staggered
+partitioned approach. For stable and accurate convergence, non-linear predictor-multicorrector iterations
+are performed within each time step. Let us consider the time level tn and the associated velocity
+uf (x, tn ), pressure pf (x, tn ) and phase indicator φf (x, tn ) fields. Each non-linear predictor-corrector
+iteration consists of one pass through the steps [A], [B], [C] and [D]. In step [A] of the predictor-
+corrector iteration k, a predictor fluid velocity uf,n+1                   f,n+1
+                                                      (k+1) and pressure p(k+1) is obtained from the solution
+of the Navier-Stokes equations(Eq. (46)). These are passed to the cavitation solver in step [B]. An
+updated phase indicator φf,n+1  (k+1) is obtained in step [C] by solving Eq. (47), which is then passed to
+the Navier-Stokes solver in step [D]. This updated phase indicator value is used to interpolate the fluid
+density and dynamic viscosity, and prepare the Navier-Stokes matrices for the next iteration k + 1. This
+cyclic process is continued till the solvers have achieved the convergence criteria. Then the coupled solver
+is advanced to the next time level tn+1 .
+
+
+
+
+                                                              12
+Algorithm 1 Partitioned coupling of implicit Navier-Stokes and cavitation solvers
+Input: uf,0 , pf,0 , φf,0
+for n ← 0 to nlast do
+    Predict
+         solution                               
+            f,n+1  f,n+1  f,n+1
+         u(0)     p(0)   φ(0)     ← uf,n pf,n φf,n
+
+    Interpolate density and viscosity fields
+         ρf (φf,n+1   f  f,n+1
+              (0) ), µ (φ(0) )
+
+
+    for k ← 0 to convergence/kmax do
+
+
+               [A] Navier-Stokes Solver                                     [C] Cavitation Solver
+
+           1. Interpolate solution                         [D]        1. Interpolate solution
+                f,n+α
+               u(k+1) ← uf,n + α(uf,n+1 − uf,n )                          φf,n+α
+                                                                           (k+1) ← φ
+                                                                                     f,n
+                                                                                         + α(φf,n+1 − φf,n )
+                                   (k)                    φn+1
+                                                           (k+1)
+                                                                                              (k)
+                         f,n+1
+               pf,n+1
+                (k+1) ← p(k)
+
+           2. Solve                                                   2. Solve
+              ∆uf,n+α and ∆pf,n+1 in Eq. (46)                            ∆φf,n+α in Eq. (47)
+
+           3. Correct solution
+               f,n+α                                 Non-linear
+              u(k+1) ← uf,n+α
+                          (k+1) + ∆u
+                                     f,n+α
+                                                                      3. Correct solution
+                                                      iterations
+               pf,n+1    f,n+1
+                (k+1) ← p(k+1) + ∆p
+                                    f,n+1
+                                                                         φf,n+α      f,n+α
+                                                                          (k+1) ← φ(k+1) + ∆φ
+                                                                                              f,n+α
+
+
+           4. Update solution
+                f,n+1          1
+              u(k+1)  ← uf,n + (uf,n+α   − uf,n )
+                               α (k+1)                                4. Update solution
+                                                           [B]                           1
+              pf,n+1    f,n+1
+               (k+1) ← p(k+1) + ∆p
+                                   f,n+1
+                                                                         φf,n+1
+                                                                          (k+1) ← φ
+                                                                                    f,n
+                                                                                        + (φf,n+α − φf,n )
+                                                                                         α (k+1)
+                                                    un+1      n+1
+                                                     (k+1) , p(k+1)
+
+
+
+    end do
+
+end do
+
+    A similar partitioned iterative coupling is used between the ALE fluid-cavitation and the structural
+displacement. In the current study, the structural displacement is dictated by the prescribed motion.
+Alternatively, for fully-coupled FSI studies the structural displacement can be obtained by solving the
+governing equations for the structural mechanics as presented in Joshi and Jaiman [32]). At time tn ,
+let us consider a predictor structural displacement η s (xs , tn ) obtained from the structural update in
+the Lagrangian reference frame. These structural displacements are then passed to the fluid solvers,
+while satisfying kinematic conditions at the fluid-structure interface Γfs as follows. At the time tn+1 , the
+displacement η f of the fluid spatial coordinates (i,e., Eulerian mesh coordinates) at the wetted boundary
+Γfs are equated to the structural displacement η s .
+
+                             η f,n+1 = η s ,                             on Γfs                          (50)
+
+In addition, the velocity continuity is satisfied at the interface is satisfied at the time tn+α as
+
+                            uf,n+α = um,n+α ,                              on Γfs                        (51)
+
+
+
+                                                     13
+with the mesh velocity at the interface evaluated as
+                                      η f,n+1 − η f,n
+                         um,n+α =                     ,                              on Γfs               (52)
+                                            ∆t
+Away from the interface Γfs and any Dirichlet conditions on η f on the Dirichlet boundary Γm    D , Eq. (21)
+is solved for updating the fluid spatial coordinates. The flow-cavitation equations are then solved with
+the updated kinematic boundary conditions and the displaced fluid spatial coordinates. The updated
+hydrodynamic forces are passed to the structural solver to correct the deformations. This sequence is
+repeated iteratively till converged solutions are obtained.
+    For the finite element discretization of the variables uf , pf and φf , we consider equal-order interpo-
+lations. The Harwell-Boeing sparse matrix format is used to form and store the matrices for the linear
+system of equations. A Generalized Minimal RESidual (GMRES)[46] algorithm is used to solve the linear
+system. We observe that 2-3 non-linear iterations(as described in Algorithm (1)) are sufficient to obtain
+a converged solution at each time-step. The solver uses communication protocols based on standard
+message passing interface [1] for parallel computing on distributed memory clusters.
+
+3. Numerical verification and convergence
+A stabilized numerical method for the solution of cavitating flows has been presented. In this section we
+verify the implementation and discuss its convergence and efficacy.
+
+3.1. Analytical solution of vaporous spherical bubble collapse
+The numerical implementation is verified by comparison with the analytical solution of the Rayleigh-
+Plesset equation for spherical bubble dynamics. It has influenced several works on the study of cavitation
+and bubble dynamics, and has seen many adaptations over the last century. We present here only salient
+features relevant to the current study and interested readers are directed to comprehensive texts such as
+[7, 17].
+    We consider the case of an iso-thermal collapse of a spherical vaporous bubble. A bubble of radius
+R0 is initialized in an infinite domain of liquid with a constant far-field pressure p∞ . It is assumed that
+the bubble contents are homogeneous and consist only of saturated vapor and no non-condensable gases.
+It is also assumed that the pure liquid is incompressible. In the absence of any non-condensable gases,
+the uniform pressure pB (t) inside the bubble equals pv . Fig. (2) shows the schematic of the domain.
+Spherical symmetry is assumed and a one-dimensional analysis is performed along the radial direction.
+
+                                                                           u(r, t)
+                                                                    r
+                                                                        p(r, t)
+                  Liquid
+
+                                      V apor
+
+
+                                                                                         r∞ , p∞
+
+
+
+                                               pB (t) = pv
+                                                                         R(t)
+
+                                     Liquid − vapor interf ace
+
+             Figure 2: Representative schematic for iso-thermal collapse of a vaporous spherical bubble
+
+    Using mass conservation in the incompressible liquid outside the bubble, the radial outward velocity
+u(r, t) at a radial distance r from the center of the bubble can be shown to follow an inverse square law
+of the form
+                                               u(r, t) ∝ 1/r2                                        (53)
+
+
+                                                          14
+Assuming that the liquid at the interface is in thermal equilibrium with the vapor at the saturation
+temperature, no mass transfer in the form of evaporation or condensation occurs at the interface. Thus,
+at the interface the velocity u(R, t) = dR/dt. Thus Eq. (53) can be written as
+
+                                                            R2 dR
+                                             u(r, t) =                                               (54)
+                                                            r2 dt
+where R(t) is the bubble radius. Momentum conservation in the r-direction is given by
+                                                                     
+                             1 ∂p    ∂u    ∂u       1 ∂      2 ∂u    2u
+                           −       =    +u    − νl 2       r        − 2                              (55)
+                             ρl ∂r   ∂t    ∂r       r ∂r       ∂r     r
+
+Substituting the expression for u from Eq. (54) the following relation is obtained
+                                                     2 
+                                                                 R4     R 2 d2 R
+                                                                   
+                                 1 ∂p           dR          R
+                               −       =2                      −      +                              (56)
+                                 ρl ∂r          dt          r2   r5     r2 dt2
+Assuming surface tension and viscous effects to be negligible, and the absence of any mass transfer at
+the interface, pr=R = pB (t) = pv . Using this assumption, spatial integration of Eq. (56) between r = R
+and r → ∞, gives the well-known Rayleigh equation [44]
+                                                                           2
+                                               d2 R 3
+                                                                  
+                                     pv − p∞                          dR
+                                             =R 2 +                                                  (57)
+                                        ρl     dt   2                 dt
+
+Eq. (57) can be integrated to obtain the interface velocity during the collapse
+                                            s
+                                                                R3
+                                                                  
+                                    dR         2 pv − p∞
+                                        =−                  1 − 03                                   (58)
+                                    dt         3    ρl          R
+
+The interface acceleration is obtained as
+                                            d2 R   pv − p∞ R03
+                                                 =                                                   (59)
+                                            dt2       ρl   R4
+Using the kinematic relations in Eq. (58) and Eq. (59), Eq. (56) can be integrated between r (in the
+liquid outside the bubble) and r → ∞ to obtain the pressure p(r, t) at the radial distance r from the
+centre of the bubble
+                                                  R3     R 1 R4         R3
+                                                                
+                          p(r, t) − p∞     4
+                                       =−      1 − 03      −     4
+                                                                     − 20                        (60)
+                            p∞ − pv        3      R      r    4r       R r
+In the absence of thermal effects and non-condensable gas content, we encounter the special case of a
+vaporous bubble collapsing to zero volume. The total time ttc taken by such a bubble to collapse from
+an initial radius R0 is presented by Rayleigh’s relation [44]:
+                                                                     1/2
+                                                              ρl
+                                      ttc = 0.915R0                                                  (61)
+                                                            p∞ − pv
+
+3.2. Numerical case setup
+    As we discussed in Section 1, the numerical modeling of cavitation requires careful consideration of
+the cavitation model based on the spatial-temporal scales of the particular flow configuration. We use
+cavitation model A for the numerical study of this case of micro-scale bubble collapse because of its
+origins in the Rayleigh-Plesset equation. In addition, model A has been previously used to study this
+configuration in [19], where an implementation based on the finite volume method was used. For com-
+parison of the efficacy of the present variational finite element implementation, we set up our numerical
+case using similar geometrical parameters and model coefficients as in [19].
+    For the numerical study we consider a 3D spherical domain of R∞ = 0.5m, consisting of quiescent
+liquid. A spherical vaporous bubble of radius R0 = 4 × 10−4 m is initialized in the centre of the domain.
+The spherical domain is discretized using 840264 hexahedral elements, with 49 nodes in the radial
+direction resolving the initial bubble. The initial phase indicator and pressure inside the bubble are set
+
+
+                                                       15
+to 0.01 and pv = 2320Pa respectively, corresponding to the vapor phase. Outside the bubble, the phase
+indicator is set to 1. The pressure in the liquid is initialized according to Eq. (60). Fig. (3) shows the
+initial conditions for the phase indicator. A far-field pressure P∞ = 1 × 105 Pa is weakly enforced over
+the outer surface boundary boundary of the domain using a traction boundary condition. The densities
+of the pure liquid and vapor phases are taken as ρl = 1000 kg m−3 and ρv = 0.01389 kg m−3 , giving a
+               ρl
+density ratio     ≈ 72000. The dynamic viscosities of the two phases are set to µl = 0.001 kg m−1 s−1
+               ρv
+and µv = 10−5 kg m−1 s−1 . The model parameters n0 and dnuc are assumed to be 108 and 10−4 m
+respectively. The condensation and evaporation coefficients are set to Cc = Cv = 100.
+
+
+
+
+Figure 3: Sliced octant of domain showing the initial phase indicator values. Inlay showing a close-up of the bubble at the
+centre of the domain. Inside the bubble, the pressure is initialized to the vapor pressure pv , with φf = 0.01 corresponding
+to the vapor phase. Outside the bubble, the initial pressure has a continuous distribution according to Eq. (60) and a
+constant φf = 1 corresponding to the liquid phase.
+
+
+
+3.3. Results and discussion
+The results of the numerical study are first compared to the exact solution of Eq. (58). Fig. (4a) shows
+the evolution of the bubble radius R(t) with time. In the numerical study, we consider the bubble radius
+to be the effective radius of the volume of vapor in the domain.
+                                                         Z                     1/3
+                                                      3             f
+                                                                           f
+                                           R=                  1 − φ dΩ                                                (62)
+                                                     4π   Ωf
+
+Since noevaporation
+                   occurs outside the bubble, and no convection of vapor occurs though the boundary
+          ∂φf
+at R∞          = 0 , the only vapor content in the domain is in the bubble. This is also confirmed later
+          ∂r
+in Fig. (6a). Thus, Eq. (62) is seen to represent the bubble radius well. The bubble radius and the
+solution time are non-dimensionalized using the initial bubble radius R0 and the Rayleigh collapse time
+ttc respectively. We consider predictions obtained using four different values of the numerical time-step
+∆t. It can be observed from Fig. (4a) that solutions obtained using ∆t ≤ 1 × 10−7 s are able to capture
+the evolution of the bubble radius well. To proceed, we sample the error between the numerical and exact
+bubble radius at four instances during the collapse process. These sampling instances correspond to the
+physical times 0.405ttc , 0.810ttc , 0.945ttc and 0.972ttc . We compute the Root Mean Square Percentage
+
+
+
+                                                               16
+Error (RMSPE) using the sampled results as
+                                            v
+                                            u    n
+                                            u1 X
+                                    RMSPE = t  ·      2
+                                                    ∆Rrel,i · 100%                                        (63)
+                                              n i=1
+
+with
+                                                       Rnum,i
+                                           ∆Rrel,i =            −1                                        (64)
+                                                       Rexact,i
+where Rnum,i is the numerically obtained bubble radius and Rexact,i is the exact solution and i denotes
+the index of the sampling time. Figure (4b) shows the calculated RMSPE for different values of ∆t. We
+observe that the RMSPE is below 2.5% for ∆t ≤ 5 × 10−8 s, indicating good agreement with the exact
+solution. Thus, for the rest of this study we present results obtained with ∆t = 5 × 10−8 s.
+
+Remark 1. The solution is observed to be convergent and stable across a range of time-step sizes, even
+at large values of the order of ∆t = 1 × 10−6 s. No numerical oscillations are seen in the solution fields
+in the domain. [19] reported the presence of spurious pressure pulses in the domain for ∆t > 5 × 10−8 s.
+We note the efficacy of the present implementation in suppressing these spurious oscillations.
+    We next look at the predicted pressure field, which is another quantity of interest in cavitating flows.
+It is well known that the cavity collapse process can result in high pressures in the domain, several times
+the magnitude of the collapse driving pressure p∞ . Thus, for any effective study of the fluid-structure
+interaction and noise effects in cavitating flows, it is important that the cavitation solver is able to
+                                                                                                      pf − p∞
+accurately capture the pressure field. Figure (5a) shows the non-dimensional pressure Π =
+                                                                                                      p∞ − pv
+in the domain at different times during the bubble collapse, compared to the analytical solution of
+Eq. (60). The pressure pf is taken in the radial direction along the z-coordinate axis, with r = 0 at the
+center of the bubble. The numerically obtained pressures are observed to be in good agreement with
+the analytical solution. The peak pressures are close to the expected values, and an improvement in
+accuracy is obtained compared to results presented in [19]. No spurious spikes or numerical oscillations
+are observed in the pressure.
+    However, it is observed that at the final stages of the collapse process, the pressure inside the bubble is
+higher than pv . This deviates from the assumption that the bubble pressure pB (t) equals pv at all times.
+Increasing the coefficients Cc and Cv appears to resolve this. Fig. (5b) compares the pressure profile at
+t = 0.945τR for three values of the evaporation and condensation coefficients. At Cc = Cv = 175, the
+pressure profile nearly matches the analytical solution. The pressure inside the bubble is also observed
+to approach closer to the theoretical value of the vapor pressure. On further increasing the Cc = Cv
+to 250, the vapor pressure inside the bubble is recovered. However, the peak pressure is observed to be
+under-predicted. Thus, a systematic tuning of the semi-empirical coefficients is required, which is one of
+the limitations of such phenomenological models. However, further tuning of these parameters is beyond
+the scope of the current work.
+    Unlike in [19] where spherical symmetry was assumed in the numerical simulation, in the current
+study we consider the full 3D spherical domain. Numerical discretization and the weakly enforced far-
+field pressure boundary condition can introduce asymmetry in the solution field. To determine the
+ability of the solver to preserve the symmetrical nature of the solution, the non-dimensional pressure Π
+is plotted along the three cartesian directions. Fig. (5c) shows the comparison of Π (at t = 0.972ttc ,
+Cc = Cv = 100) in the x, y and z directions as a function of the distance from the centre of the bubble.
+It is observed that the 3D solver is able to naturally preserve the symmetry of the collapsing bubble.
+Remark 2. We note the ability of the present implementation to accurately predict the pressure in the
+domain, and the absence of spurious pressure oscillations across the bubble interface. The vapor pressure
+inside the cavity is also recovered, although it requires careful calibration of the model coefficients. It is
+possible that an adaptive calibration (e.g., deep learning models [42, 9])) of these coefficients can aid in
+generalizing the model to multiple flow configurations. This can be explored in future studies.
+Next, we investigate the predicted values of the phase indicator φf in the domain. As discussed previously,
+presence of large spatial gradients of φf across the bubble interface can result in unbounded numerical
+oscillations in the density field, and in turn the pressure field. Fig. (6a) shows the distribution of φf along
+
+
+                                                       17
+                                                            (a)
+
+
+
+
+                                                            (b)
+
+Figure 4: Numerical assessment of spherical bubble collapse problem: (a) comparison of bubble radius against analytical
+solution of the Rayleigh equation (b) root mean square percentage error in bubble radius calculation at different values of
+the numerical time-step size ∆t
+
+
+
+                                                            18
+                                                            (a)
+
+
+
+
+                             (b)                                                            (c)
+
+Figure 5: Spherical bubble collapse problem: (a) comparison of non-dimensional pressure Π with the analytical solution
+at different time steps, (b) sensitivity of non-dimensional pressure Π on the coefficients Cc and Cv , and (c) assessment of
+spherical symmetry.
+
+
+                                                           ∂φf
+                                                                 
+the radial direction, while Fig. (6b) shows the gradient          of φf with respect to the radial distance
+                                                           ∂r
+r. We observe no oscillations in the solution in the vicinity of the bubble surface. The solution is seen
+                                                              ∂φf
+to be bounded within the range φf ∈ [0, 1]. The gradient           is ≥ 0 across the interface, indicating
+                                                               ∂r
+monotone solutions. The location of the peak values of the gradient are observed to be coincident with
+the exact value of the bubble radius. Once again, a value of Cc = Cv = 175 is observed to best represent
+the expected distribution of φf in the domain.
+Remark 3. We note the ability of the present implementation to recover monotone and bounded solutions
+across the bubble interface. The absence of spurious oscillations in φf in the vicinity of the interface
+
+
+
+                                                            19
+                                                         (a)
+
+
+
+
+                                                         (b)
+
+                                                                             ∂φf
+                                                                                  
+   Figure 6: Spherical bubble collapse problem: Distribution of φf and                 in the vicinity of the bubble surface
+                                                                             ∂r
+
+
+                                                                                   ρl
+allows the solver to be stable at large values of the density ratio                   . It is worth emphasizing, in the
+                                                                                   ρv
+current study, the density ratio is taken ≈ 72000.
+
+
+
+
+                                                         20
+4. Turbulent cavitating flow over a hydrofoil: A validation study
+
+In this section, we validate the proposed numerical method on the case of turbulent cavitating flow over
+a hydrofoil. This is an often-encountered scenario in marine propellers where fluid acceleration over the
+hydrofoil surface can result in very low pressures and cavity inception near the blade leading edge. For
+this study, we use cavitation model B because of its origins in flows involving large bubble clusters. It is
+computationally less expensive, and has been previously applied to the study of macro-scale cavitation
+over hydrofoils. The turbulence model is validated first on non-cavitating flow before proceeding to the
+case of cavitating flow. Fig. (7) shows the general schematic of the computational domain used in the
+sections to follow. C is the hydrofoil chord length, α is the angle of attack of the incoming flow, H is the
+channel height and νT is the kinematic turbulence viscosity. Specific details are given in the respective
+case descriptions.
+
+  y                                                        Slip          uf · nf = 0, σ · nf = 0
+
+          x
+
+
+   Inf low                  0.5C                                                                     Outf low
+                                       α
+                                                                                                                       H
+      f                                                                                                      f
+  u = [U∞ , 0, 0]                      N o-slip                                                      σ·n =0
+   f
+  φ =1                             uf = 0, νT = 0                                                   ∇φf · nf = 0
+                                                                                                    ∇νT · nf = 0
+
+                                                           Slip          uf · nf = 0, σ · nf = 0
+
+                     3.5C                                                        5.5C
+
+ Figure 7: Representative computational domain and associated boundary conditions for cavitating flow over hydrofoil
+
+
+
+4.1. Turbulence model validation
+In the current study, we employ a hybrid URANS-LES model to model turbulence. We validate the
+turbulence model on non-cavitating flow over a hydrofoil section. A NACA66 hydrofoil with chord
+length C = 0.15m and a span equal to 0.3C is used in the study. The height of the channel H = 1.28C.
+Fig. (8) shows the computational grid. The grid consists of 76364 hexahedral elements (eight-node
+bricks) resolving the cross-section. 30 nodes resolve the spanwise direction. A target y + = yuτ /ν = 1
+was maintained in the discretization of the hydrofoil boundary layer, where y is the height of the first
+node from the wall, uτ is the friction velocity and ν is the kinematic viscosity of the single phase liquid.
+The flow Reynolds number is 8 × 105 , with a free-stream velocity U∞ = 5.333 m s−1 . Liquid water
+at 25◦ C is taken as the working fluid, with a single-phase density of ρl = 999.19 kg m−3 . A Dirichlet
+velocity condition equal to U∞ is set at the inlet with a natural traction-free outflow condition at the flow
+exit. A symmetric boundary condition is used on the top and bottom surfaces with periodic conditions
+on the spanwise surfaces. The time-step ∆t of the numerical simulation is set to 1.407 × 10−4 (Tref /200,
+where Tref = C/U∞ ).
+    For our validation, the angle of attack α of the hydrofoil is varied between 0◦ −4◦ for the non-cavitating
+flow condition, and the time-averaged lift (CL ) and drag (CD ) coefficients were monitored. Fig. (9) shows
+the comparison of CL and CD obtained from the numerical simulation with the experimental results in
+[38]. The predicted numerical results are observed to agree well with the experimental values in the
+non-cavitating regime, and are within the uncertainties for CL (∆CL = 0.012) and CD (∆CD = 0.002)
+reported in [38].
+
+
+
+
+                                                         21
+       Figure 8: Computational mesh for NACA66 hydrofoil. Inlay showing mesh in the vicinity of the hydrofoil
+
+
+
+
+                           (a)                                                         (b)
+
+Figure 9: NACA66 hydrofoil problem: Predicted CL and CD in the non-cavitating range compared with the experimental
+values from [38]
+
+
+
+4.2. Cavitating flow over a hydrofoil
+    To proceed further, the case of turbulent cavitating flow over a hydrofoil is studied using our numerical
+solver. A NACA0012 hydrofoil with α = 1◦ is consider with a Reynolds number of 2 × 106 . The chord
+length C = 1 with the height of the channel H = 6C. Figure (10) shows the computational grid used
+in the study. The domain is discretized with 90340 hexahedral elements and a 2D periodic boundary
+condition is applied in the spanwise direction. A target y + equal to 1 is enforced at the hydrofoil
+surface. The fluid domain is initialized with a liquid phase fraction of φf = 1. A freestream velocity of
+U∞ = 1m s−1 is applied at the inlet as a dirichlet boundary condition. A traction-free outflow boundary
+condition is used, weakly setting p∞ = 0. The phase fraction is set to 1 at the inlet, along with a
+Neumann boundary condition at the outflow. A density ratio (ρl /ρv ) of 1000 is used in the study. The
+                                                 p∞ − pv
+cavitation number of the flow is defined as σ =         2
+                                                           , where p∞ is the free-steam hydrostatic pressure.
+                                                 0.5ρl U∞
+In the current study, the cavitation number of the flow is set to 0.42. The vapor pressure is set to meet
+the cavitation number of the flow. A time-step of ∆t = 1 × 10−4 s (tref /1000) is utilized for the study.
+                                                                                             pf − p∞
+    Figure (11) shows the result of the numerical study. The pressure coefficient (Cp =             2
+                                                                                                      ) on the
+                                                                                             0.5ρl U∞
+
+
+                                                        22
+     Figure 10: Computational mesh for NACA0012 hydrofoil. Inlay showing mesh in the vicinity of the hydrofoil
+
+
+
+
+              Figure 11: Comparison of predicted pressure coefficient Cp with results presented in [49]
+
+
+
+suction surface of the hydrofoil is compared against the numerical results of [49] based on Kunz et al.
+[35] model. A good agreement can be seen between these two numerical studies. The cavity pressure
+has been captured consistently, which is important for the prediction of hydrodynamic loads on the
+hydrofoil surface. A sharp gradient in the pressure over the hydrofoil suction surface can be observed,
+
+
+
+                                                         23
+corresponding to the cavity closure location. Inlay shows the partial sheet cavity on the suction surface
+of the hydrofoil, marked by an iso-contour of φf = 0.95. Notably, it is observed to stabilize over time to
+form a thin attached partial cavity on the hydrofoil surface. A slight shift in the cavity closure location
+is observed which is attributed to the difference in the cavitation and turbulence models used in the
+two studies. In addition, the model coefficients used in the current study are taken from[25] and [51]
+where the geometries studied were different. No cavity separation and shedding are observed, and a fully
+attached turbulent flow exists over the hydrofoil surface. The absence of a re-entrant jet is consistent
+with the observations of [22] for thin cavities.
+
+5. Application to fluid-structure interaction of caviating hydrofoil
+
+In this closing section, we explore the ability of the proposed implementation to model freely moving
+cavitating hydrofoil and to predict some key features of cavitating flow over hydrofoils. We also test the
+compatibility of the solver on configurations with moving solid boundaries. Before proceeding to our
+fully-coupled cavitation and FSI demonstration, the primary objective of this section is to evaluate the
+feasibility of the implementation for turbulent cavitating flows over a stationary hydrofoil section. We
+consider the same NACA0012 hydrofoil geometry as in Sec. (4.2) with the following modifications. The
+height of the channel H is reduced to 1.28C. The computational grid is also modified to a hybrid grid
+system comprising hexahedral (8-node brick) and prism (6-node wedge) elements. This is to prevent
+the formation of highly skewed elements (in fully hexahedral grids) resulting from mesh deformations
+at high angles of attack. Figure (12) shows the representative computational grid in the vicinity of the
+hydrofoil, demonstrating deformation to α = 10◦ . Cavitation model B is used for the following studies.
+The values of the model coefficients and fluid properties defined in Section (4.2) are used. The cavitation
+number σ is increased to 1.2 and the flow Reynolds number Re is set to 1 × 106 , with U∞ = 1m s−1 . A
+traction-free outflow is used, setting the pressure weakly to 0 at the outflow boundary.
+
+
+
+
+                Figure 12: Hybrid computational grid for NACA0012 hydrofoil deformed to α = 10◦
+
+
+
+5.1. Stationary hydrofoil
+    Leading-edge cavitation over hydrofoils can behave in different ways based on flow conditions defined
+by the flow Reynolds number Re, the cavitation number σ and the angle of attack α of the incoming
+flow. Under certain combinations of these flow parameters, periodic cavity growth and shedding can
+be observed. Integral to this cavity shedding process is the formation of a periodic re-entrant jet along
+the hydrofoil surface. This jet periodically flows along the hydrofoil surface from the cavity closure
+location towards the leading edge, detaching the attached cavity. The capturing of this flow phenomena
+is of interest to the study of propeller vibration and noise because of two reasons. First, the periodic
+shedding of the cavity leads to periodic fluctuations in the hydrodynamic loading on the propeller blade.
+If the frequency of this loading is close to the natural frequency of the blade, it can result in structural
+excitation - leading to vibration and tonal noise emission. Second, the shed cavities exist in the form of
+
+
+                                                      24
+clouds of vaporous bubbles. These bubbles are prone to collapsing near the trailing edge of the blade
+with localized high-amplitude water hammer impacts. This can contribute to broadband underwater
+noise emission. We investigate here the turbulent cavitating flow over a hydrofoil section at α = 10◦ .
+    Figure (13) shows the results of the study at different instances during one cavity shedding cycle. An
+iso-contour of φf = 0.95 (in red) is used to represent the cavity surface. Also shown are the contours
+of the vorticity in the direction z out of the plane of the figure. Fig. (13a) shows the inception of a
+leading-edge cavity. The cavity is observed to grow, primarily collocated with a leading-edge vortex
+(LEV), to the extent of the hydrofoil chord. In Fig. (13d) the clockwise rotating LEV interacts with
+a counter-clockwise trailing edge vortex (TEV). We observe that the interaction, along with a reverse
+pressure gradient, leads to the formation of a re-entrant jet along the hydrofoil suction surface. This
+detaches the cavity which is shed in the form of pockets (clouds) and is convected with the mean flow.
+Fig. (14) shows the streamlines in the domain at the beginning of the shedding process. The formation
+of the re-entrant jet can be observed to originate at the intersection of the LEV and TEV.
+Remark 4. We note the ability of the present implementation to capture some select physics of interest
+in turbulent cavitating flow over hydrofoils. Only preliminary results are presented for demonstration.
+The accuracy of the shedding frequency needs to be investigated, and can require careful calibration of
+coefficients in the cavitation model and the modified turbulent viscosity. Detailed investigation is beyond
+the scope of the current work, and will be explored in future studies.
+
+5.2. Pitching hydrofoil
+    We next investigate turbulent cavitating flow over the NACA0012 section subject to a prescribed
+periodic pitching motion. By using our ALE-based FSI framework, we linearly ramp the angle of attack
+of the hydrofoil between 0◦ and 15◦ . Fig. (15) shows the first four cycles of the prescribed motion.
+The frequency fpitch of the motion is 2 Hz. The rest of the study parameters are kept the same as in
+Section (5.1). Figure (16) shows the cavities in the domain marked by the iso-contour φf = 0.95. Also
+plotted are the contours of z-vorticity. At the high pitching frequency fpitch = 2 Hz and the associated
+hydrofoil acceleration, cavities are observed to originate on both surfaces because of the low pressures
+during the pitching motion. The primary cavity generation is at the hydrofoil leading edge. The cavity
+shedding frequency is low compared to the pitching frequency and the hydrofoil suction surface is seen
+to be perennially covered by cavities that are continuously being shed and convected with the mean flow.
+The collocation between the vortices and the cavities can be discerned. Detailed investigations on the
+influence of the pitching frequency on the cavity and vortex shedding frequency are reserved for future
+work.
+    We note the compatibility of the cavitation and the flow solvers with structural deformation. The
+versatility provided by the partitioned coupling was exploited to couple the additional solvers for turbu-
+lence modeling and ALE mesh update. The numerical solution obtained is stable and 2 − 3 non-linear
+predictor-corrector iterations are seen to give a converged solution at each time-level. This sets the stage
+for large-scale fully coupled FSI studies in cavitating flows, and will be of interest for future work.
+
+
+6. Conclusion
+
+    A robust and accurate variational finite element formulation for the numerical study of cavitating flows
+has been presented for stationary and moving hydrofoils. We introduced novel stabilized linearizations
+of two cavitation transport equation models based on the two-phase homogeneous mixture theory. The
+numerical implementation has been employed to study two cavitating flow configurations with vastly
+different temporal and spatial scales. An initial verification study on the micro-scale collapse of a
+spherical vaporous bubble has been shown to maintain stability across a range of time steps. Accurate
+solutions of the pressure field were obtained, devoid of spurious numerical oscillations. The solution
+of the phase indicator is demonstrated to be bounded, and the solver is numerically stable at large
+density ratios. The implementation has been validated on fully turbulent cavitating flow over a hydrofoil
+with good agreement with previous numerical and experimental studies. We also explored the ability of
+the implementation to predict select characteristic features of macro-scale cavitating flows, including re-
+entrant jets, periodic cavity shedding and cavity-vortex interaction. Further, we examined the versatility
+of the implementation to be coupled with solvers for studying fluid-structure interaction, demonstrating
+the case of a pitching hydrofoil. In future work, the authors plan to extend the implementation to
+
+
+                                                    25
+                            (a) t0                                                    (b) t0 + 0.11t∞
+
+
+
+
+                       (c) t0 + 0.17t∞                                                (d) t0 + 0.24t∞
+
+
+
+
+                       (e) t0 + 0.39t∞                                                (f) t0 + 0.44t∞
+
+
+
+
+                       (g) t0 + 0.49t∞                                                (h) t0 + 0.53t∞
+
+
+
+
+Figure 13: Contours of Z-vorticity (positive is clockwise, negative is anti-clockwise) during one shedding cycle. Cavity (in
+red) marked by iso-contour of φf = 0.95. First figure marked by time t0 for reference. Subsequent figures marked in terms
+of t0 and t∞ = C/U∞
+
+
+
+
+                                                            26
+Figure 14: Vortex interaction and formation of re-entrant jet at trailing edge of hydrofoil. Cavity (in red) marked at
+iso-contour of φf = 0.95.
+
+
+
+
+                                 Figure 15: Representative prescribed pitching motion
+
+
+
+study fully-coupled FSI studies in cavitating flows. One potential application is cavitating flow-induced
+vibrations taking into account the hydroelastic response of structures. Another potential application is
+the study of material erosion resulting from cavitation bubble collapse using fully-Eulerian fluid-solid
+formulations.
+
+
+Acknowledgements
+
+   The authors would like to acknowledge the Natural Sciences and Engineering Research Council of
+Canada (NSERC) for the funding. This research was enabled in part through computational resources
+and services provided by (WestGrid) (https://www.westgrid.ca/), Compute Canada (www.computecanada.ca)
+and the Advanced Research Computing facility at the University of British Columbia.
+
+
+
+
+                                                         27
+                          (a) (+)5◦                                                     (h) (−)5◦
+
+
+
+
+                         (b) (+)10◦                                                     (g) (−)10◦
+
+
+
+
+                         (c) (+)12.5◦                                                  (f) (−)12.5◦
+
+
+
+
+                         (d) (+)14◦                                                     (e) (−)14◦
+
+
+
+
+Figure 16: Contours of Z-vorticity (positive is clockwise, negative is anti-clockwise) during one pitching cycle. Cavity (in
+red) marked by iso-contour of φf = 0.95. (+) marks the upward pitching stroke and (-) marks the downward stroke.
+
+
+
+
+                                                            28
+References
+
+ [1] MPI: A message-passing interface version 3.1. (www.mpi-formum.org). Technical report, 2015.
+
+ [2] Deniz Tolga Akcabay and Yin Lu Young. Influence of cavitation on the hydroelastic stability of
+     hydrofoils. Journal of Fluids and Structures, 49:170–185, 2014.
+ [3] VH Arakeri, H Higuchi, and REA Arndt. A model for predicting tip vortex cavitation characteristics.
+     Journal of Fluids Engineering, 110(2):190–193, 1988.
+
+ [4] R Arndt, P Pennings, J Bosschers, and T Van Terwisga. The singing vortex. Interface focus, 5(5):
+     20150025, 2015.
+ [5] Michael R Bailey, Robin O Cleveland, Tim Colonius, Lawrence A Crum, Andrew P Evan, James E
+     Lingeman, James A McAteer, Oleg A Sapozhnikov, and JC Williams. Cavitation in shock wave
+     lithotripsy: the critical role of bubble activity in stone breakage and kidney trauma. In IEEE
+     Symposium on Ultrasonics, 2003, volume 1, pages 724–727. IEEE, 2003.
+ [6] A Bayram and A Korobenko. Variational multiscale framework for cavitating flows. Computational
+     Mechanics, 66(1):49–67, 2020.
+ [7] Christopher Earls Brennen. Cavitation and Bubble Dynamics. Cambridge University Press, 2013.
+     doi: 10.1017/CBO9781107338760.
+
+ [8] Alexander N Brooks and Thomas JR Hughes. Streamline upwind/petrov-galerkin formulations for
+     convection dominated flows with particular emphasis on the incompressible navier-stokes equations.
+     Computer methods in applied mechanics and engineering, 32(1-3):199–259, 1982.
+ [9] Sandeep Reddy Bukka, Rachit Gupta, Allan Ross Magee, and Rajeev Kumar Jaiman. Assessment
+     of unsteady flow predictions using hybrid deep learning based reduced-order models. Physics of
+     Fluids, 33(1):013601, 2021.
+[10] John Carlton. Marine propellers and propulsion. Butterworth-Heinemann, 2018.
+[11] G. L. Chahine, A Kapahi, J.-K. Choi, and C.-T. Hsiao. Modeling of surface cleaning by cavitation
+     bubble dynamics and collapse. Ultrasonics Sonochemistry, 29:528–549, 2016.
+
+[12] Georges L Chahine, Andrew F Conn, Virgil E Johnson Jr, et al. Cleaning and cutting with self-
+     resonating pulsed water jets. In 2nd US water jet conference. Citeseer, 1983.
+[13] Yongliang Chen and SD Heister. Modeling hydrodynamic nonequilibrium in cavitating flows. Journal
+     of Fluids Engineering, 118(1):172–178, 1996.
+
+[14] Jintai Chung and GM Hulbert. A time integration algorithm for structural dynamics with improved
+     numerical dissipation: the generalized-α method. Journal of Applied Mechanics, 1993.
+[15] O Coutier-Delgosha, JL Reboud, and Y Delannoy. Numerical simulation of the unsteady behaviour
+     of cavitating flows. International journal for numerical methods in fluids, 42(5):527–548, 2003.
+
+[16] Manish Deshpande, Jinzhang Feng, and Charles L Merkle. Cavity flow predictions based on the
+     euler equations. Journal of Fluids Engineering, 1994.
+[17] Jean-Pierre Franc and Jean-Marie Michel. Fundamentals of cavitation, volume 76. Springer science
+     & Business media, 2006.
+[18] Leopoldo P Franca and Sérgio L Frey. Stabilized finite element methods: Ii. the incompressible
+     navier-stokes equations. Computer Methods in Applied Mechanics and Engineering, 99(2-3):209–
+     233, 1992.
+[19] Ebrahim Ghahramani, Mohammad Hossein Arabnejad, and Rickard E Bensow. A comparative
+     study between numerical methods in simulation of cavitating bubbles. International Journal of
+     Multiphase Flow, 111:339–359, 2019.
+
+
+                                                  29
+[20] A Gnanaskandan and Krishnan Mahesh. A numerical method to simulate turbulent cavitating flows.
+     International Journal of Multiphase Flow, 70:22–34, 2015.
+[21] Eric Goncalves, Maxime Champagnac, and Regiane Fortes Patella. Comparison of numerical solvers
+     for cavitating flows. International Journal of Computational Fluid Dynamics, 24(6):201–216, 2010.
+
+[22] Shridhar Gopalan and Joseph Katz. Flow structure and modeling issues in the closure region of
+     attached cavitation. Physics of fluids, 12(4):895–911, 2000.
+[23] Isaac Harari and Thomas JR Hughes. What are c and h?: Inequalities for the analysis and design of
+     finite element methods. Computer Methods in Applied Mechanics and Engineering, 97(2):157–192,
+     1992.
+[24] M-C Hsu, Yuri Bazilevs, Victor M Calo, Tayfun E Tezduyar, and Thomas JR Hughes. Improving
+     stability of stabilized and multiscale formulations in flow simulations at small time steps. Computer
+     Methods in Applied Mechanics and Engineering, 199(13-16):828–840, 2010.
+[25] Biao Huang, Antoine Ducoin, and Yin Lu Young. Physical and numerical investigation of cavitating
+     flows around a pitching hydrofoil. Physics of Fluids, 25(10):102109, 2013.
+[26] Thomas JR Hughes and Garth N Wells. Conservation properties for the galerkin and stabilised
+     forms of the advection–diffusion and incompressible navier–stokes equations. Computer methods in
+     applied mechanics and engineering, 194(9-11):1141–1159, 2005.
+
+[27] Ghaleb A Husseini, Mario A Diaz De La Rosa, Eric S Richardson, Douglas A Christensen, and
+     William G Pitt. The role of cavitation in acoustically activated drug delivery. Journal of Controlled
+     Release, 107(2):253–261, 2005.
+[28] Kenneth E Jansen, Christian H Whiting, and Gregory M Hulbert. A generalized-α method for
+     integrating the filtered navier–stokes equations with a stabilized finite element method. Computer
+     methods in applied mechanics and engineering, 190(3-4):305–319, 2000.
+[29] B Ji, XW Luo, Roger EA Arndt, Xiaoxing Peng, and Yulin Wu. Large eddy simulation and theo-
+     retical investigations of the transient cavitating vortical flow structure around a naca66 hydrofoil.
+     International Journal of Multiphase Flow, 68:121–134, 2015.
+[30] Jingwei Jiang, Haopeng Cai, Cheng Ma, Zhengfang Qian, Ke Chen, and Peng Wu. A ship pro-
+     peller design methodology of multi-objective optimization considering fluid–structure interaction.
+     Engineering Applications of Computational Fluid Mechanics, 12(1):28–40, 2018.
+[31] Vaibhav Joshi and Rajeev K Jaiman. A positivity preserving variational method for multi-
+     dimensional convection–diffusion–reaction equation. Journal of Computational Physics, 339:247–
+     284, 2017.
+
+[32] Vaibhav Joshi and Rajeev K Jaiman. A variationally bounded scheme for delayed detached eddy
+     simulation: Application to vortex-induced vibration of offshore riser. Computers & fluids, 157:
+     84–111, 2017.
+[33] Vaibhav Joshi and Rajeev K Jaiman. A positivity preserving and conservative variational scheme
+     for phase-field modeling of two-phase flows. Journal of Computational Physics, 360:137–166, 2018.
+
+[34] W Kerr, JF Shannon, and RN Arnold. The problems of the singing propeller. Proceedings of the
+     Institution of Mechanical Engineers, 144(1):54–90, 1940.
+[35] Robert F Kunz, David A Boger, Thomas S Chyczewski, D Stinebring, H Gibeling, and T Govindan.
+     Multi-phase cfd analysis of natural and ventilated cavitation about submerged bodies. In Proceedings
+     of the 3rd ASME-JSME Joint Fluids Engineering Conference, 1999.
+[36] Abe H Lee, Robert L Campbell, Brent A Craven, and Stephen A Hambric. Fluid–structure in-
+     teraction simulation of vortex-induced vibration of a flexible hydrofoil. Journal of Vibration and
+     Acoustics, 139(4), 2017.
+
+
+                                                   30
+[37] Hyoungsuk Lee, Min-Churl Song, Jung-Chun Suh, and Bong-Jun Chang. Hydro-elastic analysis
+     of marine propellers based on a bem-fem coupled fsi algorithm. International journal of naval
+     architecture and ocean engineering, 6(3):562–577, 2014.
+[38] Jean-Baptiste Leroux, Jacques André Astolfi, and Jean Yves Billard. An experimental study of
+     unsteady partial cavitation. Journal of Fluids Engineering, 126(1):94–101, 2004.
+[39] B Maines and Roger EA Arndt. The case of the singing vortex. Journal of Fluids Engineering,
+     1997.
+[40] Pieter Maljaars, Mirek Kaminski, and Henk Den Besten. Boundary element modelling aspects for
+     the hydro-elastic analysis of flexible marine propellers. Journal of Marine Science and Engineering,
+     6(2):67, 2018.
+[41] Charles L Merkle. Computational modelling of the dynamics of sheet cavitation. In Proc. of the
+     3rd Int. Symp. on Cavitation, Grenoble, France, 1998, 1998.
+[42] Tharindu P Miyanawala and Rajeev K Jaiman. An efficient deep learning technique for the navier-
+     stokes equations: Application to unsteady wake flow dynamics. arXiv preprint arXiv:1710.09099,
+     2017.
+[43] Yuriy A Pishchalnikov, Oleg A Sapozhnikov, Michael R Bailey, James C Williams Jr, Robin O
+     Cleveland, Tim Colonius, Lawrence A Crum, Andrew P Evan, and James A McAteer. Cavitation
+     bubble cluster activity in the breakage of kidney stones by lithotripter shockwaves. Journal of
+     endourology, 17(7):435–446, 2003.
+[44] Lord Rayleigh. Viii. on the pressure developed in a liquid during the collapse of a spherical cavity.
+     The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science, 34(200):94–98,
+     1917.
+
+[45] Donald Ross and WA Kuperman. Mechanics of underwater noise, 1989. URL https://doi.org/
+     10.1121/1.398685.
+[46] Youcef Saad and Martin H Schultz. Gmres: A generalized minimal residual algorithm for solving
+     nonsymmetric linear systems. SIAM Journal on scientific and statistical computing, 7(3):856–869,
+     1986.
+
+[47] Günter H Schnerr and Jürgen Sauer. Physical and numerical modeling of unsteady cavitation
+     dynamics. In Fourth international conference on multiphase flow, volume 1. ICMF New Orleans,
+     2001.
+[48] Günter H Schnerr, Ismail H Sezal, and Steffen J Schmidt. Numerical investigation of three-
+     dimensional cloud cavitation with special emphasis on collapse induced shock dynamics. Physics of
+     Fluids, 20(4):040703, 2008.
+[49] Inanc Senocak and Wei Shyy. Numerical simulation of turbulent flows with sheet cavitation. 2001.
+     URL http://resolver.caltech.edu/cav2001:sessionA7.002.
+[50] Inanc Senocak and Wei Shyy. A pressure-based method for turbulent cavitating flow computations.
+     Journal of Computational Physics, 176(2):363–383, 2002.
+[51] Inanc Senocak and Wei Shyy. Interfacial dynamics-based modelling of turbulent cavitating flows,
+     part-1: Model development and steady-state computations. International journal for numerical
+     methods in fluids, 44(9):975–995, 2004.
+[52] Ismail Hakki Sezal. Compressible dynamics of cavitating 3-D multi-phase flows. PhD thesis, Tech-
+     nische Universität München, 2009.
+[53] Farzin Shakib, Thomas JR Hughes, and Zdeněk Johan. A new finite element formulation for compu-
+     tational fluid dynamics: X. the compressible euler and navier-stokes equations. Computer Methods
+     in Applied Mechanics and Engineering, 89(1-3):141–219, 1991.
+
+
+                                                   31
+[54] Ashok K Singhal, Mahesh M Athavale, Huiying Li, and Yu Jiang. Mathematical basis and validation
+     of the full cavitation model. Journal of Fluids Engineering, 124(3):617–624, 2002.
+[55] WD Song, Hong MH, Lukyanchuk B, and Chong TC. Laser-induced cavitation bubbles for cleaning
+     of solid surfaces. Journal of Applied Physics, 95:2952—-2956, 2004.
+
+[56] Eleanor Stride and Constantin Coussios. Nucleation, mapping and control of cavitation for drug
+     delivery. Nature Reviews Physics, 1(8):495–509, 2019.
+[57] Tayfun E Tezduyar, Sanjay Mittal, SE Ray, and R Shih. Incompressible flow computations with sta-
+     bilized bilinear and linear equal-order-interpolation velocity-pressure elements. Computer Methods
+     in Applied Mechanics and Engineering, 95(2):221–242, 1992.
+[58] Pieter Van Oossanen. Calculation of performance and cavitation characteristics of propellers in-
+     cluding effects on non-uniform flow and viscosity. PhD thesis, Delft University of Technology, 1974.
+     URL http://resolver.tudelft.nl/uuid:daef4d65-e0cc-4796-88e0-6c6b2d2a54ac.
+[59] Qin Wu, Biao Huang, Guoyu Wang, and Shuliang Cao. The transient characteristics of cloud
+     cavitating flow over a flexible hydrofoil. International Journal of Multiphase Flow, 99:162–173,
+     2018.
+[60] AG Zijlstra. Acoustic surface cavitation. PhD thesis, University of Twente, 2011.
+[61] Philip J Zwart, Andrew G Gerber, Thabet Belamri, et al. A two-phase flow model for predicting
+     cavitation dynamics. In Fifth international conference on multiphase flow, Yokohama, Japan, volume
+     152, 2004.
+
+
+
+
+                                                   32
+

@@ -1,0 +1,1520 @@
+                                                    Journal of Computational Physics 545 (2026) 114467
+
+
+
+                                                            Contents lists available at ScienceDirect
+
+
+                                               Journal of Computational Physics
+                                                    journal homepage: www.elsevier.com/locate/jcp
+
+
+
+
+Eﬃcient solution of mechanical and thermo-chemical ﬁnite-rate
+relaxation for compressible liquid-vapor ﬂows under arbitrary
+equations of state
+Giuseppe Sirianni, Barbara Re                          ∗
+
+Department of Aerospace Science and Technology, Politecnico di Milano, via La Masa 34, Milano, 20156, Italy
+
+
+
+
+a r t i c l e           i n f o                            a b s t r a c t
+
+Keywords:                                                  We consider the full disequilibrium Baer-Nunziato (BN) model with ﬁnite relaxation parameters
+Baer-Nunziato model                                        for pressure, velocity, Gibbs free energy, and temperature. This formulation enables accurate
+Mass transfer                                              modeling of complex two-phase ﬂows, but requires a considerable computational cost. The BN
+Arbitrary-rate relaxation
+                                                           model is typically solved by operator splitting, where the relaxation step involves integrating
+Stiﬀ ODE solver
+Compressible liquid-vapor ﬂows
+                                                           a stiﬀ, highly nonlinear system of ordinary diﬀerential equations (ODEs), for which standard,
+Nonlinear relaxation parameters                            general-purpose solvers are inadequate. We develop a time-accurate and eﬃcient solver for si-
+                                                           multaneous mechanical and thermo-chemical relaxation under a generic equation of state, based
+                                                           on an analytical solution of a linearized version of the original ODE system. In veriﬁcation test
+                                                           cases involving condensation, evaporation, and mixed conditions, the presented relaxation solver
+                                                           achieves errors comparable to a state-of-the-art ODE integrator while requiring only 3%-10% of its
+                                                           time steps. The BN solver equipped with arbitrary-rate relaxation terms reproduces experimental
+                                                           data and results from alternative models in the literature, provided that the relaxation parameters
+                                                           are properly deﬁned. Nonlinear closures of these terms were also used in a two-dimensional two-
+                                                           phase nozzle ﬂow to model the particle dynamics as a function of droplet diameter. The proposed
+                                                           relaxation operator extends the applicability of the BN model in two ways: by reducing the com-
+                                                           putational cost without compromising accuracy, and by enabling application-speciﬁc closures of
+                                                           the relaxation parameters for complex two-phase ﬂow problems.
+
+
+
+
+1. Introduction
+
+    Compressible liquid-vapor two-phase ﬂows involving phase transition are ubiquitous in engineering applications such as nuclear
+reactors and fuel injection systems. Unlike single-phase ﬂows, where the Navier-Stokes equations have been applied for decades,
+the best model for such ﬂows is still not clear yet. One family of models used to describe two-phase ﬂows is the Baer-Nunziato [1]
+(BN) model. The most general version is the 7-equation model [2] where the two phases are considered in full mechanical and
+thermo-chemical disequilibrium, each described by its own equation of state (EoS). From this parent model, a hierarchy of simpliﬁed
+models can be obtained by assuming kinetic, mechanical, thermal, or chemical equilibrium [3]. Some notable examples include
+the single-velocity 6-equation model of Saurel et al. [4] obtained by assuming velocity equilibrium. Assuming complete mechanical
+equilibrium, therefore both pressure and velocity, we obtain the 5-equation Kapila [5] model. If we also add thermal equilibrium, we
+get a 4-equation model [6–8] with only chemical disequilibrium. Bilicki et al. [9] proposed an alternative 4-equation model called the
+
+
+  ∗ Corresponding author.
+
+    E-mail address: barbara.re@polimi.it (B. Re).
+
+https://doi.org/10.1016/j.jcp.2025.114467
+Received 18 March 2025; Received in revised form 22 August 2025; Accepted 15 October 2025
+Available online 21 October 2025
+0021-9991/© 2025 The Author(s).           Published by Elsevier Inc.      This is an open access article under the CC BY license
+(http://creativecommons.org/licenses/by/4.0/).
+G. Sirianni and B. Re                                                                         Journal of Computational Physics 545 (2026) 114467
+
+
+homogeneous relaxation model (HRM), capable of modeling both thermal and chemical disequilibrium by assuming the vapor phase
+is always at saturation condition. Finally, with complete mechanical and thermo-chemical equilibrium, we obtain the 3-equation
+homogeneous equilibrium model (HEM) [10,11].
+    In this work, we focus on the most general model, namely the 7-equation BN model, equipped with relaxation source terms.
+Its generality comes at the price of higher numerical complexity and computational cost, but it provides a straightforward way of
+modeling complex two-ﬂuid or two-phase ﬂows without requiring additional modeling of the thermodynamic interaction between
+components, such as [12–14]. The BN model is composed of two sets of mass, momentum and total energy equations, one for each
+phase, and an advection equation for the volume fraction. These equations can be viewed as a hyperbolic set of partial diﬀerential
+equations (PDEs) describing hydrodynamical eﬀects, augmented by a set of relaxation source terms. These terms drive the phases
+towards equilibrium and may take diﬀerent forms depending on the processes considered, such as mechanical [2] or thermo-chemical
+relaxation describing phase change [15,16]. Recent works have highlighted limitations of such relaxation models for large pressure
+disequilibrium conditions [17,18]. More recently, some models for three-component ﬂows comprising liquid-vapor-inert ﬂuid with
+relaxation terms describing phase-change have been presented [19–21].
+    The BN model is generally solved through an operator splitting approach [2,16,22], although some coupled approaches have been
+presented [23]. In operator-splitting, the solution is ﬁrst updated by solving the homogeneous hyperbolic part, then this is used as
+initial condition for the ordinary diﬀerential equation (ODE) system containing only relaxation terms. With simultaneous mechanical
+and thermo-chemical relaxation, the ODE system is intrinsically stiﬀ due to the multiple separate timescales involved. Standard
+multi-purpose ODE integrators, such as RK45 or LSODA methods [24], would be often prohibitively expensive and unsuitable for
+CFD simulations.
+    For this reason, much research has focused on developing relaxation procedures tailored to speciﬁc models. Until recently, most
+of these works assumed inﬁnitely fast relaxation times. This assumption is often inadequate for thermo-chemical relaxation, because
+it cannot predict the appearance of metastable states. In contrast, the present work considers arbitrary-rate mechanical, as in [25,26],
+and thermo-chemical relaxation.
+    Near the saturation curve, or in non-ideal and supercritical regions, an accurate thermodynamic model is also essential. For this
+reason, we do not restrict our work to a speciﬁc EoS. The resulting ODE system, with arbitrary ﬁnite-rate relaxation under generic
+EoS, may exhibit strong stiﬀness and nonlinearity. Developing an eﬃcient solver for this system is therefore crucial to fully exploit
+the BN model for two-phase ﬂow applications.
+    Pelanti and collaborators [21,27,28] proposed eﬃcient methods for arbitrary-rate chemical relaxation within a single-velocity,
+six-equation two-phase ﬂow model. Unlike many methods in the literature, which often rely on a speciﬁc EoS such as the stiﬀened-gas
+(SG) or Nobel-Abel SG EoS [29], their methods are applicable to a general EoS. They used semi-analytical exponential solutions to
+integrate the chemical relaxation portion of the ODEs eﬃciently, while assuming mechanical and thermal equilibrium. This strategy
+is computationally eﬀective, but the exponential solutions are assumed a priori or derived from reduced models (e.g., Kapila or the
+four-equation model), meaning that the relaxation ODEs are not solved in a time-accurate way. Moreover, this approach cannot be
+easily extended to the full-disequilibrium BN model. In particular, exchanges of speciﬁc kinetic and potential energies during mass
+transfer are neglected by construction because of the velocity equilibrium [27].
+    An alternative path was proposed by Chiocchetti and Müller [30] who developed an eﬃcient ODE integrator for the mechanical
+relaxation operator of the BN model. Their method is based on analytical solution of a linearized version of the original relaxation
+ODEs, combined with an adaptive subtime-stepping to ensure robustness, accuracy, and eﬃciency.
+    In the present work, we adopt a similar strategy to develop a relaxation solver for the BN model with concurrent arbitrary-rate
+mechanical and thermo-chemical relaxation under a generic EoS. To the best of our knowledge, this represents the ﬁrst occurrence of
+such an operator in the literature. Although our ODE integration builds on the idea of [30], the derivation of the analytical solution
+of the linearized ODE system is entirely new, because the presence of the thermo-chemical relaxation tightly couples the ODEs.
+Consequently, the linearization of the relaxation system required additional assumptions to derive an analytical solution. This use of
+an analytical solution may be seen as analogous to the works by Pelanti and coauthors, but we emphasize the fundamentally diﬀerent
+principles underlying its derivation. For completeness, we replicate one of their test cases and compare it with our results.
+    From a broader perspective, the developed solver extends the modeling capabilities for compressible two-phase ﬂow, as it allows
+the relaxation parameters to be tuned according to physical considerations or speciﬁc modeling needs. However, the focus of this
+manuscript is on deriving the analytical solution and verifying both the relaxation operator and the complete BN solver, so we do not
+investigate extensively the deﬁnition of the relaxation parameters. Nonetheless, in the ﬁnal test case, we will illustrate the possibility
+of using non-constant relaxation parameters.
+    The paper is structured as follows. Section 2, recap the BN model and the operator-splitting approaches, covering thermodynamic
+modeling (Sec. 2.1) and the relaxation ODE system with its algebraic manipulations (Sec. 2.2). Section 3 details the development of
+the relaxation solver, including the ODE linearization and the analytical solutions of each subsystem. In Sec. 4, the relaxation solver
+is veriﬁed in zero-dimensional test cases, where the two phases are initialized at full disequilibrium and evolved to equilibrium.
+Section 5 reports the results of the complete BN solver. In Sec. 5.1, the solver is validated against literature data in two Riemann
+problems using the SG EoS. In Sec. 5.2, water undergoing a fast depressurization is simulated using the Span-Wagner EoS, and the
+results are compared with experimental and numerical data. In Sec. 5.3, a two-dimensional nozzle ﬂow with evaporating droplets
+is investigated using nonlinear closures. Section 6 concludes the paper, while A derives the model in the primitive variable 𝜑 and B
+deﬁnes the quality measure for the linearization error.
+
+
+
+                                                                    2
+G. Sirianni and B. Re                                                                                                          Journal of Computational Physics 545 (2026) 114467
+
+
+2. Baer-Nunziato model with mechanical and thermo-chemical relaxation
+
+   We consider the full-disequilibrium two-phase Baer-Nunziato (BN) model with the mechanical and thermo-chemical relaxation
+source terms as found in Zein et al. [16]. By denoting the phases with subscript (⋅)𝑘 , this BN model reads
+                                                                                                                 𝜈
+            ⎡ 𝛼1 ⎤        ⎡               𝟎              ⎤ ⎡    𝒖𝐼    ⎤        ⎡                     𝜇Δ1 𝑃 −         Δ 𝑔                         ⎤
+            ⎢      ⎥      ⎢                              ⎥ ⎢          ⎥        ⎢                                 𝜌𝐼 1                            ⎥
+         𝜕 ⎢ 𝛼𝜌𝑘 ⎥                      𝛼𝜌𝒖                     𝟎
+                     +∇ ⋅ ⎢ (               𝑘           )⎥ + ⎢        ⎥ ⋅∇𝛼1 = ⎢                             −𝜈Δ𝑘 𝑔                              ⎥                           (1)
+         𝜕𝑡 ⎢𝛼𝜌𝒖𝑘 ⎥       ⎢𝛼𝑘 𝜌𝒖𝑘 ⊗ 𝒖𝑘 + 𝑃𝑘 𝑰 ⎥ ⎢ (−1) 𝑃𝐼 𝑰 ⎥
+                                   (           )
+                                                                 𝑘
+                                                                               ⎢                   −𝜆Δ𝑘 𝒖 − 𝜈𝒖𝐼 Δ𝑘 𝑔                             ⎥
+            ⎢ 𝛼𝐸 𝑡 ⎥      ⎢ 𝛼 𝐸𝑡 + 𝑃 𝒖                   ⎥ ⎢(−1)𝑘 𝑃 𝒖 ⎥        ⎢                                                                 ⎥
+            ⎣ 𝑘⎦          ⎣      𝑘      𝑘     𝑘 𝑘        ⎦ ⎣       𝐼 𝐼⎦        ⎣−𝜇𝑃𝐼 Δ𝑘 𝑃 − 𝜆𝒖𝐼 Δ𝑘 𝒖 − 𝜈𝑒𝑡𝐼 Δ𝑘 𝑔 − 𝜃Δ𝑘 𝑇 ⎦
+            ⏟⏟⏟           ⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟ ⏟⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏟        ⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏞⏟
+                𝒒                          𝑭                          𝑮                                              𝑺
+
+where 𝒒 is the vector of conservative variables, 𝑭 are the conservative ﬂuxes, 𝑮 ⋅ ∇𝛼1 are the non-conservative terms and 𝑺 contains
+the relaxation source terms. Furthermore, 𝛼𝑘 are the volume fractions, 𝛼𝜌𝑘 the partial densities, 𝛼𝜌𝒖𝑘 the partial momentum, and
+                    (            )
+𝛼𝐸𝑘𝑡 = 𝛼𝜌𝑒𝑡𝑘 = 𝛼𝜌𝑘 𝑒𝑘 + |𝒖𝑘 |2 ∕2 the partial total energies. For a more streamlined notation, we only put subscript (⋅)𝑘 at the end of a
+group of variables, for example 𝛼𝑘 𝜌𝑘 𝒖𝑘 is shortened to 𝛼𝜌𝒖𝑘 . We also deﬁne the phasic pressures 𝑃𝑘 , temperatures 𝑇𝑘 and Gibbs free
+energy per unit of mass 𝑔𝑘 = 𝑒𝑘 + 𝑃𝑘 ∕𝜌𝑘 − 𝑇𝑘 𝑠𝑘 with 𝑠𝑘 being the speciﬁc entropy per unit mass. The positive, ﬁnite, parameters 𝜇, 𝜆,
+𝜈, and 𝜃 are the relaxation parameters of the pressure, velocity, Gibbs free energy, and temperature, respectively. Accordingly, the
+mass transfer is modeled as 𝑚̇ = −𝜈Δ1 𝑔 and the heat transfer as 𝑄 = −𝜃Δ1 𝑇 .
+    Throughout this paper, we use 𝑘 = 1 for the vapor phase and 𝑘 = 2 for the liquid phase. We use the original Baer-Nunziato closure
+for the interfacial velocity 𝒖𝐼 = 𝒖2 and pressure 𝑃𝐼 = 𝑃1 , and each phase is assumed to be governed by its own EoS. For ease of
+notation, we deﬁne the jump of a certain phasic quantity 𝑦𝑘 as Δ𝑘 𝑦, where Δ1 𝑦 = −Δ2 𝑦 = (𝑦1 − 𝑦2 ). We also abbreviate the notation
+for the partial derivatives of phasic internal energy per unit mass 𝑒𝑘 as
+                  (     )                  (     )
+                    𝜕𝑒𝑘                      𝜕𝑒𝑘
+       (𝑒𝜌,𝜑 )𝑘 =          ,    (𝑒𝜑,𝜌 )𝑘 =          ,                                                                                 (2)
+                    𝜕𝜌𝑘 𝜑                    𝜕𝜑𝑘 𝜌
+                                 𝑘                               𝑘
+
+where 𝜑𝑘 is a generic phasic thermodynamic variable such as temperature, pressure or entropy.
+    The thermo-chemical relaxation source terms require additional closure for 𝜌𝐼 and 𝑒𝐼 = 𝑒𝑡𝐼 − |𝒖𝐼 |2 ∕2. Given that this work focuses
+on concurrent disequilibrium phenomena, and that the BN model does not assume mechanical or thermal equilibrium a priori, there
+is no straightforward way of deﬁning a proper closure for these terms. Moreover, since the emphasis of this paper is on solving the
+ODE system for relaxation, we chose to approximate 𝜌𝐼 and 𝑒𝐼 using closures available in the literature, which were originally derived
+for reduced models under speciﬁc equilibrium assumptions. For the interfacial density, we use the expression derived by Saurel et
+al. [15] under mechanical equilibrium conditions, which satisﬁes the second principle of thermodynamics for the mixture. For the
+interfacial energy, we use the expression derived by Zein et al. [16] under thermo-mechanical equilibrium conditions. These read
+             ∑ ( 2        )                             [        (    ) (         )]
+               𝑘 𝜌𝑘 𝑐 ∕𝛼𝑘                  1          ∑ 𝑒𝑘 + 𝜌𝑘 𝑒𝜌,𝑇 𝑘 1 − 𝜌𝑘 ∕𝜌𝐼
+       𝜌𝐼 = ∑ ( 𝑘 ) ,           𝑒𝐼 = ∑ (          )−1                               ,                                                (3)
+                    2                                              𝛼𝜌𝑘 𝑐𝑣,𝑘
+                𝑘 𝑐𝑘 ∕𝛼𝑘               𝑘 𝛼𝜌𝑘 𝑐𝑣,𝑘     𝑘
+
+where 𝑐𝑣,𝑘 is the phasic isochoric speciﬁc heat and 𝑐𝑘 the phasic speed of sound. Although the scheme presented in this paper is not
+dependent on these closures, more work devoted to ﬁnding better closures and assessing their inﬂuence on the solution is of great
+interest.
+    To numerically integrate, the BN system in Eq. (1), we adopt a Strang splitting between convective and relaxation terms. The
+integration scheme between time steps 𝑡𝑛 and 𝑡𝑛+1 can therefore be summarized as
+                                                                                                                           𝜕𝒒
+        a) Solve hyperbolic operator 𝒒 ∗,𝑛+1 = (𝒒 𝑛 )                                               discretizing             + ∇ ⋅ 𝑭 + 𝑮 ⋅ ∇𝛼1 = 𝟎                        (4a)
+                                                                                                                           𝜕𝑡
+                                              (        )                                                                   𝑑𝒒
+        b) Solve relaxation operator 𝒒 𝑛+1 =  𝒒 ∗,𝑛+1                                               discretizing             =𝑺                                           (4b)
+                                                                                                                           𝑑𝑡
+This work focuses on the integration of the relaxation operator  in Eq. (4b), for which we propose a novel strategy described and
+veriﬁed in the next sections.
+   For the hyperbolic operator Eq. (4a), we use the HLLC-type Riemann solver of Lochon et al. [31], extended to second order using
+the Schwendeman [32] MUSCL reconstruction approach with the Barth-Jespersen [33] limiter. The update in time is based on the
+conservative explicit time integration scheme presented for the Euler equations in [34], which has been recently extended to the BN
+model [35].
+
+
+2.1. Thermodynamic modeling
+
+    The BN model in Eq. (1) is closed by deﬁning a thermodynamic model for each phase. Although the relaxation operator presented
+in the next sections is valid for any EoS, two diﬀerent thermodynamic models are considered in this work and used in the test cases
+presented in Secs. 4 and 5.
+    The ﬁrst model considered is the stiﬀened gas EoS (SG), which is the simplest model capable of describing liquids and phase-
+change processes. This model accounts for intermolecular forces and the non-zero internal energy at zero temperature by introducing
+
+                                                                                           3
+G. Sirianni and B. Re                                                                                                                                           Journal of Computational Physics 545 (2026) 114467
+
+
+pressure and energy shifts (𝑃∞ and 𝑞0 ). The SG model reads
+                      (      ) (          )
+       𝑃𝑘 (𝜌𝑘 , 𝑒𝑘 ) = 𝛾𝑘 − 1 𝜌𝑘 𝑒𝑘 − 𝑞0,𝑘 − 𝛾𝑘 𝑃∞,𝑘 ,
+                              𝑃𝑘 + 𝑃∞,𝑘                                                                                                                                                                       (5)
+        𝑇𝑘 (𝜌𝑘 , 𝑃𝑘 ) =                            ,
+                          (𝛾𝑘 − 1)𝑐𝑣,𝑘 𝜌𝑘
+where 𝛾 is the heat capacity ratio and 𝑐𝑣 is the speciﬁc heat at constant volume. The expression for the Gibbs free energy reads
+                                                     (                )
+                     (              )                        𝛾
+                                                            𝑇𝑘 𝑘
+                                 ′
+      𝑔𝑘 (𝑇𝑘 , 𝑃𝑘 ) = 𝛾𝑘 𝑐𝑣,𝑘 − 𝑞0,𝑘 𝑇𝑘 − 𝑐𝑣,𝑘 𝑇𝑘 log (          )𝛾 −1 + 𝑞0,𝑘 ,                                                  (6)
+                                                       𝑃𝑘 + 𝑃∞,𝑘 𝑘
+      ′ an additional ﬂuid-speciﬁc constant. Thus, in the SG model, ﬁve parameters characterize each ﬂuid, which can be computed
+with 𝑞0,𝑘
+from experimental data [15]. The values used in the tests are reported in the relevant section.
+    The second thermodynamic model considered is the Span-Wagner [36] EoS (SW), namely a nonlinear, multiparameter equation,
+speciﬁcally formulated to represent accurately the thermodynamic properties of real ﬂuids even close to the critical point. We have
+implemented it through the CoolProp thermodynamic library [37]. The SW model is deﬁned from a functional form of the Helmholtz
+free energy Φ𝑘 as:
+                                                                                                            (             )
+                                                                                                                     (8)
+       Φ𝑘 (𝛿𝑘 , 𝜏𝑘 ) = log 𝛿𝑘 + 𝑎(1)
+                                 𝑘
+                                     log 𝜏 𝑘 + 𝑎 (2)
+                                                 𝑘
+                                                     + 𝑎 (3)
+                                                         𝑘 𝑘
+                                                             𝜏 + 𝑎 (4) −1
+                                                                   𝑘 𝑘
+                                                                      𝜏   + 𝑎 (5) −2
+                                                                              𝑘 𝑘
+                                                                                 𝜏   + 𝑎 (6) −3
+                                                                                         𝑘 𝑘
+                                                                                            𝜏   + 𝑎 (7)
+                                                                                                    𝑘
+                                                                                                        log  1 − 𝑒 −𝑎𝑘 𝜏𝑘
+
+
+                              ∑
+                              6              (𝑗)           (𝑗)   ∑
+                                                                 32              (𝑗)       (𝑗)   𝑑
+                                                                                                   (𝑗)
+                                                                                                             ∑
+                                                                                                             36               (𝑗)       (𝑗)     (𝑗) (        )2 (𝑗) (     )
+                                                                                                                                                                       (𝑗) 2
+                                         𝑏             𝑐                     𝑏         𝑐          𝑘                       𝑏         𝑐         −𝜙𝑘       𝛿𝑘 −1 −𝛽𝑘 𝜏𝑘 −𝜅𝑘
+                          +         𝑁𝑘(𝑗) 𝛿𝑘𝑘 𝜏𝑘𝑘 +                    𝑁𝑘(𝑗) 𝛿𝑘𝑘 𝜏𝑘𝑘 𝑒−𝛿𝑘                +          𝑁𝑘(𝑗) 𝛿𝑘𝑘 𝜏𝑘𝑘 𝑒                                            ,                              (7)
+                              𝑗=1                                𝑗=7                                         𝑗=33
+
+where 𝛿𝑘 = 𝜌𝑘 ∕𝜌c𝑘 and 𝜏𝑘 = 𝑇𝑘c ∕𝑇𝑘 are the phasic density and inverse phasic temperature, scaled to the critical values. All parameters
+  (𝑗)
+(⋅)𝑘 are ﬂuid-speciﬁc constants determined by ﬁtting a large dataset of experimental measurements. For the SW EoS, thermodynamic
+properties such as internal energy, pressure, and entropy can be computed analytically as partial derivatives of Eq. (7) [36]. We
+compute the Gibbs free energy as 𝑔𝑘 = 𝑒𝑘 + 𝑃𝑘 ∕𝜌𝑘 − 𝑇𝑘 𝑠𝑘 .
+
+2.2. Relaxation equations
+
+    The mechanical and thermo-chemical relaxation ODE system Eq. (4b) reads
+        ⎧ 𝑑𝛼                           𝜈
+        ⎪ 1             = 𝜇Δ1 𝑃 −        Δ 𝑔
+        ⎪ 𝑑𝑡                           𝜌𝐼 1
+        ⎪ 𝑑𝛼𝜌𝑘
+        ⎪ 𝑑𝑡            = −𝜈Δ𝑘 𝑔
+        ⎨ 𝑑𝛼𝜌𝒖𝑘                                                                                                                                                                                               (8)
+        ⎪               = −𝜆Δ𝑘 𝒖 − 𝜈𝒖𝐼 Δ𝑘 𝑔
+        ⎪ 𝑑𝑡 𝑡
+        ⎪ 𝑑𝛼𝐸𝑘
+        ⎪ 𝑑𝑡            = −𝜇𝑃𝐼 Δ𝑘 𝑃 − 𝜆𝒖𝐼 Δ𝑘 𝒖 − 𝜈𝑒𝑡𝐼 Δ𝑘 𝑔 − 𝜃Δ𝑘 𝑇 .
+        ⎩
+It is important to notice the mixture conservation constraint embedded in Eq. (8): recalling that Δ1 𝑦 = −Δ2 𝑦, the source terms cancel
+out when summed over the phases 𝑘 = {1, 2}. Since there is no advection, mixture mass 𝜌𝑚 = 𝛼𝜌1 + 𝛼𝜌2 , momentum 𝜌𝒖𝑚 = 𝛼𝜌𝒖1 + 𝛼𝜌𝒖2 ,
+and total energy 𝐸𝑚𝑡 = 𝛼𝐸1𝑡 + 𝛼𝐸2𝑡 remain constant during the relaxation step.
+     Without loss of generality, we assume that each phasic EoS can be expressed as 𝑒𝑘 = 𝑒𝑘 (𝜌𝑘 , 𝜑𝑘 ), where 𝜑𝑘 is an arbitrary phasic
+thermodynamic variable, such as 𝑃𝑘 , 𝑇𝑘 , or 𝑔𝑘 . Thermodynamic modelling is described in Sec. 2.1. Manipulating Eqs. (8), we can
+obtain two relaxation ODEs for the phasic velocities 𝒖𝑘 and two relaxation ODEs for 𝜑𝑘 , see A for the derivation. Together with the
+unmodiﬁed equations for the volume fraction and partial density, the new set of relaxation ODEs reads
+        ⎧ 𝑑𝛼                          𝜈
+        ⎪ 1         = 𝜇Δ1 𝑃 −           Δ 𝑔
+        ⎪ 𝑑𝑡                          𝜌𝐼 1
+        ⎪ 𝑑𝛼𝜌𝑘
+        ⎪ 𝑑𝑡        = −𝜈Δ𝑘 𝑔
+        ⎪ 𝑑𝒖𝑘            𝜆           𝜈Δ𝑘 𝑔 (        )
+        ⎪           =−       Δ𝑘 𝒖 +         𝒖𝑘 − 𝒖𝐼
+        ⎪ 𝑑𝑡           𝛼𝜌
+                      ( 2  𝑘          𝛼𝜌 𝑘 )
+        ⎪ 𝑑𝜑𝑘           𝜌𝑘 (𝑒𝜌,𝜑 )𝑘 − 𝑃𝐼
+        ⎪           =                    𝜇 Δ𝑘 𝑃
+        ⎨ 𝑑𝑡         (
+                          𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘
+                                    )
+                                                                                                                                                                                                              (9)
+        ⎪                    𝜃
+        ⎪           −                 Δ𝑘 𝑇
+        ⎪            {𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 [              (       )                        ]}
+        ⎪                              ( 𝑡      )      𝜌2                (        )
+        ⎪                     𝜈
+                    +                   𝑒𝑘 − 𝑒𝑡𝐼 + 𝜌𝑘 − 𝑘 (𝑒𝜌,𝜑 )𝑘 + 𝒖𝑘 ⋅ 𝒖𝐼 − 𝒖𝑘    Δ𝑘 𝑔
+        ⎪               𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘                   𝜌𝐼
+        ⎪            (              )
+                             𝜆        (         )
+        ⎪           +                  𝒖𝑘 − 𝒖𝐼 ⋅ Δ𝑘 𝒖.
+        ⎪              𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘
+        ⎩
+
+                                                                                                                  4
+G. Sirianni and B. Re                                                                                   Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 1. Illustration of the subtime stepping used to solve the set of ODEs modeling the relaxation processes, using as initial value the solution of the
+hyperbolic operator 𝒘∗,𝑛+1 , see Eq. (4). At each subtime step 𝑚, a linearized version of the ODEs is considered and a ﬁxed point iteration is used to
+compute the solution 𝒘𝑚+1 . The size of the subtime step is adapted according to an estimate of the linearization error.
+
+
+These equations can be written in a compact form as
+          𝑑𝛼1     𝛼           𝛼
+              = 𝐾𝑃1 Δ1 𝑃 + 𝐾𝑔 1 Δ1 𝑔                                                                                                               (10a)
+           𝑑𝑡
+         𝑑𝛼𝜌𝑘     𝛼𝜌
+              = 𝐾 𝑔 𝑘 Δ𝑘 𝑔                                                                                                                         (10b)
+          𝑑𝑡
+          𝑑𝒖𝑘     𝒖          𝒖 (         )
+              = 𝐾𝒖 𝑘 Δ𝑘 𝒖 + 𝐾𝒖𝐼𝑘 𝒖𝑘 − 𝒖𝐼                                                                                                           (10c)
+           𝑑𝑡
+          𝑑𝜑𝑘     𝜑           𝜑            𝜑         𝜑 (        )
+              = 𝐾𝑃 𝑘 Δ𝑘 𝑃 + 𝐾𝑇 𝑘 Δ𝑘 𝑇 + 𝐾𝑔 𝑘 Δ𝑘 𝑔 + 𝐾𝒖 𝑘 𝒖𝑘 − 𝒖𝐼 ⋅ Δ𝑘 𝒖                                                                           (10d)
+           𝑑𝑡
+                                                                                 eq
+where we have lumped the terms multiplying a phasic jump Δ𝑘 𝑦 into coeﬃcients 𝐾𝑦 , with eq being the equation in which it appears.
+                𝛼1           𝛼1           𝜑𝑘                                        𝜑
+For example, 𝐾𝑃 is simply 𝐾𝑃 = 𝜇 while 𝐾𝑇 is a more complex expression, namely 𝐾𝑇 𝑘 = −𝜃∕𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 . All coeﬃcients are deﬁned
+                                              eq
+in Table A.8, in Appendix A. Every coeﬃcient 𝐾𝑦 is, in principle, time-dependent.
+     The role of the new relaxation ODEs for the generic thermodynamic variable 𝜑𝑘 is crucial for the solution of the BN-model
+that includes both mechanical and thermo-chemical relaxations. In this case, three thermodynamic variables (per phase) undergo a
+relaxation process: pressure, temperature, and Gibbs free energy, which are linked through the thermodynamic model. The Gibbs free
+energy functional is also highly nonlinear and complex, especially when derived from cubic or multi-parameter EoS. In addition, the
+                                                                                                               𝛼𝜌          𝒖 (      )
+relaxation of the Gibbs free energy also generates mass and momentum transfer, as indicated by the terms 𝐾𝑔 𝑘 Δ𝑘 𝑔 and 𝐾𝒖𝐼𝑘 𝒖𝑘 − 𝒖𝐼
+in Eq. (10b) and (10c), respectively. Therefore, the ODE system Eq. (10) is signiﬁcantly more coupled than the one considering only
+mechanical relaxation. This nonlinearity and complexity are mitigated by increasing the number of ODEs to be solved, including into
+the ODE solver the evolution of the three thermodynamic variables involved in the thermo-chemical relaxation.
+     The dynamics of pressures, temperatures, and Gibbs free energies in the relaxation process are modeled through an alternative
+ODE derived from Eq. (10d). Following an idea of Pelanti [28], we manipulate the ODE for the relaxation of 𝜑𝑘 to obtain an ODE fo
+its interphase disequilibrium, as:
+          (    )
+        𝑑 Δ1 𝜑     𝑑𝜑1 𝑑𝜑2 ( 𝜑1             𝜑 )        ( 𝜑      𝜑 )         ( 𝜑     𝜑 )
+                 =      −       = 𝐾𝑃 + 𝐾𝑃 2 Δ1 𝑃 + 𝐾𝑇 1 + 𝐾𝑇 2 Δ1 𝑇 + 𝐾𝑔 1 + 𝐾𝑔 2 Δ1 𝑔
+            𝑑𝑡      𝑑𝑡      𝑑𝑡                                                                                                  (11)
+                                    [ 𝜑         𝜑       ( 𝜑      𝜑 ) ]
+                                  + 𝐾𝒖 1 𝒖1 + 𝐾𝒖 2 𝒖2 − 𝐾𝒖 1 + 𝐾𝒖 2 𝒖𝐼 ⋅ Δ1 𝒖
+                                Δ 𝜑     𝜑      𝜑         Δ 𝜑            [ 𝜑     𝜑       ( 𝜑     𝜑 ) ]
+Introducing the coeﬃcients 𝐾𝑦 1 = 𝐾𝑦 1 + 𝐾𝑦 2 and 𝑆𝒖 1 (𝒖1 , 𝒖2 ) = 𝐾𝒖 1 𝒖1 + 𝐾𝒖 2 𝒖2 − 𝐾𝒖 1 + 𝐾𝒖 2 𝒖𝐼 ⋅ Δ1 𝒖, the ODE reads
+          (    )
+        𝑑 Δ1 𝜑       Δ 𝜑          Δ 𝜑         Δ 𝜑          Δ 𝜑
+                 = 𝐾𝑃 1 Δ1 𝑃 + 𝐾𝑇 1 Δ1 𝑇 + 𝐾𝑔 1 Δ1 𝑔 + 𝑆𝒖 1 (𝒖1 , 𝒖2 ).                                                         (12)
+            𝑑𝑡
+                                                                                                                  𝜑         𝜑
+The last term in the previous equation is a nonlinear function of both phasic velocities and contains 𝐾𝒖 1 and 𝐾𝒖 2 , which are themselves
+nonlinear coeﬃcients.
+   Now, by formulating Eq. (12) for 𝑃 , 𝑇 , and 𝑔 in place of 𝜑, we obtain a system of three ODEs for the thermodynamic interphase
+disequilibria, which read
+        ⎧ 𝑑 (Δ 𝑃 )
+        ⎪     1             Δ 𝑃          Δ 𝑃           Δ 𝑃         Δ 𝑃
+                        = 𝐾𝑃 1 Δ1 𝑃 + 𝐾𝑇 1 Δ1 𝑇 + 𝐾𝑔 1 Δ1 𝑔 + 𝑆𝒖 1 (𝒖1 , 𝒖2 )
+        ⎪ ( 𝑑𝑡 )
+        ⎪ 𝑑 Δ1 𝑇            Δ 𝑇          Δ 𝑇          Δ 𝑇          Δ 𝑇
+        ⎨               = 𝐾𝑃 1 Δ1 𝑃 + 𝐾𝑇 1 Δ1 𝑇 + 𝐾𝑔 1 Δ1 𝑔 + 𝑆𝒖 1 (𝒖1 , 𝒖2 )                                                                       (13)
+        ⎪ ( 𝑑𝑡 )
+        ⎪ 𝑑 Δ1 𝑔            Δ 𝑔          Δ 𝑔          Δ 𝑔         Δ 𝑔
+        ⎪ 𝑑𝑡            = 𝐾𝑃 1 Δ1 𝑃 + 𝐾𝑇 1 Δ1 𝑇 + 𝐾𝑔 1 Δ1 𝑔 + 𝑆𝒖 1 (𝒖1 , 𝒖2 ).
+        ⎩
+These ODEs help signiﬁcantly decrease the complexity of the problem, because all interphase disequilibrium terms appearing in the
+relaxation ODE system Eq. (10), which are of the form Δ1 𝜑 = −Δ2 𝜑, are unknowns of Eq. (13), where they only appear linearly on
+the right-hand side.
+
+3. Relaxation solver
+
+   Building on the integration framework of Chiocchetti and Müller [30], originally formulated for mechanical relaxation alone, we
+propose a novel time-accurate solver that additionally incorporates thermo-chemical relaxation in the BN system (1). This framework
+uses the analytical solution of a linearized version of the original ODEs to update the evolution variables within each subtime step, as
+
+                                                                           5
+G. Sirianni and B. Re                                                                                  Journal of Computational Physics 545 (2026) 114467
+
+
+Algorithm 1 Pseudocode of relaxation solver.
+  𝒘𝑚 = 𝒘∗,𝑛+1
+                                       Δ 𝑃
+  𝑡𝑚 = 𝑡𝑛 and guess ﬁrst Δ𝑡 = 1∕|𝐾𝑃 1 (𝒘𝑚 )|                                                                     ⊳ Initialize the subtime stepping
+  while 𝑡𝑚 < 𝑡𝑛+1 do                                                                                                    ⊳ Loop over subtime steps
+       𝑗=0                                                                                                   ⊳ Initialize the ﬁxed point iteration
+       𝒘𝑚+1 (𝑗) = 𝒘𝑚
+       while 𝑟(𝑗) > 𝑟max and 𝑗 ≤ 𝑗 max do                                                           ⊳ Iterate until linearized solution converges
+           𝑗 =𝑗+1
+           compute 𝒘
+                                (                   )
+           compute 𝒘𝑚+1 (𝑗) = ̃
+                              𝒘 𝑡𝑚 + Δ𝑡; 𝑡𝑚 , 𝒘𝑚 , 𝒘                                                           ⊳ Evaluate the analytical solution
+           compute 𝑟(𝑗)
+       end while
+       if 𝑟(𝑗) ≤ 𝑟max and (𝒘𝑚+1 (𝑗) physical) then                                             ⊳ Linearized solution converged and is physical
+           Compute 𝛿
+           if 𝛿 ≤ 𝛿 max then                                                                                     ⊳ Linearization error acceptable
+                𝒘𝑚 = 𝒘𝑚+1 (𝑗)                                                                                        ⊳ Save subtime step solution
+                𝑡𝑚 = 𝑡𝑚 + Δ𝑡
+                         {             [         ( max )]}
+                           ( 𝑛+1     )            𝛿
+                Δ𝑡 = min     𝑡   − 𝑡𝑚 , 0.8 ⋅ Δ𝑡                                                                     ⊳ Compute next subtime step
+                                                    𝛿
+           end if
+       end if
+       if 𝑟(𝑗) > 𝑟max or 𝛿 > 𝛿 max or 𝑗 > 𝑗 max or (𝒘𝑚+1 (𝑗) unphysical) then                                                       ⊳ Reject solution
+           𝒘𝑚+1 (0) = 𝒘𝑚
+           Δ𝑡 = Δ𝑡∕3                                                                                                       ⊳ Decrease subtime step
+       end if
+  end while
+  𝒘𝑛+1 = 𝒘𝑚                                                                                                                    ⊳ Save ﬁnal solution
+
+
+
+illustrated in Fig. 1. The algorithm automatically adapts the size of the subtime step to control the linearization error while avoiding
+unnecessarily small subtime steps.
+      The key point is the solution of the linearized form of the original ODE system. While this can be computed relatively straightfor-
+wardly in the case of mechanical relaxation alone, the stronger coupling and nonlinearity introduced by thermo-chemical processes
+require a more careful and specialized treatment.
+      The complete time integration scheme is illustrated in Algorithm 1. We start by introducing the solution vector 𝒘 =
+[                             ]
+  𝛼1 , 𝛼𝜌1 , 𝒖1 , 𝜑1 , 𝒖2 , 𝜑2 which, together with the saturation condition 𝛼2 = 1 − 𝛼1 and the mass conservation constraint 𝛼𝜌2 = 𝜌𝑚 − 𝛼𝜌1 ,
+unambiguously deﬁnes the state of the BN system during the relaxation process. We then deﬁne the linearization state 𝒘 =
+( 𝑚+1             )
+  𝒘      + 𝒘𝑚 ∕2, which serves as the reference around which the ODE system is linearized, as described in Sec. 3.1.
+      We denote by ̃       𝒘(𝑡; 𝑡𝑚 , 𝒘𝑚 , 𝒘) the analytical solution at time 𝑡 of the initial value problem with initial condition 𝒘𝑚 at 𝑡𝑚 linearized
+around 𝒘. Since 𝒘 depends implicitly on the solution at the next subtime step, 𝒘𝑚+1 , ﬁxed-point iterations are performed at each sub-
+time step. Denoting by 𝒘𝑚+1 (𝑗) the solution at subtime step 𝑡𝑚+1 and at ﬁxed-point iteration 𝑗, we deﬁne the ﬁxed-point convergence
+criterion as
+                          (                                      )
+                                |𝑤𝑚+1
+                                    𝑖    (𝑗) − 𝑤𝑚+1
+                                                  𝑖  (𝑗 − 1)|
+         𝑟(𝑗) = max                                                ≤ 𝑟max = 10−12                                                                 (14)
+                       𝑖     |𝑤𝑚+1
+                                𝑖     (𝑗)| + |𝑤 𝑚+1
+                                                𝑖   (𝑗 − 1)| + 𝜀
+where 𝑤𝑖 is the 𝑖-th component of the vector 𝒘.
+   The size of the subtime step, and so 𝑡𝑚+1 , is adaptively computed according to a measure 𝛿 of the linearization error. As proposed
+by Chiocchetti and Müller [30], we deﬁne this quantity as 𝛿 = max(𝛿, 𝛿 𝑚+1 ) with
+               (                        )                      (                         )
+                        |𝐷𝑖𝑚 − 𝐷𝑖 |                                   |𝐷𝑖𝑚 − 𝐷𝑖𝑚+1 |
+      𝛿 = max 𝒲𝑖                          and       𝛿 𝑚+1 = max 𝒲𝑖                         ,                                      (15)
+            𝑖        |𝐷𝑖𝑚 | + |𝐷𝑖 | + 𝜀                      𝑖     |𝐷𝑖𝑚 | + |𝐷𝑖𝑚+1 | + 𝜀
+                             ( )                    (       )
+where 𝐷𝑖𝑚 = 𝐷𝑖 (𝒘𝑚 ), 𝐷𝑖 = 𝐷𝑖 𝒘 and 𝐷𝑖𝑚+1 = 𝐷𝑖 𝒘𝑚+1 (𝑗) . Here, 𝐷𝑖 is a vector of all linearized quantities where a linearization
+bound is to be applied, and 𝒲𝑖 is the vector of the corresponding weights. The deﬁnition of these quantities is much more challenging
+
+                                                                          6
+G. Sirianni and B. Re                                                                                  Journal of Computational Physics 545 (2026) 114467
+
+
+than the purely mechanical relaxation case. They must be chosen with care to avoid overconstraining the linearization, leading to
+unnecessarily small subtime steps, while still ensuring an accurate solution. We propose deﬁnitions for all 𝐷𝑖 and 𝒲𝑖 in Appendix B,
+which are used to obtain all results presented in this work.
+    Additional tests are carried out to check that the solution is physically admissible. In this work, we check that the volume fraction
+is between 0 and 1, that the densities are positive, and that the phasic thermodynamic state does not go beyond the spinodal, namely
+that 𝑐𝑘2 > 0. If the solution is not admissible, the solution obtained through the ﬁxed-point iteration is rejected, the size of the subtime
+step is reduced to one-third, and the subtime step is recomputed from 𝑡𝑚 . The reduction factor could be chosen more conservatively,
+for example, halving the step size, or more aggressively, depending on the desired trade-oﬀ between robustness and eﬃciency. While
+this factor may be considered a user-deﬁned parameter, we found that one-third is a reasonable compromise.
+    Once the solution satisﬁes both the linearization and ﬁxed-point convergence criteria, we estimate the next subtime step size. We
+compute Δ𝑡 = 0.8 ⋅ Δ𝑡(𝛿 max ∕𝛿) by using 𝛿 max ∕𝛿 as a measure of compliance with the linearization tolerance. The user-tunable factor of
+0.8, below 1, is included to ensure a conservative update. In all test cases presented, we set 𝑗 max = 10, but convergence was typically
+achieved within 3 to 5 iterations.
+
+
+
+
+3.1. Analytical solution of the linearized ODEs
+
+   In this section, we discuss the linearization of the full relaxation ODEs system of Eqs. (10) and its analytical exact solution,
+obtained using a symbolic toolbox. Since, at each subtime step, we linearize around the state 𝒘 with initial data 𝒘𝑚 at 𝑡𝑚 , we simplify
+the notation denoting the analytical solution as ̃                𝒘(𝑡; 𝑡𝑚 , 𝒘𝑚 , 𝑤). As mentioned previously, the adopted linearization
+                                                 𝒘(𝑡) rather than ̃
+assumes that each term 𝐾𝑦𝑒𝑞 introduced in Eqs. (10) is constant within a subtime step, and its value is computed at the linearization
+                                            𝑒𝑞
+state 𝒘, namely 𝐾𝑦𝑒𝑞 (𝒘) ≃ 𝐾𝑦𝑒𝑞 (𝒘) = 𝐾 𝑦 .
+    To obtain an analytical solution to the linearized version of the original relaxation ODEs, we consider ﬁrst the velocity ODEs.
+Diﬀerent from the purely mechanical relaxation case, they contain terms related to the Gibbs free energy relaxation. However, under
+                                                          𝒖           𝒖𝑘
+the assumed linearization, and in particular considering 𝐾𝒖𝑘𝑘 (𝒘) ≃ 𝐾 𝒖 , the velocity ODEs decouple from all other ODEs and now read
+                                                                                 𝑘
+
+
+
+        ⎧ 𝑑𝒖1     𝒖1         𝒖1 (      )
+        ⎪ 𝑑𝑡 = 𝐾 𝒖 Δ1 𝒖 + 𝐾 𝒖𝐼 𝒖1 − 𝒖𝐼
+        ⎨ 𝑑𝒖2     𝒖2         𝒖2 (      )                                                                                                           (16)
+        ⎪     = 𝐾 𝒖 Δ2 𝒖 + 𝐾 𝒖 𝒖2 − 𝒖𝐼 .
+        ⎩ 𝑑𝑡                  𝐼
+
+
+
+These two ODEs can be solved exactly, therefore obtaining an analytical expression for ̃  𝒖𝑘 (𝑡).
+   We consider now the thermodynamic relaxation processes. To retain a high degree of nonlinearity, decoupling assumptions are
+                                                      𝑒𝑞
+kept to a minimum. Even assuming that every term 𝐾 𝑦 is constant, the relaxation ODEs for 𝜑𝑘 , Eq. (10d), remain highly nonlinear
+and cannot be solved analytically. Indeed, the dynamics of 𝜑𝑘 is still nonlinearily coupled with at least two thermodynamic variables
+involved in the relaxation, namely pressure, temperature, and Gibbs free energy. For example:
+
+        ⎧ 𝑑𝜑1     𝜑1 (                            )    𝜑1 (                          )
+        ⎪ 𝑑𝑡 = 𝐾 𝑃 𝑃1 (𝜌1 , 𝜑1 ) − 𝑃2 (𝜌2 , 𝜑2 ) + 𝐾 𝑇 𝑇1 (𝜌1 , 𝜑1 ) − 𝑇2 (𝜌2 , 𝜑2 )
+        ⎪         𝜑1 (                           )    𝜑1 (       )
+        ⎪     + 𝐾 𝑔 𝑔1 (𝜌1 , 𝜑1 ) − 𝑔2 (𝜌2 , 𝜑2 ) + 𝐾 𝒖 𝒖1 − 𝒖𝐼 ⋅ Δ1 𝒖
+        ⎨ 𝑑𝜑2     𝜑2 (                            )    𝜑2 (                          )                                                             (17)
+        ⎪     = 𝐾 𝑃 𝑃2 (𝜌2 , 𝜑2 ) − 𝑃1 (𝜌1 , 𝜑1 ) + 𝐾 𝑇 𝑇2 (𝜌2 , 𝜑2 ) − 𝑇1 (𝜌1 , 𝜑1 )
+        ⎪ 𝑑𝑡
+        ⎪         𝜑2 (                           )    𝜑2 (       )
+        ⎩     + 𝐾 𝑔 𝑔2 (𝜌2 , 𝜑2 ) − 𝑔1 (𝜌1 , 𝜑1 ) + 𝐾 𝒖 𝒖2 − 𝒖𝐼 ⋅ Δ2 𝒖.
+
+
+By formulating Eq. (17) for 𝜑𝑘 = 𝑃𝑘 , a nonlinear relationship remains between pressure and both the temperature disequilibrium,
+Δ1 𝑇 = 𝑇1 (𝜌1 , 𝑃1 ) − 𝑇2 (𝜌2 , 𝑃2 ), and the Gibbs free energy disequilibrium, Δ1 𝑔 = 𝑔1 (𝜌1 , 𝑃1 ) − 𝑔2 (𝜌2 , 𝑃2 ). Similarly, if we choose 𝜑𝑘 = 𝑇𝑘 ,
+there is a nonlinear relationship between temperature and both the pressure disequilibrium, Δ1 𝑃 = 𝑃1 (𝜌1 , 𝑇1 ) − 𝑃2 (𝜌2 , 𝑇2 ), and the
+Gibbs free energy disequilibrium, Δ1 𝑔 = 𝑔1 (𝜌1 , 𝑇1 ) − 𝑔2 (𝜌2 , 𝑇2 ). We explicitly wrote down Eq. (17) for 𝜑𝑘 = 𝑃𝑘 using the stiﬀened gas
+EoS inAppendix A.1 to highlight its nonlinearity, even when using the simplest thermodynamic model available for describing phase
+transition processes.
+    The complexities introduced by the thermo-chemical relaxation motivated the development of a new strategy for computing the
+analytical solution of the linearized ODE system. This strategy leverages the three relaxation ODEs for the interphase disequilibria
+                                                                        𝑒𝑞
+given in Eq. (13). Under the linearization assumption, 𝐾𝑦𝑒𝑞 ≃ 𝐾 𝑦 , Eq. (13) reduces to a system of three linear non-homogeneous ODEs
+with unknowns Δ1 𝑃 , Δ1 𝑇 , and Δ1 𝑔. This exchange increases the number of equations to be solved, but allows the computation of the
+analytical solution of the linearized ODE systems without any additional linearization assumptions.
+    The computation of the solution can be further simpliﬁed by assuming, on physical grounds, that pressure relaxation occurs on a
+faster time scale than thermo-chemical relaxation, while thermal and chemical relaxations evolve over comparable time scales. This
+separation permits a mild decoupling of the interphase disequilibrium ODEs, enabling their sequential treatment. Note that this does
+not imply instantaneous pressure relaxation in the ﬁnal solution.
+
+                                                                             7
+G. Sirianni and B. Re                                                                                 Journal of Computational Physics 545 (2026) 114467
+
+
+    Under the above-mentioned assumptions, the resulting linearized interphase disequilibrium ODEs read
+      ⎧       (      )
+      ⎪ ⎧ 𝑑 Δ1 𝑇        =𝐾
+                              Δ1 𝑇
+                           𝑃
+                                      : 0 Δ1 𝑇
+                                                       Δ1 𝑇       Δ1 𝑇
+                                   Δ1 𝑃 + 𝐾 𝑇 Δ1 𝑇 + 𝐾 𝑔 Δ1 𝑔 + 𝑆 𝒖 (̃    𝒖1 (𝑡), 𝒖
+                                                                                  ̃2 (𝑡))
+      ⎪   ⎪
+          ⎨   ( 𝑑𝑡   )
+      ⎪     𝑑  Δ   𝑔                     0 Δ 𝑔
+      ⎨ ⎪
+                 1            Δ  𝑔
+                                1    
+                                      :       1        Δ 1 𝑔      Δ 1 𝑔
+                        =𝐾 𝑃Δ                                                                                                                   (18)
+          ⎩ ( 𝑑𝑡 )                  1 𝑃 + 𝐾 𝑇 Δ1 𝑇 + 𝐾 𝑔 Δ1 𝑔 + 𝑆 𝒖 (̃  𝒖1 (𝑡), 𝒖
+                                                                                ̃2 (𝑡))
+      ⎪
+      ⎪ 𝑑 Δ1 𝑃            Δ1 𝑃           Δ1 𝑃       Δ1 𝑃       Δ1 𝑃
+      ⎪               = 𝐾 𝑃 Δ1 𝑃 + 𝐾 𝑇 Δ1 𝑇 + 𝐾 𝑔 Δ1 𝑔 + 𝑆 𝒖 (̃       𝒖1 (𝑡), ̃
+                                                                              𝒖2 (𝑡)),
+      ⎩       𝑑𝑡
+where the arrows through the pressure disequilibrium terms highlight the cancellations introduced by the separation of the time scales
+                                                                             𝜑1       𝜑2
+of pressure and thermo-chemical relaxation. Thanks to the linearization of 𝐾 𝒖 and 𝐾 𝒖 , and the fact that analytical expressions for
+                                                                                                      Δ1 𝜑
+̃𝑘 (𝑡) have already been derived from Eq. (16), the nonlinear, non-homogeneous terms 𝑆 𝒖 (̃
+𝒖                                                                                               𝒖1 (𝑡), ̃
+                                                                                                        𝒖2 (𝑡)) of Eq. (18) are completely
+known.
+     Using the time scale separation assumption, the thermo-chemical interphase disequilibrium ODE subsystem can be decoupled
+from the pressure interphase disequilibrium ODE. The former includes two ODEs and reads
+          (     )
+        𝑑 Δ1 𝑇        Δ1 𝑇       Δ1 𝑇        Δ1 𝑇
+                  = 𝐾 𝑇 Δ1 𝑇 + 𝐾 𝑔 Δ1 𝑔 + 𝑆 𝒖 (̃   𝒖1 (𝑡), ̃
+                                                           𝒖2 (𝑡))                                                                  (19a)
+            𝑑𝑡
+          (     )
+         𝑑 Δ1 𝑔       Δ1 𝑔       Δ1 𝑔       Δ1 𝑔
+                  = 𝐾 𝑇 Δ1 𝑇 + 𝐾 𝑔 Δ1 𝑔 + 𝑆 𝒖 (̃  𝒖1 (𝑡), ̃
+                                                          𝒖2 (𝑡)).                                                                  (19b)
+            𝑑𝑡
+This system can be solved exactly, therefore obtaining analytical expressions for Δ1 𝑇̃ (𝑡) and Δ1 𝑔̃(𝑡). Substituting these expressions
+into the pressure interphase disequilibrium ODE from Eq. (18), we obtain
+         (    )
+       𝑑 Δ1 𝑃        Δ1 𝑃        Δ1 𝑃          Δ1 𝑃           Δ1 𝑃
+                = 𝐾 𝑃 Δ1 𝑃 + 𝐾 𝑇 Δ1 𝑇̃ (𝑡) + 𝐾 𝑔 Δ1 𝑔̃(𝑡) + 𝑆 𝒖 (̃ 𝒖1 (𝑡), ̃
+                                                                           𝒖2 (𝑡)),                                                               (20)
+           𝑑𝑡
+whose exact solution yields an analytical expression for Δ1 𝑃̃(𝑡).
+                                                                  ̃𝑘 (𝑡) and for all interphase disequilibria Δ1 𝑇̃ (𝑡), Δ1 𝑔̃(𝑡), and Δ1 𝑃̃(𝑡),
+   We have now obtained analytical expressions for the velocities 𝒖
+which are all time-dependent and in general diﬀerent from zero. The knowledge of these expressions completely deﬁnes the right-
+hand side of the linearized version of the ODE system, given in Eq. (10). These ODEs can therefore be integrated in time between
+subtime steps 𝑡𝑚 and 𝑡𝑚+1 with 𝒘𝑚 as initial conditions, reading
+          𝒖𝑚+1
+           𝑘
+                𝒖𝑘 (𝑡𝑚+1 )
+               =̃                                                                                                                                (21a)
+                                      𝑡𝑚+1                             𝑡𝑚+1
+                             𝛼1                                𝛼1
+          𝛼1𝑚+1 = 𝛼1𝑚 + 𝐾 𝑃               Δ1 𝑃̃(𝑡)𝑑𝑡 + 𝐾 𝑔                 Δ1 𝑔̃(𝑡)𝑑𝑡                                                            (21b)
+                                   ∫ 𝑡𝑚                              ∫𝑡𝑚
+                                           𝑡𝑚+1
+                              𝛼𝜌1
+        𝛼𝜌𝑚+1 = 𝛼𝜌𝑚
+                  1
+                    + 𝐾𝑃                     Δ1 𝑔̃(𝑡)𝑑𝑡                                                                                          (21c)
+          1                          ∫𝑡𝑚
+                                          𝑡𝑚+1                             𝑡𝑚+1
+                             𝜑𝑘                                 𝜑𝑘
+         𝜑𝑚+1 = 𝜑𝑚
+                 𝑘 + 𝐾𝑃                    Δ𝑘 𝑃̃(𝑡)𝑑𝑡 + 𝐾 𝑇                 Δ𝑘 𝑇̃ (𝑡)𝑑𝑡
+          𝑘                        ∫ 𝑡𝑚                              ∫𝑡𝑚
+                                  𝑡𝑚+1                              𝑡𝑚+1
+                                                                      (              )
+                        𝜑𝑘                                𝜑𝑘
+                   + 𝐾𝑔             Δ𝑘 𝑔̃(𝑡)𝑑𝑡 + 𝐾 𝒖                           𝒖𝐼 (𝑡) ⋅ Δ𝑘 ̃
+                                                                      ̃𝑘 (𝑡) − ̃
+                                                                      𝒖                    𝒖(𝑡)𝑑𝑡 .                                             (21d)
+                             ∫𝑡𝑚                               ∫𝑡𝑚
+                   𝑒𝑞
+    Since all 𝐾 𝑦 terms are constant and the integrands are analytically known functions of time, the integrals can be computed
+analytically using a symbolic computation toolbox. This yields an analytical solution ̃   𝒘(𝑡; 𝑡𝑚 , 𝒘𝑚 , 𝑤), which can be directly evaluated
+                                    𝑚
+in Algorithm 1 by specifying only 𝒘 and 𝒘, without the need for numerical integration or the solution of any nonlinear system. Given
+the deliberate eﬀort to avoid oversimplifying the original ODE system, the ﬁnal analytical expressions are too lengthy to be reported
+within the paper. Instead, a .cpp ﬁle containing the deﬁnition of each component of the vector ̃         𝒘𝑚+1 is provided as supplementary
+material.
+    The last point to address concerns the choice of the thermodynamic variable 𝜑𝑘 in Eqs. (21). In principle, any thermodynamic
+variable 𝜑𝑘 could be used for 𝜑𝑘 and updated in the solution vector 𝒘. In this work, we choose to update and store the phasic
+                                                        [                        ]
+temperatures, and thus evaluate Eqs. (21) using 𝒘 = 𝛼1 , 𝛼𝜌1 , 𝒖1 , 𝑇1 , 𝒖2 , 𝑇2 . This choice is motivated by the fact that density and
+temperature are the natural variables of the complex, but computationally expensive, Span-Wagner EoS [36], which is crucial to
+accurately predict ﬂuid properties near saturation. Alternatively, one could choose to update phasic pressures 𝑃𝑘 or entropies 𝑠𝑘 ,
+with minimal modiﬁcation to the described framework. However, the algorithm would incur additional computational cost due to
+the need to evaluate the inverse of the ﬂuid state.
+                                                                                𝑒𝑞
+    Finally, we emphasize that the assumption of constant coeﬃcients 𝐾 𝑦 applies only within a subtime step. These coeﬃcients
+can—and indeed are expected to—be time-varying between subtime steps. The same holds for the relaxation parameters 𝜇, 𝜆, 𝜃, and
+𝜈, which are never assumed constant and may depend explicitly on time or the BN state 𝒘.
+
+4. Relaxation solver veriﬁcation
+
+   This section illustrates the veriﬁcation of the relaxation solver only, that is, Eq. (4b) without the hyperbolic operator, in high-
+disequilibrium conditions. Throughout this section, we will refer to the solver proposed in this paper as the adaptive solver. The
+
+                                                                                             8
+G. Sirianni and B. Re                                                                                   Journal of Computational Physics 545 (2026) 114467
+
+
+                                      Table 1
+                                      R134a condensation test: initial conditions (left); simulated time and
+                                      relaxation parameters (last column).
+                                               Phase 1 (SW)        Phase 2 (SW)         Numerical
+
+                                       Fluid   R134a vapor [38]    R134a liquid [38]    𝑡ﬁnal = 10−4 s
+                                       𝛼       0.5                 0.5                  𝜇 = 104 1∕Pa ⋅ s
+                                       𝜌       75.595 kg∕m3        1159.329 kg∕m3       𝜆 = 109 kg∕m3 ⋅ s
+                                       𝑢       10 m∕s              −5 m∕s               𝜃 = 1012 Pa∕K ⋅ s
+                                       𝑇       329.81 K            310.26 K             𝜈 = 102 kg3 ∕J ⋅ m3 ⋅ s
+
+
+
+
+Fig. 2. R134a condensation test: comparison of the results of the adaptive solver with 𝛿𝑖max = 2−3 and the reference solution computed through
+LSODA. Temporal evolution of the vapor volume and mass fraction (ﬁrst row) and of the phasic temperatures, velocities, and pressures (second row
+and left plot in the third row); evolution of the ﬂuid components in the thermodynamic plane 𝑃 − 𝑇 (bottom right), where the black solid line is
+the saturation curve.
+
+
+
+results obtained with the adaptive relaxation solver in several zero-dimensional test cases are compared against those obtained with
+a state-of-the-art ODE solver. As a reference, we use the LSODA ODE solver, which automatically chooses between stiﬀ and non-stiﬀ
+integration methods [24].
+    Each test considers the vapor and liquid phases at a certain disequilibrium initial condition and then lets them evolve until
+mechanical and thermo-chemical equilibrium is reached. We used the Span-Wagner (SW) EoS [36] in the CoolProp thermodynamic
+library [37] to obtain all results presented here. The reference results (labeled “exact” in the plots) are obtained through the LSODA
+solver with relative and absolute tolerances set to 2.221 ⋅ 10−14 . We measured convergence behavior by iteratively decreasing the
+linearization error tolerance (𝛿𝑖max = 2−𝑖 , 𝑖 = 0, 1, 2, …) in each run and computing the associated errors. We plot these errors versus
+
+                                                                        9
+G. Sirianni and B. Re                                                                                   Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 3. R134a condensation test: comparison of the errors on diﬀerent phasic variables using the adaptive solver and the LSODA solver. 𝑁𝑡 is the
+number of resulting subtime steps.
+
+                                        Table 2
+                                        MM evaporation test: initial conditions (left); simulated time and
+                                        relaxation parameters (last column).
+                                                  Phase 1 (SW)     Phase 2 (SW)      Numerical
+
+                                          Fluid   MM vapor [39]    MM liquid [39]    𝑡ﬁnal = 10−4 s
+                                          𝛼       0.1              0.9               𝜇 = 104 1∕Pa ⋅ s
+                                          𝜌       5.384 kg∕m3      642.123 kg∕m3     𝜆 = 109 kg∕m3 ⋅ s
+                                          𝑢       0 m∕s            30 m∕s            𝜃 = 1012 Pa∕K ⋅ s
+                                          𝑇       384.26 K         398.99 K          𝜈 = 103 kg3 ∕J ⋅ m3 ⋅ s
+
+
+
+
+the (increasing) number of sub-time steps required to meet the decreasing tolerance. For simplicity, we assume constant values for
+the relaxation parameters here. We will introduce nonlinear closures in Section 5, speciﬁcally in Section 5.3.
+    The ﬁrst test is a pure condensation test for refrigerant R134a, with initial conditions and relaxation parameters given in Table 1.
+The results, computed up to the ﬁnal time 𝑡f inal = 0.1 ms, are shown in Fig. 2, which illustrates the time evolution of the volume and
+mass fraction of the vapor, phasic temperatures, pressures, and velocities. The lower right corner of Fig. 2 presents the result in the
+thermodynamic plane of pressure-temperature: initial states are pushed toward a point on the saturation line. The stiﬀness of the
+problem can be appreciated as the three separate relaxation time scales (pressure, temperature, and Gibbs free energy) are evident
+thanks to the logarithmic scale on the 𝑥-axis. Despite the stiﬀness of the problem and the large disequilibrium in the initial conditions,
+the adaptive solver gets time-accurate results with a relatively small number of subtime steps (28). Plots of the errors for vapor volume
+fraction, phasic velocities, pressures, and temperatures are compared with those obtained with the reference ODE solver LSODA in
+Fig. 3 and show that with a limited amount of subtime steps, the adaptive solver achieves much lower absolute errors. The adaptive
+solver convergence rate is only ﬁrst order, with velocity almost reaching second order in the ﬁrst few reﬁnements, while LSODA
+shows a much higher order convergence rate.
+    The second test is a pure evaporation test for siloxane MM (full name hexamethyldisiloxane, also known as HMDSO), with initial
+conditions, ﬁnal simulation time and relaxation parameters given in Table 2. The time evolutions of the vapor volume and mass
+fraction, phasic temperatures, pressures, and velocities are illustrated in Fig. 4. This ﬁgure also displays the results on the pressure-
+temperature thermodynamic plane. As for the previous test, despite the stiﬀness of the problem and the strong disequilibrium initial
+conditions, the adaptive solver can reach a time-accurate solution with only 11 subtime steps. The convergence rate behavior is more
+erratic than the condensation test. As can be seen in Fig. 5, after the ﬁrst few reﬁnements (approximately 20 subtime steps), which
+follow a convergence rate higher than the second order, the convergence approaches the ﬁrst order. As before, this test shows that
+the adaptive solver gets lower errors when using fewer subtime steps (up to 1000% less error with 100 subtime steps), while LSODA
+exhibits a higher convergence rate.
+
+                                                                       10
+G. Sirianni and B. Re                                                                              Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 4. MM evaporation test: comparison of the results of the adaptive solver with 𝛿𝑖max = 2−3 and the reference solution computed through LSODA.
+Temporal evolution of the vapor volume and mass fraction (ﬁrst row) and of the phasic temperatures, velocities, and pressures (second row and
+left plot in the third row); evolution of the ﬂuid components in the thermodynamic plane 𝑃 − 𝑇 (bottom right), where the black solid line is the
+saturation curve.
+
+
+    The ﬁnal test in this section is a mixed evaporation-condensation test for siloxane D6, with simulation conditions recapped in
+Table 3. As for the previous tests, the results of the adaptive solver in Fig. 6 show great time accuracy with a limited number of
+subtime steps (13). The convergence rate is higher than second order in the ﬁrst few reﬁnements and then stabilizes between the ﬁrst
+and second order, as shown in Fig. 7. As in the previous tests, the adaptive solver achieves lower errors when using fewer subtime
+steps. Fig. 8 shows the time evolution of ﬂow variables obtained using diﬀerent numbers of subtime steps, from 6 to 89, corresponding
+to decreasing tolerance values 𝛿 max from 1 to approximately 0.0078. Even when using a few subtime steps, the stiﬀness of the problem
+is not an issue and the agreement with the exact solution is acceptable.
+    For all three tests presented in this section, the subtime step adaptation reﬁnes mostly in the chemical relaxation time-scale range,
+conﬁrming that it is the most nonlinear relaxation process. Also, the LSODA solver could not provide a physically acceptable solution
+using less than 100 subtime-steps due to positivity issues.
+
+
+5. Numerical results for the complete solver
+
+   In this section, we present four numerical tests solving the complete BN model Eq. (1), using both the hyperbolic operator Eq. (4a)
+and the relaxation operator Eq. (4b) with the adaptive subtime stepping described in Sec. 3. Section 5.1 presents two 1D Riemann
+problems with phase transition and compares the results with those from the literature. Then, in Sec. 5.2, we compare the numerical
+results of the proposed method with the experimental measurements and other numerical results from the literature in a 1D water
+depressurization test case. Finally, in Sec. 5.3, we investigate a convergent-divergent nozzle with evaporating droplets of the siloxane
+
+                                                                       11
+G. Sirianni and B. Re                                                                                   Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 5. MM evaporation test: comparison of the errors on diﬀerent phasic variables using the adaptive solver and the LSODA solver. 𝑁𝑡 is the
+number of resulting subtime steps.
+
+                                        Table 3
+                                        D6 evaporation-condensation test: initial conditions (left); sim-
+                                        ulated time and relaxation parameters (last column).
+                                                  Phase 1 (SW)     Phase 2 (SW)     Numerical
+
+                                         Fluid    D6 vapor [40]    D6 liquid [40]   𝑡ﬁnal = 10−4 s
+                                         𝛼        0.1              0.9              𝜇 = 104 1∕Pa ⋅ s
+                                         𝜌        11.459 kg∕m3     707.314 kg∕m3    𝜆 = 106 kg∕m3 ⋅ s
+                                         𝑢        20 m∕s           21 m∕s           𝜃 = 1012 Pa∕K ⋅ s
+                                         𝑇        525.01 K         516.51 K         𝜈 = 105 kg3 ∕J ⋅ m3 ⋅ s
+
+
+
+
+MDM, with all disequilibrium processes being modeled with ﬁnite time scales using nonlinear closures from the literature. For all
+tests in this section, we set 𝛿 max = 0.1 and 𝑟max = 10−12 .
+
+
+5.1. Riemann problems with phase-transition
+
+    The ﬁrst 1D Riemann problem studied is a shock tube ﬁlled with dodecane modeled through the SG EoS, which was proposed
+in [15]. The simulation data are summarized in Table 4. Relaxation parameters are set suﬃciently high to mimic instantaneous
+relaxation. The results of the proposed solver agree well with the numerical results of the single-velocity, six-equation two-phase ﬂow
+model using semi-analytical exponential solutions proposed by Pelanti [28], as shown in Fig. 9.
+    The second Riemann problem considers water modeled through the SG EoS, undergoing an expansion that results in cavitation.
+The data for this test are recapped in Table 5 and the results are reported in Fig. 10. We show results obtained with three diﬀerent
+modeling choices: with mechanical relaxation only (𝜃 = 0, 𝜈 = 0), with mechanical and thermal relaxation (𝜃 → ∞, 𝜈 = 0), and with
+mechanical and thermo-chemical relaxation (𝜃 → ∞, 𝜈 → ∞). For this test, the chemical relaxation (𝜈 → ∞) is enabled only if the
+liquid phase is in metastable conditions, as done by Pelanti et al. [22]. The results obtained with the three modeling choices show
+great agreement with the numerical results of Pelanti et al. [22]. In simulations without chemical relaxation, where no mass transfer
+is occurring, we can see some oscillations in the mass fraction 𝑌1 . These spurious oscillations stem from the use of the complete BN
+model, so with two distinct velocities. Since the chosen HLLC Riemann solver [31] is complete, the two contact discontinuities for the
+liquid and vapor phases propagate at diﬀerent velocities. This leads to local variations in composition due to convective eﬀects, even
+without mass transfer. We found that these variations remain bounded over time and conﬁned to a narrow region around the initial
+discontinuity. Furthermore, their amplitude is two orders of magnitude smaller than the variations in composition due to cavitation.
+In addition to composition changes, other eﬀects caused by cavitation are clearly visible: without thermo-chemical relaxation (so
+
+                                                                       12
+G. Sirianni and B. Re                                                                                    Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 6. D6 evaporation-condensation test: comparison of the results of the adaptive solver with 𝛿𝑖max = 2−3 and the reference solution computed
+through LSODA. Temporal evolution of the vapor volume and mass fraction (ﬁrst row) and of the phasic temperatures, velocities, and pressures
+(second row and left plot in the third row); evolution of the ﬂuid components in the thermodynamic plane 𝑃 − 𝑇 (bottom right), where the black
+solid line is the saturation curve.
+
+
+
+                        Table 4
+                        Dodecane shock-tube test: parameters of the SG EoS for both phases, from [15] (top left), relax-
+                        ation parameters and discretization data (top right), initial conditions (bottom).
+                                               Phase 1 (SG)     Phase 2 (SG)          Relaxation                 Numerical
+
+                          Fluid                Vapor dodecane   Liquid dodecane       𝜇 = 104 1∕Pa ⋅ s           Δ𝑥 = 0.001 m
+                          𝛾       [−]          1.025            2.35                  𝜆 = 1011 kg∕m3 ⋅ s         𝐶𝐹 𝐿 = 1
+                          𝑐𝑣      [J∕kg ⋅ K]   1956.45          1077.7                𝜃 = 1012 Pa∕K ⋅ s          𝑡ﬁnal = 473 μs
+                          𝑃∞      [Pa]         0                4 ⋅ 108               𝜈 = 102 kg3 ∕J ⋅ m3 ⋅ s
+                          𝑞0      [J∕kg]       −237.547 ⋅ 103   −775.269 ⋅ 103
+                          𝑞0′     [J∕kg ⋅ K]   −24.4 ⋅ 103      0
+
+                                               Left              𝑥 ∈ [−0.5, 0.25) m   Right                     𝑥 ∈ (0.25, 0.5] m
+                                               Phase 1          Phase 2               Phase 1                    Phase 2
+
+                          𝛼       [−]          10−6             1 − 10−6              1 − 10−6                   10−6
+                          𝑢       [m∕s]        0                0                     0                          0
+                          𝑃       [Pa]         108              108                   105                        105
+                          𝑇       [K]          475              687.335               1022.26                    486.023
+
+
+
+                                                                           13
+G. Sirianni and B. Re                                                                              Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 7. D6 evaporation-condensation test: measured errors on diﬀerent phasic variables using the adaptive solver and the LSODA solver. 𝑁𝑡 is the
+number of resulting subtime steps.
+
+
+
+
+Fig. 8. D6 evaporation-condensation test using the adaptive solver with varying tolerance on the linearization error, namely 𝛿 max =
+[ 0 −1 −2 −3 −4 −5 −6 −7 ]
+ 2 ,2 ,2 ,2 ,2 ,2 ,2 ,2      where each corresponds to 𝑁𝑡 = [6, 8, 11, 14, 20, 30, 53, 89] respectively.
+
+
+
+                                                                      14
+G. Sirianni and B. Re                                                                                               Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+                        Fig. 9. Dodecane shock-tube test: results at 𝑡 = 473 μs compared with the numerical results from Pelanti [28].
+
+
+                                  Table 5
+                                  Water cavitation test: parameters of the SG EoS for both phases, from [22] (top left),
+                                  relaxation parameters and discretization data (top right), initial conditions (bottom).
+                                                         Phase 1 (SG)   Phase 2 (SG)      Relaxation                   Numerical
+
+                                    Fluid                Vapor water    Liquid water
+                                    𝛾       [−]          1.43           2.35              𝜇 = 104 1∕Pa ⋅ s             Δ𝑥 = 0.001 m
+                                    𝑐𝑣      [J∕kg ⋅ K]   1040           1816              𝜆 = 1011 kg∕m3 ⋅ s           𝐶𝐹 𝐿 = 1
+                                    𝑃∞      [Pa]         0              109               𝜃 = 1012 Pa∕K ⋅ s            𝑡ﬁnal = 3.2 ms
+                                    𝑞0      [J∕kg]       2030 ⋅ 103     −1167 ⋅ 103       𝜈 = 104 kg3 ∕J ⋅ m3 ⋅ s
+                                    𝑞0′     [J∕kg ⋅ K]   −23.4 ⋅ 103    0
+
+                                                         Left           𝑥 ∈ [−0.5, 0) m   Right                         𝑥 ∈ (0, 0.5] m
+                                                         Phase 1        Phase 2           Phase 1                      Phase 2
+
+                                    𝛼       [−]          0.01           0.99              0.01                         0.99
+                                    𝑢       [m∕s]        −2             −2                +2                           +2
+                                    𝑃       [Pa]         105            105               105                          105
+                                    𝑇       [K]          354.728        354.728           354.728                      354.728
+
+
+
+
+without cavitation), the expansion’s hydrodynamical behavior is not thermodynamically bound by the evaporation process, and the
+pressure goes lower than the liquid saturation pressure. When thermo-chemical relaxation is active, and so cavitation is modeled, the
+pressure stabilizes at the saturation value while evaporating.
+
+
+5.2. Depressurization experiment
+
+    In this section, we validate the proposed solver with experimental data from Bartak [41]. The test is composed of a long, thin
+high-pressure vessel containing liquid water, sealed on all sides except on the left, where an outlet at ambient pressure is opened at
+𝑡 = 0 m. Because of the consequent sudden expansion, the water reaches metastable conditions and the chemical disequilibrium lasts
+for an appreciable amount of time, making this test a good validation tool for the proposed ﬁnite-rate thermo-chemical relaxation
+solver. The main objective of this test is to show that the adaptive solver can handle time-dependent closures for 𝜈, and reproduce
+results obtained by other numerical approaches, namely from Pelanti et al. [28].
+
+                                                                                  15
+G. Sirianni and B. Re                                                                               Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 10. Water cavitation test: results at 𝑡 = 3.2 ms. Comparison between mechanical relaxation only (𝜃 = 0, 𝜈 = 0), mechanical and thermal relax-
+ation (𝜃 → ∞, 𝜈 = 0), mechanical and thermo-chemical relaxation (𝜃 → ∞, 𝜈 → ∞). Results compared with those by Pelanti et al. [22].
+
+
+
+    The numerical domain is sketched in Fig. 11: the right chamber is the vessel of the experiment containing liquid water at 125 bar
+and 563.13 K; the left chamber contains saturated vapor at ambient pressure. Liquid and vapor water are modeled using the SW EoS.
+Initial conditions are described in Table 6, along with relaxation parameters and discretization information. A 2D domain, composed
+of [1000 × 2] control volumes, is used rather than a 1D mesh to model the right wall of the high-pressure vessel.
+    The experimental data provide the time history of the pressure measured 48 mm from the outlet position; in the numerical domain,
+this point is 48 mm to the right of the diaphragm. Fig. 12 compares the pressure time history with the experimental measurements and
+illustrates the pressure-temperature path on the thermodynamic plane, for diﬀerent values of the chemical relaxation constant 𝜈. The
+plot of the pressure time history includes the numerical results of the homogeneous equilibrium model (HEM) with the IF97 EoS [42]
+by De Lorenzo et al. [43] and of the ﬁnite-rate chemical relaxation solver by Pelanti [28] with the Nobel-Abel SG EoS. Pelanti’s solver
+                                                                                   [(        ) (          )]1.76
+uses a custom closure for the chemical relaxation constant deﬁned as 𝜈 = 𝛼10.6 𝑃 sat − 𝑃2 ∕ 𝑃 c − 𝑃 sat          , which has been tested
+also in our solver. The results obtained using the adaptive solver with the custom closure for 𝜈 using the SW EoS agree well with
+experimental measurements and the results of Pelanti [28]. The results obtained with 𝜈 = 102 (corresponding to the fastest chemical
+relaxation) almost overlap with the HEM results of De Lorenzo et al. [43]. In this latter case, chemical relaxation is suﬃciently fast
+for thermo-chemical equilibrium to be reached and maintained at all times. As a result, the pressure follows the saturation curve
+rather than going into metastable conditions, see Fig. 12. Simulations with 𝜈 = 10−1 and 𝜈 = 10−2 do not reach thermo-chemical
+equilibrium, nor do they match the experimentally observed pressure drop and recovery behavior. This highlights the importance of
+a time-dependent closure for 𝜈. The results obtained with the proposed adaptive solver and the more accurate thermodynamic model
+(SW EoS) closely match the results obtained using the simpler NASG EoS employed by Pelanti [28], as both use the same closure for
+𝜈. This further emphasizes the crucial role of the closure of 𝜈 in solving non-equilibrium cases like this one.
+
+
+5.3. Converging-diverging supersonic nozzle with evaporating droplets
+
+    The last test we present is a supersonic nozzle ﬂow to showcase the BN solver with ﬁnite mechanical and thermo-chemical
+relaxation in a 2D problem. The geometry and initial conditions are based on the single-phase experiments by Spinelli et al. [45]
+who investigated the non-ideal behavior of pure siloxane MDM (Octamethyltrisiloxane) in supersonic nozzle ﬂows. We inject into
+this originally single-phase ﬂow a 5% mixture in volume of MDM droplets with varying droplet diameters 𝐷𝑝 . Table 7 describes the
+complete test conditions, with 𝑘 and 𝜂 being the ﬂuid heat conductivity and dynamic viscosity, respectively.
+
+                                                                       16
+G. Sirianni and B. Re                                                                                                             Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 11. Depressurization experiment: domain sketch with dimensions. The red rectangle shows the location of the pressure probe for comparison
+with experimental data by Bartak [41].
+
+                                 Table 6
+                                 Depressurization experiment: ﬂuid deﬁnitions (top left), relaxation parameters and discretiza-
+                                 tion data (top right), initial conditions (bottom).
+                                                     Phase 1 (SW)             Phase 2 (SW)                  Relaxation                Numerical
+                                                                                                                    4
+                                  Fluid              Water vapor [44]         Water liquid [44]             𝜇 = 10 1∕Pa ⋅ s           Δ𝑥 = 0.0034 m
+                                                                                                            𝜆 = 1011 kg∕m3 ⋅ s        𝐶𝐹 𝐿 = 1
+                                                                                                            𝜃 = 1012 Pa∕K ⋅ s         𝑡ﬁnal = 0.0175 s
+
+                                                     Ambient                      𝑥 ∈ [−1.7, 0) m           High pressure                𝑥 ∈ (0, 1.7] m
+                                                     Phase 1                  Phase 2                       Phase 1                   Phase 2
+
+                                  𝛼       [−]        1 − 10−3                 10−3                          10−3                      1 − 10−3
+                                  𝑢       [m∕s]      0                        0                             0                         0
+                                  𝑃       [Pa]       105                      105                           1.25 ⋅ 107                1.25 ⋅ 107
+                                  𝑇       [K]        𝑇 sat (𝑃 )               𝑇 sat (𝑃 )                    𝑇 sat (𝑃 )                563.13
+
+
+
+
+Fig. 12. Depressurization experiment: temporal evolution of the pressure at 𝑥 = 48 mm from the location of the diaphragm (left), and ﬂow evolution
+in the thermodynamic plane 𝑃 − 𝑇 (right). Thick lines are the results obtained with the present solver using the CoolProp [37] thermodynamic
+library and diﬀerent values of the Gibbs relaxation parameter 𝜈, including the 𝜈 = 𝜈(𝑃 , 𝑃 sat , 𝛼) formula proposed by Pelanti [28]. The left plot
+includes experimental data from Bartak [41] and numerical results from De Lorenzo [43] using the homogeneous equilibrium model and the IF97
+EoS, Pelanti [28] using the NASG EoS and ﬁnite rate Gibbs relaxation.
+
+                        Table 7
+                        MDM nozzle experiment: ﬂuid deﬁnitions (left), boundary conditions (central columns) and discretization
+                        data (last column).
+                                      Phase 1 (SW)                Phase 2 (SW)                  Inlet                    Outlet               Numerical
+
+                         Fluid        MDM vapour [50]             MDM droplets [50]             𝛼1      0.95             𝑃    200000 Pa       Δ𝑥 ≃ 0.0012 m
+                         𝑘            0.0353 W ⋅ m−1 ⋅ K −1       0.06475 W ⋅ m−1 ⋅ K −1        𝑃1tot   904388 Pa                             𝐶𝐹 𝐿 = 1
+                         𝜂            1.5148 ⋅ 10−5 Pa ⋅ s        8.7675 ⋅ 10−5 Pa ⋅ s          𝑇1tot   542.13 K                              𝑡ﬁnal = 15 μs
+
+
+                                                                                           17
+G. Sirianni and B. Re                                                                           Journal of Computational Physics 545 (2026) 114467
+
+
+
+
+Fig. 13. MDM nozzle experiment: liquid volume fraction contour plots at 𝑡 = 15 ms. Comparison with increasing value of the droplet diameter
+𝐷𝑝 = [1, 10, 50, 100, 200] μm and instantaneous relaxation.
+
+
+
+
+Fig. 14. MDM nozzle experiment: dimensionless CPU times for the relaxation and hyperbolic step using the proposed adaptive solver and LSODA.
+For each case, times are averaged over 100 time steps, with the bars indicating the minimum and maximum measured times.
+
+
+
+                                                                    18
+G. Sirianni and B. Re                                                                         Journal of Computational Physics 545 (2026) 114467
+
+
+    Since no experimental data are available, this test is not aimed at validation but at showcasing the new modeling possibilities
+opened up by the proposed adaptive solver, particularly its ability to handle complex ﬂows with concurrent disequilibrium phenom-
+ena. To this end, we consider all relaxation times ﬁnite, each deﬁned through nonlinear closures dependent on the two-phase ﬂuid
+state. In particular, all the quantities used in the estimates outlined below are evaluated at the state 𝒘∗,𝑛+1 .
+    Pressure relaxation is modeled using the closure proposed by Saurel et al. [46], derived from acoustic impedance estimates for
+the liquid, as follows
+                 6𝛼2
+        𝜇=               .                                                                                                                (22)
+               𝜋𝐷𝑝 𝜌2 𝑐2
+  The momentum transfer between the liquid and vapor phase due to the droplet drag is modeled using the dense particle cloud
+model by McGrath et al. [47], which reads
+        𝜆drag = 3𝜋𝜂1 𝐷𝑝 𝑓drag 𝑛𝑝 ,                                                                                                        (23)
+where 𝜂1 is the vapor dynamic viscosity, and 𝑛𝑝 = 6𝛼2 ∕𝜋𝐷𝑝3 is the particle number concentration. The drag force is deﬁned as
+
+                ⎧     𝛼2                                         ⎧    Re0.687
+                ⎪8.33 𝛼 + 0.0972Re𝑅 if 𝛼1 < 0.8                  ⎪1 + 𝑅          if Re𝑅 < 1000
+        𝑓drag = ⎨       1                       ,        𝑓base = ⎨       6                     ,
+                ⎪𝑓base 𝛼1−𝜉         if 𝛼1 ≥ 0.8                  ⎪0.0183Re𝑅      if Re𝑅 ≥ 1000
+                ⎩                                                ⎩
+                                ( (               )2 )               𝜌1 𝐷𝑝 |𝒖1 − 𝒖2 |
+                                  1
+        with 𝜉 = 3.7 − 0.65 exp − 1.5 − log10 Re𝑅      ,       Re𝑅 =                  .
+                                  2                                         𝜂1
+   Temperature and Gibbs free energy relaxation parameters are more diﬃcult to determine. Rather than aiming for the most accurate
+model, we adopt a simple yet consistent estimate. Speciﬁcally, we assume that the heat transfer between a droplet and the surrounding
+vapor can be modeled as in [48], namely
+              (     ( )      )                  𝑄
+      𝑄 = 𝜉𝐴𝐼 𝑇 sat 𝑃2 − 𝑇1       →      𝜃≃          ,                                                                           (24)
+                                             𝑇2 − 𝑇1
+where the interfacial area density is 𝐴𝐼 = 6𝛼2 ∕𝐷𝑝 and the heat transfer coeﬃcient 𝜉 is estimated using the Nusselt number 𝑁𝑢, the
+vapor thermal conductivity and droplet diameter as 𝜉 = 𝑁𝑢∕𝑘1 𝐷𝑝 . The Nusselt number can be approximated using the empirical
+Ranz-Marshall correlation for spherical droplets [49]. Finally, heat balance at the interface between the droplet and the vapor yields
+an estimate for the interphase mass transfer as
+                    𝑄                        𝑚̇
+        𝑚̇ =                     →   𝜈≃           ,                                                                                       (25)
+               ℎ2 − ℎsat
+                     1
+                         (𝑃2 )            𝑔2 − 𝑔1
+
+where ℎ is the speciﬁc enthalpy. Noting that, in the non-equilibrium evaporation process considered here, we have 𝑇2 < 𝑇 sat (𝑃2 ) < 𝑇1 ,
+it follows that heat ﬂows from the vapor to the liquid, i.e., 𝑄 < 0 in Eq. (24), while the mass transfer occurs in the opposite direction,
+from the liquid to the vapor, so 𝑚̇ > 0 in Eq. (25).
+     Fig. 13 displays the contour plots of liquid volume fraction for ﬁve diﬀerent values of the droplet diameter 𝐷𝑝 =
+[1, 10, 50, 100, 200] μm along with the instantaneous relaxation case, where we set 𝜇 = 105 , 𝜆 = 1011 , 𝜃 = 1012 and 𝜈 = 104 . For all
+cases, the thermal and pressure relaxation times estimated by the adopted closures are almost instantaneous; thus, their associated
+disequilibrium has no signiﬁcant eﬀect on the solution. In contrast, the Gibbs free energy relaxation time decreases with the droplet
+diameter, meaning that smaller droplets evaporate before reaching the throat, reducing their likelihood of entering the divergent
+section. Concurrently, due to velocity disequilibrium, droplets larger than 10 μm follow approximately straight trajectories toward
+the outlet, as their inertia prevents them from following the fast-expanding vapor ﬂow in the divergent section. Another remarkable
+velocity disequilibrium eﬀect predicted by the model is the tendency of droplets larger than 1 μm to cluster on the convergent walls.
+     For this test case, we also measured the CPU times associated with both the hyperbolic and relaxation steps, comparing the
+proposed adaptive solver to LSODA. For LSODA, we set the relative and absolute tolerances at the least restrictive values that still
+yield a robust result. In Fig. 14 we report, for all six cases, the CPU times adimensionalized with respect to the hyperbolic step. When
+droplets are larger and relaxation times are less stiﬀ, relaxing with LSODA costs roughly 200% of the CPU time of the hyperbolic
+step. As droplets become smaller and the stiﬀness of the problem increases, the CPU time increases signiﬁcantly. In the case of
+instantaneous relaxation, the CPU time rises by a staggering 28400% compared to the hyperbolic step alone. On the other hand, the
+proposed adaptive solver requires only 60% of CPU time of the hyperbolic step in the less stiﬀ cases, which amounts to a 330% speed-up
+compared to LSODA. This cost remains roughly constant across all cases, with the only exception of the (highly stiﬀ) instantaneous
+case, where the CPU time increases to approximately 200% of the hyperbolic step, still yielding a speedup of 14200% compared to
+LSODA.
+
+6. Conclusions
+
+   In this paper, we propose an eﬃcient relaxation solver for the Baer-Nunziato 7-equation model capable of handling the stiﬀness
+associated with simultaneous mechanical and thermo-chemical relaxation, while remaining time-accurate. This solver extends the
+work of Chiocchetti and Müller [30] originally presented only for mechanical relaxation. The numerical scheme is based on a subtime
+stepping approach that uses the analytical solution of a linearized version of the original relaxation ODEs. We derived an original
+
+                                                                   19
+G. Sirianni and B. Re                                                                       Journal of Computational Physics 545 (2026) 114467
+
+
+strategy to linearize the mechanical and thermo-chemical relaxation ODEs and obtain the analytical solution valid for a generic
+equation of state. The proposed approach relies on an augmented system of linearized ODEs, which includes three additional relaxation
+equations modeling the dynamics of the interphase disequilibria in pressure, temperature, and Gibbs free energy.
+    The proposed relaxation solver has been veriﬁcated in zero-dimensional cases against the ODE integrator LSODA. While LSODA is
+unable to provide a physical solution with fewer than 100 subtime steps, the proposed solver yields acceptable solutions with as few as
+8 subtime steps and exhibits lower absolute errors than LSODA when fewer than ∼ 300 subtime steps are used. Although the measured
+error convergence rate of the proposed solver is lower than LSODA, namely between ﬁrst- and second-order depending on the test
+case, it remains competitive, especially in stiﬀ problems. The relaxation procedure has been implemented in a complete Baer-Nunziato
+solver, and validated in a rapid water depressurization case against experimental measurements and other numerical results from
+the literature. Finally, we presented the multi-dimensional extension of the solver in a non-ideal supersonic nozzle with evaporating
+droplets, where all disequilibrium processes are modeled using nonlinear closures from the literature. Both thermo-chemical and
+mechanical disequilibrium eﬀects are taken into account. The proposed method achieves a CPU time speed-up over LSODA ranging
+from 330% under mild stiﬀness to 14200% in highly stiﬀ conditions.
+    This work shows the applicability of a BN model with ﬁnite-rate mechanical and thermo-chemical relaxation. To the authors’
+knowledge, this is the ﬁrst time the full non-equilibrium BN model is solved with ﬁnite-rate thermo-chemical relaxation capable of
+considering simultaneous relaxation phenomena, under a generic equation of state. The tests presented underscore the critical role of
+the relaxation parameters, which have a major impact on the behavior of the solution. The proposed framework provides a valuable
+tool for further studying the eﬀects of these parameters, as well as their interplay when relaxation processes occur concurrently. The
+extension of the current approach to two-phase ﬂows involving a third inert phase would require further approximations to obtain
+an analytical solution of the linearized ODEs, due to the increased complexity over the two-phase case.
+
+
+Funding
+
+   B. Re acknowledges the ﬁnancial support received by the European Union’s Horizon Europe programme under the MSCA-2021-PF
+grant agreement Id 101066019 (project NI2PhORC). G. Sirianni acknowledges the ﬁnancial support of the European Union under the
+Next Generation EU, Mission 4 Component 1 CUP D43C22002770001.
+
+
+Dataset
+
+    All numerical results and relevant data are available on Zenodo [51].
+
+
+Supplementary material
+
+   The analytical solution of the system of Eqs. (21) is provided in a .cpp ﬁle as supplementary material available at the link
+https://doi.org/10.1016/j.jcp.2025.114467.
+
+
+CRediT authorship contribution statement
+
+   Giuseppe Sirianni: Writing – original draft, Visualization, Validation, Software, Methodology, Investigation, Formal analysis,
+Data curation, Conceptualization; Barbara Re: Writing – review & editing, Supervision, Methodology, Funding acquisition, Concep-
+tualization.
+
+
+Data availability
+
+    All numerical results and relevant data are available on zenodo [51] at zenodo.org/records/12178930.
+
+
+Declaration of interests
+
+   The authors declare that they have no known competing ﬁnancial interests or personal relationships that could have appeared to
+inﬂuence the work reported in this paper.
+
+
+Acknowledgements
+
+    The authors gratefully thank Dr. Simone Chiocchetti for the fruitful discussion about developing a solver for stiﬀ ODEs.
+
+
+Supplementary material
+
+    Supplementary material associated with this article can be found in the online version at 10.1016/j.jcp.2025.114467.
+
+                                                                  20
+G. Sirianni and B. Re                                                                          Journal of Computational Physics 545 (2026) 114467
+
+
+Appendix A. Relaxation ODE for a generic thermodynamic variable 𝝋
+
+  We derive a relaxation ODE for a generic phasic thermodynamic variable 𝜑𝑘 such as temperature, pressure, or Gibbs free energy.
+We start from the mixture conservative form of the relaxation ODEs Eq. (8), which we rewrite in general form as
+
+       ⎧ 𝑑𝛼𝑘 = ∑ 𝑆 𝛼𝑘
+                   𝑗 𝑗
+       ⎪ 𝑑𝑡
+       ⎪ 𝑑𝛼𝜌𝑘 ∑ 𝛼𝜌𝑘
+       ⎪ 𝑑𝑡 = 𝑗 𝑆𝑗
+       ⎨ 𝑑𝛼𝜌𝒖𝑘 ∑ 𝛼𝜌𝒖𝑘                                                                                                           (A.1)
+       ⎪         = 𝑗 𝑺𝑗
+       ⎪   𝑑𝑡 𝑡
+       ⎪ 𝑑𝛼𝐸𝑘 = ∑ 𝑆 𝛼𝐸𝑘𝑡 .
+       ⎩ 𝑑𝑡          𝑗 𝑗
+
+From the deﬁnition of the time derivative of the density, we can write an ODE for the phasic densities 𝜌𝑘 by substituting the volume
+fraction and the partial density ODEs from Eq. (A.1), yielding
+                   (              )      (                     )
+       𝑑𝜌𝑘      1 𝑑𝛼𝜌𝑘        𝑑𝛼       1 ∑ 𝛼𝜌𝑘         ∑ 𝛼
+            =            − 𝜌𝑘 𝑘 =             𝑆𝑗 − 𝜌𝑘      𝑆𝑗 𝑘 .                                                               (A.2)
+        𝑑𝑡      𝛼𝑘    𝑑𝑡       𝑑𝑡     𝛼𝑘 𝑗               𝑗
+
+We can also write an ODE for the phasic velocities following a similar approach, namely
+                 (                 )        (                        )
+      𝑑𝒖𝑘     1    𝑑𝛼𝜌𝒖𝑘      𝑑𝛼𝜌𝑘       1 ∑ 𝛼𝜌𝒖𝑘            ∑ 𝛼𝜌
+           =             − 𝒖𝑘        =            𝑺𝑗    − 𝒖𝑘     𝑆𝑗 𝑘 .                                                                   (A.3)
+       𝑑𝑡    𝛼𝜌𝑘     𝑑𝑡         𝑑𝑡      𝛼𝜌𝑘 𝑗                 𝑗
+
+   To obtain an ODE for the thermodynamic variable 𝜑𝑘 , we ﬁrst expand the time derivative of the partial total energy and write
+down all terms. We then use the phasic EoS 𝑒𝑘 = 𝑒𝑘 (𝜌𝑘 , 𝜑𝑘 ) to obtain an expression that contains the time derivative of 𝜑𝑘 , yielding
+         𝑑𝛼𝐸𝑘𝑡           (          )      𝑑𝛼𝜌𝑘         𝑑𝑒           𝑑𝒖       𝑑𝛼𝜌𝑘
+                      𝑑          1
+                 = 𝛼𝜌𝑘    𝑒𝑘 + 𝒖2𝑘 + 𝑒𝑡𝑘           = 𝛼𝜌𝑘 𝑘 + 𝛼𝜌𝒖𝑘 ⋅ 𝑘 + 𝑒𝑡𝑘
+           𝑑𝑡         𝑑𝑡         2            𝑑𝑡         𝑑𝑡           𝑑𝑡       𝑑𝑡
+                      (                            )                                                                                      (A.4)
+                                𝑑𝜑𝑘            𝑑𝜌𝑘            𝑑𝒖𝑘    𝑡 𝑑𝛼𝜌𝑘
+                 = 𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘     + (𝑒𝜌,𝜑 )𝑘       + 𝛼𝜌𝒖𝑘 ⋅     + 𝑒𝑘      ,
+                                 𝑑𝑡             𝑑𝑡             𝑑𝑡       𝑑𝑡
+which we can invert to obtain an equation for 𝜑𝑘
+         𝑑𝜑𝑘    (𝑒𝜌,𝜑 )𝑘 𝑑𝜌𝑘      1         𝑑𝒖       𝑒𝑡𝑘     𝑑𝛼𝜌𝑘        1      𝑑𝛼𝐸𝑘𝑡
+             =−              −          𝒖𝑘 ⋅ 𝑘 −                  +                   .                                                   (A.5)
+          𝑑𝑡    (𝑒𝜑,𝜌 )𝑘 𝑑𝑡    (𝑒𝜑,𝜌 )𝑘      𝑑𝑡  𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 𝑑𝑡    𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 𝑑𝑡
+We can now substitute all time derivatives in the right hand side using Eqs. (A.1), (A.2) and (A.3):
+                         [                       ]
+      𝑑𝜑𝑘      (𝑒𝜌,𝜑 )𝑘 ∑ 𝛼𝜌              ∑ 𝛼
+          =−                   𝑆 𝑗 𝑘 − 𝜌𝑘   𝑆𝑗 𝑘
+       𝑑𝑡     𝛼𝑘 (𝑒𝜑,𝜌 )𝑘 𝑗               𝑗
+                              [                        ]
+                 1             ∑ 𝛼𝜌𝒖          ∑ 𝛼𝜌
+          −              𝒖𝑘 ⋅      𝑺 𝑗 𝑘 − 𝒖𝑘     𝑆𝑗 𝑘
+            𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘        𝑗             𝑗
+                                                                                                                                          (A.6)
+                        𝑒𝑡𝑘        ∑     𝛼𝜌
+                −                      𝑆𝑗 𝑘
+                    𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘   𝑗
+
+                       1      ∑ 𝛼𝐸 𝑡
+                +                𝑆 𝑘.
+                  𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 𝑗 𝑗
+
+   The above equation is valid for any relaxation model that can be written as Eq. (A.1). If we substitute into Eq. (A.6) the source
+terms considered in this work, namely those found in Eq. (8), and we reorganize the ODE by grouping terms by Δ𝑘 , we obtain
+        ⎧ 𝑑𝛼                           𝜈
+        ⎪ 1           = 𝜇Δ1 𝑃 −          Δ 𝑔
+        ⎪ 𝑑𝑡                           𝜌𝐼 1
+        ⎪ 𝑑𝛼𝜌𝑘
+        ⎪ 𝑑𝑡          = −𝜈Δ𝑘 𝑔
+        ⎪ 𝑑𝒖𝑘            1 [               (         )    ]
+        ⎪             =       −𝜆Δ𝑘 𝒖 + 𝒖𝑘 − 𝒖𝐼 𝜈Δ𝑘 𝑔
+        ⎪ 𝑑𝑡            𝛼𝜌
+                        ( 2𝑘                  )
+        ⎪ 𝑑𝜑𝑘             𝜌𝑘 (𝑒𝜌,𝜑 )𝑘 − 𝑃𝐼
+        ⎪             =                      𝜇 Δ𝑘 𝑃
+        ⎨ 𝑑𝑡           (
+                             𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘
+                                      )
+                                                                                                                                          (A.7)
+        ⎪                     𝜃
+        ⎪             −                  Δ𝑘 𝑇
+        ⎪              {𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 [                 (       )                      ]}
+        ⎪                                 ( 𝑡      )        𝜌2              (        )
+        ⎪                      𝜈
+                      +                    𝑒𝑘 − 𝑒𝑡𝐼 + 𝜌𝑘 − 𝑘 (𝑒𝜌,𝜑 )𝑘 + 𝒖𝑘 ⋅ 𝒖𝐼 − 𝒖𝑘    Δ𝑘 𝑔
+        ⎪                 𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘                      𝜌𝐼
+        ⎪              (              )
+                              𝜆          (         )
+        ⎪             +                   𝒖𝑘 − 𝒖𝐼 ⋅ Δ𝑘 𝒖 .
+        ⎪                𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘
+        ⎩
+
+                                                                        21
+G. Sirianni and B. Re                                                                                               Journal of Computational Physics 545 (2026) 114467
+
+
+                                           Table A.8
+                                           Deﬁnition of all coeﬃcients 𝐾𝑦𝑒𝑞 , introduced in Eqs. (10) and
+                                           used in Sections 2.2 and 3.1.
+                                             𝐾𝑦𝑒𝑞    Deﬁnition                          𝐾𝑦𝑒𝑞     Deﬁnition
+                                              𝛼                                          𝛼           𝜈
+                                             𝐾𝑃 1    𝜇                                  𝐾𝑔 1     −
+                                                                                                    𝜌𝐼
+                                              𝛼𝜌                                         𝒖            𝜆
+                                             𝐾𝑔 𝑘    −𝜈                                 𝐾𝑢 𝑘     −
+                                                                                                    𝛼𝜌𝑘
+                                                                                                   2
+                                              𝒖      𝜈Δ𝑘 𝑔                                𝜑      𝜌𝑘 (𝑒𝜌,𝜑 )𝑘 − 𝑃𝐼
+                                             𝐾𝒖𝐼𝑘                                        𝐾𝑃 𝑘                     𝜇
+                                                      𝛼𝜌𝑘                                            𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘
+                                               𝜑          𝜆                               𝜑𝑘              𝜃
+                                             𝐾𝒖 𝑘                                        𝐾𝑇        −
+                                                     𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘 [             (        )           𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘   ]
+                                                                                       2
+                                               𝜑          𝜈        (  𝑡     𝑡
+                                                                              )      𝜌 𝑘                  (        )
+                                             𝐾𝑔 𝑘                   𝑒 𝑘 − 𝑒 𝐼 + 𝜌𝑘 −       (𝑒𝜌,𝜑 )𝑘 + 𝒖𝑘 ⋅ 𝒖𝐼 − 𝒖𝑘
+                                                     𝛼𝜌𝑘 (𝑒𝜑,𝜌 )𝑘                    𝜌𝐼
+
+
+
+
+                                                                  eq
+From Eq. (10) onward, we introduce the coeﬃcients 𝐾𝑦 , deﬁned in Table A.8, to make the notation more compact by lumping
+together the terms that multiply a phasic jump Δ𝑘 𝑦 in the ODE for the variable eq.
+
+
+
+A.1. Stiﬀened gas linearized example
+
+    We derived the relaxation ODE for a generic thermodynamic variable 𝜑𝑘 for a generic EoS. Now, we write its linearized version
+for 𝜑𝑘 = 𝑃𝑘 assuming the simplest possible equation of state, namely the stiﬀened gas EoS, to outline its highly nonlinear nature.
+                                            (      )    (      )
+Given two thermodynamic states deﬁned as 𝜌1 , 𝑃1 and 𝜌2 , 𝑃2 , we can make Δ𝑘 𝑇 and Δ𝑘 𝑔 explicit. So, the linearized relaxation
+ODE for 𝑃𝑘 reads
+
+        ⎧ 𝑑𝑃                          (                                      )
+                     (          )          𝑃1 + 𝑃∞,1          𝑃2 + 𝑃∞,2
+        ⎪ 1 = 𝐾 𝑃1 𝑃 − 𝑃 + 𝐾 𝑃1                 (       )−         (       )
+                       1      2
+        ⎪ 𝑑𝑡       𝑃                𝑇
+                                         𝜌1 𝑐𝑣,1 𝛾1 − 1     𝜌2 𝑐𝑣,2 𝛾2 − 1
+        ⎪            {                                          [ (                           )     ′ ]
+        ⎪         𝑃1      𝛾1 𝑃1 + 𝑃∞,1               𝑃1 + 𝑃∞,1                𝑃1 + 𝑃∞,1            𝑞0,1
+        ⎪    + 𝐾𝑔                         + 𝑞0,1 − (          ) log (            (      ))𝛾      +
+        ⎪               𝛾1 − 1    𝜌1                𝜌1 𝛾1 − 1             𝜌1 𝑐𝑣,1 𝛾1 − 1 1         𝑐𝑣,1
+        ⎪                                               [ (                          )      ′   ]}
+        ⎪         𝛾    𝑃2 + 𝑃∞,2            𝑃2 + 𝑃∞,2                𝑃2 + 𝑃∞,2            𝑞0,2
+        ⎪    − 2                  − 𝑞0,2 + (           ) log (          (        ))𝛾2 +
+        ⎪     𝛾 2  − 1     𝜌 2              𝜌   𝛾
+                                              2 2  − 1           𝜌  𝑐    𝛾
+                                                                   2 𝑣,2 2  −  1          𝑐𝑣,2
+        ⎪         𝑃1 (         )
+        ⎪    + 𝐾 𝒖 𝒖1 − 𝒖𝐼 ⋅ Δ1 𝒖 (
+        ⎨                                                                    )                                                                                 (A.8)
+        ⎪ 2 = 𝐾 𝑃2 (𝑃 − 𝑃 ) + 𝐾 𝑃2
+          𝑑𝑃                               𝑃2 + 𝑃∞,2
+                                                (       )−
+                                                              𝑃1 + 𝑃∞,1
+                                                                   (       )
+        ⎪ 𝑑𝑡       𝑃   2      1     𝑇
+                                         𝜌2 𝑐𝑣,2 𝛾2 − 1     𝜌1 𝑐𝑣,1 𝛾1 − 1
+        ⎪            {                                          [ (                           )
+        ⎪                                                                                           ′ ]
+                                                                                                   𝑞0,2
+        ⎪         𝑃2      𝛾2 𝑃2 + 𝑃∞,2               𝑃2 + 𝑃∞,2                𝑃2 + 𝑃∞,2
+             + 𝐾𝑔                         + 𝑞0,2 − (          ) log (            (      ))𝛾      +
+        ⎪               𝛾2 − 1    𝜌2                𝜌2 𝛾2 − 1             𝜌2 𝑐𝑣,2 𝛾2 − 1 2         𝑐𝑣,2
+        ⎪                                               [ (                          )          ]}
+                                                                                            ′
+        ⎪         𝛾    𝑃1 + 𝑃∞,1            𝑃1 + 𝑃∞,1                𝑃1 + 𝑃∞,1            𝑞 0,1
+        ⎪    − 1                  − 𝑞0,1 + (           ) log (          (        ))𝛾    +
+        ⎪     𝛾1 − 1       𝜌1               𝜌1 𝛾1 − 1            𝜌1 𝑐𝑣,1 𝛾1 − 1 1         𝑐𝑣,1
+        ⎪         𝑃2 (         )
+        ⎪    + 𝐾 𝒖 𝒖2 − 𝒖𝐼 ⋅ Δ2 𝒖 .
+        ⎩
+
+Even with this EoS, the simplest model capable of describing phase transition processes, the resulting ODEs are already highly
+nonlinear, and this nonlinearity becomes increasingly severe when more accurate but complex EoS are used.
+
+
+
+Appendix B. Linearization quality measure 𝜹 deﬁnition
+
+    The values of 𝐷𝑖 and 𝒲𝑖 used in this work are reported in Table B.9, although other choices can be valid, also depending on
+the EoS being used. The use of weights 𝒲𝑖 in Eq. (15) is dictated by the fact that the linearized coeﬃcients 𝐾 present diﬀerent
+degrees of nonlinearity, and their eﬀect can be less or more important in the error introduced by the linearization on the ﬁnal
+solution. The weight values were chosen via a trial-and-error procedure, with the objective of harmonizing the error and the number
+of time-steps required to meet the user-deﬁned tolerance 𝛿 max across all test cases presented in this paper. The values are provided
+for reproducibility purposes, but should not be considered the best possible choice for all applications.
+
+
+
+                                                                              22
+G. Sirianni and B. Re                                                                                               Journal of Computational Physics 545 (2026) 114467
+
+
+                                          Table B.9
+                                          List of the linearized quantities 𝐷𝑖 and the corresponding weights 𝒲𝑖
+                                          used in Eq. (15). Diﬀerent values of 𝒲𝑖 are applied depending on whether
+                                          condensation or evaporation occurs, as determined by the sign of the
+                                          Gibbs free energy diﬀerence. The last column reports the corresponding
+                                          analytical expressions where each appears.
+                                            𝐷𝑖       if condensation (𝑔1 > 𝑔2 )   if evaporation (𝑔1 < 𝑔2 )   Eq.
+                                             Δ 𝑃                                             −2
+                                            𝐾𝑃 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10                 (20)
+                                             Δ 𝑃
+                                            𝐾𝑇 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (20)
+                                             Δ 𝑃
+                                            𝐾𝑔 1     𝒲𝑖 = 4                       𝒲𝑖 = 20 ⋅ 10−2              (20)
+                                             Δ 𝑇
+                                            𝐾𝑇 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (19a)
+                                             Δ 𝑇
+                                            𝐾𝑔 1     𝒲𝑖 = 0                       𝒲𝑖 = 0                      (19a)
+                                             Δ 𝑔
+                                            𝐾𝑇 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (19b)
+                                             Δ 𝑔
+                                            𝐾𝑔 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (19b)
+                                             𝑃
+                                            𝐾𝒖 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (20)
+                                             𝑇
+                                            𝐾𝒖 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (19a)
+                                             𝑔
+                                            𝐾𝒖 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (19b)
+                                             𝒖
+                                            𝐾𝒖 𝑘     𝒲𝑖 = 10                      𝒲𝑖 = 1                      (16), (21d)
+                                             𝛼
+                                            𝐾𝑔 1     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (21b)
+                                             𝜑
+                                            𝐾𝑃 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (21d)
+                                             𝜑
+                                            𝐾𝑇 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (21d)
+                                             𝜑
+                                            𝐾𝑔 𝑘     𝒲𝑖 = 1                       𝒲𝑖 = 5 ⋅ 10−2               (21d)
+
+
+
+
+References
+
+ [1] M.R. Baer, J.W. Nunziato, A two-phase mixture theory for the deﬂagration-to-detonation transition (DDT) in reactive granular materials, International Journal
+     of Multiphase Flow 12 (6) (1986) 861–889.
+ [2] R. Saurel, R. Abgrall, A Multiphase Godunov Method for Compressible Multiﬂuid and Multiphase Flows, Journal of Computational Physics 150 (2) (1999)
+     425–467.
+ [3] G. Linga, T.F. Flâtten, A hierarchy of non-equilibrium two-phase ﬂow models, ESAIM: ProcS 66 (2019) 109–143.
+ [4] R. Saurel, F. Petitpas, R.A. Berry, Simple and eﬃcient relaxation methods for interfaces separating compressible ﬂuids, cavitating ﬂows and shocks in multiphase
+     mixtures, Journal of Computational Physics 228 (5) (2009) 1678–1712.
+ [5] A.K. Kapila, R. Menikoﬀ, J.B. Bdzil, S.F. Son, D.S. Stewart, Two-phase modeling of deﬂagration-to-detonation transition in granular materials: Reduced equations,
+     Physics of Fluids 13 (10) (2001) 3002–3024.
+ [6] H. Lund, P. Aursand, Two-Phase Flow of CO2 with Phase Transfer, Energy Procedia 23 (2012) 246–255.bibt
+ [7] R. Saurel, P. Boivin, O.L. Métayer, A general formulation for cavitating, boiling and evaporating ﬂows, Computers and Fluids 128 (2016) 53.
+ [8] A. Chiapolino, P. Boivin, R. Saurel, A simple and fast phase transition relaxation solver for compressible multicomponent two-phase ﬂows, Computers and Fluids
+     150 (2017) 31–45.
+ [9] Z. Bilicki, J. Kestin, J.T. Stuart, Physical aspects of the relaxation model in two-phase ﬂow, Proceedings of the Royal Society of London. A. Mathematical and
+     Physical Sciences 428 (1875) 379–397.
+[10] H.B. Stewart, B. Wendroﬀ, Two-phase ﬂow: Models and methods, Journal of Computational Physics 56 (3) (1984) 363–409.
+[11] S. Clerc, Numerical simulation of the homogeneous equilibrium model for two-phase ﬂows, Journal of Computational Physics 161 (1) (2000) 354–375.
+[12] D.S.H. Wong, S.I. Sandler, A theoretically correct mixing rule for cubic equations of state, AIChE Journal 38 (5) (1992) 671–680.
+[13] E. Lemmon, R. Jacobsen, S. Penoncello, D. Friend, Thermodynamic Properties of Air and Mixtures of Nitrogen, Argon, and Oxygen From 60 to 2000 K at
+     Pressures to 2000 MPa, Journal of Physical and Chemical Reference Data 29 (3) (2000) 331–385.
+[14] O. Kunz, W. Wagner, The GERG-2008 Wide-Range Equation of State for Natural Gases and Other Mixtures: An Expansion of GERG-2004, Journal of Chemical
+     & Engineering Data 57 (11) (2012) 3032–3091.
+[15] R. Saurel, F. Petitpas, R. Abgrall, Modelling phase transition in metastable liquids: application to cavitating and ﬂashing ﬂows, Journal of Fluid Mechanics 607
+     (2008) 313.
+[16] A. Zein, M. Hantke, G. Warnecke, Modeling phase transition for compressible two-phase ﬂows applied to metastable liquids, Journal of Computational Physics
+     229 (8) (2010).
+[17] J. Herard, G.J. Jomée, Pressure relaxation in some multiphase ﬂow models, ESAIM: ProcS 72 (2023) 19–40.
+[18] G. Jomée, Simulation of compressible non-equilibrium multiphase ﬂow models, Technical Report, Aix-Marseile Université, 2023 1.
+[19] E. Han, M. Hantke, S.M. Müller, Eﬃcient and robust relaxation procedures for multi-component mixtures including phase transition, Journal of Computational
+     Physics 338 (2017) 217–239.
+[20] M. Pelanti, K.M. Shyue, A numerical model for multiphase liquid–vapor–gas ﬂows with interfaces and cavitation, International Journal of Multiphase Flow 113
+     (2019) 208–230.
+[21] M. Pelanti, Numerical modeling of liquid-vapor-gas ﬂows with arbitrary-rate mass transfer, In Parés, C., Castro, M.J., Morales de Luna, T., Muñoz-Ruiz, M.L.
+     (eds) Hyperbolic Problems: Theory, Numerics, Applications. Volume II. HYP 2022, Springer Nature Switzerland, 2024. https://doi.org/https://doi.org/10.1007/
+     978-3-031-55264-9_16
+[22] M. Pelanti, K.M. Shyue, A mixture-energy-consistent six-equation two-phase numerical model for ﬂuids with interfaces, cavitation and evaporation waves,
+     Journal of Computational Physics 259 (2014) 331–357.
+[23] J. Hérard, G. J.omée, Two approaches to compute unsteady compressible two-phase ﬂow models with stiﬀ relaxation terms. ESAIM: M2AN, 57, 2023.
+[24] L. Petzold, Automatic Selection of Methods for Solving Stiﬀ and Nonstiﬀ Systems of Ordinary Diﬀerential Equations, SIAM Journal on Scientiﬁc and Statistical
+     Computing 4 (1) (1983) 136–148.
+[25] M. Dumbser, W. Boscheri, High-order unstructured lagrangian one-step weno ﬁnite volume schemes for non-conservative hyperbolic systems: Applications to
+     compressible multi-phase ﬂows, Computers and Fluids 86 (2013) 405–432.
+[26] B. Re, R. Abgrall, A pressure-based method for weakly compressible two-phase ﬂows under a Baer–Nunziato type model with generic equations of state and
+     pressure and velocity disequilibrium, International Journal for Numerical Methods in Fluids 94 (2022) 1183–1232.
+[27] M.D. Lorenzo, P. Lafon, M. Pelanti, A hyperbolic phase-transition model with non-instantaneous EoS-independent relaxation procedures, Journal of Computa-
+     tional Physics 379 (2019) 279–308.
+[28] M. Pelanti, Arbitrary-rate relaxation techniques for the numerical modeling of compressible two-phase ﬂows with heat and mass transfer, International Journal
+     of Multiphase Flow 153 (2022) 104097.
+
+                                                                                  23
+G. Sirianni and B. Re                                                                                              Journal of Computational Physics 545 (2026) 114467
+
+
+[29] O. Le Métayer, R. Saurel, The Noble-Abel Stiﬀened-Gas equation of state, Physics of Fluids 28 (4) (2016) 4.
+[30] S. Chiocchetti, C. Müller, A Solver for Stiﬀ Finite-Rate Relaxation in Baer-Nunziato Two-Phase Flow Models, in: G. Lamanna, S. Tonini, G.E. Cossali, B. Weigand
+     (Eds.), Droplet Interactions and Spray Processes, Cham, Springer International Publishing, 2020, pp. 31–44.
+[31] H. Lochon, F. Daude, P. Galon, J.M. Hérard, HLLC-type Riemann solver with approximated two-phase contact for the computation of the Baer-Nunziato two-ﬂuid
+     model, 2016.
+[32] D.W. Schwendeman, C.W. Wahle, A.K. Kapila, The Riemann problem and a high-resolution Godunov method for a model of compressible two-phase ﬂow,
+     Journal of Computational Physics 212 (2) (2006) 490–526.
+[33] T. Barth, D. Jespersen, The design and application of upwind schemes on unstructured meshes, 1, American Institute of Aeronautics and Astronautics, 1989.
+[34] G. Sirianni, A. Guardone, B. Re, R. Abgrall, An explicit primitive conservative solver for the Euler equations with arbitrary equation of state, Computers & Fluids
+     279 (2024) 106340.
+[35] G. Sirianni, B. Re, R. Abgrall, Mixture-conservative temperature-based baer–nunziato solver for eﬃcient full-disequilibrium simulations of real ﬂuids, Computers
+     & Fluids 300 (2025) 106761.
+[36] R. Span, W. Wagner, A New Equation of State for Carbon Dioxide Covering the Fluid Region from the Triple-Point Temperature to 1100 K at Pressures up to
+     800 MPa, Journal of Physical and Chemical Reference Data 25 (6) (1996) 1509–1596.
+[37] I.H. Bell, J. Wronski, S. Quoilin, V. Lemort, Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property
+     Library CoolProp, Industrial & Engineering Chemistry Research 53 (6) (2014) 2498–2508.
+[38] R. Tillner-Roth, H.D. Baehr, An International Standard Formulation for the Thermodynamic Properties of 1,1,1,2 Tetraﬂuoroethane (HFC134a) for Temperatures
+     from 170 K to 455 K and Pressures up to 70 MPa, Journal of Physical and Chemical Reference Data 23 (5) (1994) 657–729.
+[39] M. Thol, F.H. Dubberke, G. Rutkai, T. Windmann, A. Köster, R. Span, J. Vrabec, Fundamental equation of state correlation for hexamethyldisiloxane based on
+     experimental and molecular simulation data, Fluid Phase Equilibria 418 (2016) 133–151. Special Issue covering the Nineteenth Symposium on Thermophysical
+     Properties.
+[40] P. Colonna, N.R. Nannan, A. Guardone,              Multiparameter equations of state for siloxanes: [(CH_3)_3−Si−O_1∕2]_2−[O−Si−(CH_3)_2]_𝑖 = 1, ..., 3, and
+     [O−Si−(CH_3)_2]_6, Fluid Phase Equilibria 263 (2) (2008) 115–130.
+[41] J. Barták, A study of the rapid depressurization of hot water and the dynamics of vapour bubble generation in superheated water, International Journal of
+     Multiphase Flow 16 (5) (1990) 789–798.
+[42] W. Wagner, J.R. Cooper, A. Dittmann, J. Kijima, H.-J. Kretzschmar, A. Kruse, R. Mareš, K. Oguchi, H. Sato, I. Stöcker, O. Šifner, Y. Takaishi, I. Tanishita, J.
+     Trübenbach, T. Willkommen, The IAPWS Industrial Formulation 1997 for the Thermodynamic Properties of Water and Steam, Journal of Engineering for Gas
+     Turbines and Power 122 (1) (2000) 150–184.
+[43] M.D. Lorenzo, P. Lafon, M.D. Matteo, M. Pelanti, J.M. Seynhaeve, Y. Bartosiewicz, Homogeneous two-phase ﬂow models and accurate steam-water table look-up
+     method for fast transient simulations, International Journal of Multiphase Flow 95 (2017) 199–219.
+[44] W. Wagner, A. Prüss, The IAPWS Formulation 1995 for the Thermodynamic Properties of Ordinary Water Substance for General and Scientiﬁc Use, Journal of
+     Physical and Chemical Reference Data 31 (2) (2002) 387–535.
+[45] A. Spinelli, G. Cammi, S. Gallarini, M. Zocca, F. Cozzi, P. Gaetani, V. Dossena, A. Guardone, Experimental evidence of non-ideal compressible eﬀects in expanding
+     ﬂow of a high molecular complexity vapor, Experiments in Fluids 59 (8) (2018).
+[46] R. Saurel, A. Chinnayya, Q. Carmouze, Modelling compressible dense and dilute two-phase ﬂows, Physics of Fluids 29 (6) (2017) 063301.
+[47] T.P. Mcgrath, J.G.S. Clair, S. Balachandar, A compressible two-phase model for dispersed particle ﬂows with application from dense to dilute regimes, Journal
+     of Applied Physics 119 (17) (2016) 5.
+[48] Y. Liao, D. Lucas, 3d cfd simulation of ﬂashing ﬂows in a converging-diverging nozzle, Nuclear Engineering and Design 292 (2015) 149–163.
+[49] W. Ranz, W. Marshall, Evaporation from drops, Chemical Engineering Progress 48 (1952) 141–146.
+[50] M. Thol, F.H. Dubberke, E. Baumhögger, J. Vrabec, R. Span, Speed of sound measurements and fundamental equations of state for octamethyltrisiloxane and
+     decamethyltetrasiloxane, Journal of Chemical & Engineering Data 62 (9) (2017).
+[51] G. Sirianni, B. Re, Eﬃcient solution of mechanical and thermo-chemical ﬁnite-rate relaxation for compressible liquid-vapor ﬂows under arbitrary equations of
+     state: Dataset, 2024, https://doi.org/10.5281/zenodo.12178930.
+
+
+
+
+                                                                                  24
+

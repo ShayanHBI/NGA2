@@ -1,0 +1,851 @@
+--- src/thermo/relax_igmix_sg_class.f90	2026-11-27 09:51:51
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/src/thermo/relax_igmix_sg_class.f90	2026-11-27 14:08:46
+@@ -89,6 +89,11 @@
+       real(WP) :: cav_n0=-1.0_WP           !< Type-I site density [1/m^3] for nag_rate (<0: Herbert et al. 2006 n0(T))
+       real(WP) :: cav_lamh=2.5617_WP       !< Psi factor of the homogeneous branch of nag_rate (-121 MPa at 20 C and cav_Vtau)
+       real(WP), dimension(:,:), allocatable :: nag_tab !< nag_rate coefficients p_sat (code units), lnG, B1, lnJh, Bh, n0 at 263.15-413.15 K
++      real(WP) :: cav_gas_N=0.0_WP         !< Gas-nuclei count [1/m^3] of the spectrum N(R0)=a*R0^-b on [cav_gas_Rlo,cav_gas_Rhi] (gas_act)
++      real(WP) :: cav_gas_b=4.0_WP         !< Gas-nuclei spectrum exponent b
++      real(WP) :: cav_gas_Rlo=1.0e-6_WP    !< Smallest gas-nucleus radius [m]
++      real(WP) :: cav_gas_Rhi=1.0e-4_WP    !< Largest gas-nucleus radius [m]
++      real(WP) :: cav_gas_p0=101325.0_WP   !< Liquid pressure at which the spectrum radii are measured [Pa]
+       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
+       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
+@@ -135,6 +140,7 @@
+       procedure :: get_xv
+       procedure :: get_p_cav
+       procedure :: nag_rate
++      procedure :: gas_act
+    end type relax_igmix_sg
+ 
+ contains
+@@ -1615,6 +1621,104 @@
+       J=JI+JH
+       if (J.gt.0.0_WP) mexp=2.0_WP*(c(3)*JI+c(5)*JH)/(s**2*J)
+    end subroutine nag_rate
++
++   !> Blake activation of the gas-nuclei spectrum N(R0)=a*R0^-b (Pardo-Vigil et al. 2026 eqs. 33, 38, 40-42) when the tension rises
++   !> from smax to s [Pa] at liquid temperature T: moments dG(0:3) [m^k/m^3] of the cohort at its critical radii Rc, mg=dln(n_act)/dln(s)
++   subroutine gas_act(this,T,s,smax,dG,mg)
++      implicit none
++      class(relax_igmix_sg), intent(inout) :: this
++      real(WP), intent(in) :: T,s,smax
++      real(WP), dimension(0:3), intent(out) :: dG
++      real(WP), intent(out) :: mg
++      integer, parameter :: ng=16
++      real(WP), dimension(ng), save :: xg,wg
++      logical, save :: gl_set=.false.
++      real(WP) :: psat,pv,TSI,tau,Sg,dp0,a,b,R1,R2,Rm,ss,u1,u2,R0,Rc,w
++      logical :: conv
++      integer :: n
++      dG=0.0_WP; mg=0.0_WP
++      if (this%cav_gas_N.le.0.0_WP) return
++      if (.not.gl_set) then
++         call gauss_legendre()
++         gl_set=.true.
++      end if
++      ! Surface tension (IAPWS R1-76) and vapor pressure at T; dp0=p0-pv sets the gas pressure of eq. 38
++      TSI=T*this%cav_Tref
++      tau=1.0_WP-TSI/647.096_WP
++      if (tau.le.0.0_WP) return
++      Sg=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
++      call this%get_psat(T,psat,conv)
++      pv=psat*this%cav_pref
++      dp0=this%cav_gas_p0-pv
++      b=this%cav_gas_b
++      a=this%cav_gas_N/cum(this%cav_gas_Rlo)
++      ! Eq. 42: nuclei with R0 >= R0,min(s) are active; the cohort lies between R0,min(s) and R0,min(smax)
++      ss=max(s,smax)
++      Rm=r0min(ss)
++      if (Rm.gt.this%cav_gas_Rlo.and.Rm.lt.this%cav_gas_Rhi) then
++         mg=ss*Rm**(-b)*(64.0_WP*Sg**3/(27.0_WP*ss**3))/(3.0_WP*dp0*Rm**2+4.0_WP*Sg*Rm)/cum(Rm)
++      end if
++      if (s.le.smax) return
++      R1=max(r0min(s),this%cav_gas_Rlo)
++      R2=min(r0min(smax),this%cav_gas_Rhi)
++      if (R1.ge.R2) return
++      dG(0)=a*(cum(R1)-cum(R2))
++      ! Eq. 40: each nucleus starts to grow at its critical radius Rc=sqrt(3*pG0*R0^3/(2S)); Gauss-Legendre in ln(R0)
++      u1=log(R1); u2=log(R2)
++      do n=1,ng
++         R0=exp(0.5_WP*(u1+u2)+0.5_WP*(u2-u1)*xg(n))
++         Rc=sqrt(3.0_WP*(dp0+2.0_WP*Sg/R0)*R0**3/(2.0_WP*Sg))
++         w=0.5_WP*(u2-u1)*wg(n)*a*R0**(1.0_WP-b)
++         dG(1)=dG(1)+w*Rc
++         dG(2)=dG(2)+w*Rc**2
++         dG(3)=dG(3)+w*Rc**3
++      end do
++   contains
++      !> Integral of R^-b from R to Rhi
++      real(WP) function cum(R)
++         real(WP), intent(in) :: R
++         if (abs(b-1.0_WP).lt.1.0e-12_WP) then
++            cum=log(this%cav_gas_Rhi/R)
++         else
++            cum=(this%cav_gas_Rhi**(1.0_WP-b)-R**(1.0_WP-b))/(1.0_WP-b)
++         end if
++      end function cum
++      !> Eq. 41 with eq. 38 (implicit): smallest R0 activated at tension t, root of dp0*R^3+2S*R^2=32S^3/(27t^2) (Newton from above)
++      real(WP) function r0min(t) result(R)
++         real(WP), intent(in) :: t
++         real(WP) :: C,dR
++         integer :: it
++         R=huge(1.0_WP)
++         if (t.le.0.0_WP) return
++         C=32.0_WP*Sg**3/(27.0_WP*t**2)
++         R=sqrt(C/(2.0_WP*Sg))
++         if (dp0.gt.0.0_WP) R=min(R,(C/dp0)**(1.0_WP/3.0_WP))
++         do it=1,60
++            dR=(dp0*R**3+2.0_WP*Sg*R**2-C)/(3.0_WP*dp0*R**2+4.0_WP*Sg*R)
++            R=R-dR
++            if (abs(dR).lt.1.0e-13_WP*R) exit
++         end do
++      end function r0min
++      !> Nodes and weights of the ng-point Gauss-Legendre rule on [-1,1]
++      subroutine gauss_legendre()
++         real(WP), parameter :: Pi=3.1415926535897932385_WP
++         real(WP) :: z,p1,p2,p3,pp,z1
++         integer :: i,j
++         do i=1,ng
++            z=cos(Pi*(real(i,WP)-0.25_WP)/(real(ng,WP)+0.5_WP))
++            do
++               p1=1.0_WP; p2=0.0_WP
++               do j=1,ng
++                  p3=p2; p2=p1; p1=((2.0_WP*real(j,WP)-1.0_WP)*z*p2-(real(j,WP)-1.0_WP)*p3)/real(j,WP)
++               end do
++               pp=real(ng,WP)*(z*p1-p2)/(z**2-1.0_WP)
++               z1=z; z=z1-p1/pp
++               if (abs(z-z1).lt.1.0e-15_WP) exit
++            end do
++            xg(i)=-z; wg(i)=2.0_WP/((1.0_WP-z**2)*pp**2)
++         end do
++      end subroutine gauss_legendre
++   end subroutine gas_act
+ 
+    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
+    real(WP) function pTsat(this,pl_,pv_,T_)
+--- src/thermo/Make.package	2026-11-12 14:35:55
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/src/thermo/Make.package	2026-11-27 14:08:46
+@@ -4,7 +4,7 @@
+ f90EXE_sources += relax_igmix_nasg_finite_class.f90
+ f90EXE_sources += relax_igmix_max_ent_finite_class.f90 relax_igmix_nasg_max_ent_finite_class.f90
+ f90EXE_sources += relax_numerical_class.f90
+-f90EXE_sources += hem_mixture_class.f90 cj_front.f90
++f90EXE_sources += hem_mixture_class.f90 cj_front.f90 bubbly_liquid_class.f90
+ 
+ # CoolProp-backed material: only built when linking CoolProp (see tools/GNUMake/packages/Make.coolprop)
+ ifeq ($(USE_COOLPROP),TRUE)
+--- src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 09:51:20
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/src/amrmpsolvers/amrmpcompstag_class.f90	2026-11-27 14:08:46
+@@ -116,6 +116,9 @@
+       logical  :: sliver_pwork=.false.   !< In sliver cells the gas works at its post-sliver pressure instead of the midpoint PG
+       logical  :: ke_dual=.false.        !< Kinetic-energy residual of a face CV by dual face: normal ones to their cell, edge ones 1/4 to each of 4 cells
+       logical  :: nag_hist=.false.       !< Liquid species 1-4 carry the nuclei moments M0-M3, which gate cavitation (relax_igmix_sg%nag_rate)
++      logical  :: nag_gas=.false.        !< Liquid species 6-9 carry the moments G0-G3 of activated gas nuclei (relax_igmix_sg%gas_act); species 5 is the peak tension
++      logical  :: nag_growth=.false.     !< Growth-limited relief: the bubble growth of the moments becomes a dispersed void of the liquid (bubbly_liquid species after the moments)
++      real(WP) :: nag_alpha_h=0.1_WP     !< Bubble void above which a growing cell is handed to the regular relaxation (dilute limit)
+       logical  :: clean_empty_phase=.false. !< After relaxation, a mixed cell with a non-positive phasic mass is pure in the other phase
+       logical  :: conduct_mixed=.false.  !< Phasic conduction on every face where the phase exists on both sides (band included), weight = smaller phase fraction
+       logical  :: conduct_dist=.false.   !< With conduct_mixed: pure-to-mixed faces use the 1D distance from the pure cell centre to the interface
+@@ -3264,7 +3267,7 @@
+       type(amrex_mfiter) :: mfi
+       type(amrex_box) :: bx
+       real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pQ,pCL,pCG,pCurv,pPLIC,pCRR,ptauC,pU,pV,pW
+-      logical :: oldmix,newmix,nucleated,pstab0,rnp0
++      logical :: oldmix,newmix,nucleated,pstab0,rnp0,growing
+       real(WP) :: pcav0
+       real(WP) :: dx,dy,dz,cell_vol,vol_liq,vol_gas,Kc
+       real(WP), dimension(3) :: lo,hi,bary_liq,bary_gas,rand_dir
+@@ -3340,9 +3343,12 @@
+             qc(3:4)=pQ(i,j,k,3:4)-mk/max(sum(mk),this%rho_floor)*Kc
+             qc(8:)=pQ(i,j,k,5:this%nQ)
+             ! Nucleation and growth history of the liquid: update the nuclei moments, allow cavitation once they relieve the tension
++            growing=.false.
+             if (this%nag_hist) call nag_history()
+             ! Regular relaxation branch; the band stops at the near-pure cells, which the regular relaxation returns unrelaxed unless seeded
+-            if (this%relax_whole_cell) then
++            if (growing) then
++               ! Growth-limited relief: the bubbles set the cell state this step
++            else if (this%relax_whole_cell) then
+                ! Whole-cell relaxation of every cell; a mixed cell returned unrelaxed is counted
+                ierr=RELAX_OK
+                call this%relax%apply(dt=dt,VF=pVF(i,j,k,1),Q=qc,Pjump=Pjump,ierr=ierr)
+@@ -3466,33 +3472,143 @@
+       this%wt_relax=this%wt_relax+(MPI_Wtime()-tw0)
+    contains
+       !> Moments M_k=sum R^k per liquid volume of nuclei born at J(s,T) and growing at v=sqrt(2s/(3rho_l)), exact over dt for
+-      !> constant J and v; stored as liquid species qc(q0+k)=VF*M_k*sc(k). Cavitation is allowed once (4pi/3)M3>=s/(m*K)
++      !> constant J and v; stored as liquid species qc(q0+k)=VF*M_k*sc(k), with the peak tension smax and, optionally, the moments G_k of
++      !> the gas nuclei activated up to smax (gas_act). Cavitation is allowed once (4pi/3)*(m*M3+(mg+3)*G3)>=smax/K
+       subroutine nag_history()
+-         real(WP), parameter :: Pi=3.1415926535897932385_WP
++         real(WP), parameter :: Pi=3.1415926535897932385_WP,ssc=1.0e-6_WP,cw=1000.0_WP
+          real(WP), dimension(0:3), parameter :: sc=[1.0e-20_WP,1.0e-12_WP,1.0e-4_WP,1.0_WP]
+-         real(WP) :: rhoL,eL,pL,TL,cL,s,Jr,mexp,v,tt,M(0:3),M0(0:3)
+-         integer :: q0
+-         rlx%p_cav=huge(1.0_WP)
+-         if (pVF(i,j,k,1).lt.1.0_WP-VF_nuc.or.qc(1).le.0.0_WP) return
++         real(WP) :: rhoL,eL,pL,TL,cL,s,Jr,mexp,mg,v,tt,smax,KL,ab0,ab,da,da0,x,ta,tb,tm,psat,w0,w,rt
++         real(WP), dimension(0:3) :: M,M0,G,G0,dG,Ga
++         real(WP), dimension(this%liq%ns) :: yl
++         integer :: q0,qw,it,n
++         logical :: conv
++         rlx%p_cav=huge(1.0_WP)
++         if (qc(1).le.0.0_WP) return
+          q0=this%Yl_lo+3
+-         rhoL=qc(1)/pVF(i,j,k,1); eL=qc(3)/qc(1)
+-         pL=this%liq%get_p_from_rho_e(rho=rhoL,e=eL,y=[1.0_WP])
+-         TL=this%liq%get_T_from_rho_e(rho=rhoL,e=eL,y=[1.0_WP])
+-         cL=this%liq%get_c_from_rho_e(rho=rhoL,e=eL,y=[1.0_WP])
++         qw=q0+5; if (this%nag_gas) qw=q0+9
++         if (this%nag_growth) then
++            ! Only pure-liquid cells hold a dispersed void; a cell that turned mixed gets its void as vapor volume first
++            if (pVF(i,j,k,1).le.VFhi) then
++               call void_to_vf()
++               return
++            end if
++         else
++            if (pVF(i,j,k,1).lt.1.0_WP-VF_nuc) return
++         end if
++         ! Liquid composition: passive species and the carrier
++         do n=1,this%liq%ns-1
++            yl(n)=qc(q0-1+n)/qc(1)
++         end do
++         yl(this%liq%ns)=1.0_WP-sum(yl(1:this%liq%ns-1))
++         rhoL=qc(1)/pVF(i,j,k,1); eL=qc(3)/qc(1)
++         pL=this%liq%get_p_from_rho_e(rho=rhoL,e=eL,y=yl)
++         TL=this%liq%get_T_from_rho_e(rho=rhoL,e=eL,y=yl)
++         cL=this%liq%get_c_from_rho_e(rho=rhoL,e=eL,y=yl)
++         w0=0.0_WP; if (this%nag_growth) w0=max(qc(qw),0.0_WP)/(qc(1)*cw)
++         ! True liquid density and bulk modulus (frozen-void sound speed times rho/rho_l)
++         rt=rhoL/(1.0_WP-rhoL*w0)
++         KL=rt*(cL*rhoL/rt)**2*rlx%cav_pref
+          M0=max(qc(q0:q0+3),0.0_WP)/(pVF(i,j,k,1)*sc)
++         smax=max(qc(q0+4),0.0_WP)/(pVF(i,j,k,1)*ssc)
+          call rlx%nag_rate(TL,pL,M0(0),s,Jr,mexp)
+          rlx%p_cav=-huge(1.0_WP)
+-         if (s.le.0.0_WP) return
+-         v=sqrt(2.0_WP*s/(3.0_WP*rhoL*rlx%cav_rhoref)); tt=dt*rlx%cav_timeref
+-         M(0)=M0(0)+Jr*tt
+-         M(1)=M0(1)+v*tt*M0(0)+v*Jr*tt**2/2.0_WP
+-         M(2)=M0(2)+2.0_WP*v*tt*M0(1)+(v*tt)**2*M0(0)+v**2*Jr*tt**3/3.0_WP
+-         M(3)=M0(3)+3.0_WP*v*tt*M0(2)+3.0_WP*(v*tt)**2*M0(1)+(v*tt)**3*M0(0)+v**3*Jr*tt**4/4.0_WP
+-         qc(q0:q0+3)=pVF(i,j,k,1)*sc*M
+-         if (mexp.gt.0.0_WP) then
+-            if (4.0_WP*Pi/3.0_WP*M(3).ge.s/(mexp*rhoL*cL**2*rlx%cav_pref)) rlx%p_cav=huge(1.0_WP)
++         if (s.le.0.0_WP) then
++            ! No tension: the void collapses instantaneously, at most down to saturation (collapse dynamics not modelled)
++            if (this%nag_growth.and.w0.gt.0.0_WP) then
++               da=min(rhoL*w0,-s/KL)
++               w=max(w0-da/rhoL,0.0_WP)
++               qc(qw)=qc(1)*cw*w
++               growing=(w.gt.0.0_WP)
++            end if
++            return
++         end if
++         v=sqrt(2.0_WP*s/(3.0_WP*rt*rlx%cav_rhoref)); tt=dt*rlx%cav_timeref
++         call grow(M0,Jr,v,tt,M)
++         ! Gas nuclei: the cohort activated by the tension rise starts at its critical radii, then grows like the NAG bubbles
++         G=0.0_WP; Ga=0.0_WP; mg=0.0_WP
++         if (this%nag_gas) then
++            G0=max(qc(q0+5:q0+8),0.0_WP)/(pVF(i,j,k,1)*sc)
++            call rlx%gas_act(TL,s,smax,dG,mg)
++            Ga=G0+dG
++            call grow(Ga,0.0_WP,v,tt,G)
++         end if
++         smax=max(smax,s)
++         qc(q0+4)=pVF(i,j,k,1)*ssc*smax
++         if (this%nag_growth) then
++            ! Void added this step: the growth of the bubble volume; relief never passes saturation, frozen exponential
++            ! da=(s/K)*(1-exp(-K*da0/s)) (Pelanti 2022 form), with the moments matched over ta<=dt
++            ab0=4.0_WP*Pi/3.0_WP*(M0(3)+Ga(3)); ab=4.0_WP*Pi/3.0_WP*(M(3)+G(3))
++            da0=ab-ab0
++            x=KL*da0/s
++            da=da0
++            if (x.gt.1.0e-6_WP) da=s/KL*(1.0_WP-exp(-x))
++            if (da.lt.da0) then
++               ta=0.0_WP; tb=tt
++               do it=1,50
++                  tm=0.5_WP*(ta+tb)
++                  call grow(M0,Jr,v,tm,M)
++                  if (this%nag_gas) call grow(Ga,0.0_WP,v,tm,G)
++                  if (4.0_WP*Pi/3.0_WP*(M(3)+G(3))-ab0.gt.da) then
++                     tb=tm
++                  else
++                     ta=tm
++                  end if
++               end do
++            end if
++            qc(q0:q0+3)=pVF(i,j,k,1)*sc*M
++            if (this%nag_gas) qc(q0+5:q0+8)=pVF(i,j,k,1)*sc*G
++            w=w0+max(da,0.0_WP)/rhoL
++            qc(qw)=qc(1)*cw*w
++            growing=(w.gt.0.0_WP)
++            ! Beyond the dilute limit the void becomes vapor volume and the regular relaxation takes over
++            if (rhoL*w.ge.this%nag_alpha_h) then
++               call void_to_vf()
++               growing=.false.
++               rlx%p_cav=huge(1.0_WP)
++            end if
++         else
++            qc(q0:q0+3)=pVF(i,j,k,1)*sc*M
++            if (this%nag_gas) qc(q0+5:q0+8)=pVF(i,j,k,1)*sc*G
++            if (4.0_WP*Pi/3.0_WP*(mexp*M(3)+(mg+3.0_WP)*G(3)).ge.smax/(rhoL*cL**2*rlx%cav_pref)) rlx%p_cav=huge(1.0_WP)
+          end if
+       end subroutine nag_history
++      !> Dispersed void of the cell to vapor volume at saturation: VF drops by the void fraction, the vapor mass comes from the liquid
++      subroutine void_to_vf()
++         real(WP), parameter :: cw=1000.0_WP
++         real(WP) :: rA,w_,av,TL_,ps,rv,ev,mv
++         real(WP), dimension(this%gas%ns) :: yv
++         real(WP), dimension(this%liq%ns) :: yl_
++         integer :: qw_,n_
++         logical :: conv_
++         qw_=this%Yl_lo+3+5; if (this%nag_gas) qw_=qw_+4
++         if (qc(1).le.0.0_WP.or.qc(qw_).le.0.0_WP) return
++         rA=qc(1)/pVF(i,j,k,1); w_=qc(qw_)/(qc(1)*cw)
++         av=pVF(i,j,k,1)*rA*w_
++         do n_=1,this%liq%ns-1
++            yl_(n_)=qc(this%Yl_lo+2+n_)/qc(1)
++         end do
++         yl_(this%liq%ns)=1.0_WP-sum(yl_(1:this%liq%ns-1))
++         TL_=this%liq%get_T_from_rho_e(rho=rA,e=qc(3)/qc(1),y=yl_)
++         call rlx%get_psat(TL_,ps,conv_)
++         yv=0.0_WP; yv(1)=1.0_WP
++         rv=this%gas%get_rho_from_p_T(p=ps,T=TL_,y=yv)
++         ev=this%gas%get_e_from_p_T(p=ps,T=TL_,y=yv)
++         mv=rv*av
++         qc(qw_)=0.0_WP
++         pVF(i,j,k,1)=pVF(i,j,k,1)-av
++         qc(1)=qc(1)-mv; qc(3)=qc(3)-mv*ev
++         qc(2)=qc(2)+mv; qc(4)=qc(4)+mv*ev; qc(this%Yg_lo+3)=qc(this%Yg_lo+3)+mv
++      end subroutine void_to_vf
++      !> Moments after tt of bubbles growing at v from A0, plus nuclei born at rate Jb from R=0
++      subroutine grow(A0,Jb,v,tt,A)
++         real(WP), dimension(0:3), intent(in) :: A0
++         real(WP), intent(in) :: Jb,v,tt
++         real(WP), dimension(0:3), intent(out) :: A
++         A(0)=A0(0)+Jb*tt
++         A(1)=A0(1)+v*tt*A0(0)+v*Jb*tt**2/2.0_WP
++         A(2)=A0(2)+2.0_WP*v*tt*A0(1)+(v*tt)**2*A0(0)+v**2*Jb*tt**3/3.0_WP
++         A(3)=A0(3)+3.0_WP*v*tt*A0(2)+3.0_WP*(v*tt)**2*A0(1)+(v*tt)**3*A0(0)+v**3*Jb*tt**4/4.0_WP
++      end subroutine grow
+       !> Split a cell into the inert part i of the dominant phase (per cell volume) and the reactor
+       !> (per reactor volume vr_, VF=0.5): the whole minor phase and an equal volume of the dominant one
+       subroutine split(VF_,Q_,Qi_,Qr_,vr_)
+--- examples/spall_stag/src/simulation.f90	2026-11-27 09:52:13
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/examples/spall_stag/src/simulation.f90	2026-11-27 14:08:46
+@@ -11,6 +11,7 @@
+    use monitor_class,          only: monitor
+    use amrio_class,            only: amrio
+    use nasg_class,             only: nasg
++   use bubbly_liquid_class,    only: bubbly_liquid
+    use igmix_class,            only: igmix
+    use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
+    implicit none
+@@ -46,6 +47,8 @@
+ 
+    !> Materials
+    type(nasg),  target :: liquid
++   type(bubbly_liquid), target :: bliq   !< Liquid with the dispersed void of growth-limited relief
++   logical :: bubbly=.false.
+    type(igmix), target :: gas
+ 
+    !> Relaxation model
+@@ -60,6 +63,9 @@
+ 
+    !> Pulse particle velocity at the front (W0/2) and the ambient-isentrope table u(p) of the right-going simple wave
+    real(WP) :: u0
++   !> Pulse shape: linear ramp, or sine-exp p-p0=PA*sin(pi*xi/Tp)*exp(-xi/T1p) for 0<xi<Tp with xi=(xf-x)/c0 (Kedrinskii 2005 eq. 6.12)
++   character(len=str_medium) :: pulse_shape
++   real(WP) :: PA,Tp,T1p
+    integer :: ntab
+    real(WP), dimension(:), allocatable :: ptab,utab
+ 
+@@ -72,6 +78,7 @@
+ 
+    !> Surface diagnostics: free-surface position and velocity, bulk-liquid pressure minimum, its running minimum, interior gas length
+    real(WP) :: xsurf,Wsurf,PLliq,xPLliq,Lgas
++   real(WP) :: Lvoid=0.0_WP   !< Dispersed void per area of the bubbly liquid (growth-limited relief)
+    real(WP) :: PLrun=huge(1.0_WP),tPLrun=0.0_WP,xPLrun=0.0_WP
+ 
+    !> Tagging parameter
+@@ -163,10 +170,25 @@
+ 
+    !> Pulse particle velocity at x: linear from 0 at xf-Lp to u0 at the front xf, zero elsewhere
+    function pulse_u(x) result(u)
++      use mathtools, only: Pi
+       real(WP), intent(in) :: x
+       real(WP) :: u
++      real(WP) :: xi,p,w
++      integer :: n
+       u=0.0_WP
+-      if (x.gt.xf-Lp.and.x.lt.xf) u=u0*(x-(xf-Lp))/Lp
++      if (trim(pulse_shape).eq.'sine-exp') then
++         xi=(xf-x)/c0
++         if (xi.le.0.0_WP.or.xi.ge.Tp) return
++         p=p0+PA*sin(Pi*xi/Tp)*exp(-xi/T1p)
++         n=1
++         do while (n.lt.ntab-1.and.ptab(n+1).lt.p)
++            n=n+1
++         end do
++         w=(p-ptab(n))/(ptab(n+1)-ptab(n))
++         u=(1.0_WP-w)*utab(n)+w*utab(n+1)
++      else
++         if (x.gt.xf-Lp.and.x.lt.xf) u=u0*(x-(xf-Lp))/Lp
++      end if
+    end function pulse_u
+ 
+    !> Pressure of the simple wave at particle velocity u, by linear interpolation in the table
+@@ -294,7 +316,7 @@
+       use parallel,         only: MPI_REAL_WP
+       type(amrex_mfiter) :: mfi
+       type(amrex_box) :: bx
+-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPL,pU
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPL,pU,pQ
+       real(WP) :: dx,x,myx,myW,myPL,myxPL,buf
+       integer :: lvl,i,j,k,ierr
+       real(WP), parameter :: VFliq=0.5_WP
+@@ -341,6 +363,20 @@
+       end do
+       call amr%mfiter_destroy(mfi)
+       call MPI_ALLREDUCE(buf,Lgas,1,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
++      ! Dispersed void: VF*rho*w per cell from the void species (y=cw*w, cw=1000)
++      if (bubbly) then
++         buf=0.0_WP
++         call amr%mfiter_build(lvl,mfi)
++         do while (mfi%next())
++            pQ=>fs%Q%mf(lvl)%dataptr(mfi)
++            bx=mfi%tilebox()
++            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++               buf=buf+max(pQ(i,j,k,fs%Yl_lo+bliq%iw-1),0.0_WP)/bliq%cw*dx
++            end do; end do; end do
++         end do
++         call amr%mfiter_destroy(mfi)
++         call MPI_ALLREDUCE(buf,Lvoid,1,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
++      end if
+    end subroutine get_surface_diagnostics
+ 
+    !> Initialization of problem solver
+@@ -376,6 +412,7 @@
+ 
+       ! Read EoS, ambient state, pulse and transport parameters (SI units)
+       init_eos_and_flow: block
++         use mathtools, only: Pi
+          use messager, only: log
+          use string,   only: str_long
+          character(len=str_long) :: message
+@@ -401,9 +438,23 @@
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
+          ! NAGM cavitation: the liquid carries the nuclei moments M0-M3 as passive species (the NASG EOS ignores composition)
+          block
+-            character(len=str_medium) :: cav_name0
++            character(len=str_medium) :: cav_name0,relief0
++            real(WP) :: Ngas
+             call param_read('Cavitation model',cav_name0,default='constant')
+-            if (trim(cav_name0).eq.'NAGM') call liquid%add_species(['nagM0','nagM1','nagM2','nagM3'])
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            call param_read('Cavitation relief',relief0,default='gate')
++            bubbly=(trim(cav_name0).eq.'NAGM'.and.trim(relief0).eq.'growth')
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
++            ! Growth-limited relief: the void per liquid mass is the last passive species, the solver sees the bubbly liquid
++            if (bubbly) then
++               call liquid%add_species(['bubVoid'])
++               liquid%species_names=[liquid%species_names(2:liquid%ns-1),liquid%species_names(1),liquid%species_names(liquid%ns)]
++               call bliq%initialize(base=liquid,iw=liquid%ns-1)
++            end if
+          end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+@@ -419,8 +470,19 @@
+          ! Free surface, pulse front, pulse length and front particle velocity
+          call param_read('Free surface location',xfs)
+          call param_read('Pulse front location',xf)
+-         call param_read('Pulse length',Lp)
+-         call param_read('Pulse velocity',u0)
++         call param_read('Pulse shape',pulse_shape,default='linear')
++         if (trim(pulse_shape).eq.'sine-exp') then
++            ! Peak overpressure Pm, duration Tp and decay time T1p; PA from the peak at xi=(Tp/pi)*atan(pi*T1p/Tp)
++            call param_read('Pulse amplitude',PA)
++            call param_read('Pulse duration',Tp)
++            call param_read('Pulse decay time',T1p)
++            PA=PA/(sin(atan(Pi*T1p/Tp))*exp(-Tp/(Pi*T1p)*atan(Pi*T1p/Tp)))
++            Lp=c0*Tp
++            u0=1.2_WP*PA/(rhoL0*c0)
++         else
++            call param_read('Pulse length',Lp)
++            call param_read('Pulse velocity',u0)
++         end if
+          if (xf.gt.xfs) call die('[simulation_init] The pulse front must lie in the liquid')
+          call build_simple_wave_table()
+          ! Transport properties and subgrid models
+@@ -477,6 +539,7 @@
+          logical :: conv
+          ! Assign materials
+          fs%liq=>liquid; fs%gas=>gas
++         if (bubbly) fs%liq=>bliq
+          call param_read('CTU alpha',fs%alpha_ctu,default=0.5_WP)
+          fs%reset_vf=.false.
+          call fs%initialize(amr=amr,name=trim(case_name))
+@@ -521,6 +584,21 @@
+                call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
+                call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
+                fs%nag_hist=.true.
++               ! Relief: gate (instantaneous pTg once the bubbles would stop the tension rise) or growth (bubble growth relieves the liquid)
++               block
++                  character(len=str_medium) :: relief
++                  call param_read('Cavitation relief',relief,default='gate')
++                  fs%nag_growth=(trim(relief).eq.'growth')
++               end block
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  relax_model%cav_gas_p0=p0
++               end if
+             case default
+                call die('[simulation_init] Cavitation model must be constant, CNT or NAGM')
+             end select
+@@ -632,6 +710,7 @@
+          call sfile%add_column(tPLrun,'Running PLmin t')
+          call sfile%add_column(xPLrun,'Running PLmin x')
+          call sfile%add_column(Lgas,'Interior gas length')
++         call sfile%add_column(Lvoid,'Dispersed void length')
+          call sfile%write()
+          ! Create CFL monitor
+          cflfile=monitor(amRoot=amr%amRoot,name='cfl')
+--- examples/field_impact_stag/src/simulation.f90	2026-11-25 17:16:36
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/examples/field_impact_stag/src/simulation.f90	2026-11-27 14:08:46
+@@ -391,6 +391,18 @@
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
++         ! NAGM cavitation: the liquid carries the nuclei moments M0-M3, the peak tension and optionally the gas-nuclei moments G0-G3 (NASG ignores composition)
++         block
++            character(len=str_medium) :: cav_name0
++            real(WP) :: Ngas
++            call param_read('Cavitation model',cav_name0,default='constant')
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
++         end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Drop and impact
+@@ -508,6 +520,7 @@
+          fs%sigma=sigma
+          ! Gas fraction below which the sliver step resets the gas energy (0: off)
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('Kinetic-energy dual faces',fs%ke_dual,default=fs%ke_dual)
+          ! Every cell relaxes whole (no split-remix, near-pure mixed cells included)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          ! Split-remix only: cells with abs(VF-0.5)<VFrb relax whole
+@@ -549,8 +562,24 @@
+             case ('function')
+                relax_model%cav_model=CAV_FUNCTION
+                relax_model%user_p_cav=>get_liq_pcav
++            case ('NAGM')
++               ! Nucleation and inertial growth carried with the liquid gates cavitation (relax_igmix_sg%nag_rate, Herbert et al. 2006 sites)
++               relax_model%cav_model=CAV_CONSTANT
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
++               fs%nag_hist=.true.
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  relax_model%cav_gas_p0=p0
++               end if
+             case default
+-               call die('[simulation_init] Cavitation model must be constant, CNT or function')
++               call die('[simulation_init] Cavitation model must be constant, CNT, function or NAGM')
+             end select
+             write(message,'("[Cavitation] model=",a," lambda=",es12.5," Vtau=",es12.5)') trim(cav_name),relax_model%cav_lambda,relax_model%cav_Vtau; call log(message)
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+--- examples/sembian_column_stag/src/simulation.f90	2026-11-26 12:05:54
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/examples/sembian_column_stag/src/simulation.f90	2026-11-27 14:08:46
+@@ -401,6 +401,18 @@
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
++         ! NAGM cavitation: the liquid carries the nuclei moments M0-M3, the peak tension and optionally the gas-nuclei moments G0-G3 (NASG ignores composition)
++         block
++            character(len=str_medium) :: cav_name0
++            real(WP) :: Ngas
++            call param_read('Cavitation model',cav_name0,default='constant')
++            call param_read('Gas nuclei density',Ngas,default=0.0_WP)
++            if (trim(cav_name0).eq.'NAGM'.and.Ngas.gt.0.0_WP) then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax','gasG0  ','gasG1  ','gasG2  ','gasG3  '])
++            else if (trim(cav_name0).eq.'NAGM') then
++               call liquid%add_species(['nagM0  ','nagM1  ','nagM2  ','nagM3  ','nagSmax'])
++            end if
++         end block
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Column
+@@ -485,6 +497,7 @@
+          call fs%initialize(amr=amr,name=trim(case_name))
+          fs%sigma=sigma
+          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
++         call param_read('Kinetic-energy dual faces',fs%ke_dual,default=fs%ke_dual)
+          call param_read('Whole-cell relaxation',fs%relax_whole_cell,default=.false.)
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
+@@ -513,10 +526,27 @@
+                call param_read('Cavitation pressure threshold',relax_model%p_cav)
+             case ('CNT')
+                relax_model%cav_model=CAV_CNT
++               call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
++               call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++            case ('NAGM')
++               ! Nucleation and inertial growth carried with the liquid gates cavitation (relax_igmix_sg%nag_rate, Herbert et al. 2006 sites)
++               relax_model%cav_model=CAV_CONSTANT
+                call param_read('Cavitation lambda',relax_model%cav_lambda,default=1.0_WP)
+                call param_read('Cavitation Vtau',relax_model%cav_Vtau,default=2.4e-18_WP)
++               call param_read('Cavitation site density',relax_model%cav_n0,default=-1.0_WP)
++               fs%nag_hist=.true.
++               ! Gas nuclei: count, exponent and radius range of N(R0)=a*R0^-b, measured at the ambient pressure
++               call param_read('Gas nuclei density',relax_model%cav_gas_N,default=0.0_WP)
++               if (relax_model%cav_gas_N.gt.0.0_WP) then
++                  fs%nag_gas=.true.
++                  call param_read('Gas nuclei exponent',relax_model%cav_gas_b)
++                  call param_read('Gas nuclei min radius',relax_model%cav_gas_Rlo)
++                  call param_read('Gas nuclei max radius',relax_model%cav_gas_Rhi)
++                  call blast_state(huge(1.0_WP),rhoamb,uamb,pamb)
++                  relax_model%cav_gas_p0=pamb
++               end if
+             case default
+-               call die('[simulation_init] Cavitation model must be constant or CNT')
++               call die('[simulation_init] Cavitation model must be constant, CNT or NAGM')
+             end select
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+             call param_read('Condensation temperature tolerance',relax_model%Tctol)
+--- /dev/null	2026-11-27 14:08:46
++++ /Users/shayanhbi/Desktop/cavitation_review/work/data/prototype_nga2g/src/thermo/bubbly_liquid_class.f90	2026-11-27 14:08:46
+@@ -0,0 +1,211 @@
++!> Liquid holding an empty dispersed void: specific volume v=v_l+w, with the void volume per liquid mass w=y(iw)/cw carried as a
++!> passive species; every state is that of the base liquid at its true density rho_l=rho/(1-rho*w), derivatives at frozen w
++module bubbly_liquid_class
++   use precision,      only: WP
++   use material_class, only: material
++   implicit none
++   private
++
++   public :: bubbly_liquid
++
++   type, extends(material) :: bubbly_liquid
++      class(material), pointer :: base=>null()   !< Liquid EOS (pure substance)
++      integer  :: iw=0                           !< Species index of the void
++      real(WP) :: cw=1000.0_WP                   !< Species value per void volume per mass, y(iw)=cw*w [kg/m^3]
++   contains
++      procedure :: initialize
++      procedure :: get_p_from_rho_e,get_T_from_p_rho,get_c_from_p_rho,get_e_from_p_rho,get_e_from_p_T,get_p_from_rho_T
++      procedure :: get_rho_from_p_T,get_cv_from_rho_T,get_h_from_p_T,get_hk_from_p_T,get_s_from_p_T,get_g_from_p_T
++      procedure :: get_gruneisen_from_rho_e,get_rhoe_from_p_rho,get_rhoe_from_p_T,get_T_from_rho_e,get_c_from_rho_e
++      procedure :: get_cv_from_rho_e,get_rho_max,print,finalize
++      procedure :: void
++   end type bubbly_liquid
++
++contains
++
++   !> Wrap the base liquid; its species list (passive species last-but-carrier) is copied, the void is species iw
++   subroutine initialize(this,base,iw,name)
++      class(bubbly_liquid), intent(inout) :: this
++      class(material), target, intent(in) :: base
++      integer, intent(in) :: iw
++      character(len=*), intent(in), optional :: name
++      this%base=>base
++      this%iw=iw
++      this%ns=base%ns
++      if (allocated(base%species_names)) this%species_names=base%species_names
++      this%name=base%name
++      if (present(name)) this%name=name
++   end subroutine initialize
++
++   !> Void volume per liquid mass from the composition (zero for a pure-substance composition)
++   pure real(WP) function void(this,y) result(w)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), dimension(:), intent(in) :: y
++      w=0.0_WP
++      if (this%iw.ge.1.and.size(y).ge.this%iw) w=max(y(this%iw),0.0_WP)/this%cw
++   end function void
++
++   real(WP) function rl(this,rho,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho
++      real(WP), dimension(:), intent(in) :: y
++      rl=rho/(1.0_WP-rho*this%void(y))
++   end function rl
++
++   real(WP) function get_p_from_rho_e(this,rho,e,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,e
++      real(WP), dimension(:), intent(in) :: y
++      get_p_from_rho_e=this%base%get_p_from_rho_e(rho=rl(this,rho,y),e=e,y=[1.0_WP])
++   end function get_p_from_rho_e
++
++   real(WP) function get_T_from_p_rho(this,p,rho,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,rho
++      real(WP), dimension(:), intent(in) :: y
++      get_T_from_p_rho=this%base%get_T_from_p_rho(p=p,rho=rl(this,rho,y),y=[1.0_WP])
++   end function get_T_from_p_rho
++
++   real(WP) function get_c_from_p_rho(this,p,rho,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,rho
++      real(WP), dimension(:), intent(in) :: y
++      real(WP) :: r
++      r=rl(this,rho,y)
++      get_c_from_p_rho=this%base%get_c_from_p_rho(p=p,rho=r,y=[1.0_WP])*r/rho
++   end function get_c_from_p_rho
++
++   real(WP) function get_e_from_p_rho(this,p,rho,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,rho
++      real(WP), dimension(:), intent(in) :: y
++      get_e_from_p_rho=this%base%get_e_from_p_rho(p=p,rho=rl(this,rho,y),y=[1.0_WP])
++   end function get_e_from_p_rho
++
++   real(WP) function get_e_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      get_e_from_p_T=this%base%get_e_from_p_T(p=p,T=T,y=[1.0_WP])
++   end function get_e_from_p_T
++
++   real(WP) function get_p_from_rho_T(this,rho,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,T
++      real(WP), dimension(:), intent(in) :: y
++      get_p_from_rho_T=this%base%get_p_from_rho_T(rho=rl(this,rho,y),T=T,y=[1.0_WP])
++   end function get_p_from_rho_T
++
++   real(WP) function get_rho_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      real(WP) :: r
++      r=this%base%get_rho_from_p_T(p=p,T=T,y=[1.0_WP])
++      get_rho_from_p_T=r/(1.0_WP+r*this%void(y))
++   end function get_rho_from_p_T
++
++   real(WP) function get_cv_from_rho_T(this,rho,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,T
++      real(WP), dimension(:), intent(in) :: y
++      get_cv_from_rho_T=this%base%get_cv_from_rho_T(rho=rl(this,rho,y),T=T,y=[1.0_WP])
++   end function get_cv_from_rho_T
++
++   real(WP) function get_h_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      get_h_from_p_T=this%base%get_h_from_p_T(p=p,T=T,y=[1.0_WP])+p*this%void(y)
++   end function get_h_from_p_T
++
++   subroutine get_hk_from_p_T(this,p,T,y,hk)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      real(WP), dimension(:), intent(out) :: hk
++      hk=this%get_h_from_p_T(p,T,y)
++   end subroutine get_hk_from_p_T
++
++   real(WP) function get_s_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      get_s_from_p_T=this%base%get_s_from_p_T(p=p,T=T,y=[1.0_WP])
++   end function get_s_from_p_T
++
++   real(WP) function get_g_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      get_g_from_p_T=this%base%get_g_from_p_T(p=p,T=T,y=[1.0_WP])+p*this%void(y)
++   end function get_g_from_p_T
++
++   real(WP) function get_gruneisen_from_rho_e(this,rho,e,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,e
++      real(WP), dimension(:), intent(in) :: y
++      real(WP) :: r
++      r=rl(this,rho,y)
++      get_gruneisen_from_rho_e=this%base%get_gruneisen_from_rho_e(rho=r,e=e,y=[1.0_WP])*r/rho
++   end function get_gruneisen_from_rho_e
++
++   real(WP) function get_rhoe_from_p_rho(this,p,rho,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,rho
++      real(WP), dimension(:), intent(in) :: y
++      get_rhoe_from_p_rho=rho*this%get_e_from_p_rho(p,rho,y)
++   end function get_rhoe_from_p_rho
++
++   real(WP) function get_rhoe_from_p_T(this,p,T,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: p,T
++      real(WP), dimension(:), intent(in) :: y
++      get_rhoe_from_p_T=this%get_rho_from_p_T(p,T,y)*this%base%get_e_from_p_T(p=p,T=T,y=[1.0_WP])
++   end function get_rhoe_from_p_T
++
++   real(WP) function get_T_from_rho_e(this,rho,e,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,e
++      real(WP), dimension(:), intent(in) :: y
++      get_T_from_rho_e=this%base%get_T_from_rho_e(rho=rl(this,rho,y),e=e,y=[1.0_WP])
++   end function get_T_from_rho_e
++
++   real(WP) function get_c_from_rho_e(this,rho,e,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,e
++      real(WP), dimension(:), intent(in) :: y
++      real(WP) :: r
++      r=rl(this,rho,y)
++      get_c_from_rho_e=this%base%get_c_from_rho_e(rho=r,e=e,y=[1.0_WP])*r/rho
++   end function get_c_from_rho_e
++
++   real(WP) function get_cv_from_rho_e(this,rho,e,y)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), intent(in) :: rho,e
++      real(WP), dimension(:), intent(in) :: y
++      get_cv_from_rho_e=this%base%get_cv_from_rho_e(rho=rl(this,rho,y),e=e,y=[1.0_WP])
++   end function get_cv_from_rho_e
++
++   real(WP) function get_rho_max(this,y) result(rho_max)
++      class(bubbly_liquid), intent(in) :: this
++      real(WP), dimension(:), intent(in) :: y
++      real(WP) :: r
++      r=this%base%get_rho_max([1.0_WP])
++      rho_max=r
++      if (r.lt.huge(1.0_WP)) rho_max=r/(1.0_WP+r*this%void(y))
++   end function get_rho_max
++
++   subroutine print(this)
++      use messager, only: log
++      class(bubbly_liquid), intent(in) :: this
++      call log('[bubbly_liquid] dispersed void carried as species '//trim(this%species_names(this%iw))//' over the base liquid:')
++      call this%base%print()
++   end subroutine print
++
++   subroutine finalize(this)
++      class(bubbly_liquid), intent(inout) :: this
++      this%base=>null()
++   end subroutine finalize
++
++end module bubbly_liquid_class
