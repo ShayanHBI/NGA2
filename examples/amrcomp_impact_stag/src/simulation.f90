@@ -26,7 +26,6 @@ module simulation
    type(amrmpcompstag), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
    type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
-   type(amrdata) :: Da_a,Da_f         !< Acoustic and convective Damkohler numbers
 
    !> Previous sub-iterate, for the convergence monitor
    type(amrdata) :: Qprev,rhoUprev
@@ -53,7 +52,7 @@ module simulation
    real(WP) :: cvgQ,cvgU
 
    !> Mixture total energy, the sum of the phasic total energies
-   real(WP) :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP
+   real(WP), target :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP
 
    !> Materials
    type(nasg),  target :: water
@@ -97,15 +96,14 @@ module simulation
    !> Sponge parameters
    real(WP) :: R_spg=3.0_WP
    real(WP) :: L_spg=1.0_WP
+   real(WP) :: sig_spg=1.0_WP         !< Sponge relaxation rate [1/t] - set to 0 to disable
+   real(WP) :: Ws                     !< Wall-frame shock speed - locates the sponge target state
 
    !> Tagging parameter
    real(WP) :: Re_tag=huge(1.0_WP)
    real(WP) :: Rho_tag=huge(1.0_WP)
    real(WP) :: P_tag=huge(1.0_WP)
    real(WP) :: Ducros_tag=huge(1.0_WP)
-
-   !> Time stepping
-   real(WP) :: dt_init
 
 contains
 
@@ -139,14 +137,12 @@ contains
       integer :: lvl,i,j,k
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG,pRHOL,pRHOG
-      real(WP) :: r_cyl,blend,nu_spg,mu_spg,mu_g,mu_l
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG
+      real(WP) :: mu_g,mu_l
       real(WP), parameter :: Tmax_visc=10.0_WP
       real(WP), parameter :: myeps=1.0e-15_WP
-      real(WP), parameter :: max_cfl=0.5_WP
-      real(WP), parameter :: Cdiff=0.1_WP
       ! Get maximum allowable kinematic viscosity in the sponge at finest level
-      nu_spg=max_cfl*amr%min_meshsize(amr%clvl())**2/(4.0_WP*time%dt)
+      !nu_spg=max_cfl*amr%min_meshsize(amr%clvl())**2/(4.0_WP*time%dt)
       ! Loop over levels
       do lvl=0,amr%clvl()
          call amr%mfiter_build(lvl,mfi)
@@ -158,8 +154,6 @@ contains
             pBeta=>fs%beta%mf(lvl)%dataptr(mfi)
             pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi)
             pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
-            pRHOL=>fs%RHOL%mf(lvl)%dataptr(mfi)
-            pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi)
             ! Get tilebox with the ghosts all these fields hold
             bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng,fs%TG%ng))
             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
@@ -174,21 +168,112 @@ contains
                ! Phasic heat diffusivities: gas k=cp*mu/Pr (air, carrier species 2), liquid from ratio
                pDiffG(i,j,k,1)=gas%cp(2)*mu_g/Prandtl
                pDiffL(i,j,k,1)=diff_ratio*gas%cp(2)/(Reynolds*Prandtl)
+               ! No sponge viscosity here - the sponge is a relaxation term, see apply_sponge
                ! Apply sponge layer viscosity
-               r_cyl=sqrt((amr%ylo+(real(j,WP)+0.5_WP)*amr%dy(lvl))**2+(amr%zlo+(real(k,WP)+0.5_WP)*amr%dz(lvl))**2)
-               if (amr%nz.eq.1) r_cyl=sqrt((amr%ylo+(real(j,WP)+0.5_WP)*amr%dy(lvl))**2) ! Enable quasi-2D runs
-               if (r_cyl.gt.R_spg) then
-                  blend=min((r_cyl-R_spg)/L_spg,1.0_WP)**2
-                  mu_spg=nu_spg/(pVF(i,j,k,1)/max(pRHOL(i,j,k,1),myeps)+(1.0_WP-pVF(i,j,k,1))/max(pRHOG(i,j,k,1),myeps))
-                  pVisc(i,j,k,1)=max(pVisc(i,j,k,1),blend*mu_spg)
-                  pDiffL(i,j,k,1)=max(pDiffL(i,j,k,1),Cdiff*blend*mu_spg)
-                  pDiffG(i,j,k,1)=max(pDiffG(i,j,k,1),Cdiff*blend*mu_spg)
-               end if
+               !r_cyl=sqrt((amr%ylo+(real(j,WP)+0.5_WP)*amr%dy(lvl))**2+(amr%zlo+(real(k,WP)+0.5_WP)*amr%dz(lvl))**2)
+               !if (amr%nz.eq.1) r_cyl=sqrt((amr%ylo+(real(j,WP)+0.5_WP)*amr%dy(lvl))**2) ! Enable quasi-2D runs
+               !if (r_cyl.gt.R_spg) then
+               !   blend=min((r_cyl-R_spg)/L_spg,1.0_WP)**2
+               !   mu_spg=nu_spg/(pVF(i,j,k,1)/max(pRHOL(i,j,k,1),myeps)+(1.0_WP-pVF(i,j,k,1))/max(pRHOG(i,j,k,1),myeps))
+               !   pVisc(i,j,k,1)=max(pVisc(i,j,k,1),blend*mu_spg)
+               !   pDiffL(i,j,k,1)=max(pDiffL(i,j,k,1),Cdiff*blend*mu_spg)
+               !   pDiffG(i,j,k,1)=max(pDiffG(i,j,k,1),Cdiff*blend*mu_spg)
+               !end if
             end do; end do; end do
          end do
          call amr%mfiter_destroy(mfi)
       end do
    end subroutine get_viscosities
+
+   !> Undisturbed (drop-free) planar shock state at a given x and time, in the wall frame
+   subroutine freestream_state(x_cc,t,dx,rho,p,u)
+      real(WP), intent(in) :: x_cc,t,dx
+      real(WP), intent(out) :: rho,p,u
+      real(WP) :: H
+      ! Shock travels at Ws in the wall frame - once it exits, this is uniformly post-shock
+      H=Hshock(x=Xs+Ws*t-x_cc,delta=0.5_WP*dx)
+      rho=rhoG1+(rhoG2-rhoG1)*H
+      p  =pG1  +(pG2  -pG1  )*H
+      u  =u1   +(u2   -u1   )*H
+   end subroutine freestream_state
+
+   !> Sponge zone: relax the gas state toward the undisturbed solution outside r=R_spg.
+   subroutine apply_sponge(dt,t)
+      use amrex_amr_module, only: amrex_mfiter,amrex_box
+      integer :: lvl,i,j,k
+      real(WP), intent(in) :: dt,t
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pRHOU,pRHOV,pRHOW
+      real(WP) :: dx,dy,dz,fac,rho,p,u
+      real(WP), parameter :: VF_spg=1.0e-6_WP ! Below this VF a cell is treated as pure gas
+      ! Nothing to do if the sponge is off
+      if (sig_spg.le.0.0_WP) return
+      ! Loop over levels
+      do lvl=0,amr%clvl()
+         dx=amr%dx(lvl); dy=amr%dy(lvl); dz=amr%dz(lvl)
+         ! Loop over domain
+         call amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            ! Get pointers to data
+            pQ=>fs%Q%mf(lvl)%dataptr(mfi)
+            pRHOU=>fs%rhoU%mf(lvl)%dataptr(mfi)
+            pRHOV=>fs%rhoV%mf(lvl)%dataptr(mfi)
+            pRHOW=>fs%rhoW%mf(lvl)%dataptr(mfi)
+            ! Cells: relax the gas conserved variables toward the undisturbed state
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               fac=sponge_factor(y=amr%ylo+(real(j,WP)+0.5_WP)*dy,z=amr%zlo+(real(k,WP)+0.5_WP)*dz)
+               if (fac.le.0.0_WP) cycle
+               ! Leave any cell carrying liquid alone
+               if (pQ(i,j,k,1).gt.VF_spg*rhoL1) cycle
+               ! Undisturbed state at the cell center
+               call freestream_state(x_cc=amr%xlo+(real(i,WP)+0.5_WP)*dx,t=t,dx=dx,rho=rho,p=p,u=u)
+               pQ(i,j,k,2)=pQ(i,j,k,2)+fac*(rho-pQ(i,j,k,2))
+               ! Q(4) is the gas total energy: relax it toward the undisturbed internal plus kinetic energy
+               pQ(i,j,k,4)=pQ(i,j,k,4)+fac*(rho*gas%get_e_from_p_rho(p=p,rho=rho,y=[0.0_WP,1.0_WP])+0.5_WP*rho*u**2-pQ(i,j,k,4))
+               ! Undisturbed gas is pure air: relax the vapor partial density toward zero
+               pQ(i,j,k,fs%Yg_lo)=pQ(i,j,k,fs%Yg_lo)-fac*pQ(i,j,k,fs%Yg_lo)
+            end do; end do; end do
+            ! Faces: relax the mixture momentum toward the undisturbed state
+            bx=mfi%nodaltilebox(1)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               fac=sponge_factor(y=amr%ylo+(real(j,WP)+0.5_WP)*dy,z=amr%zlo+(real(k,WP)+0.5_WP)*dz)
+               if (fac.le.0.0_WP) cycle
+               if (max(pQ(i-1,j,k,1),pQ(i,j,k,1)).gt.VF_spg*rhoL1) cycle
+               ! Undisturbed state at the x-face
+               call freestream_state(x_cc=amr%xlo+real(i,WP)*dx,t=t,dx=dx,rho=rho,p=p,u=u)
+               pRHOU(i,j,k,1)=pRHOU(i,j,k,1)+fac*(rho*u-pRHOU(i,j,k,1))
+            end do; end do; end do
+            bx=mfi%nodaltilebox(2)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               fac=sponge_factor(y=amr%ylo+real(j,WP)*dy,z=amr%zlo+(real(k,WP)+0.5_WP)*dz)
+               if (fac.le.0.0_WP) cycle
+               if (max(pQ(i,j-1,k,1),pQ(i,j,k,1)).gt.VF_spg*rhoL1) cycle
+               pRHOV(i,j,k,1)=pRHOV(i,j,k,1)-fac*pRHOV(i,j,k,1)
+            end do; end do; end do
+            bx=mfi%nodaltilebox(3)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               fac=sponge_factor(y=amr%ylo+(real(j,WP)+0.5_WP)*dy,z=amr%zlo+real(k,WP)*dz)
+               if (fac.le.0.0_WP) cycle
+               if (max(pQ(i,j,k-1,1),pQ(i,j,k,1)).gt.VF_spg*rhoL1) cycle
+               pRHOW(i,j,k,1)=pRHOW(i,j,k,1)-fac*pRHOW(i,j,k,1)
+            end do; end do; end do
+         end do
+         call amr%mfiter_destroy(mfi)
+      end do
+   contains
+      !> Relaxation factor over dt at (y,z): zero inside r=R_spg
+      real(WP) function sponge_factor(y,z)
+         real(WP), intent(in) :: y,z
+         real(WP) :: r_cyl
+         ! Distance from the drop axis
+         r_cyl=sqrt(y**2+z**2)
+         if (amr%nz.eq.1) r_cyl=abs(y) ! Enable quasi-2D runs
+         ! Quadratic ramp - zero value and zero slope at the sponge entrance
+         sponge_factor=1.0_WP-exp(-sig_spg*min(max(r_cyl-R_spg,0.0_WP)/L_spg,1.0_WP)**2*dt)
+      end function sponge_factor
+   end subroutine apply_sponge
 
    !> User init callback: Q internal contents and VF/barycenters for a drop moving into a static shock, x-face velocity from the shock profile
    subroutine shockdrop_init(solver,lvl,time,ba,dm)
@@ -395,6 +480,9 @@ contains
             Deps=(Cduc*pC(i,j,k,1)/delta)**2
             Ducros=divu**2/max(divu**2+vort**2+Deps,tiny(1.0_WP))
             if (divu.lt.0.0_WP.and.Ducros.gt.Ducros_tag.and.in_zone) tagarr(i,j,k,1)=SETtag
+
+            ! Liquid drop
+            if (pVF(i,j,k,1).gt.0.0_WP) tagarr(i,j,k,1)=SETtag
          end do; end do; end do
       end do
       call solver%amr%mfiter_destroy(mfi)
@@ -413,35 +501,6 @@ contains
          wc=0.5_WP*(pW(ii,jj,kk,1)+pW(ii,jj,kk+1,1))
       end function wc
    end subroutine my_tagger
-
-   !> Acoustic and convective Damkohler numbers Da_a=(dx/c)/tauC and Da_f=(dx/|u|)/tauC per cell; zero where tauC=0
-   subroutine get_damkohler()
-      use amrex_amr_module, only: amrex_mfiter,amrex_box
-      integer :: lvl,i,j,k
-      type(amrex_mfiter) :: mfi
-      type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pC,pUmag,ptauC,pDa_a,pDa_f
-      real(WP), parameter :: myeps=1.0e-15_WP
-      call Da_a%setval(val=0.0_WP)
-      call Da_f%setval(val=0.0_WP)
-      do lvl=0,amr%clvl()
-         call amr%mfiter_build(lvl,mfi)
-         do while (mfi%next())
-            pC=>fs%C%mf(lvl)%dataptr(mfi)
-            pUmag=>Umag%mf(lvl)%dataptr(mfi)
-            ptauC=>tauCloc%mf(lvl)%dataptr(mfi)
-            pDa_a=>Da_a%mf(lvl)%dataptr(mfi)
-            pDa_f=>Da_f%mf(lvl)%dataptr(mfi)
-            bx=mfi%tilebox()
-            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
-               if (ptauC(i,j,k,1).le.0.0_WP) cycle
-               pDa_a(i,j,k,1)=amr%dx(lvl)/(max(pC(i,j,k,1),myeps)*ptauC(i,j,k,1))
-               pDa_f(i,j,k,1)=amr%dx(lvl)/(max(pUmag(i,j,k,1),myeps)*ptauC(i,j,k,1))
-            end do; end do; end do
-         end do
-         call amr%mfiter_destroy(mfi)
-      end do
-   end subroutine get_damkohler
 
    !> Read a relaxation rate: a number or the word huge (instantaneous); absent key = huge
    !> label is the rate as written in the input, blank if instantaneous
@@ -502,6 +561,9 @@ contains
          case ('pTg'); case_name='impact_M'//trim(Mlabel)//'T'//trim(Tlabel)//'C'//trim(Clabel)
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
+         ! Resolution label only (cells per drop diameter), the grid is set by Base n and Max level
+         call param_read('Cells per diameter',val)
+         case_name=trim(case_name)//'_cpd'//trim(adjustl(val))
          call log('[Case name] '//trim(case_name))
       end block select_relax_model
 
@@ -564,6 +626,8 @@ contains
          if (pG1.le.0.0_WP) call die('[simulation_init] Cannot achieve requested Mach number - negative pre-shock pressure')
          ! Shock Mach number
          Ms=u1/sqrt(GammaA*pG1/rhoG1)
+         ! Wall-frame shock speed: lab-frame speed u1 less the unit shift below, i.e. the shock-frame u2
+         Ws=u2
          ! Shift to lab frame: pre-shock stationary
          u2=1.0_WP
          u1=0.0_WP
@@ -612,6 +676,11 @@ contains
          call param_read('Diffusivity ratio',diff_ratio)
          call param_read('Sutherland exponent',Suth_n)
          call param_read('Sutherland temperature',Suth_T)
+         ! Sponge parameters
+         call param_read('Sponge radius',R_spg  ,default=3.0_WP)
+         call param_read('Sponge length',L_spg  ,default=1.0_WP)
+         call param_read('Sponge rate'  ,sig_spg,default=1.0_WP)
+         write(message,'("[Sponge] R=",es12.5," L=",es12.5," sigma=",es12.5," Ws=",es12.5)') R_spg,L_spg,sig_spg,Ws; call log(message)
          ! Log
          write(message,'("[Post-shock Mach] M2=",es12.5)') M2; call log(message)
          write(message,'("[Shock Mach]      Ms=",es12.5)') Ms; call log(message)
@@ -641,9 +710,8 @@ contains
          time=timetracker(amRoot=amr%amRoot)
          call param_read('Max time',time%tmax)
          call param_read('Max dt',time%dtmax)
-         call param_read('Initial dt',dt_init)
          call param_read('Max CFL',time%cflmax)
-         time%dt=dt_init
+         time%dt=time%dtmax
          ! Iterative midpoint sub-iterations
          call param_read('Subiterations',time%itmax,default=3)
          if (time%itmax.lt.1) call die('Require at least one sub-iteration')
@@ -733,8 +801,6 @@ contains
          call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
          call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
          call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
-         call Da_a%initialize(amr,name='Da_a',ncomp=1   ,ng=0,interp=interp_none); call Da_a%register()
-         call Da_f%initialize(amr,name='Da_f',ncomp=1   ,ng=0,interp=interp_none); call Da_f%register()
       end block create_workspace
 
       ! Initialize regridding
@@ -771,11 +837,10 @@ contains
          call fs%get_cell_velocity()
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-         ! Chemical rate is set by the relaxation; Damkohler numbers from the current dt
+         ! Chemical rate is set by the relaxation
          call CRRloc%setval(val=0.0_WP)
          call tauCloc%setval(val=0.0_WP)
          if (tauC_is_dt) relax_model%tauC=time%dt
-         call get_damkohler()
       end block init_regridding
 
       ! Initialize checkpoint save event
@@ -787,6 +852,8 @@ contains
          call fs%register_checkpoint(io)
          ! Add dt to checkpoint save
          call io%add_scalar(name='dt',value=time%dt)
+         ! Add the initial total energy so the energy drift stays relative to t=0 across restarts
+         call io%add_scalar(name='Etot0',value=Etot0)
       end block init_checkpoint
 
       ! Initialize visualization
@@ -810,8 +877,6 @@ contains
          call viz%add_scalar(fs%beta,1,'beta')
          call viz%add_scalar(CRRloc,1,'CRR')
          call viz%add_scalar(tauCloc,1,'tauC')
-         call viz%add_scalar(Da_a,1,'Da_a')
-         call viz%add_scalar(Da_f,1,'Da_f')
          call viz%add_surfmesh(fs%smesh,'plic')
          ! Create visualization output event
          viz_evt=event(time=time,name='Visualization output')
@@ -822,11 +887,24 @@ contains
 
       ! Create monitors
       create_monitors: block
+         use messager, only: log
+         logical :: app,found
          ! Get solver info and cfl
-         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); Etot0=Etot; dEtot=0.0_WP
+         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
+         ! Reference total energy: the initial one, restored from the checkpoint on restart
+         Etot0=Etot
+         if (restarted) then
+            call io%get_scalar('Etot0',Etot0,found)
+            if (.not.found) then
+               Etot0=Etot
+               call log('[Restart] Etot0 not in checkpoint: energy drift is relative to the restart state')
+            end if
+         end if
+         dEtot=(Etot-Etot0)/Etot0
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          ! Create simulation monitor
-         mfile=monitor(amRoot=amr%amRoot,name='simulation')
+         app=restart_monitor(trim(case_name)//'_simulation')
+         mfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_simulation',restart=app)
          call mfile%add_column(time%n,'Timestep number')
          call mfile%add_column(time%t,'Time')
          call mfile%add_column(time%dt,'Timestep size')
@@ -849,9 +927,10 @@ contains
          call mfile%add_column(fs%dPmax,'dPmax')
          call mfile%add_column(fs%Ygmin(1),'Yvmin')
          call mfile%add_column(fs%Ygmax(1),'Yvmax')
-         call mfile%write()
+         if (.not.app) call mfile%write()
          ! Create CFL monitor
-         cflfile=monitor(amRoot=amr%amRoot,name='cfl')
+         app=restart_monitor(trim(case_name)//'_cfl')
+         cflfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_cfl',restart=app)
          call cflfile%add_column(time%n,'Timestep')
          call cflfile%add_column(time%t,'Time')
          call cflfile%add_column(time%dt,'dt')
@@ -866,9 +945,10 @@ contains
          call cflfile%add_column(fs%CFLv_z,'CFLv_z')
          call cflfile%add_column(fs%CFLp  ,'CFLp'  )
          call cflfile%add_column(fs%CFLst ,'CFLst' )
-         call cflfile%write()
+         if (.not.app) call cflfile%write()
          ! Create conservation monitor
-         consfile=monitor(amRoot=amr%amRoot,name='conservation')
+         app=restart_monitor(trim(case_name)//'_conservation')
+         consfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_conservation',restart=app)
          call consfile%add_column(time%n,'Timestep number')
          call consfile%add_column(time%t,'Time')
          call consfile%add_column(fs%VFint,'VFint')
@@ -885,9 +965,10 @@ contains
          call consfile%add_column(fs%rhoKint,'Kinetic energy')
          call consfile%add_column(fs%nvf_guard,'VF guard cells')
          call consfile%add_column(fs%nsliver,'Sliver cells')
-         call consfile%write()
+         if (.not.app) call consfile%write()
          ! Create grid monitor
-         gridfile=monitor(amRoot=amr%amRoot,name='grid')
+         app=restart_monitor(trim(case_name)//'_grid')
+         gridfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_grid',restart=app)
          call gridfile%add_column(time%n,'Timestep')
          call gridfile%add_column(time%t,'Time')
          call gridfile%add_column(amr%nlevels,'Nlvl')
@@ -897,9 +978,10 @@ contains
          call gridfile%add_column(amr%maxRSS,'Maximum RSS')
          call gridfile%add_column(amr%minRSS,'Minimum RSS')
          call gridfile%add_column(amr%avgRSS,'Average RSS')
-         call gridfile%write()
+         if (.not.app) call gridfile%write()
          ! Create timing monitor
-         tfile=monitor(amRoot=amr%amRoot,name='timing')
+         app=restart_monitor(trim(case_name)//'_timing')
+         tfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_timing',restart=app)
          call tfile%add_column(time%n,'Timestep')
          call tfile%add_column(time%t,'Time')
          call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
@@ -907,10 +989,11 @@ contains
          call tfile%add_column(fs%wtmax_prim,'prim_max')
          call tfile%add_column(fs%wtmax_relax,'relax_max')
          call tfile%add_column(fs%wtmax_visc,'visc_max')
-         call tfile%write()
+         if (.not.app) call tfile%write()
          ! Create sub-iteration convergence monitor
          cvgQ=0.0_WP; cvgU=0.0_WP
-         cvgfile=monitor(amRoot=amr%amRoot,name='convergence')
+         app=restart_monitor(trim(case_name)//'_convergence')
+         cvgfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_convergence',restart=app)
          call cvgfile%add_column(time%n,'Timestep number')
          call cvgfile%add_column(time%it,'Iteration')
          call cvgfile%add_column(time%t,'Time')
@@ -929,12 +1012,7 @@ contains
 
          ! Increment time
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
-         if (time%n.lt.50) then
-            time%dtold=time%dt
-            time%dt=dt_init
-         else
-            call time%adjust_dt()
-         end if
+         call time%adjust_dt()
          call time%increment()
          if (tauC_is_dt) relax_model%tauC=time%dt
 
@@ -959,6 +1037,8 @@ contains
             call fs%rhoU%lincomb(a=1.0_WP,src1=fs%rhoUold,b=time%dt,src2=drhoUdt)
             call fs%rhoV%lincomb(a=1.0_WP,src1=fs%rhoVold,b=time%dt,src2=drhoVdt)
             call fs%rhoW%lincomb(a=1.0_WP,src1=fs%rhoWold,b=time%dt,src2=drhoWdt)
+            ! Absorb outgoing waves in the sponge
+            call apply_sponge(dt=time%dt,t=time%t)
             call fs%Q%average_down(); call fs%Q%fill(time=time%t)
 
             ! Phasic total energies of the new iterate: transported internal energy, phasic work, and kinetic energy
@@ -997,11 +1077,10 @@ contains
          call fs%add_viscartif(dt=time%dt,Cvisc=1.0e-2_WP)
          call fs%add_vreman(dt=time%dt)
 
-         ! Compute Umag, Mach number, and Damkohler numbers
+         ! Compute Umag and Mach number
          call fs%get_cell_velocity()
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-         call get_damkohler()
 
          ! Visualization output
          if (viz_evt%occurs()) call viz%write(time=time%t)
@@ -1073,6 +1152,40 @@ contains
       if (bad.ne.0) call die('Nonfinite state or negative phasic mass: reduce dt/CFL')
    end subroutine check_state
 
+   !> On restart, root drops the rows of monitor file name past the restart step; returns true if there is a file to append to
+   function restart_monitor(name) result(append)
+      use string, only: str_long
+      implicit none
+      character(len=*), intent(in) :: name
+      logical :: append
+      character(len=str_long) :: line
+      integer :: ifile,iscr,ios,step
+      append=.false.
+      if (.not.restarted.or..not.amr%amRoot) return
+      inquire(file='monitor/'//trim(name),exist=append)
+      if (.not.append) return
+      ! Copy header lines and rows up to the restart step to a scratch file
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='old',action='read')
+      open(newunit=iscr,form='formatted',status='scratch',action='readwrite')
+      do
+         read(ifile,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         read(line,*,iostat=ios) step
+         if (ios.ne.0.or.step.le.restart_step) write(iscr,'(a)') trim(line)
+      end do
+      close(ifile)
+      ! Write them back over the monitor file
+      rewind(iscr)
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='replace',action='write')
+      do
+         read(iscr,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         write(ifile,'(a)') trim(line)
+      end do
+      close(ifile)
+      close(iscr)
+   end function restart_monitor
+
    !> Finalize the NGA2 simulation
    subroutine simulation_final
       implicit none
@@ -1089,8 +1202,6 @@ contains
       call Mach%finalize()
       call CRRloc%finalize()
       call tauCloc%finalize()
-      call Da_a%finalize()
-      call Da_f%finalize()
       ! Finalize materials
       call water%finalize()
       call gas%finalize()

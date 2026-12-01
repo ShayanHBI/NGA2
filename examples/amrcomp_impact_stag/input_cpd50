@@ -2,7 +2,8 @@
 Base nx   : 32
 Base ny   : 32
 Base nz   : 1
-Max level : 6
+Max level : 5
+Cells per diameter : 50
 
 # Regridding parameters
 Regrid nsteps      : 10
@@ -17,15 +18,20 @@ Shock location : 9.4
 Domain length  : 20
 Wall BC        : slip
 
+# Sponge zone (relaxation toward the undisturbed solution, no viscosity)
+Sponge radius : 3.0
+Sponge length : 1.0
+Sponge rate   : 1.0
+
 # Relaxation
 Relaxation type                           : pTg
-VF relaxation band                        : 0
+VF relaxation band                        : 0.45
 Cavitation pressure threshold coefficient : 0.8
 Condensation temperature tolerance        : 0.1
 Mechanical relaxation rate                : huge
 Thermal relaxation rate                   : huge
 Chemical relaxation rate                  : huge
-Chemical relaxation time                  : 10
+# Chemical relaxation time                  : 10
 
 ###########################################
 ##### CONDITIONS FOR PARZIALE Ms=5.12 #####
@@ -83,10 +89,9 @@ Sutherland temperature : 0.073
 Initial vapor mass fraction: 0
 
 # Time integration
-Max dt     : 1e-3
-Initial dt : 1e-3
-Max CFL    : 0.75
-Max time   : 12
+Max dt     : 1.5e-3
+Max CFL    : 0.5
+Max time   : 9
 Subiterations : 3
 
 # Staggered solver: band momentum flux
@@ -95,4 +100,4 @@ CTU alpha : 0.5
 # Output
 Output period     : 0.1
 Checkpoint period : 1
-Restart from      : 1.00008E+01
+Restart from      : 
