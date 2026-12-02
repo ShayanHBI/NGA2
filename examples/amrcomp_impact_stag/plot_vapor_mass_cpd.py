@@ -13,8 +13,8 @@ CPD = [int(c) for c in sys.argv[2:]] if len(sys.argv) > 2 else [50, 100, 200]
 OUT = f"vapor_mass_{MODEL}_cpd"
 # Per-frame metrics of runs that predate the per-case monitors
 FRAMES = {100: HERE/"exp_comparison"/f"m_{MODEL}.npz"}
-# Mesh study end time, from the input
-TMAX = next(float(l.split(":")[1]) for l in open(HERE/"input") if l.split(":")[0].strip() == "Max time")
+# Mesh study end time, from the per-CPD inputs
+TMAX = max(float(l.split(":")[1]) for f in HERE.glob("input_cpd*") for l in open(f) if l.split(":")[0].strip() == "Max time")
 YSCALE = 1.0e4
 NMARK = 20
 COLW = 14

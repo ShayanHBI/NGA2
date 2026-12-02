@@ -19,16 +19,25 @@ yt.set_log_level("error")
 # USER CONFIGURATION -- edit these and just run `python3 compare_models.py`
 # ============================================================================
 
-# Columns: (case -> amrviz/impact_<case>, column title)
+# Columns: (model, column title) -> amrviz/impact_<model>_cpd<CPD>, or (model, cpd, title) to set the resolution per column
+CPD = 100
+# CASES = [
+#     ("M",         r"Inst M"),
+#     ("MT",        r"Inst MT"),
+#     ("MTCtauC10", r"MTC, $\tau_C = 10$"),
+#     ("MTC",       r"Inst MTC"),
+# ]
+
 CASES = [
     ("M",         r"Inst M"),
+    ("MTtauT10",  r"MT, $\tau_T = 10$"),
     ("MT",        r"Inst MT"),
     ("MTCtauC10", r"MTC, $\tau_C = 10$"),
     ("MTC",       r"Inst MTC"),
 ]
 
 # Rows: simulation times. A case without a frame within half an output interval shows "not reached".
-# TIMES = [2.5, 5.0, 7.5, 10]
+TIMES = [1.0, 3.5, 6.0, 8.5]
 # TIMES = [10.5, 11.0, 11.5, 12.0]
 # TIMES = [11.5, 12.0]
 
@@ -45,11 +54,11 @@ CASES = [
 #   "P"         mixture pressure    VF*PL  +(1-VF)*PG    (whole domain)
 #   "T"         mixture temperature VF*TL  +(1-VF)*TG    (whole domain)
 #   "schlieren" numerical schlieren of mixture density, per phase (SCHLIEREN_PHASES, range fixed 0-1)
-FIELD = "VF"
+FIELD = "schlieren"
 
 SHOW_INTERFACE = True
-INTERFACE_COLOR = "black"
-INTERFACE_LINEWIDTH = 0.2
+INTERFACE_COLOR = "red"
+INTERFACE_LINEWIDTH = 0.5
 
 # View window (clipped to the domain):
 #   FIT_TARGET "interface"  box around the PLIC interface: tight to the droplet, for liquid quantities
@@ -71,7 +80,8 @@ YLIM = None
 #   "shared"  one horizontal colorbar under the grid, one range for all panels
 #   "column"  one horizontal colorbar under each column, range over that model's panels
 #   "row"     one vertical colorbar right of each row, range over that time's panels
-CBAR_MODE = "column"
+#   "none"    no colorbar, one range for all panels
+CBAR_MODE = "row"
 
 # Fixed 0-1 range for VF/Yv (schlieren is always 0-1); False -> auto min/max over the panels a colorbar covers
 USE_FIXED_RANGE = False
@@ -82,7 +92,17 @@ VMAX_OVERRIDE = None
 
 CMAP_OVERRIDE = None    # None -> "jet", except "gray" for schlieren
 
-# --- schlieren-only options (gas part as in animate_field.py, liquid part built the same way) ---
+# --- schlieren style ---
+#   "density"  phi = exp(-CONTRAST*|grad(rho)|/NORM) everywhere, rho the stored mixture density VF*RHOL+(1-VF)*RHOG, |grad| by central
+#              differences on each cell's own AMR level (no masks, smoothing or per-phase scaling);
+#              NORM = GRAD_NORM_PERCENTILE of |grad(rho)| over the panels sharing it (SCHLIEREN_NORM), pixels within
+#              NORM_EXCLUDE_CELLS of a mixed cell left out (the interface jump saturates, like a drop edge in an experiment)
+#   "phase"    per-phase enhanced schlieren, options below
+SCHLIEREN_STYLE = "density"
+CONTRAST = 2.5
+GRAD_NORM_PERCENTILE = 99.0
+
+# --- schlieren "phase" options (gas part as in animate_field.py, liquid part built the same way) ---
 # gas    (VF < thr):   phi = exp(-CONTRAST_G*[KL_REL*VF+(1-VF)]*|grad(rho)|/NORM_g), rho smoothed over gas pixels only
 # liquid (VF > 1-thr): phi = exp(-CONTRAST_L*|grad(rho)|/NORM_l), rho smoothed over liquid pixels only
 # rho the mixture density; NORM_k = GRAD_NORM_PERCENTILE_k of |grad(rho)| over the phase-k pixels of the panels sharing it
@@ -122,20 +142,25 @@ LABEL_FONTSIZE = 12.0
 TITLE_FONTSIZE = 11.0
 TIME_FONTSIZE = 11.0
 
-OUTPUT = f"{FIELD}_plic_" + "_".join(c for c, _ in CASES) + "_times.pdf"
-
 # ============================================================================
 # End of user configuration
 # ============================================================================
 
+# Case keys <model>_cpd<N> (the amrviz folder is impact_<key>) and column titles
+CASE_KEYS = [f"{c[0]}_cpd{c[1] if len(c) == 3 else CPD}" for c in CASES]
+CASE_TITLES = [c[-1] for c in CASES]
+OUTPUT = f"{FIELD}_plic_" + "_".join(CASE_KEYS) + "_times.pdf"
+
 if FIT_TARGET not in ("interface", "field", "domain"):
     raise ValueError(f"Unknown FIT_TARGET {FIT_TARGET!r}; choose 'interface', 'field' or 'domain'")
+if SCHLIEREN_STYLE not in ("density", "phase"):
+    raise ValueError(f"Unknown SCHLIEREN_STYLE {SCHLIEREN_STYLE!r}; choose 'density' or 'phase'")
 if SCHLIEREN_NORM not in ("row", "all", "panel"):
     raise ValueError(f"Unknown SCHLIEREN_NORM {SCHLIEREN_NORM!r}; choose 'row', 'all' or 'panel'")
 if FIT_MODE not in ("row", "all"):
     raise ValueError(f"Unknown FIT_MODE {FIT_MODE!r}; choose 'row' or 'all'")
-if CBAR_MODE not in ("shared", "column", "row"):
-    raise ValueError(f"Unknown CBAR_MODE {CBAR_MODE!r}; choose 'shared', 'column' or 'row'")
+if CBAR_MODE not in ("shared", "column", "row", "none"):
+    raise ValueError(f"Unknown CBAR_MODE {CBAR_MODE!r}; choose 'shared', 'column', 'row' or 'none'")
 
 # VF~0/VF~1 cells carry placeholder thermo values of the absent phase; masked to NaN
 VF_EPS = 1.0e-6
@@ -388,19 +413,59 @@ def fit_window(group):
     return (float(lo[0]), float(hi[0])), (float(lo[1]), float(hi[1]))
 
 
+def finest_dx(ds):
+    """Finest-level cell size in x and y."""
+    span = (ds.domain_right_edge - ds.domain_left_edge).to_value("code_length")[:2]
+    return span / (np.array(ds.domain_dimensions[:2]) * ds.refine_by**ds.index.max_level)
+
+
+def snap_window(lim, k):
+    """Window limits moved outward to the nearest faces of the DX_SNAP grid in direction k."""
+    lo = DOM_LO[k] + np.floor((lim[0] - DOM_LO[k]) / DX_SNAP[k] + 1.0e-9) * DX_SNAP[k]
+    hi = DOM_LO[k] + np.ceil((lim[1] - DOM_LO[k]) / DX_SNAP[k] - 1.0e-9) * DX_SNAP[k]
+    return float(max(lo, DOM_LO[k])), float(min(hi, DOM_HI[k]))
+
+
+def level_density_grad(ds, xlim, ylim, level):
+    """|grad(rho)| of the mixture density on the finest-cell pixels, each from central differences on its own AMR level's cells."""
+    L = ds.index.max_level
+    dF = finest_dx(ds)
+    ny, nx = level.shape
+    xc = xlim[0] + (np.arange(nx) + 0.5) * dF[0]
+    yc = ylim[0] + (np.arange(ny) + 0.5) * dF[1]
+    g = np.zeros(level.shape)
+    for lev in np.unique(level):
+        dl = dF * ds.refine_by**(L - lev)
+        # Level cells covering the window plus one neighbour per side, clipped to the domain
+        lo = np.maximum(np.floor((np.array([xlim[0], ylim[0]]) - DOM_LO) / dl).astype(int) - 1, 0)
+        hi = np.minimum(np.ceil((np.array([xlim[1], ylim[1]]) - DOM_LO) / dl).astype(int) + 1,
+                        np.array(ds.domain_dimensions[:2]) * ds.refine_by**lev)
+        cg = ds.covering_grid(int(lev), left_edge=[*(DOM_LO + lo * dl), ds.domain_left_edge[2]], dims=[*(hi - lo), 1])
+        gy, gx = np.gradient(get_field(cg, "RHO")[:, :, 0].T, dl[1], dl[0])
+        ix = ((xc - DOM_LO[0]) / dl[0]).astype(int) - lo[0]
+        iy = ((yc - DOM_LO[1]) / dl[1]).astype(int) - lo[1]
+        g = np.where(level == lev, np.hypot(gx, gy)[np.ix_(iy, ix)], g)
+    return g
+
+
 def load_panel(t, plt_path: Path, segs, xlim, ylim):
     """Field over the window xlim x ylim at finest-level resolution, plus the PLIC segments."""
     ds = yt.load(str(plt_path))
     max_level = ds.index.max_level
-    le = ds.domain_left_edge.to_value("code_length")
-    d = (ds.domain_right_edge.to_value("code_length")[0] - le[0]) / (int(ds.domain_dimensions[0]) * 2**max_level)
+    d = finest_dx(ds)
     x_span = xlim[1] - xlim[0]
     y_span = ylim[1] - ylim[0]
-    res = (max(1, int(round(x_span / d))), max(1, int(round(y_span / d))))
+    res = (max(1, int(round(x_span / d[0]))), max(1, int(round(y_span / d[1]))))
     center = [0.5 * (xlim[0] + xlim[1]), 0.5 * (ylim[0] + ylim[1]), 0.0]
     frb = ds.slice("z", 0.0).to_frb((x_span, "code_length"), res, center=center, height=(y_span, "code_length"))
     if not SHOW_INTERFACE:
         segs = np.empty((0, 2, 2))
+    if FIELD == "schlieren" and SCHLIEREN_STYLE == "density":
+        level = np.array(frb["index", "grid_level"]).astype(int)
+        vf = np.array(frb["boxlib", "VF"])
+        mixed = (vf > VF_MASK_THRESHOLD) & (vf < 1.0 - VF_MASK_THRESHOLD)
+        ref = ~binary_dilation(mixed, iterations=NORM_EXCLUDE_CELLS) if NORM_EXCLUDE_CELLS > 0 else ~mixed
+        return dict(t=t, data=None, segs=segs, g=level_density_grad(ds, xlim, ylim, level), ref=ref)
     if FIELD == "schlieren":
         VF = np.array(frb["boxlib", "VF"])
         RHOL = np.array(frb["boxlib", "RHOL"])
@@ -462,7 +527,7 @@ def style_cbar(cbar, vmin, vmax, horizontal, length_in):
 NROWS, NCOLS = len(TIMES), len(CASES)
 # Frame (t, plotfile, PLIC segments) of each panel; the segments set the view windows
 picked = [[None] * NCOLS for _ in range(NROWS)]
-for c, (case, _) in enumerate(CASES):
+for c, case in enumerate(CASE_KEYS):
     frames = gather_frames(case)
     times = np.array([f[0] for f in frames])
     tol = 0.5 * (np.median(np.diff(times)) if len(times) > 1 else np.inf)
@@ -485,6 +550,9 @@ if FIT_MODE == "all":
 else:
     WINDOWS = [fit_window([f for f in row if f]) for row in picked]
 WINDOWS = [(XLIM or xl, YLIM or yl) for xl, yl in WINDOWS]
+# Windows on the faces of the coarsest finest-level grid among the cases: each pixel is one finest cell (misaligned pixels get wrong AMR levels)
+DX_SNAP = np.max([finest_dx(yt.load(str(next(f for f in col if f)[1]))) for col in zip(*picked) if any(col)], axis=0)
+WINDOWS = [(snap_window(xl, 0), snap_window(yl, 1)) for xl, yl in WINDOWS]
 for T, (xl, yl) in zip(TIMES, WINDOWS):
     print(f"t = {T:g}: x {xl[0]:.3f} .. {xl[1]:.3f}, y {yl[0]:.3f} .. {yl[1]:.3f}")
 
@@ -498,14 +566,20 @@ if FIELD == "schlieren":
     else:
         norm_groups = [[p] for p in shown]
     for group in norm_groups:
-        normG = schlieren_norm(group, "gG", "gas_ref", GRAD_NORM_PERCENTILE_G) if SCHLIEREN_PHASES in ("both", "gas") else 1.0
+        if SCHLIEREN_STYLE == "density":
+            norm = max(np.percentile(np.concatenate([p["g"][p["ref"]] for p in group]), GRAD_NORM_PERCENTILE), np.finfo(float).tiny)
+            print(f"schlieren norm: {norm:.3e} ({len(group)} panels)")
+            for p in group:
+                p["data"] = np.exp(-CONTRAST * p["g"] / norm)
+            continue
+        normG =schlieren_norm(group, "gG", "gas_ref", GRAD_NORM_PERCENTILE_G) if SCHLIEREN_PHASES in ("both", "gas") else 1.0
         normL = schlieren_norm(group, "gL", "liq_ref", GRAD_NORM_PERCENTILE_L) if SCHLIEREN_PHASES in ("both", "liquid") else 1.0
         print(f"schlieren norms: gas {normG:.3e}, liquid {normL:.3e} ({len(group)} panels)")
         for p in group:
             p["data"] = compute_schlieren(p, normG, normL)
 
 # One color range per colorbar; RANGE_OF[r][c] is the index of the colorbar of panel (r,c)
-if CBAR_MODE == "shared":
+if CBAR_MODE in ("shared", "none"):
     groups = [shown]
     RANGE_OF = [[0] * NCOLS for _ in range(NROWS)]
 elif CBAR_MODE == "column":
@@ -527,6 +601,9 @@ GRID_W_IN = NCOLS * PANEL_W_IN + (NCOLS - 1) * COL_GAP_IN
 GRID_H_IN = sum(PANEL_H_IN) + (NROWS - 1) * row_gap
 if CBAR_MODE == "row":
     right_in = CBAR_V_GAP_IN + CBAR_V_W_IN + CBAR_V_RIGHT_IN
+    bottom_in = X_AXIS_IN
+elif CBAR_MODE == "none":
+    right_in = RIGHT_IN
     bottom_in = X_AXIS_IN
 else:
     right_in = RIGHT_IN
@@ -569,7 +646,7 @@ for r in range(NROWS):
         ax.yaxis.set_major_formatter(FuncFormatter(tick_formatter))
         ax.tick_params(top=True, right=True)
         if r == 0:
-            ax.set_title(CASES[c][1], fontsize=TITLE_FONTSIZE, pad=4.0)
+            ax.set_title(CASE_TITLES[c], fontsize=TITLE_FONTSIZE, pad=4.0)
         if r < NROWS - 1 and FIT_MODE == "all":
             ax.tick_params(labelbottom=False)
         if c == 0:
@@ -586,7 +663,7 @@ fig.text((LEFT_IN - Y_LABEL_IN) / fig_w, (bottom_in + 0.5 * GRID_H_IN) / fig_h, 
 
 # Colorbars: horizontal under the grid (shared or one per column), or vertical right of each row
 cbar_y_in = bottom_in - X_AXIS_IN - CBAR_H_IN
-for k, (vmin, vmax) in enumerate(RANGES):
+for k, (vmin, vmax) in enumerate(RANGES if CBAR_MODE != "none" else []):
     if CBAR_MODE == "shared":
         cax = add_axes_in(LEFT_IN, cbar_y_in, GRID_W_IN, CBAR_H_IN)
         horizontal, length_in = True, GRID_W_IN

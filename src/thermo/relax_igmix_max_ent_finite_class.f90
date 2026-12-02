@@ -21,6 +21,7 @@ module relax_igmix_max_ent_finite_class
       real(WP) :: MRR =huge(1.0_WP)   !< Mechanical rate lambda [1/(Pa s)]; huge = instantaneous
       real(WP) :: TRR =huge(1.0_WP)   !< Thermal rate vartheta [W/(m^3 K)]; huge = instantaneous
       real(WP) :: CRR =huge(1.0_WP)   !< Chemical rate nu [kg s/m^5]; huge = instantaneous
+      real(WP) :: tauT=-1.0_WP        !< Thermal relaxation time; >0 sets vartheta=1/(K^T*tauT), K^T at the step start, so omega=1-exp(-dt/tauT)
       real(WP) :: tauC=-1.0_WP        !< Chemical relaxation time; >0 sets nu=1/(K^C**tauC), K^C at the step start, so omega=1-exp(-dt/tauC)
       !> Default restore_faster_eq: the faster stages end exactly at their equilibria. energy_split is Pelanti's one-pass closure
       !> (F^_M=0 only), whose second-order energy error stays in the phase of smaller heat capacity: T_l/=T_g grows with the transfer
@@ -50,7 +51,7 @@ contains
       integer,  optional,                intent(out)   :: ierr
       logical :: nuc0
       if (this%model.ne.Prelax.and.this%MRR.lt.huge(1.0_WP)) call die('[relax_igmix_max_ent_finite apply] pT and pTg require MRR=huge')
-      if (this%model.eq.PTgrelax.and.this%TRR.lt.huge(1.0_WP)) call die('[relax_igmix_max_ent_finite apply] pTg requires TRR=huge')
+      if (this%model.eq.PTgrelax.and.(this%TRR.lt.huge(1.0_WP).or.this%tauT.gt.0.0_WP)) call die('[relax_igmix_max_ent_finite apply] pTg requires TRR=huge and no tauT')
       ! No nucleation at zero chemical rate: the seed is itself a phase change
       nuc0=this%do_nucleate
       if (this%CRR.le.0.0_WP.and.this%tauC.le.0.0_WP) this%do_nucleate=.false.
@@ -86,7 +87,7 @@ contains
       real(WP),                          intent(in)    :: Pjump
       integer,  optional,                intent(out)   :: ierr
       integer :: ier
-      if (this%TRR.ge.huge(1.0_WP)) then
+      if (this%TRR.ge.huge(1.0_WP).and.this%tauT.le.0.0_WP) then
          call this%relax_MT(VF,Q,Pjump,ier)
       else
          call this%relax_M(VF,Q,Pjump,ier)
@@ -155,7 +156,9 @@ contains
       case (1)
          rate=this%MRR; this%KM=K(1)
       case (2)
+         ! vartheta=TRR, or vartheta=1/(K^T*tauT) so that vartheta*K^T*dt=dt/tauT
          rate=this%TRR; this%KT=K(2)
+         if (this%tauT.gt.0.0_WP) rate=1.0_WP/(K(2)*this%tauT)
       case default
          ! nu=CRR, or nu=1/(K^C**tauC) so that nu*K^C**dt=dt/tauC
          rate=this%CRR; this%KC=K(3)

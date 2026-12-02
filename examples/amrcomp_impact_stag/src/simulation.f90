@@ -62,6 +62,7 @@ module simulation
    type(relax_igmix_nasg_max_ent_finite), target :: relax_model
    character(len=str_medium) :: relaxation_type,case_name
    logical  :: tauC_is_dt=.false.                     !< Chemical relaxation time set to the flow time step
+   logical  :: tauT_is_dt=.false.                     !< Thermal relaxation time set to the flow time step
    integer  :: nsteps_diag                            !< diag run: bounded number of steps (-1 = unlimited)
    real(WP) :: p_cav_cof
 
@@ -554,6 +555,17 @@ contains
             call log('[Chemical relaxation time] tauC='//trim(val)//' (overrides the chemical rate)')
             Clabel='tauC'//trim(adjustl(val))
          end if
+         if (param_exists('Thermal relaxation time')) then
+            ! The word dt sets tauT to the flow time step every step
+            call param_read('Thermal relaxation time',val)
+            if (trim(val).eq.'dt') then
+               tauT_is_dt=.true.
+            else
+               read(val,*) relax_model%tauT
+            end if
+            call log('[Thermal relaxation time] tauT='//trim(val)//' (overrides the thermal rate)')
+            Tlabel='tauT'//trim(adjustl(val))
+         end if
          ! Case name: impact_ followed by each active stage letter and its rate if finite, e.g. impact_MT1.34e-5
          select case (trim(relaxation_type))
          case ('p');   case_name='impact_M'//trim(Mlabel)
@@ -841,6 +853,7 @@ contains
          call CRRloc%setval(val=0.0_WP)
          call tauCloc%setval(val=0.0_WP)
          if (tauC_is_dt) relax_model%tauC=time%dt
+         if (tauT_is_dt) relax_model%tauT=time%dt
       end block init_regridding
 
       ! Initialize checkpoint save event
@@ -1015,6 +1028,7 @@ contains
          call time%adjust_dt()
          call time%increment()
          if (tauC_is_dt) relax_model%tauC=time%dt
+         if (tauT_is_dt) relax_model%tauT=time%dt
 
          ! Remember old state
          call fs%store_old()
