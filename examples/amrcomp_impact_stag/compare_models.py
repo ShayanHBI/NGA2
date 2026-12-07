@@ -29,15 +29,19 @@ CPD = 100
 # ]
 
 CASES = [
-    ("M",         r"Inst M"),
-    ("MTtauT10",  r"MT, $\tau_T = 10$"),
-    ("MT",        r"Inst MT"),
+    # ("M",         r"Inst M"),
+    # ("MTtauT10",  r"MT, $\tau_T = 10$"),
+    # ("MT",        r"Inst MT"),
     ("MTCtauC10", r"MTC, $\tau_C = 10$"),
+    ("MTCtauC1", r"MTC, $\tau_C = 1$"),
+    ("MTCtauC0.3", r"MTC, $\tau_C = 0.3$"),
+    ("MTCtauC0.1", r"MTC, $\tau_C = 0.1$"),
     ("MTC",       r"Inst MTC"),
 ]
 
 # Rows: simulation times. A case without a frame within half an output interval shows "not reached".
 TIMES = [1.0, 3.5, 6.0, 8.5]
+# TIMES = [6.0]
 # TIMES = [10.5, 11.0, 11.5, 12.0]
 # TIMES = [11.5, 12.0]
 
@@ -54,10 +58,10 @@ TIMES = [1.0, 3.5, 6.0, 8.5]
 #   "P"         mixture pressure    VF*PL  +(1-VF)*PG    (whole domain)
 #   "T"         mixture temperature VF*TL  +(1-VF)*TG    (whole domain)
 #   "schlieren" numerical schlieren of mixture density, per phase (SCHLIEREN_PHASES, range fixed 0-1)
-FIELD = "schlieren"
+FIELD = "Yv"
 
 SHOW_INTERFACE = True
-INTERFACE_COLOR = "red"
+INTERFACE_COLOR = "black"
 INTERFACE_LINEWIDTH = 0.5
 
 # View window (clipped to the domain):
@@ -65,7 +69,7 @@ INTERFACE_LINEWIDTH = 0.5
 #              "field"      box around the interface and wherever the plotted field has structure (gas waves, vapor)
 #              "domain"     whole domain
 #   FIT_MODE   "row" one window per time, shared by its columns (own x tick numbers per row); "all" one window for all
-FIT_TARGET = "field"
+FIT_TARGET = "interface"
 FIT_MODE = "row"
 FIT_TRIM = 0.02       # fraction of the interface length / structure area left outside the box on each side
 FIT_PAD = 0.1         # margin around the box, fraction of its larger side
@@ -80,13 +84,14 @@ YLIM = None
 #   "shared"  one horizontal colorbar under the grid, one range for all panels
 #   "column"  one horizontal colorbar under each column, range over that model's panels
 #   "row"     one vertical colorbar right of each row, range over that time's panels
+#   "individual"  one vertical colorbar right of each panel, range over that panel only
 #   "none"    no colorbar, one range for all panels
-CBAR_MODE = "row"
+CBAR_MODE = "individual"
 
 # Fixed 0-1 range for VF/Yv (schlieren is always 0-1); False -> auto min/max over the panels a colorbar covers
 USE_FIXED_RANGE = False
 
-# Range overrides: one value for all colorbars or a per-colorbar list (columns/rows), e.g. [None, None, None, 0.01]
+# Range overrides: one value for all colorbars or a per-colorbar list (columns/rows/panels row by row), e.g. [None, None, None, 0.01]
 VMIN_OVERRIDE = None
 VMAX_OVERRIDE = None
 
@@ -98,7 +103,7 @@ CMAP_OVERRIDE = None    # None -> "jet", except "gray" for schlieren
 #              NORM = GRAD_NORM_PERCENTILE of |grad(rho)| over the panels sharing it (SCHLIEREN_NORM), pixels within
 #              NORM_EXCLUDE_CELLS of a mixed cell left out (the interface jump saturates, like a drop edge in an experiment)
 #   "phase"    per-phase enhanced schlieren, options below
-SCHLIEREN_STYLE = "density"
+SCHLIEREN_STYLE = "phase"
 CONTRAST = 2.5
 GRAD_NORM_PERCENTILE = 99.0
 
@@ -132,9 +137,9 @@ X_AXIS_IN = 0.55           # x tick numbers and label under the last row
 X_LABEL_IN = 0.22          # bottom of the grid to the top of the x label
 Y_LABEL_IN = 0.30          # left of the grid to the right end of the y label
 CBAR_H_IN = 0.13           # horizontal colorbar thickness
-CBAR_V_GAP_IN = 0.10       # row mode: panel to vertical colorbar
-CBAR_V_W_IN = 0.12         # row mode: vertical colorbar thickness
-CBAR_V_RIGHT_IN = 0.85     # row mode: room for the colorbar numbers and label
+CBAR_V_GAP_IN = 0.10       # row/individual mode: panel to vertical colorbar
+CBAR_V_W_IN = 0.12         # row/individual mode: vertical colorbar thickness
+CBAR_V_RIGHT_IN = 0.85     # row/individual mode: room for the colorbar numbers and label
 CBAR_BOTTOM_IN = 0.50      # horizontal colorbar numbers and label
 
 TICK_FONTSIZE = 10.0
@@ -159,8 +164,8 @@ if SCHLIEREN_NORM not in ("row", "all", "panel"):
     raise ValueError(f"Unknown SCHLIEREN_NORM {SCHLIEREN_NORM!r}; choose 'row', 'all' or 'panel'")
 if FIT_MODE not in ("row", "all"):
     raise ValueError(f"Unknown FIT_MODE {FIT_MODE!r}; choose 'row' or 'all'")
-if CBAR_MODE not in ("shared", "column", "row", "none"):
-    raise ValueError(f"Unknown CBAR_MODE {CBAR_MODE!r}; choose 'shared', 'column', 'row' or 'none'")
+if CBAR_MODE not in ("shared", "column", "row", "individual", "none"):
+    raise ValueError(f"Unknown CBAR_MODE {CBAR_MODE!r}; choose 'shared', 'column', 'row', 'individual' or 'none'")
 
 # VF~0/VF~1 cells carry placeholder thermo values of the absent phase; masked to NaN
 VF_EPS = 1.0e-6
@@ -585,6 +590,9 @@ if CBAR_MODE in ("shared", "none"):
 elif CBAR_MODE == "column":
     groups = [[panels[r][c] for r in range(NROWS) if panels[r][c] is not None] for c in range(NCOLS)]
     RANGE_OF = [list(range(NCOLS)) for _ in range(NROWS)]
+elif CBAR_MODE == "individual":
+    groups = [[panels[r][c]] if panels[r][c] is not None else [] for r in range(NROWS) for c in range(NCOLS)]
+    RANGE_OF = [[r * NCOLS + c for c in range(NCOLS)] for r in range(NROWS)]
 else:
     groups = [[p for p in panels[r] if p is not None] for r in range(NROWS)]
     RANGE_OF = [[r] * NCOLS for r in range(NROWS)]
@@ -597,9 +605,11 @@ for k, (vmin, vmax) in enumerate(RANGES):
 # Fixed panel width; each row's height follows its window aspect ratio
 row_gap = ROW_GAP_TICKS_IN if FIT_MODE == "row" else ROW_GAP_IN
 PANEL_H_IN = [PANEL_W_IN * (yl[1] - yl[0]) / (xl[1] - xl[0]) for xl, yl in WINDOWS]
-GRID_W_IN = NCOLS * PANEL_W_IN + (NCOLS - 1) * COL_GAP_IN
+# Individual mode: each column gap holds the colorbar of the panel on its left
+col_gap = CBAR_V_GAP_IN + CBAR_V_W_IN + CBAR_V_RIGHT_IN if CBAR_MODE == "individual" else COL_GAP_IN
+GRID_W_IN = NCOLS * PANEL_W_IN + (NCOLS - 1) * col_gap
 GRID_H_IN = sum(PANEL_H_IN) + (NROWS - 1) * row_gap
-if CBAR_MODE == "row":
+if CBAR_MODE in ("row", "individual"):
     right_in = CBAR_V_GAP_IN + CBAR_V_W_IN + CBAR_V_RIGHT_IN
     bottom_in = X_AXIS_IN
 elif CBAR_MODE == "none":
@@ -626,7 +636,7 @@ for r in range(NROWS):
     x_ticks = axis_ticks(xlim, PANEL_W_IN, 0.45)
     y_ticks = axis_ticks(ylim, PANEL_H_IN[r], 0.3)
     for c in range(NCOLS):
-        x_in = LEFT_IN + c * (PANEL_W_IN + COL_GAP_IN)
+        x_in = LEFT_IN + c * (PANEL_W_IN + col_gap)
         ax = add_axes_in(x_in, ROW_Y_IN[r], PANEL_W_IN, PANEL_H_IN[r])
         p = panels[r][c]
         k = RANGE_OF[r][c]
@@ -661,15 +671,21 @@ fig.text((LEFT_IN + 0.5 * GRID_W_IN) / fig_w, (bottom_in - X_LABEL_IN) / fig_h, 
 fig.text((LEFT_IN - Y_LABEL_IN) / fig_w, (bottom_in + 0.5 * GRID_H_IN) / fig_h, r"$y$",
          ha="right", va="center", fontsize=LABEL_FONTSIZE)
 
-# Colorbars: horizontal under the grid (shared or one per column), or vertical right of each row
+# Colorbars: horizontal under the grid (shared or one per column), or vertical right of each row or panel
 cbar_y_in = bottom_in - X_AXIS_IN - CBAR_H_IN
 for k, (vmin, vmax) in enumerate(RANGES if CBAR_MODE != "none" else []):
     if CBAR_MODE == "shared":
         cax = add_axes_in(LEFT_IN, cbar_y_in, GRID_W_IN, CBAR_H_IN)
         horizontal, length_in = True, GRID_W_IN
     elif CBAR_MODE == "column":
-        cax = add_axes_in(LEFT_IN + k * (PANEL_W_IN + COL_GAP_IN), cbar_y_in, PANEL_W_IN, CBAR_H_IN)
+        cax = add_axes_in(LEFT_IN + k * (PANEL_W_IN + col_gap), cbar_y_in, PANEL_W_IN, CBAR_H_IN)
         horizontal, length_in = True, PANEL_W_IN
+    elif CBAR_MODE == "individual":
+        r, c = divmod(k, NCOLS)
+        if panels[r][c] is None:
+            continue
+        cax = add_axes_in(LEFT_IN + c * (PANEL_W_IN + col_gap) + PANEL_W_IN + CBAR_V_GAP_IN, ROW_Y_IN[r], CBAR_V_W_IN, PANEL_H_IN[r])
+        horizontal, length_in = False, PANEL_H_IN[r]
     else:
         cax = add_axes_in(LEFT_IN + GRID_W_IN + CBAR_V_GAP_IN, ROW_Y_IN[k], CBAR_V_W_IN, PANEL_H_IN[k])
         horizontal, length_in = False, PANEL_H_IN[k]
