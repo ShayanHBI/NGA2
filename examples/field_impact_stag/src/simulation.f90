@@ -26,6 +26,7 @@ module simulation
    type(amrmpcompstag), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach,Schlieren
    type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
+   type(amrdata) :: PLMIN,TPLMIN      !< Running minimum of the bulk liquid pressure (VF>=0.5) and its time
 
    !> Previous sub-iterate, for the convergence monitor
    type(amrdata) :: Qprev,rhoUprev
@@ -330,6 +331,25 @@ contains
       Paxis=0.0_WP; if (axis(2).gt.0.0_WP) Paxis=axis(1)/axis(2)
    end subroutine get_impact_diagnostics
 
+   !> Read a relaxation rate: a number or the word huge (instantaneous); absent key = huge
+   !> label is the rate as written in the input, blank if instantaneous
+   subroutine read_rate(tag,rate,label)
+      use param, only: param_read
+      implicit none
+      character(len=*), intent(in) :: tag
+      real(WP), intent(out) :: rate
+      character(len=*), intent(out) :: label
+      character(len=str_medium) :: val
+      call param_read(tag,val,default='huge')
+      if (trim(val).eq.'huge') then
+         rate=huge(1.0_WP)
+         label=''
+      else
+         read(val,*) rate
+         label=trim(adjustl(val))
+      end if
+   end subroutine read_rate
+
    !> Initialization of problem solver
    subroutine simulation_init
       use param,    only: param_read
@@ -337,12 +357,35 @@ contains
       implicit none
 
       ! Determine case name from relaxation type and an optional run label
+      ! field_ followed by each active stage letter and its rate if finite, the cavitation threshold (pTg), cells per diameter, e.g. field_MT_cpd1024
       determine_case_name: block
-         character(len=str_medium) :: run_label
+         use messager, only: log
+         character(len=str_medium) :: run_label,Mlabel,Tlabel,Clabel,val
+         real(WP) :: rate,D,Lx
+         integer :: nx,maxlvl
          call param_read('Relaxation type',relaxation_type)
+         call read_rate('Mechanical relaxation rate',rate,Mlabel)
+         call read_rate('Thermal relaxation rate',rate,Tlabel)
+         call read_rate('Chemical relaxation rate',rate,Clabel)
+         select case (trim(relaxation_type))
+         case ('p');   case_name='field_M'//trim(Mlabel)
+         case ('pT');  case_name='field_M'//trim(Mlabel)//'T'//trim(Tlabel)
+         case ('pTg')
+            ! Cavitation threshold as written: a pressure [Pa] or function
+            call param_read('Cavitation pressure threshold',val)
+            case_name='field_M'//trim(Mlabel)//'T'//trim(Tlabel)//'C'//trim(Clabel)//'_pcav'//trim(adjustl(val))
+         case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
+         end select
+         ! Cells per drop diameter on the finest level, from the grid inputs
+         call param_read('Base nx',nx)
+         call param_read('Max level',maxlvl)
+         call param_read('Domain width',Lx)
+         call param_read('Drop diameter',D)
+         write(val,'(i0)') nint(D*real(nx*2**maxlvl,WP)/Lx)
+         case_name=trim(case_name)//'_cpd'//trim(val)
          call param_read('Run label',run_label,default='')
-         case_name='field_impact_stag_relax_'//trim(relaxation_type)
          if (len_trim(run_label).gt.0) case_name=trim(case_name)//'_'//trim(run_label)
+         call log('[Case name] '//trim(case_name))
       end block determine_case_name
 
       ! Initialize AMR grid: wall at y=0, open y+ and x boundaries, quasi-2D (one finest cell thick, periodic z)
@@ -493,7 +536,7 @@ contains
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
          use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
          character(len=str_long) :: message
-         character(len=str_medium) :: closure_name,wall_bc_type
+         character(len=str_medium) :: closure_name,wall_bc_type,rate_label
          character(len=str_short)  :: pl_cav
          real(WP) :: psat0,Tsat0
          logical :: conv
@@ -523,9 +566,9 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Finite relaxation rates (Pelanti 2022: lambda, vartheta, nu); omitted = instantaneous
-         call param_read('Mechanical relaxation rate',relax_model%MRR,default=huge(1.0_WP))
-         call param_read('Thermal relaxation rate',relax_model%TRR,default=huge(1.0_WP))
-         call param_read('Chemical relaxation rate',relax_model%CRR,default=huge(1.0_WP))
+         call read_rate('Mechanical relaxation rate',relax_model%MRR,rate_label)
+         call read_rate('Thermal relaxation rate',relax_model%TRR,rate_label)
+         call read_rate('Chemical relaxation rate',relax_model%CRR,rate_label)
          ! Closure of a finite-rate step: restore the faster equilibria or Pelanti's mixture-energy closure (energy_split)
          call param_read('Finite-rate closure',closure_name,default='restore_faster_eq')
          select case (trim(closure_name))
@@ -598,6 +641,8 @@ contains
          call Schlieren%initialize(amr,name='DensityGradient',ncomp=1,ng=0,interp=interp_none); call Schlieren%register()
          call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
          call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
+         call PLMIN%initialize (amr,name='PLMIN' ,ncomp=1,ng=0,interp=interp_const); call PLMIN%register()
+         call TPLMIN%initialize(amr,name='TPLMIN',ncomp=1,ng=0,interp=interp_const); call TPLMIN%register()
       end block create_workspace
 
       ! Initialize grid: the finest level holds all liquid, the interface and the wall strip
@@ -624,6 +669,13 @@ contains
          call fs%get_cell_velocity()
          call CRRloc%setval(val=0.0_WP)
          call tauCloc%setval(val=0.0_WP)
+         ! Running minimum from the checkpoint on restart
+         if (restarted) then
+            call io%read_data(dirname=trim(restart_dir),data=PLMIN,dataname='PLMIN')
+            call io%read_data(dirname=trim(restart_dir),data=TPLMIN,dataname='TPLMIN')
+         else
+            call PLMIN%setval(val=huge(1.0_WP)); call TPLMIN%setval(val=0.0_WP)
+         end if
       end block init_grid
 
       ! Initialize checkpoint save event
@@ -631,6 +683,8 @@ contains
          save_evt=event(time=time,name='Checkpoint')
          call param_read('Checkpoint period',save_evt%tper,default=-1.0_WP)
          call fs%register_checkpoint(io)
+         call io%add_data(PLMIN,'PLMIN')
+         call io%add_data(TPLMIN,'TPLMIN')
          call io%add_scalar(name='dt',value=time%dt)
       end block init_checkpoint
 
@@ -654,6 +708,8 @@ contains
          call viz%add_scalar(fs%beta,1,'beta')
          call viz%add_scalar(CRRloc,1,'CRR')
          call viz%add_scalar(tauCloc,1,'tauC')
+         call viz%add_scalar(PLMIN,1,'PLMIN')
+         call viz%add_scalar(TPLMIN,1,'TPLMIN')
          call viz%add_surfmesh(fs%smesh,'plic')
          viz_evt=event(time=time,name='Visualization output')
          call param_read('Output period',viz_evt%tper)
@@ -662,11 +718,13 @@ contains
 
       ! Create monitors
       create_monitors: block
+         logical :: app
          call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); Etot0=Etot; dEtot=0.0_WP
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          call get_impact_diagnostics()
          ! Create simulation monitor
-         mfile=monitor(amRoot=amr%amRoot,name='simulation')
+         app=restart_monitor(trim(case_name)//'_simulation')
+         mfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_simulation',restart=app)
          call mfile%add_column(time%n,'Timestep number')
          call mfile%add_column(time%t,'Time')
          call mfile%add_column(time%dt,'Timestep size')
@@ -690,7 +748,8 @@ contains
          call mfile%add_column(fs%Ygmax(1),'Yvmax')
          call mfile%write()
          ! Create impact monitor (comparison with Field et al.)
-         impfile=monitor(amRoot=amr%amRoot,name='impact')
+         app=restart_monitor(trim(case_name)//'_impact')
+         impfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_impact',restart=app)
          call impfile%add_column(time%n,'Timestep number')
          call impfile%add_column(time%t,'Time')
          call impfile%add_column(Pwall,'Wall Pmax')
@@ -705,7 +764,8 @@ contains
          call impfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
          call impfile%write()
          ! Create CFL monitor
-         cflfile=monitor(amRoot=amr%amRoot,name='cfl')
+         app=restart_monitor(trim(case_name)//'_cfl')
+         cflfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_cfl',restart=app)
          call cflfile%add_column(time%n,'Timestep')
          call cflfile%add_column(time%t,'Time')
          call cflfile%add_column(time%dt,'dt')
@@ -719,7 +779,8 @@ contains
          call cflfile%add_column(fs%CFLst ,'CFLst' )
          call cflfile%write()
          ! Create conservation monitor
-         consfile=monitor(amRoot=amr%amRoot,name='conservation')
+         app=restart_monitor(trim(case_name)//'_conservation')
+         consfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_conservation',restart=app)
          call consfile%add_column(time%n,'Timestep number')
          call consfile%add_column(time%t,'Time')
          call consfile%add_column(fs%VFint,'VFint')
@@ -738,7 +799,8 @@ contains
          call consfile%add_column(fs%nrelax_fail,'Unrelaxed cells')
          call consfile%write()
          ! Create grid monitor
-         gridfile=monitor(amRoot=amr%amRoot,name='grid')
+         app=restart_monitor(trim(case_name)//'_grid')
+         gridfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_grid',restart=app)
          call gridfile%add_column(time%n,'Timestep')
          call gridfile%add_column(time%t,'Time')
          call gridfile%add_column(amr%nlevels,'Nlvl')
@@ -747,7 +809,8 @@ contains
          call gridfile%add_column(amr%compression,'Compression')
          call gridfile%write()
          ! Create timing monitor
-         tfile=monitor(amRoot=amr%amRoot,name='timing')
+         app=restart_monitor(trim(case_name)//'_timing')
+         tfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_timing',restart=app)
          call tfile%add_column(time%n,'Timestep')
          call tfile%add_column(time%t,'Time')
          call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
@@ -758,7 +821,8 @@ contains
          call tfile%write()
          ! Create sub-iteration convergence monitor
          cvgQ=0.0_WP; cvgU=0.0_WP
-         cvgfile=monitor(amRoot=amr%amRoot,name='convergence')
+         app=restart_monitor(trim(case_name)//'_convergence')
+         cvgfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_convergence',restart=app)
          call cvgfile%add_column(time%n,'Timestep number')
          call cvgfile%add_column(time%it,'Iteration')
          call cvgfile%add_column(time%t,'Time')
@@ -834,6 +898,9 @@ contains
 
          ! Stop on nonfinite or negative state
          call check_state()
+
+         ! Running minimum of the bulk liquid pressure
+         call update_plmin()
 
          ! Regrid if event triggers
          if (regrid_evt%occurs()) then
@@ -928,6 +995,30 @@ contains
       cvgU=0.0_WP; if (ref.gt.0.0_WP) cvgU=rhoUprev%norm0(lvl=0)/ref
    end subroutine get_convergence
 
+   !> Running minimum of the liquid pressure over cells with VF>=0.5, on every level, and the time it occurred
+   subroutine update_plmin()
+      use amrex_amr_module, only: amrex_mfiter,amrex_box
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), contiguous, pointer :: pVF(:,:,:,:),pPL(:,:,:,:),pM(:,:,:,:),pT(:,:,:,:)
+      integer :: i,j,k,lvl
+      do lvl=0,amr%clvl()
+         call amr%mfiter_build(lvl,mfi)
+         do while(mfi%next())
+            bx=mfi%tilebox()
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPL=>fs%PL%mf(lvl)%dataptr(mfi)
+            pM=>PLMIN%mf(lvl)%dataptr(mfi); pT=>TPLMIN%mf(lvl)%dataptr(mfi)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (pVF(i,j,k,1).lt.0.5_WP) cycle
+               if (pPL(i,j,k,1).lt.pM(i,j,k,1)) then
+                  pM(i,j,k,1)=pPL(i,j,k,1); pT(i,j,k,1)=time%t
+               end if
+            end do; end do; end do
+         end do
+         call amr%mfiter_destroy(mfi)
+      end do
+   end subroutine update_plmin
+
    !> Stop if any cell has a nonfinite state or negative phasic mass
    subroutine check_state()
       use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
@@ -965,6 +1056,7 @@ contains
       call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize(); call Mach%finalize(); call Schlieren%finalize()
       call CRRloc%finalize(); call tauCloc%finalize()
+      call PLMIN%finalize(); call TPLMIN%finalize()
       call liquid%finalize()
       call gas%finalize()
       call viz%finalize()
@@ -979,5 +1071,39 @@ contains
       call tfile%finalize()
       call cvgfile%finalize()
    end subroutine simulation_final
+
+   !> On restart, keep the monitor rows up to the restart step and append; returns false for a fresh run or a new file
+   function restart_monitor(name) result(append)
+      use string, only: str_long
+      implicit none
+      character(len=*), intent(in) :: name
+      logical :: append
+      character(len=str_long) :: line
+      integer :: ifile,iscr,ios,step
+      append=.false.
+      if (.not.restarted.or..not.amr%amRoot) return
+      inquire(file='monitor/'//trim(name),exist=append)
+      if (.not.append) return
+      ! Copy header lines and rows up to the restart step to a scratch file
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='old',action='read')
+      open(newunit=iscr,form='formatted',status='scratch',action='readwrite')
+      do
+         read(ifile,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         read(line,*,iostat=ios) step
+         if (ios.ne.0.or.step.le.restart_step) write(iscr,'(a)') trim(line)
+      end do
+      close(ifile)
+      ! Write them back over the monitor file
+      rewind(iscr)
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='replace',action='write')
+      do
+         read(iscr,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         write(ifile,'(a)') trim(line)
+      end do
+      close(ifile)
+      close(iscr)
+   end function restart_monitor
 
 end module simulation
