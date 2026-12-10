@@ -311,6 +311,39 @@ contains
       end do; end do; end do
    end subroutine drop_bc
 
+   !> Tagger: refine the interfacial (mixed) cells only; clears the solver's interface buffer band
+   subroutine my_tagger(solver,lvl,time,tags_ptr)
+      use iso_c_binding,       only: c_ptr,c_char
+      use amrex_amr_module,    only: amrex_mfiter,amrex_box,amrex_tagboxarray
+      use amrgrid_class,       only: SETtag,CLRtag
+      use amrmpcompstag_class, only: VFlo,VFhi
+      class(amrmpcompstag), intent(inout) :: solver
+      integer, intent(in) :: lvl
+      real(WP), intent(in) :: time
+      type(c_ptr), intent(in) :: tags_ptr
+      type(amrex_tagboxarray) :: tags
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      character(kind=c_char), dimension(:,:,:,:), contiguous, pointer :: tagarr
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF
+      integer :: i,j,k
+      tags=tags_ptr
+      call solver%amr%mfiter_build(lvl,mfi)
+      do while (mfi%next())
+         tagarr=>tags%dataPtr(mfi)
+         pVF=>solver%VF%mf(lvl)%dataptr(mfi)
+         bx=mfi%tilebox()
+         do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+            if (pVF(i,j,k,1).ge.VFlo.and.pVF(i,j,k,1).le.VFhi) then
+               tagarr(i,j,k,1)=SETtag
+            else
+               tagarr(i,j,k,1)=CLRtag
+            end if
+         end do; end do; end do
+      end do
+      call solver%amr%mfiter_destroy(mfi)
+   end subroutine my_tagger
+
    !> Value of a cell-centered field in the cell containing x on the first row (y and z: first cell)
    !> on the finest level that holds that cell, and the centre (xc,yc) of that cell
    subroutine probe(field,x,val,xc,yc)
@@ -525,6 +558,7 @@ contains
          fs%W%lo_bc(1,:)=amrex_bc_reflect_even; fs%W%hi_bc(1,:)=amrex_bc_foextrap
          fs%W%lo_bc(2,:)=amrex_bc_reflect_even; fs%W%hi_bc(2,:)=amrex_bc_foextrap
          fs%user_bc=>drop_bc
+         fs%user_tagging=>my_tagger
       end block create_solver
 
       ! Saturation state from the relaxation model, quasi-steady solution from the EOS at saturation
