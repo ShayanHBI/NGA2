@@ -62,9 +62,12 @@ Gas viscosity                         : 1.8e-5
 Liquid thermal conductivity           : 0
 Gas thermal conductivity              : 0
 Surface tension                       : 0.072
-Artificial bulk viscosity coefficient : 5
+# Artificial viscosity started at coefficient 5 with sound-speed floor 0.05 (amrsgs default); at liquid shocks div*dx~0.01c, so that floor cut the sensor ~20x and left
+# grid-scale pressure arcs (an undular bore) behind the liquid shock front at any resolution. Floor 0.005 with coefficient 20 raises nu there ~15x and removes most of them
+Artificial bulk viscosity coefficient : 20
 Artificial viscosity coefficient      : 1e-2
 Max viscous CFL                       : 0.5
+Artificial viscosity sound-speed floor : 0.005
 Vreman SGS model                      : .false.
 
 # Time integration

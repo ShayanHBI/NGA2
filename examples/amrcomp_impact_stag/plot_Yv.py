@@ -72,24 +72,24 @@ YLIM = None
 # --- layout [in] and fonts [pt] ---
 # One panel height for all rows; each time column is as wide as its window's aspect ratio gives, the columns filling FIG_W_IN
 FIG_W_IN = 9.0
-COL_GAP_IN = 0.40          # room for each column's y tick numbers
+COL_GAP_IN = 0.50          # room for each column's y tick numbers
 ROW_GAP_IN = 0.08
-LEFT_IN = 0.70             # room for the y label and the first column's y ticks
-RIGHT_IN = 0.75            # room for the case labels
+LEFT_IN = 0.75             # room for the y label and the first column's y ticks
+RIGHT_IN = 0.85            # room for the case labels
 TOP_IN = 0.35              # column titles
 X_AXIS_IN = 0.55           # x tick numbers and label under the last row
 X_LABEL_IN = 0.22          # bottom of the grid to the top of the x label
-Y_LABEL_IN = 0.40          # left of the grid to the right end of the y label
+Y_LABEL_IN = 0.45          # left of the grid to the right end of the y label
 CASE_LABEL_IN = 0.10       # right of the grid to the case labels
 CBAR_H_IN = 0.13           # horizontal colorbar thickness
 CBAR_BOTTOM_IN = 0.55      # horizontal colorbar numbers and label
 CBAR_LENGTH_FRAC = 1.0 / 3.0   # colorbar length as a fraction of the grid width, centred under it
 CBAR_TICK_SPACING_IN = 0.45
 
-TICK_FONTSIZE = 10.0
-LABEL_FONTSIZE = 12.0
-TITLE_FONTSIZE = 11.0
-TIME_FONTSIZE = 11.0
+TICK_FONTSIZE = 13.0
+LABEL_FONTSIZE = 15.5
+TITLE_FONTSIZE = 14.0
+TIME_FONTSIZE = 14.0
 
 # ============================================================================
 # End of user configuration

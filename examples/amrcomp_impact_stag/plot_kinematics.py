@@ -28,20 +28,20 @@ CASES = [("M",          r"M"),
          ("MT",         r"MT, $\tau_T=0$"),
          ("MTC",        r"MTC, $\tau_T=\tau_C=0$")]
 # Same marker and colormap color per tau as plot_liquid_heat_tauT.py; MTC in teal, outside the colormap
-STYLES = {"M":          dict(marker="D", ms=7.5),
-          "MTtauT10":   dict(marker="^", ms=8.5),
-          "MTtauT1":    dict(marker="v", ms=8.5),
-          "MTtauT0.3":  dict(marker="<", ms=8.5),
-          "MTtauT0.1":  dict(marker=">", ms=8.5),
-          "MTtauT0.01": dict(marker="o", ms=7.5),
-          "MT":         dict(marker="s", ms=8.0),
-          "MTC":        dict(marker="x", ms=8.5, color="#21918c")}
+STYLES = {"M":          dict(marker="D", ms=4.4),
+          "MTtauT10":   dict(marker="^", ms=5.0),
+          "MTtauT1":    dict(marker="v", ms=5.0),
+          "MTtauT0.3":  dict(marker="<", ms=5.0),
+          "MTtauT0.1":  dict(marker=">", ms=5.0),
+          "MTtauT0.01": dict(marker="o", ms=4.4),
+          "MT":         dict(marker="s", ms=4.7),
+          "MTC":        dict(marker="x", ms=5.0, color="#21918c")}
 COLORMAP = "plasma"
 CMAP_RANGE = (0.0, 0.88)      # as plot_liquid_heat_tauT.py
 TAU_RANGE = (10.0, 0.01)
 TAU_PAD = 0.12
 NMARK = 12         # markers per case, evenly spaced in time and staggered between cases
-LINE = dict(ls="none", mew=1.3, mfc="none")        # open symbols only
+LINE = dict(ls="none", mew=0.9, mfc="none")        # open symbols only
 
 
 def color_of(case):
@@ -54,36 +54,37 @@ def color_of(case):
         s = 0.0 if case == "M" else 1.0
     s = CMAP_RANGE[0] + (CMAP_RANGE[1] - CMAP_RANGE[0])*min(max(s, 0.0), 1.0)
     return matplotlib.colormaps[COLORMAP](s)
-FIGSIZE = (8.25, 7.2)
-EXP = dict(ls="none", marker="o", ms=5.0, color="0.55", mec="none", zorder=1.5)   # experiment: gray filled circles
+FIGSIZE = (6.5, 5.67)
+EXP = dict(ls="none", marker="o", ms=3.2, color="0.55", mec="none", zorder=1.5)   # experiment: gray filled circles
 BAND = dict(color="0.88", lw=0, zorder=0.5)
 # Experimental time scale of Dworzanczyk et al. (rho_l/rho_2=137.144) and shock arrival time at the windward face
 TC2 = np.sqrt(137.144); T0 = 0.1*(1 - 0.163502)
 CD, CD_STD = 2.32, 0.76                            # constant-drag fit to the experiments, Dx/d0 = 3/8 C_D tau^2
 YPAD = 0.04                                        # y margin below the data, fraction of the range (clears the corner tick labels)
-YTOP = 1.0                                         # upper y limit of panels (c), (d): room for the legends
+YTOP = 0.7                                         # upper y limit of panel (c): room for the legends
+YTOP_D = 0.4                                       # upper y limit of panel (d)
 
-AXES_LABEL_FONTSIZE = 20
-NUMBER_FONTSIZE     = 16
-LEGEND_FONTSIZE     = 15
-SCHEMATIC_FONTSIZE  = 15
-PANEL_FONTSIZE      = 20
+AXES_LABEL_FONTSIZE = 11
+NUMBER_FONTSIZE     = 9.5
+LEGEND_FONTSIZE     = 9.5
+SCHEMATIC_FONTSIZE  = 9.5
+PANEL_FONTSIZE      = 11
 plt.rcParams.update({
     "text.usetex":         True,
     "font.family":         "serif",
-    "font.size":           12.0,
+    "font.size":           9.5,
     "axes.labelsize":      AXES_LABEL_FONTSIZE,
     "xtick.labelsize":     NUMBER_FONTSIZE,
     "ytick.labelsize":     NUMBER_FONTSIZE,
-    "axes.linewidth":      1.3,
-    "xtick.major.width":   1.2,
-    "ytick.major.width":   1.2,
-    "xtick.minor.width":   0.9,
-    "ytick.minor.width":   0.9,
-    "xtick.major.size":    4.5,
-    "ytick.major.size":    4.5,
-    "xtick.minor.size":    2.6,
-    "ytick.minor.size":    2.6,
+    "axes.linewidth":      0.9,
+    "xtick.major.width":   0.8,
+    "ytick.major.width":   0.8,
+    "xtick.minor.width":   0.6,
+    "ytick.minor.width":   0.6,
+    "xtick.major.size":    3.5,
+    "ytick.major.size":    3.5,
+    "xtick.minor.size":    2.0,
+    "ytick.minor.size":    2.0,
     "xtick.direction":     "in",
     "ytick.direction":     "in",
     "text.latex.preamble": r"\usepackage{amsmath}\usepackage{bm}",
@@ -113,26 +114,26 @@ def schematic(ax):
     t_b, xb, yb, vb = vf(71, 9.82 - 7.0 - 3.2, 9.82 - 7.0 + 1.6)
     xb = xb + t_b
     ax.contourf(xb, yb, vb, levels=[0.01, 0.5, 1.01], colors=["#cfe0f6", LIQ], zorder=1)
-    ax.contour(xa, ya, va, levels=[0.5], colors=[MUTED], linewidths=0.9, linestyles="--", zorder=2)
+    ax.contour(xa, ya, va, levels=[0.5], colors=[MUTED], linewidths=0.65, linestyles="--", zorder=2)
     # windward face (most upstream liquid, VF > 0.01) at both times
     x0w = xa[np.nonzero((va > 0.01).any(axis=0))[0].min()] - DX/2
     x1w = xb[np.nonzero((vb > 0.01).any(axis=0))[0].min()] - DX/2
-    ax.plot([x0w, x0w], [-1.05, 1.15], "--", color=MUTED, lw=0.7, zorder=3)
-    ax.plot([x1w, x1w], [-1.05, 1.15], "-", color=INK, lw=0.7, zorder=3)
-    ax.add_patch(FancyArrowPatch((x0w, 1.1), (x1w, 1.1), arrowstyle="<|-|>", mutation_scale=8, color=INK, lw=0.8, zorder=4))
+    ax.plot([x0w, x0w], [-1.05, 1.15], "--", color=MUTED, lw=0.5, zorder=3)
+    ax.plot([x1w, x1w], [-1.05, 1.15], "-", color=INK, lw=0.5, zorder=3)
+    ax.add_patch(FancyArrowPatch((x0w, 1.1), (x1w, 1.1), arrowstyle="<|-|>", mutation_scale=6, color=INK, lw=0.6, zorder=4))
     ax.text(x1w + 0.05, 1.1, r"windward-face" "\n" r"displacement $\Delta x$", ha="left", va="center", fontsize=fs)
     # cross-stream diameter at both times
     rows_b = np.nonzero((vb > 0.01).any(axis=1))[0]; yb0, yb1 = yb[rows_b.min()], yb[rows_b.max()]
     xd = x1w + 0.88
-    ax.add_patch(FancyArrowPatch((xd, yb0), (xd, yb1), arrowstyle="<|-|>", mutation_scale=8, color=INK, lw=0.8, zorder=4))
+    ax.add_patch(FancyArrowPatch((xd, yb0), (xd, yb1), arrowstyle="<|-|>", mutation_scale=6, color=INK, lw=0.6, zorder=4))
     ax.text(xd + 0.05, 0.0, r"drop diameter $d$", fontsize=fs, ha="left", va="center", rotation=90)
-    ax.add_patch(FancyArrowPatch((11.0, -0.5), (11.0, 0.5), arrowstyle="<|-|>", mutation_scale=8, color=MUTED, lw=0.8))
-    ax.text(11.05, 0.0, r"initial diameter $d_0$", fontsize=fs, color=MUTED, ha="left", va="center", rotation=90)
+    ax.add_patch(FancyArrowPatch((11.0, -0.5), (11.0, 0.5), arrowstyle="<|-|>", mutation_scale=6, color=MUTED, lw=0.6))
+    ax.text(11.05, 0.0, r"initial diameter $D$", fontsize=fs, color=MUTED, ha="left", va="center", rotation=90)
     # drop centre (volume-weighted centroid of the liquid) at both times
     xc0 = (va.sum(axis=0)*xa).sum()/va.sum(); xc1 = (vb.sum(axis=0)*xb).sum()/vb.sum()
-    ax.plot([xc0], [0.0], marker="+", ms=9, mew=1.2, color=MUTED, zorder=4)
-    ax.plot([xc1], [0.0], marker="+", ms=9, mew=1.2, color="w", zorder=4)
-    ax.add_patch(FancyArrowPatch((xc0, -0.12), (xc1, -0.12), arrowstyle="<|-|>", mutation_scale=6, color="w", lw=0.8, zorder=4))
+    ax.plot([xc0], [0.0], marker="+", ms=6, mew=0.85, color=MUTED, zorder=4)
+    ax.plot([xc1], [0.0], marker="+", ms=6, mew=0.85, color="w", zorder=4)
+    ax.add_patch(FancyArrowPatch((xc0, -0.12), (xc1, -0.12), arrowstyle="<|-|>", mutation_scale=4.5, color="w", lw=0.6, zorder=4))
     ax.text(0.5*(xc0 + xc1), -0.17, r"$\Delta x_c$", ha="center", va="top", fontsize=fs, color="w", zorder=4)
     ax.text(x0w - 0.05, -1.05, r"$t=0$", ha="right", fontsize=fs, color=MUTED)
     ax.text(x1w + 0.05, -1.05, r"$t$", ha="left", fontsize=fs, color=INK)
@@ -180,19 +181,20 @@ for i, (c, lab) in enumerate(CASES):
     ax[2].plot(t[mk], dx[mk], label=lab, **st)
     ax[3].plot(t[mk], dxc[mk], label=lab, **st)
     print(f"{c:10s} t_end={t[-1]:.2f}  d/d0={w[-1]:.4f}  dx/d0={dx[-1]:.4f}  dxc/d0={dxc[-1]:.4f}")
-ax[1].set_ylabel(r"$d/d_0$"); ax[1].set_ylim(bottom=1.0 - YPAD*(ax[1].get_ylim()[1] - 1.0))
-ax[2].set_ylabel(r"$\Delta x/d_0$")
-ax[3].set_ylabel(r"$\Delta x_c/d_0$")
-ytop = max(ax[2].get_ylim()[1], ax[3].get_ylim()[1], YTOP)
-for a in ax[2:]:
-    a.set_ylim(-YPAD*ytop, ytop)                   # same range: windward face vs centroid
+ax[1].set_ylabel(r"$d/D$"); ax[1].set_ylim(bottom=1.0 - YPAD*(ax[1].get_ylim()[1] - 1.0))
+ax[2].set_ylabel(r"$\Delta x/D$")
+ax[3].set_ylabel(r"$\Delta x_c/D$")
+ytop = max(ax[2].get_ylim()[1], YTOP)
+ax[2].set_ylim(-YPAD*ytop, ytop)                  # same range: windward face vs centroid
+ytop = max(ax[3].get_ylim()[1], YTOP_D)
+ax[3].set_ylim(-YPAD*ytop, ytop)
 for a in ax[1:]:
     a.set_xlabel(r"$t$", labelpad=2.5)
     a.set_xlim(0.0, T_END)
     a.tick_params(which="both", top=True, right=True, pad=2.5)
 ax[2].legend(handles=ax[2].get_legend_handles_labels()[0][:2], loc="upper left", frameon=False, fontsize=LEGEND_FONTSIZE,
              handlelength=0.7, handletextpad=0.4, borderaxespad=0.2)
-fig.tight_layout(pad=0.6, w_pad=2.5, h_pad=1.5, rect=(0.0, 0.0, 1.0, 0.875))
+fig.tight_layout(pad=0.6, w_pad=2.5, h_pad=1.5, rect=(0.0, 0.0, 1.0, 0.90))
 # schematic centred in the left column, between the panel-c label and the right edge of panel c
 rend = fig.canvas.get_renderer()
 ax[0].set_anchor("W")

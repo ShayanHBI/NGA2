@@ -1,9 +1,9 @@
 # 2D drop in its own superheated vapor (quasi-steady d^2 law, circular drop), staggered solver, SI units; quarter domain, drop at the origin
 
-# AMR grid (single level, nx=ny, one cell thick in z)
-Base nx               : 64
-Max level             : 0
-AMReX blocking factor : 8
+# AMR grid (nx=ny, one finest-level cell thick in z); the solver refines the interface band
+Base nx               : 32
+Max level             : 1
+Regrid nsteps         : 100
 Domain length         : 2e-3
 
 # Saturation temperature, far-field vapor superheat, initial drop radius
@@ -30,6 +30,10 @@ Gas thermal conductivity      : 10
 Conduction into mixed cells   : .true.
 Interface distance conduction : .true.
 
+# Initial vapor state and outer boundary values (uniform / reference: see input_pathak_rho10)
+Initial gas state : quasi-steady
+Outer boundary    : quasi-steady
+
 # Relaxation: pTg at instantaneous rates; no cavitation of liquid at psat (p_cav=0), no condensation seeds in the vapor
 Relaxation type                    : pTg
 Cavitation pressure threshold      : 0
@@ -45,6 +49,8 @@ CTU alpha     : 0.5
 Max time      : 1.85e-2
 
 # Output
-Output period  : 1e-3
-Monitor period : 1e-5
-Run label      :
+Output period     : 1e-3
+Monitor period    : 1e-5
+Checkpoint period : 2e-3
+Restart from      :
+Run label         :

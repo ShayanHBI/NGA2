@@ -79,6 +79,7 @@ module simulation
    real(WP) :: Cartif                 !< Artificial bulk viscosity coefficient (0: off)
    real(WP) :: Cvisc                  !< Artificial shear-to-bulk viscosity ratio
    real(WP) :: max_visc_cfl           !< Viscous CFL clipping of the artificial viscosity
+   real(WP) :: Cfloor                 !< Sound-speed floor of the artificial viscosity sensor's vorticity, in units of c/dx
    logical  :: use_vreman             !< Vreman SGS eddy viscosity
 
    !> Field et al. comparison (finest level): wall-row pressure, wetted half-width a and angle beta=asin(a/R),
@@ -371,7 +372,7 @@ contains
          case ('p');   case_name='field_M'//trim(Mlabel)
          case ('pT');  case_name='field_M'//trim(Mlabel)//'T'//trim(Tlabel)
          case ('pTg')
-            ! Cavitation threshold as written: a pressure [Pa] or function
+            ! Cavitation threshold as written: a pressure [Pa], function or CNT
             call param_read('Cavitation pressure threshold',val)
             case_name='field_M'//trim(Mlabel)//'T'//trim(Tlabel)//'C'//trim(Clabel)//'_pcav'//trim(adjustl(val))
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
@@ -454,6 +455,7 @@ contains
          call param_read('Artificial bulk viscosity coefficient',Cartif,default=0.0_WP)
          call param_read('Artificial viscosity coefficient',Cvisc,default=0.0_WP)
          call param_read('Max viscous CFL',max_visc_cfl,default=0.5_WP)
+         call param_read('Artificial viscosity sound-speed floor',Cfloor,default=0.05_WP)
          call param_read('Vreman SGS model',use_vreman,default=.false.)
          ! Liquid at T0 and the 2D Laplace pressure p0+sigma/Rd
          pL0=p0+sigma/Rd
@@ -533,7 +535,7 @@ contains
          use amrmpcompstag_class,  only: BC_REFLECT
          use messager,             only: log
          use string,               only: str_short,str_long
-         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
+         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,CAV_CNT
          use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
          character(len=str_long) :: message
          character(len=str_medium) :: closure_name,wall_bc_type,rate_label
@@ -581,11 +583,17 @@ contains
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then
             call param_read('Cavitation pressure threshold',pl_cav)
-            if (trim(pl_cav).eq.'function') then
+            select case (trim(pl_cav))
+            case ('function')
                relax_model%user_p_cav=>get_liq_pcav
-            else
+            case ('CNT')
+               ! CNT threshold: water constant lambda and stretched volume times tension duration Vtau [m^3 s], no defaults
+               relax_model%cav_model=CAV_CNT
+               call param_read('Cavitation lambda',relax_model%cav_lambda)
+               call param_read('Cavitation Vtau',relax_model%cav_Vtau)
+            case default
                read(pl_cav,*) relax_model%p_cav
-            end if
+            end select
             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
             call param_read('Condensation temperature tolerance',relax_model%Tctol)
          end if
@@ -664,7 +672,7 @@ contains
             call fs%build_plic(time%t)
          end if
          call get_viscosities()
-         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl)
+         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl,Cfloor=Cfloor)
          if (use_vreman) call fs%add_vreman(dt=time%dt)
          call fs%get_cell_velocity()
          call CRRloc%setval(val=0.0_WP)
@@ -851,7 +859,7 @@ contains
 
          ! Transport coefficients from the start-of-step state
          call get_viscosities()
-         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl)
+         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl,Cfloor=Cfloor)
          if (use_vreman) call fs%add_vreman(dt=time%dt)
 
          ! ======================= Iterative midpoint sub-iterations =======================
@@ -907,7 +915,7 @@ contains
             call amr%regrid(baselvl=0,time=time%t)
             ! Remade levels hold unset transport coefficients: recompute them before the next get_cfl
             call get_viscosities()
-            if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl)
+            if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl,Cfloor=Cfloor)
             if (use_vreman) call fs%add_vreman(dt=time%dt)
             call gridfile%write()
          end if

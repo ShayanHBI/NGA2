@@ -1,0 +1,60 @@
+# Pathak & Raessi (2018) Sec. 4.3, rho_l/rho_g=10 (Figs. 15-16) through the heat analogy: 2D drop in its own superheated vapor,
+# staggered solver, SI units; quarter domain inscribed in the outer circle r_e=0.8 mm, drop at the origin
+
+# AMR grid (nx=ny, one finest-level cell thick in z); the solver refines the interface band
+Base nx       : 32
+Max level     : 3
+Regrid nsteps : 1000
+Domain length : 5.65685424949238e-4
+
+# Saturation temperature, far-field vapor superheat (B_T=2.003, i.e. Y_G=0.667), initial drop radius, probes on the x-axis
+Saturation temperature : 500
+Far-field superheat    : 5
+Drop radius            : 2e-4
+Probe radius 1         : 3e-4
+Probe radius 2         : 4.5e-4
+
+# EOS: eos_check/eos_check defaults: rho_l=10, rho_v=1, k/(rho_v cp_v)=D=2e-3, gamma_v=1.0001, c_v=700, c_l=850, cp_l=cp_v; psat=4.8995e5
+Liquid gamma : 1.000147448979592e+00
+Liquid pinf  : 6.733983833281238e+06
+Liquid cv    : 9.798555213033441e+06
+Liquid q     : -2.446326836581978e+07
+Liquid qp    : -3.894788125936890e+04
+Vapor gamma  : 1.0001
+Vapor cv     : 9.799020097991280e+06
+Vapor q      : 0
+Vapor qp     : 0
+Air gamma    : 1.4
+Air cv       : 718
+
+# Conductivities (isothermal drop: no liquid conduction); conduction into interface cells
+Liquid thermal conductivity   : 0
+Gas thermal conductivity      : 1.96e4
+Conduction into mixed cells   : .true.
+Interface distance conduction : .true.
+
+# Paper's initial state (vapor at rest at Tsat+5 K) and outer boundary from the radial model (radial_model.py --N 3200 --table)
+Initial gas state : uniform
+Outer boundary    : reference
+Reference table   : pathak_rho10.ref
+
+# Relaxation: pTg at instantaneous rates; no cavitation of liquid at psat (p_cav=0), no condensation seeds in the vapor
+Relaxation type                    : pTg
+Cavitation pressure threshold      : 0
+Condensation temperature tolerance : 1e30
+VF relaxation band                 : 0.49
+Sliver fraction                    : 1e-2
+
+# Time integration (drop gone at ~1.45e-4 s, Fig. 16c at 1.4e-4 s)
+Max dt        : 1e-6
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 1.4e-4
+
+# Output
+Output period     : 1e-5
+Monitor period    : 1e-7
+Checkpoint period : 1e-5
+Restart from      :
+Run label         : pathak_rho10

@@ -114,6 +114,7 @@ module amrmpcompstag_class
       real(WP) :: sliver_frac=1.0e-2_WP  !< Transported gas fraction below which a mixed cell is equilibrated before the energy pass
       integer  :: remix_mode=remix_rigid !< Split-remix remix mode (remix_rigid, remix_rigidM or remix_rigidMT)
       logical  :: sliver_pwork=.false.   !< In sliver cells the gas works at its post-sliver pressure instead of the midpoint PG
+      logical  :: ke_dual=.false.        !< Kinetic-energy residual of a face CV by dual face: normal ones to their cell, edge ones 1/4 to each of 4 cells
       logical  :: clean_empty_phase=.false. !< After relaxation, a mixed cell with a non-positive phasic mass is pure in the other phase
       logical  :: conduct_mixed=.false.  !< Phasic conduction on every face where the phase exists on both sides (band included), weight = smaller phase fraction
       logical  :: conduct_dist=.false.   !< With conduct_mixed: pure-to-mixed faces use the 1D distance from the pure cell centre to the interface
@@ -2953,6 +2954,9 @@ end subroutine get_cell_velocity
             pFWx=>this%FWx(lvl)%dataptr(mfi); pFWy=>this%FWy(lvl)%dataptr(mfi); pFWz=>this%FWz(lvl)%dataptr(mfi)
             pEx=>this%Ex(lvl)%dataptr(mfi); pEy=>this%Ey(lvl)%dataptr(mfi); pEz=>this%Ez(lvl)%dataptr(mfi)
             if (lvl.eq.this%amr%maxlvl) pBand=>this%band%dataptr(mfi)
+            if (this%ke_dual) then
+               pUold=>this%Uold%mf(lvl)%dataptr(mfi); pVold=>this%Vold%mf(lvl)%dataptr(mfi); pWold=>this%Wold%mf(lvl)%dataptr(mfi)
+            end if
             ! X-faces: U at cells i-1 and i, V at xy-edges j and j+1, W at zx-edges k and k+1
             bx=mfi%nodaltilebox(1)
             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
@@ -2986,6 +2990,21 @@ end subroutine get_cell_velocity
                &                   +site(0.5_WP*sum(pFz(i,j:j+1,k,1:2)),pV(i,j+1,k-1,1),pV(i,j+1,k,1),dev(2,3,i,j+1,k))) &
                &           +0.5_WP*(stress(3,3,i,j,k-1)+stress(3,3,i,j,k)-pP(i,j,k-1,1)-pP(i,j,k,1))*pW(i,j,k,1)
             end do; end do; end do
+            ! Dual-face attribution: move each dual-face part of the face CVs' residual from the half-half split to its own cells
+            if (this%ke_dual) then
+               bx=mfi%nodaltilebox(1)
+               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                  pEx(i,j,k,1)=pEx(i,j,k,1)-dual_corr(1,i,j,k)/(dt*dxi)
+               end do; end do; end do
+               bx=mfi%nodaltilebox(2)
+               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                  pEy(i,j,k,1)=pEy(i,j,k,1)-dual_corr(2,i,j,k)/(dt*dyi)
+               end do; end do; end do
+               bx=mfi%nodaltilebox(3)
+               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                  pEz(i,j,k,1)=pEz(i,j,k,1)-dual_corr(3,i,j,k)/(dt*dzi)
+               end do; end do; end do
+            end if
          end do
          call this%amr%mfiter_destroy(mfi)
       end do
@@ -3081,6 +3100,94 @@ end subroutine get_cell_velocity
          real(WP), intent(in) :: g,ua,ub,dev
          site=0.5_WP*(g*ua*ub+dev*(ua+ub))
       end function site
+      !> Energy moved from cell F-e_b to cell F through the b-face F by the dual-face attribution: half the difference of the
+      !> normal dual-face parts of the b-face CV at F, and a quarter of the edge parts of the a-face CVs that share an edge with F
+      real(WP) function dual_corr(b,i,j,k) result(X)
+         implicit none
+         integer, intent(in) :: b,i,j,k
+         integer :: a,d
+         integer, dimension(3) :: F,fa
+         F=[i,j,k]
+         X=0.5_WP*(dual(b,b,F,+1)-dual(b,b,F,-1))
+         do a=1,3
+            if (a.eq.b) cycle
+            do d=0,1
+               fa=F+d*eu(:,a)
+               X=X+0.25_WP*(dual(a,b,fa-eu(:,b),+1)-dual(a,b,fa,-1))
+            end do
+         end do
+      end function dual_corr
+      !> Part of the kinetic-energy residual of the a-face CV at face f from its b-dual face on side s (+1 upper, -1 lower):
+      !> dual-face kinetic-energy flux less the face velocity times the momentum flux there, plus 1/2*u^n*u^(n+1) times the mass flux
+      real(WP) function dual(a,b,f,s) result(c)
+         implicit none
+         integer, intent(in) :: a,b,s
+         integer, dimension(3), intent(in) :: f
+         integer, dimension(3) :: lo,hi,e
+         real(WP) :: G,ua,ub,uma,umb,uf,uo,dvi,dv
+         if (a.eq.b) then
+            ! Normal dual face at the center of cell e, between faces e and e+e_a
+            e=f; if (s.lt.0) e=f-eu(:,a)
+            lo=e; hi=e+eu(:,a)
+            G=0.5_WP*(mflux(a,e)+mflux(a,hi))
+            dv=dev(a,a,e(1),e(2),e(3))
+         else
+            ! Edge dual face e, between a-faces e-e_b and e; its mass flux is the mean over the two b-faces e-e_a and e
+            e=f; if (s.gt.0) e=f+eu(:,b)
+            lo=e-eu(:,b); hi=e
+            G=0.5_WP*(mflux(b,e-eu(:,a))+mflux(b,e))
+            dv=dev(a,b,e(1),e(2),e(3))
+         end if
+         ua=vel(a,lo); ub=vel(a,hi); uma=velm(a,lo); umb=velm(a,hi)
+         uf=vel(a,f); uo=velo(a,f)
+         select case (b)
+         case (1); dvi=dxi
+         case (2); dvi=dyi
+         case default; dvi=dzi
+         end select
+         c=real(s,WP)*dt*dvi*(site(G,ua,ub,dv)-uf*(0.5_WP*G*(uma+umb)+dv)+0.5_WP*uo*(2.0_WP*uf-uo)*G)
+      end function dual
+      !> Mixture mass flux through the b-face n, and the a-velocities at face n (midpoint, centered-flux and old)
+      real(WP) function mflux(b,n)
+         implicit none
+         integer, intent(in) :: b
+         integer, dimension(3), intent(in) :: n
+         select case (b)
+         case (1); mflux=sum(pFx(n(1),n(2),n(3),1:2))
+         case (2); mflux=sum(pFy(n(1),n(2),n(3),1:2))
+         case default; mflux=sum(pFz(n(1),n(2),n(3),1:2))
+         end select
+      end function mflux
+      real(WP) function vel(a,n)
+         implicit none
+         integer, intent(in) :: a
+         integer, dimension(3), intent(in) :: n
+         select case (a)
+         case (1); vel=pU(n(1),n(2),n(3),1)
+         case (2); vel=pV(n(1),n(2),n(3),1)
+         case default; vel=pW(n(1),n(2),n(3),1)
+         end select
+      end function vel
+      real(WP) function velm(a,n)
+         implicit none
+         integer, intent(in) :: a
+         integer, dimension(3), intent(in) :: n
+         select case (a)
+         case (1); velm=pUm(n(1),n(2),n(3),1)
+         case (2); velm=pVm(n(1),n(2),n(3),1)
+         case default; velm=pWm(n(1),n(2),n(3),1)
+         end select
+      end function velm
+      real(WP) function velo(a,n)
+         implicit none
+         integer, intent(in) :: a
+         integer, dimension(3), intent(in) :: n
+         select case (a)
+         case (1); velo=pUold(n(1),n(2),n(3),1)
+         case (2); velo=pVold(n(1),n(2),n(3),1)
+         case default; velo=pWold(n(1),n(2),n(3),1)
+         end select
+      end function velo
       !> Viscous stress tau_ab of Umid, as get_dQdt formed it
       real(WP) function stress(a,b,i,j,k)
          implicit none
@@ -3415,7 +3522,7 @@ end subroutine get_cell_velocity
 
    !> Add artificial bulk viscosity to this%beta (and optionally this%visc). The kinematic
    !> viscosity is converted with the harmonic phasic density
-   subroutine add_viscartif(this,dt,Cartif,Cvisc,max_cfl)
+   subroutine add_viscartif(this,dt,Cartif,Cvisc,max_cfl,Cfloor)
       use amrsgs,  only: get_viscartif
       use mpi_f08, only: MPI_Wtime
       implicit none
@@ -3425,6 +3532,7 @@ end subroutine get_cell_velocity
       real(WP), intent(in), optional :: Cartif
       real(WP), intent(in), optional :: Cvisc
       real(WP), intent(in), optional :: max_cfl
+      real(WP), intent(in), optional :: Cfloor   !< Sound-speed floor of the sensor's vorticity (get_viscartif default if absent)
       real(WP) :: myCvisc,my_beta
       type(amrdata) :: beta_t
       integer :: lvl,i,j,k
@@ -3437,7 +3545,7 @@ end subroutine get_cell_velocity
       ! Create temp amrdata
       call beta_t%initialize(this%amr,name='beta_t',ncomp=1,ng=this%beta%ng); call beta_t%reset()
       ! Compute kinematic artificial bulk viscosity into temp from staggered velocity
-      call get_viscartif(dt=dt,visc=beta_t,U=this%U,V=this%V,W=this%W,C=this%C,Cartif=Cartif,max_cfl=max_cfl)
+      call get_viscartif(dt=dt,visc=beta_t,U=this%U,V=this%V,W=this%W,C=this%C,Cartif=Cartif,max_cfl=max_cfl,Cfloor=Cfloor)
       ! Convert kinematic to dynamic via harmonic phasic density, add to beta and visc
       do lvl=0,this%amr%clvl()
          call this%amr%mfiter_build(lvl,mfi)

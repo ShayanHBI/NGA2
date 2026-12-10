@@ -36,8 +36,8 @@ STYLES = {"MT":          dict(marker="D", ms=5.5),
 COLW = 14
 LOGY = True        # False shows a linear axis
 NMARK = 20         # markers per case, evenly spaced in time and staggered between cases
-LEGEND_NCOL = 4
-FIGSIZE = (5.0, 3.8)
+LEGEND_NCOL = 3
+FIGSIZE = (3.4, 3.15)
 LINE = dict(ls="-", lw=1.1, mew=1.3, mfc="none")   # line through every sample, open markers on it
 
 AXES_LABEL_FONTSIZE = 15
@@ -115,6 +115,7 @@ def finish(fig, ax, ylabel, out):
     ax.set_xlabel(r"$t$", labelpad=2.5)
     ax.set_ylabel(ylabel)
     ax.set_xlim(0.0, T_END)
+    ax.set_xticks(np.arange(0.0, T_END + 1.0e-9, 2.0))
     if LOGY:
         ax.set_yscale("log")
     else:
@@ -126,8 +127,8 @@ def finish(fig, ax, ylabel, out):
     # Matplotlib fills legend columns first: reorder so entries read row by row
     order = [r*ncol + c for c in range(ncol) for r in range(nrow) if r*ncol + c < len(h)]
     fig.legend([h[k] for k in order], [l[k] for k in order], loc="upper center", ncol=ncol, frameon=False, fontsize=LEGEND_FONTSIZE,
-               handlelength=1.8, columnspacing=0.8, handletextpad=0.4, borderaxespad=0.1)
-    fig.tight_layout(pad=0.6, rect=(0.0, 0.0, 1.0, 1.0 - 0.075*nrow))
+               handlelength=1.4, columnspacing=0.8, handletextpad=0.4, borderaxespad=0.1)
+    fig.tight_layout(pad=0.6, rect=(0.0, 0.0, 1.0, 1.0 - 0.078*nrow))
     fig.savefig(HERE/(out+".pdf"))
     print(HERE/(out+".pdf"))
 

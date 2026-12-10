@@ -17,6 +17,7 @@ module amrsgs
    real(WP), parameter :: default_max_cfl=0.5_WP
    integer,  parameter :: default_nfilter=2
    real(WP), parameter :: default_Cartif=5.0_WP
+   real(WP), parameter :: default_Cfloor=0.05_WP
 
 contains
 
@@ -144,7 +145,7 @@ contains
    !> Staggered velocities need >=1 filled ghost cell; collocated velocities need >=2.
    !> C is cell-centered. Staggered edge curls are squared before averaging to cell centers.
    !> Output: visc is cell-centered kinematic artificial viscosity (ncomp=1, ng>=1)
-   subroutine get_viscartif(dt,visc,U,V,W,C,Ucomp,Vcomp,Wcomp,Ccomp,Cartif,max_cfl,nfilter)
+   subroutine get_viscartif(dt,visc,U,V,W,C,Ucomp,Vcomp,Wcomp,Ccomp,Cartif,max_cfl,nfilter,Cfloor)
       use amrex_amr_module, only: amrex_mfiter,amrex_box,amrex_multifab,amrex_multifab_destroy
       use amrdata_class,    only: amrdata
       use messager,         only: die
@@ -158,12 +159,13 @@ contains
       real(WP), intent(in), optional :: Cartif
       real(WP), intent(in), optional :: max_cfl
       integer,  intent(in), optional :: nfilter
+      real(WP), intent(in), optional :: Cfloor             !< Sound-speed floor of the sensor's vorticity, in units of C/dx (default 0.05)
       ! Locals
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       type(amrex_multifab) :: scratch
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pU,pV,pW,pC,pVisc,pScratch
-      real(WP) :: dxi,dyi,dzi,dx,dy,dz,max_visc,myCartif,CFLmax
+      real(WP) :: dxi,dyi,dzi,dx,dy,dz,max_visc,myCartif,CFLmax,myCfloor
       real(WP) :: dudy,dudz,dvdx,dvdz,dwdx,dwdy,vort,grad_div
       integer :: lvl,i,j,k,ii,jj,kk,nf,uc,vc,wc,cc
       logical :: is_stag
@@ -197,6 +199,8 @@ contains
 
       ! Set model constant
       if (present(Cartif)) then; myCartif=Cartif; else; myCartif=default_Cartif; end if
+      ! Sound-speed floor of the vorticity
+      if (present(Cfloor)) then; myCfloor=Cfloor; else; myCfloor=default_Cfloor; end if
       ! Clipping based on maximum CFL
       if (present(max_cfl)) then; CFLmax=max_cfl; else; CFLmax=default_max_cfl; end if
       ! Number of filtering passes
@@ -281,7 +285,7 @@ contains
                &       +max(abs(pScratch(i,j+1,k,1)-pScratch(i,j,k,1)),abs(pScratch(i,j,k,1)-pScratch(i,j-1,k,1)))*dy**2 &
                &       +max(abs(pScratch(i,j,k+1,1)-pScratch(i,j,k,1)),abs(pScratch(i,j,k,1)-pScratch(i,j,k-1,1)))*dz**2
                ! Floor vorticity with sound speed
-               vort=max(vort,(0.05_WP*pC(i,j,k,cc)/visc%amr%min_meshsize(lvl))**2)
+               vort=max(vort,(myCfloor*pC(i,j,k,cc)/visc%amr%min_meshsize(lvl))**2)
                ! vort=max(vort,(0.005_WP*pC(i,j,k,cc)/visc%amr%min_meshsize(lvl))**2)
                ! Compute visc
                pVisc(i,j,k,1)=myCartif*grad_div*min(4.0_WP/3.0_WP*pScratch(i,j,k,1)**2/(pScratch(i,j,k,1)**2+vort+1.0e-15_WP),1.0_WP)

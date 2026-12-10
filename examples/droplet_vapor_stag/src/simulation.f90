@@ -10,6 +10,7 @@ module simulation
    use timetracker_class,      only: timetracker
    use event_class,            only: event
    use monitor_class,          only: monitor
+   use amrio_class,            only: amrio
    use nasg_class,             only: nasg
    use igmix_class,            only: igmix
    use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
@@ -30,9 +31,20 @@ module simulation
    type(event) :: viz_evt
    type(amrviz) :: viz
 
+   !> Regrid parameters
+   type(event) :: regrid_evt
+
+   !> Restart parameters
+   type(amrio) :: io
+   type(event) :: save_evt
+   character(len=str_medium) :: restart_dir
+   logical  :: restarted
+   real(WP) :: restart_time
+   integer  :: restart_step
+
    !> Simulation monitoring (written every Monitor period)
    type(event) :: mon_evt
-   type(monitor) :: mfile,consfile,cflfile,dfile
+   type(monitor) :: mfile,consfile,cflfile,dfile,gridfile,tfile
 
    !> Materials
    type(nasg),  target :: liquid
@@ -47,7 +59,7 @@ module simulation
 
    !> Quasi-steady solution: conductivities, vapor cp, latent heat, Spalding number B_T, decay constant, radius of the
    !> circle circumscribing the quarter domain (Pathak & Raessi Fig. 2), initial and current drop radius
-   real(WP) :: kG,kL,cpV,hlg,BT,Kd,Re,R0,Rs
+   real(WP), target :: kG,kL,cpV,hlg,BT,Kd,Re,R0,Rs
 
    !> Monitored values: drop radius and its exact value, evaporation rate per unit depth (full drop) and its exact value,
    !> vapor temperature at two probe radii on the x-axis and their exact values, mixed cells, extreme pressures
@@ -57,7 +69,76 @@ module simulation
    !> Total energy
    real(WP) :: Etot
 
+   !> Initial vapor state (quasi-steady or uniform) and outer boundary values (quasi-steady or reference table)
+   character(len=str_medium) :: init_gas,outer_bc
+
+   !> Reference solution from radial_model.py: times, radii, drop radius, psi=1+cp*(T-Tsat)/hlg at (r,t)
+   real(WP), dimension(:), allocatable :: tab_time,tab_rad,tab_Rdrop
+   real(WP), dimension(:,:), allocatable :: tab_psi
+
 contains
+
+   !> Index n with x(n)<=v<x(n+1) on an increasing grid, clipped to [1,size(x)-1]
+   integer function locate(x,v)
+      real(WP), dimension(:), intent(in) :: x
+      real(WP), intent(in) :: v
+      integer :: lo,hi,mid
+      lo=1; hi=size(x)
+      do while (hi-lo.gt.1)
+         mid=(lo+hi)/2
+         if (v.ge.x(mid)) then
+            lo=mid
+         else
+            hi=mid
+         end if
+      end do
+      locate=lo
+   end function locate
+
+   !> Reference vapor temperature at (t,r): bilinear in the table, t clipped to its range, linear extrapolation beyond its last radius
+   real(WP) function T_ref(t,r)
+      real(WP), intent(in) :: t,r
+      real(WP) :: wt,wr,psi
+      integer :: n,j
+      n=locate(tab_time,t); j=locate(tab_rad,r)
+      wt=min(max((t-tab_time(n))/(tab_time(n+1)-tab_time(n)),0.0_WP),1.0_WP)
+      wr=(r-tab_rad(j))/(tab_rad(j+1)-tab_rad(j))
+      psi=(1.0_WP-wt)*((1.0_WP-wr)*tab_psi(j,n)+wr*tab_psi(j+1,n))+wt*((1.0_WP-wr)*tab_psi(j,n+1)+wr*tab_psi(j+1,n+1))
+      T_ref=Tsat+(hlg/cpV)*(psi-1.0_WP)
+   end function T_ref
+
+   !> Reference drop radius at time t (linear in the table, t clipped to its range)
+   real(WP) function Rd_ref(t)
+      real(WP), intent(in) :: t
+      real(WP) :: wt
+      integer :: n
+      n=locate(tab_time,t)
+      wt=min(max((t-tab_time(n))/(tab_time(n+1)-tab_time(n)),0.0_WP),1.0_WP)
+      Rd_ref=(1.0_WP-wt)*tab_Rdrop(n)+wt*tab_Rdrop(n+1)
+   end function Rd_ref
+
+   !> Read the reference table and check that it describes this case (R0, outer radius, density ratio, 1+B_T, k/(rho_v*cp))
+   subroutine read_reference(fname)
+      use messager, only: die
+      character(len=*), intent(in) :: fname
+      real(WP) :: R0t,ret,ratio,psie,Dt,dRdt
+      integer :: iunit,ierr,nt,nr,n
+      open(newunit=iunit,file=trim(fname),status='old',action='read',iostat=ierr)
+      if (ierr.ne.0) call die('[read_reference] Cannot open '//trim(fname))
+      read(iunit,*)
+      read(iunit,*) nt,nr,R0t,ret,ratio,psie,Dt
+      allocate(tab_time(nt),tab_rad(nr),tab_Rdrop(nt),tab_psi(nr,nt))
+      read(iunit,*) tab_rad
+      do n=1,nt
+         read(iunit,*) tab_time(n),tab_Rdrop(n),dRdt,tab_psi(:,n)
+      end do
+      close(iunit)
+      if (abs(R0t/R0-1.0_WP).gt.1.0e-6_WP) call die('[read_reference] Table drop radius differs from Drop radius')
+      if (abs(ret/Re-1.0_WP).gt.1.0e-6_WP) call die('[read_reference] Table outer radius differs from sqrt(2)*Domain length')
+      if (abs(ratio/(rhoL0/rhoV0)-1.0_WP).gt.1.0e-6_WP) call die('[read_reference] Table density ratio differs from rhoL/rhoV at saturation')
+      if (abs(psie/(1.0_WP+BT)-1.0_WP).gt.1.0e-6_WP) call die('[read_reference] Table psi_e differs from 1+B_T')
+      if (abs(Dt/(kG/(rhoV0*cpV))-1.0_WP).gt.1.0e-6_WP) call die('[read_reference] Table D differs from k/(rhoV*cpV)')
+   end subroutine read_reference
 
    !> Exponent of the quasi-steady temperature profile for drop radius R: A=ln(1+B_T)/ln(Re/R) (analogue of eq. 14)
    real(WP) function A_qs(R)
@@ -163,8 +244,9 @@ contains
                pCL(i,j,k,:)=BL
                pCG(i,j,k,:)=BG
             end if
-            ! Vapor at the quasi-steady temperature of its barycenter radius
+            ! Vapor at the quasi-steady temperature of its barycenter radius, or at the far-field temperature
             TG=T_qs(sqrt(BG(1)**2+BG(2)**2),R0)
+            if (trim(init_gas).eq.'uniform') TG=Tinf
             rhoG=gas%get_rho_from_p_T(p=psat,T=TG,y=[1.0_WP,0.0_WP])
             ! Phasic masses and internal contents (total energies are set after init), pure vapor
             pQ(i,j,k,:)=0.0_WP
@@ -176,20 +258,20 @@ contains
          end do; end do; end do
       end do
       call amrex_mfiter_destroy(mfi)
-      ! Face velocities, ghosts included: radial vapor velocity outside the drop, liquid at rest
+      ! Face velocities, ghosts included: radial vapor velocity outside the drop, liquid at rest; uniform start at rest
       call amrex_mfiter_build(mfi,ba,dm,tiling=.false.)
       do while (mfi%next())
          pU=>solver%U%mf(lvl)%dataptr(mfi)
          do k=lbound(pU,3),ubound(pU,3); do j=lbound(pU,2),ubound(pU,2); do i=lbound(pU,1),ubound(pU,1)
             xf=solver%amr%xlo+real(i,WP)*dx; yf=solver%amr%ylo+(real(j,WP)+0.5_WP)*dy; r=sqrt(xf**2+yf**2)
             pU(i,j,k,1)=0.0_WP
-            if (r.gt.R0) pU(i,j,k,1)=u_qs(r,R0)*xf/r
+            if (r.gt.R0.and.trim(init_gas).ne.'uniform') pU(i,j,k,1)=u_qs(r,R0)*xf/r
          end do; end do; end do
          pV=>solver%V%mf(lvl)%dataptr(mfi)
          do k=lbound(pV,3),ubound(pV,3); do j=lbound(pV,2),ubound(pV,2); do i=lbound(pV,1),ubound(pV,1)
             xf=solver%amr%xlo+(real(i,WP)+0.5_WP)*dx; yf=solver%amr%ylo+real(j,WP)*dy; r=sqrt(xf**2+yf**2)
             pV(i,j,k,1)=0.0_WP
-            if (r.gt.R0) pV(i,j,k,1)=u_qs(r,R0)*yf/r
+            if (r.gt.R0.and.trim(init_gas).ne.'uniform') pV(i,j,k,1)=u_qs(r,R0)*yf/r
          end do; end do; end do
       end do
       call amrex_mfiter_destroy(mfi)
@@ -197,6 +279,7 @@ contains
 
    !> Outer boundaries (x-high, y-high): vapor at psat and the quasi-steady temperature of the current drop radius
    !> (Dirichlet values from the circle circumscribing the domain, Pathak & Raessi Fig. 2)
+   !> or the reference temperature at (t,r) without kinetic energy (about 1e-9 of the internal energy)
    subroutine drop_bc(solver,lvl,time,face,bx,comp,p)
       use amrex_amr_module, only: amrex_box
       class(amrmpcompstag), intent(inout) :: solver
@@ -213,41 +296,51 @@ contains
       dx=solver%amr%dx(lvl); dy=solver%amr%dy(lvl)
       do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
          xc=solver%amr%xlo+(real(i,WP)+0.5_WP)*dx; yc=solver%amr%ylo+(real(j,WP)+0.5_WP)*dy; r=sqrt(xc**2+yc**2)
-         TB=T_qs(r,Rs)
-         rhoB=gas%get_rho_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])
          p(i,j,k,:)=0.0_WP
+         if (trim(outer_bc).eq.'reference') then
+            TB=T_ref(time,r)
+            rhoB=gas%get_rho_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])
+            p(i,j,k,4)=rhoB*gas%get_e_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])
+         else
+            TB=T_qs(r,Rs)
+            rhoB=gas%get_rho_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])
+            p(i,j,k,4)=rhoB*(gas%get_e_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])+0.5_WP*u_qs(r,Rs)**2)
+         end if
          p(i,j,k,2)=rhoB
-         p(i,j,k,4)=rhoB*(gas%get_e_from_p_T(p=psat,T=TB,y=[1.0_WP,0.0_WP])+0.5_WP*u_qs(r,Rs)**2)
          p(i,j,k,solver%Yg_lo)=rhoB
       end do; end do; end do
    end subroutine drop_bc
 
    !> Value of a cell-centered field in the cell containing x on the first row (y and z: first cell)
-   function probe(field,x) result(val)
+   !> on the finest level that holds that cell, and the centre (xc,yc) of that cell
+   subroutine probe(field,x,val,xc,yc)
       use amrex_amr_module, only: amrex_mfiter,amrex_box
       use mpi_f08,          only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_MAX
       use parallel,         only: MPI_REAL_WP
       type(amrdata), intent(in) :: field
       real(WP), intent(in) :: x
-      real(WP) :: val
+      real(WP), intent(out) :: val,xc,yc
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pF
       integer :: lvl,i,ierr
-      val=-huge(1.0_WP)
-      lvl=amr%clvl()
-      i=min(floor((x-amr%xlo)/amr%dx(lvl)),amr%nx-1)
-      call amr%mfiter_build(lvl,mfi)
-      do while (mfi%next())
-         bx=mfi%tilebox()
-         if (i.lt.bx%lo(1).or.i.gt.bx%hi(1)) cycle
-         if (bx%lo(2).ne.0.or.bx%lo(3).ne.0) cycle
-         pF=>field%mf(lvl)%dataptr(mfi)
-         val=pF(i,0,0,1)
+      do lvl=amr%clvl(),0,-1
+         val=-huge(1.0_WP)
+         i=min(floor((x-amr%xlo)/amr%dx(lvl)),nint((amr%xhi-amr%xlo)/amr%dx(lvl))-1)
+         call amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            bx=mfi%tilebox()
+            if (i.lt.bx%lo(1).or.i.gt.bx%hi(1)) cycle
+            if (bx%lo(2).ne.0.or.bx%lo(3).ne.0) cycle
+            pF=>field%mf(lvl)%dataptr(mfi)
+            val=pF(i,0,0,1)
+         end do
+         call amr%mfiter_destroy(mfi)
+         call MPI_ALLREDUCE(MPI_IN_PLACE,val,1,MPI_REAL_WP,MPI_MAX,amr%comm,ierr)
+         if (val.gt.-huge(1.0_WP)) exit
       end do
-      call amr%mfiter_destroy(mfi)
-      call MPI_ALLREDUCE(MPI_IN_PLACE,val,1,MPI_REAL_WP,MPI_MAX,amr%comm,ierr)
-   end function probe
+      xc=amr%xlo+(real(i,WP)+0.5_WP)*amr%dx(lvl); yc=amr%ylo+0.5_WP*amr%dy(lvl)
+   end subroutine probe
 
    !> Drop radius from the liquid volume of the quarter domain
    subroutine get_radius()
@@ -279,6 +372,7 @@ contains
       ! Radius and its exact value
       call get_radius()
       Rs_ex=R_exact(time%t)
+      if (trim(outer_bc).eq.'reference') Rs_ex=Rd_ref(time%t)
       Rs_err=Rs/Rs_ex-1.0_WP
       ! Evaporation rate per unit depth of the full drop (4 quarters)
       mL=4.0_WP*fs%Q%get_sum(lvl=0,comp=1)*amr%dx(0)*amr%dy(0)
@@ -287,11 +381,12 @@ contains
       mL_old=mL; t_old=time%t
       mdot_ex=mdot_qs(Rs)
       ! Probe temperatures at the cell centres of the first row
-      yc=amr%ylo+0.5_WP*amr%dy(amr%clvl())
-      Tp1=probe(fs%TG,rp1); xc=amr%xlo+(real(min(floor((rp1-amr%xlo)/amr%dx(amr%clvl())),amr%nx-1),WP)+0.5_WP)*amr%dx(amr%clvl())
+      call probe(fs%TG,rp1,Tp1,xc,yc)
       Tp1_ex=T_qs(sqrt(xc**2+yc**2),Rs)
-      Tp2=probe(fs%TG,rp2); xc=amr%xlo+(real(min(floor((rp2-amr%xlo)/amr%dx(amr%clvl())),amr%nx-1),WP)+0.5_WP)*amr%dx(amr%clvl())
+      if (trim(outer_bc).eq.'reference') Tp1_ex=T_ref(time%t,sqrt(xc**2+yc**2))
+      call probe(fs%TG,rp2,Tp2,xc,yc)
       Tp2_ex=T_qs(sqrt(xc**2+yc**2),Rs)
+      if (trim(outer_bc).eq.'reference') Tp2_ex=T_ref(time%t,sqrt(xc**2+yc**2))
    end subroutine get_drop
 
    !> Initialization of problem solver
@@ -304,14 +399,17 @@ contains
       determine_case_name: block
          use string, only: itoa
          character(len=str_medium) :: run_label
-         integer :: nx
+         integer :: nx,maxlvl
          call param_read('Base nx',nx)
+         call param_read('Max level',maxlvl)
          call param_read('Run label',run_label,default='')
          case_name='dropvap_nx'//trim(itoa(nx))
+         ! AMR runs carry their number of levels, single-level runs keep the base name
+         if (maxlvl.gt.0) case_name=trim(case_name)//'_lvl'//trim(itoa(maxlvl))
          if (len_trim(run_label).gt.0) case_name=trim(case_name)//'_'//trim(run_label)
       end block determine_case_name
 
-      ! Initialize AMR grid: quarter domain [0,L]^2 with the drop at the origin, one cell thick in z
+      ! Initialize AMR grid: quarter domain [0,L]^2 with the drop at the origin, one finest-level cell thick in z
       create_amrgrid: block
          real(WP) :: L
          amr%name=trim(case_name)
@@ -320,10 +418,9 @@ contains
          call param_read('Max level',amr%maxlvl)
          call param_read('AMReX blocking factor',amr%nbloc,default=8)
          call param_read('Domain length',L)
-         if (amr%maxlvl.ne.0) call die('[simulation_init] Single level only (Max level : 0)')
          amr%xlo=0.0_WP; amr%xhi=L
          amr%ylo=0.0_WP; amr%yhi=L
-         amr%zlo=-0.5_WP*L/real(amr%nx,WP); amr%zhi=-amr%zlo
+         amr%zlo=-0.5_WP*L/real(amr%nx*2**amr%maxlvl,WP); amr%zhi=-amr%zlo
          amr%xper=.false.; amr%yper=.false.; amr%zper=.true.
          call amr%initialize()
          ! Circle circumscribing the quarter domain
@@ -360,6 +457,15 @@ contains
          call liquid%print(); call gas%print()
       end block init_eos
 
+      ! Handle restart/saves here
+      handle_restart: block
+         call io%initialize(amr=amr,nfiles=1)
+         call param_read('Restart from',restart_dir,default='')
+         restarted=(len_trim(restart_dir).gt.0)
+         if (restarted) restart_dir='restart/'//trim(case_name)//'/'//trim(adjustl(restart_dir))
+         if (restarted) call io%read_header(dirname=trim(restart_dir),time=restart_time,step=restart_step)
+      end block handle_restart
+
       ! Initialize time tracker
       initialize_timetracker: block
          time=timetracker(amRoot=amr%amRoot)
@@ -369,6 +475,11 @@ contains
          call param_read('Max CFL',time%cflmax)
          call param_read('Subiterations',time%itmax,default=3)
          if (time%itmax.lt.1) call die('Require at least one sub-iteration')
+         if (restarted) then
+            call io%get_scalar('dt',time%dt)
+            time%t=restart_time
+            time%n=restart_step
+         end if
       end block initialize_timetracker
 
       ! Initialize staggered compressible multiphase solver
@@ -439,6 +550,18 @@ contains
          Rs=R0
          call param_read('Probe radius 1',rp1,default=1.5_WP*R0)
          call param_read('Probe radius 2',rp2,default=3.0_WP*R0)
+         ! Initial vapor state and outer boundary values
+         call param_read('Initial gas state',init_gas,default='quasi-steady')
+         if (trim(init_gas).ne.'quasi-steady'.and.trim(init_gas).ne.'uniform') call die('[simulation_init] Initial gas state: quasi-steady or uniform')
+         call param_read('Outer boundary',outer_bc,default='quasi-steady')
+         if (trim(outer_bc).ne.'quasi-steady'.and.trim(outer_bc).ne.'reference') call die('[simulation_init] Outer boundary: quasi-steady or reference')
+         if (trim(outer_bc).eq.'reference') then
+            reference_table: block
+               character(len=str_medium) :: fname
+               call param_read('Reference table',fname)
+               call read_reference(fname)
+            end block reference_table
+         end if
          write(message,'("[Drop] Tsat=",es12.5," psat=",es12.5," Tinf=",es12.5," rhoL=",es12.5," rhoV=",es12.5)') Tsat,psat,Tinf,rhoL0,rhoV0; call mlog(message)
          write(message,'("[Drop] cpV=",es12.5," hlg=",es12.5," B_T=",es12.5," Re=",es12.5," mdot(R0)=",es12.5)') cpV,hlg,BT,Re,mdot_qs(R0); call mlog(message)
          write(message,'("[Drop] lifetime=",es12.5," Ja_g=",es12.5," Re^2/alphaV=",es12.5)') F_qs(R0)/Kd,BT*rhoV0/rhoL0,Re**2*rhoV0*cpV/kG; call mlog(message)
@@ -453,16 +576,37 @@ contains
          call drhoWdt%initialize(amr,name='drhoWdt',ncomp=1,ng=0,nodal=[.false.,.false.,.true. ],interp=interp_none); call drhoWdt%register()
       end block create_workspace
 
-      ! Initialize grid (single level); the exact solution starts from the discrete initial liquid volume
+      ! Initialize grid and regridding; the exact solution starts from the discrete initial liquid volume
       init_grid: block
          amr%lb_strat=1
-         call amr%init_from_scratch(time=time%t)
-         call fs%get_total_energy(time=time%t)
-         call fs%build_plic(time%t)
+         ! Regrid event: the solver tags the interface band (amrvof tagging), no case tagging
+         regrid_evt=event(time=time,name='Regrid')
+         call param_read('Regrid nsteps',regrid_evt%nper)
+         if (restarted) then
+            call amr%init_from_checkpoint(dirname=trim(restart_dir),time=time%t)
+            call fs%restore_checkpoint(io=io,dirname=trim(restart_dir),time=time%t)
+            call fs%build_plic(time%t)
+            ! Discrete initial radius of the fresh start
+            call io%get_scalar('R0',R0)
+            call get_radius()
+         else
+            call amr%init_from_scratch(time=time%t)
+            call fs%get_total_energy(time=time%t)
+            call fs%build_plic(time%t)
+            call get_radius(); R0=Rs
+         end if
          call get_viscosities()
          call fs%get_cell_velocity()
-         call get_radius(); R0=Rs
       end block init_grid
+
+      ! Initialize checkpoint save event
+      init_checkpoint: block
+         save_evt=event(time=time,name='Checkpoint')
+         call param_read('Checkpoint period',save_evt%tper,default=-1.0_WP)
+         call fs%register_checkpoint(io)
+         call io%add_scalar(name='dt',value=time%dt)
+         call io%add_scalar(name='R0',value=R0)
+      end block init_checkpoint
 
       ! Initialize visualization
       create_viz: block
@@ -477,13 +621,15 @@ contains
          call viz%add_scalar(fs%TG,1,'TG')
          call viz%add_scalar(fs%UVW,1,'U')
          call viz%add_scalar(fs%UVW,2,'V')
+         call viz%add_surfmesh(fs%smesh,'plic')
          viz_evt=event(time=time,name='Visualization output')
          call param_read('Output period',viz_evt%tper)
-         call viz%write(time=time%t)
+         if (viz_evt%occurs()) call viz%write(time=time%t)
       end block create_viz
 
       ! Create monitors
       create_monitors: block
+         logical :: app
          mon_evt=event(time=time,name='Monitor output')
          call param_read('Monitor period',mon_evt%tper)
          call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
@@ -491,7 +637,8 @@ contains
          mL_old=4.0_WP*fs%Q%get_sum(lvl=0,comp=1)*amr%dx(0)*amr%dy(0); t_old=time%t
          call get_drop()
          ! Simulation monitor
-         mfile=monitor(amRoot=amr%amRoot,name='simulation_'//trim(case_name))
+         app=restart_monitor('simulation_'//trim(case_name))
+         mfile=monitor(amRoot=amr%amRoot,name='simulation_'//trim(case_name),restart=app)
          call mfile%add_column(time%n,'Timestep number')
          call mfile%add_column(time%t,'Time')
          call mfile%add_column(time%dt,'Timestep size')
@@ -505,9 +652,10 @@ contains
          call mfile%add_column(fs%PGmax,'PGmax')
          call mfile%add_column(fs%TGmin,'TGmin')
          call mfile%add_column(fs%TGmax,'TGmax')
-         call mfile%write()
+         if (.not.app) call mfile%write()
          ! Drop monitor: simulated and exact values
-         dfile=monitor(amRoot=amr%amRoot,name='drop_'//trim(case_name))
+         app=restart_monitor('drop_'//trim(case_name))
+         dfile=monitor(amRoot=amr%amRoot,name='drop_'//trim(case_name),restart=app)
          call dfile%add_column(time%n,'Timestep number')
          call dfile%add_column(time%t,'Time')
          call dfile%add_column(Rs,'R')
@@ -516,22 +664,24 @@ contains
          call dfile%add_column(mdot,'mdot')
          call dfile%add_column(mdot_ex,'mdot qs(R)')
          call dfile%add_column(Tp1,'T probe1')
-         call dfile%add_column(Tp1_ex,'T probe1 qs')
+         call dfile%add_column(Tp1_ex,'T probe1 '//merge('ref','qs ',trim(outer_bc).eq.'reference'))
          call dfile%add_column(Tp2,'T probe2')
-         call dfile%add_column(Tp2_ex,'T probe2 qs')
+         call dfile%add_column(Tp2_ex,'T probe2 '//merge('ref','qs ',trim(outer_bc).eq.'reference'))
          call dfile%add_column(nmix,'Mixed cells')
-         call dfile%write()
+         if (.not.app) call dfile%write()
          ! CFL monitor
-         cflfile=monitor(amRoot=amr%amRoot,name='cfl_'//trim(case_name))
+         app=restart_monitor('cfl_'//trim(case_name))
+         cflfile=monitor(amRoot=amr%amRoot,name='cfl_'//trim(case_name),restart=app)
          call cflfile%add_column(time%n,'Timestep')
          call cflfile%add_column(time%t,'Time')
          call cflfile%add_column(time%dt,'dt')
          call cflfile%add_column(fs%CFLc_x,'CFLc_x')
          call cflfile%add_column(fs%CFLa_x,'CFLa_x')
          call cflfile%add_column(fs%CFLv_x,'CFLv_x')
-         call cflfile%write()
+         if (.not.app) call cflfile%write()
          ! Conservation monitor
-         consfile=monitor(amRoot=amr%amRoot,name='conservation_'//trim(case_name))
+         app=restart_monitor('conservation_'//trim(case_name))
+         consfile=monitor(amRoot=amr%amRoot,name='conservation_'//trim(case_name),restart=app)
          call consfile%add_column(time%n,'Timestep number')
          call consfile%add_column(time%t,'Time')
          call consfile%add_column(fs%VFint,'VFint')
@@ -541,7 +691,31 @@ contains
          call consfile%add_column(Etot,'Total energy')
          call consfile%add_column(fs%nvf_guard,'VF guard cells')
          call consfile%add_column(fs%nsliver,'Sliver cells')
-         call consfile%write()
+         if (.not.app) call consfile%write()
+         ! Grid monitor
+         app=restart_monitor('grid_'//trim(case_name))
+         gridfile=monitor(amRoot=amr%amRoot,name='grid_'//trim(case_name),restart=app)
+         call gridfile%add_column(time%n,'Timestep')
+         call gridfile%add_column(time%t,'Time')
+         call gridfile%add_column(amr%nlevels,'Nlvl')
+         call gridfile%add_column(amr%nboxes,'Nbox')
+         call gridfile%add_column(amr%ncells,'Ncell')
+         call gridfile%add_column(amr%compression,'Compression')
+         call gridfile%add_column(amr%maxRSS,'Maximum RSS')
+         call gridfile%add_column(amr%minRSS,'Minimum RSS')
+         call gridfile%add_column(amr%avgRSS,'Average RSS')
+         if (.not.app) call gridfile%write()
+         ! Timing monitor: wall time spent over each monitor period
+         app=restart_monitor('timing_'//trim(case_name))
+         tfile=monitor(amRoot=amr%amRoot,name='timing_'//trim(case_name),restart=app)
+         call tfile%add_column(time%n,'Timestep')
+         call tfile%add_column(time%t,'Time')
+         call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
+         call tfile%add_column(fs%wtmax_slflux,'slflux_max')
+         call tfile%add_column(fs%wtmax_prim,'prim_max')
+         call tfile%add_column(fs%wtmax_plic,'plic_max')
+         call tfile%add_column(fs%wtmax_relax,'relax_max')
+         if (.not.app) call tfile%write()
       end block create_monitors
 
    end subroutine simulation_init
@@ -599,10 +773,24 @@ contains
          ! Stop on nonfinite or negative state
          call check_state()
 
+         ! Regrid if event triggers; remade levels hold zero conductivities until get_viscosities
+         if (regrid_evt%occurs()) then
+            call amr%regrid(baselvl=0,time=time%t)
+            call get_viscosities()
+         end if
+
          ! Visualization output
          if (viz_evt%occurs()) then
             call fs%get_cell_velocity()
             call viz%write(time=time%t)
+         end if
+
+         ! Checkpoint save
+         if (save_evt%occurs()) then
+            save_checkpoint: block
+               use string, only: rtoa
+               call io%write(dirname='restart/'//trim(case_name)//'/'//trim(adjustl(rtoa(time%t))),time=time%t,step=time%n)
+            end block save_checkpoint
          end if
 
          ! Monitoring
@@ -613,9 +801,17 @@ contains
             call dfile%write()
             call consfile%write()
             call cflfile%write()
+            call gridfile%write()
+            call tfile%write()
          end if
 
       end do
+
+      ! Save the final checkpoint
+      save_final_checkpoint: block
+         use string, only: rtoa
+         call io%write(dirname='restart/'//trim(case_name)//'/'//trim(adjustl(rtoa(time%t))),time=time%t,step=time%n)
+      end block save_final_checkpoint
 
    end subroutine simulation_run
 
@@ -645,22 +841,61 @@ contains
       if (bad.ne.0) call die('Nonfinite state or negative phasic mass: reduce dt/CFL')
    end subroutine check_state
 
+   !> On restart, root drops the rows of monitor file name past the restart step; returns true if there is a file to append to
+   function restart_monitor(name) result(append)
+      use string, only: str_long
+      implicit none
+      character(len=*), intent(in) :: name
+      logical :: append
+      character(len=str_long) :: line
+      integer :: ifile,iscr,ios,step
+      append=.false.
+      if (.not.restarted.or..not.amr%amRoot) return
+      inquire(file='monitor/'//trim(name),exist=append)
+      if (.not.append) return
+      ! Copy header lines and rows up to the restart step to a scratch file
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='old',action='read')
+      open(newunit=iscr,form='formatted',status='scratch',action='readwrite')
+      do
+         read(ifile,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         read(line,*,iostat=ios) step
+         if (ios.ne.0.or.step.le.restart_step) write(iscr,'(a)') trim(line)
+      end do
+      close(ifile)
+      ! Write them back over the monitor file
+      rewind(iscr)
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='replace',action='write')
+      do
+         read(iscr,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         write(ifile,'(a)') trim(line)
+      end do
+      close(ifile)
+      close(iscr)
+   end function restart_monitor
+
    !> Finalize the NGA2 simulation
    subroutine simulation_final
       implicit none
       call time%finalize()
       call amr%finalize()
+      call regrid_evt%finalize()
       call fs%finalize()
       call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
       call liquid%finalize()
       call gas%finalize()
       call viz%finalize()
       call viz_evt%finalize()
+      call save_evt%finalize()
+      call io%finalize()
       call mon_evt%finalize()
       call mfile%finalize()
       call dfile%finalize()
       call cflfile%finalize()
       call consfile%finalize()
+      call gridfile%finalize()
+      call tfile%finalize()
    end subroutine simulation_final
 
 end module simulation

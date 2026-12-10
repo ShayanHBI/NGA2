@@ -14,6 +14,7 @@ module relax_igmix_sg_class
 
    public :: relax_igmix_sg
    public :: Prelax,PTrelax,PTgrelax,PThybrid
+   public :: CAV_CONSTANT,CAV_CNT,CAV_FUNCTION
    public :: Mv,Ma
    public :: apply   !< Exported so extensions can call it on their own polymorphic this (this%relax_igmix_sg%apply loses dispatch)
    ! debug: (dbg_i,dbg_j,dbg_k) identifies the cell CURRENTLY being traced; caller sets it to
@@ -39,6 +40,11 @@ module relax_igmix_sg_class
    integer, parameter :: PTrelax =2   !< Mechanical + thermal
    integer, parameter :: PTgrelax=3   !< Mechanical + thermal + chemical/phase change
    integer, parameter :: PThybrid=4   !< Mechanical below Tratmax temperature contrast, mechanical+thermal above
+
+   !> Cavitation threshold model enum
+   integer, parameter :: CAV_CONSTANT=1   !< Constant p_cav
+   integer, parameter :: CAV_CNT     =2   !< Classical nucleation theory for water (De Andrade et al. 2021, eqs. 11 and 17), SI units
+   integer, parameter :: CAV_FUNCTION=3   !< Case-supplied user_p_cav(T_l)
 
    !> Case-supplied cavitation threshold as a function of the liquid temperature
    abstract interface
@@ -73,6 +79,9 @@ module relax_igmix_sg_class
       logical  :: do_nucleate=.true.       !< Seed opposite phase in near-pure metastable cells (cavitation/condensation)
       real(WP) :: p_cav=huge(1.0_WP)       !< Cavitation delay: nucleate only when pL < p_cav (default: nucleate at p_sat)
       procedure(p_cav_func), pointer, nopass :: user_p_cav=>null() !< Optional p_cav(T_l), replaces p_cav when set
+      integer  :: cav_model=CAV_CONSTANT   !< Cavitation threshold model; CAV_CONSTANT and CAV_FUNCTION use user_p_cav if set, p_cav otherwise
+      real(WP) :: cav_lambda=1.0_WP        !< CNT water-quality factor on Psi (1: clean water)
+      real(WP) :: cav_Vtau=8.65e-17_WP     !< CNT stretched volume times tension duration [m^3 s] (De Andrade 2021 V0*tN)
       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
@@ -1488,16 +1497,45 @@ contains
       end subroutine resid_all_liquid
    end subroutine pTg_relax
 
-   !> Cavitation threshold at liquid temperature T: the case function if set, the constant p_cav otherwise
+   !> Cavitation threshold at liquid temperature T: CNT if selected, else the case function if set, else the constant p_cav
    real(WP) function get_p_cav(this,T)
       implicit none
-      class(relax_igmix_sg), intent(in) :: this
+      class(relax_igmix_sg), intent(inout) :: this
       real(WP), intent(in) :: T
-      if (associated(this%user_p_cav)) then
+      if (this%cav_model.eq.CAV_CNT) then
+         get_p_cav=cnt_p_cav()
+      else if (associated(this%user_p_cav)) then
          get_p_cav=this%user_p_cav(T)
       else
          get_p_cav=this%p_cav
       end if
+   contains
+      !> De Andrade et al. (2021) eqs. 11 and 17, SI units
+      real(WP) function cnt_p_cav() result(pcav)
+         real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,NA=6.02214076e23_WP
+         real(WP), parameter :: Tc=647.096_WP
+         real(WP) :: psat,rhol,rhov,tau,sig,Psi,m,J0,zeta,y(this%gas%ns)
+         logical  :: conv
+         ! No barrier without a saturation state or above the critical point: fall back to the constant p_cav
+         pcav=this%p_cav
+         tau=1.0_WP-T/Tc
+         if (tau.le.0.0_WP) return
+         call this%get_psat(T,psat,conv)
+         if (.not.conv) return
+         ! Coexisting densities at (p_sat,T) from the phase EOS
+         y=0.0_WP; y(this%indV)=1.0_WP
+         rhol=this%liq%get_rho_from_p_T(p=psat,T=T,y=[1.0_WP])
+         rhov=this%gas%get_rho_from_p_T(p=psat,T=T,y=y)
+         zeta=1.0_WP-rhov/rhol+0.5_WP*(rhov/rhol)**2
+         ! IAPWS R1-76(2014) surface tension and the activity factor Psi (eq. 17)
+         sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
+         Psi=this%cav_lambda*(0.4869_WP-6.1425e-4_WP*T)
+         ! Kinetic prefactor J0=(rho_l/m)*sqrt(2*Psi*sigma/(pi*m)), m the molecular mass
+         m=Mv/NA
+         J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
+         ! Eq. 11: p_cav=p_sat-(1/zeta)*[16*pi*(Psi*sigma)^3/(3*kB*T*ln(J0*Vtau))]^(1/2)
+         pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*kB*T*log(J0*this%cav_Vtau)))/zeta
+      end function cnt_p_cav
    end function get_p_cav
 
    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
