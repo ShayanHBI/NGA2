@@ -1,5 +1,5 @@
 """2D drop in its own superheated vapor: R(t) and vapor T(r) of several resolutions against the quasi-steady solution.
-Usage: python plot_mesh_study.py [--height-cm H] [cases, default dropvap_nx16 dropvap_nx32 dropvap_nx64; AMR cases e.g. dropvap_nx32_lvl2]  ->  mesh_study[_Hcm].pdf/.png
+Usage: python plot_mesh_study.py [--height-cm H] [cases, default drp_nx16 drp_nx32 drp_nx64; AMR cases e.g. drp_nx32_lvl2]  ->  mesh_study[_Hcm].pdf/.png
 --height-cm H: figure drawn H cm tall (same aspect); text, lines and markers scale by sqrt(H/9.65) to stay legible"""
 import sys
 from math import log, sqrt
@@ -15,7 +15,7 @@ ARGS = sys.argv[1:]
 HCM = None
 if "--height-cm" in ARGS:
     i = ARGS.index("--height-cm"); HCM = float(ARGS[i+1]); del ARGS[i:i+2]
-CASES = ARGS or ["dropvap_nx16", "dropvap_nx32", "dropvap_nx64"]
+CASES = ARGS or ["drp_nx16", "drp_nx32", "drp_nx64"]
 OUT = "mesh_study"+(f"_{HCM:g}cm" if HCM else "")
 # Figure scale G (height / 3.8 in) and text/line/marker scale S
 G = HCM/(3.8*2.54) if HCM else 1.0

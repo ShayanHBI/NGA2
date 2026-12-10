@@ -540,10 +540,12 @@ contains
             call param_read('Cavitation pressure threshold',pl_cav)
             select case (trim(pl_cav))
             case ('CNT')
-               ! CNT threshold: water constant lambda and stretched volume times tension duration Vtau [m^3 s], no defaults
+               ! CNT threshold: stretched volume times tension duration Vtau [m^3 s], no default
                relax_model%cav_model=CAV_CNT
-               call param_read('Cavitation lambda',relax_model%cav_lambda)
                call param_read('Cavitation Vtau',relax_model%cav_Vtau)
+               ! Activity factor Psi=a-b*T[K] of the water (default: De Andrade 2021 eq. 17)
+               call param_read('Cavitation Psi a',relax_model%cav_psi_a,default=relax_model%cav_psi_a)
+               call param_read('Cavitation Psi b',relax_model%cav_psi_b,default=relax_model%cav_psi_b)
             case default
                read(pl_cav,*) relax_model%p_cav
             end select

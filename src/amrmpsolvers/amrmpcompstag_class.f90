@@ -92,6 +92,7 @@ module amrmpcompstag_class
       type(amrdata) :: visc                              !< Dynamic viscosity
       type(amrdata) :: beta                              !< Bulk viscosity
       type(amrdata) :: diffL,diffG                       !< Phasic heat diffusivities
+      type(amrdata) :: rhoDG                             !< Gas species mass diffusivity rho*D [kg/(m.s)]
 
       ! Fluxes for get_dQdt
       type(amrex_multifab), dimension(:), allocatable :: Fx,Fy,Fz     !< Phasic mass and internal energy fluxes (faces)
@@ -448,23 +449,27 @@ contains
       call this%beta%initialize (amr,name='beta' ,ncomp=1,ng=1); this%beta%parent =>this
       call this%diffL%initialize(amr,name='diffL',ncomp=1,ng=1); this%diffL%parent=>this
       call this%diffG%initialize(amr,name='diffG',ncomp=1,ng=1); this%diffG%parent=>this
+      call this%rhoDG%initialize(amr,name='rhoDG',ncomp=1,ng=1); this%rhoDG%parent=>this
       if (.not.amr%xper) then
          this%visc%lo_bc(1,1) =amrex_bc_foextrap; this%visc%hi_bc(1,1) =amrex_bc_foextrap
          this%beta%lo_bc(1,1) =amrex_bc_foextrap; this%beta%hi_bc(1,1) =amrex_bc_foextrap
          this%diffL%lo_bc(1,1)=amrex_bc_foextrap; this%diffL%hi_bc(1,1)=amrex_bc_foextrap
          this%diffG%lo_bc(1,1)=amrex_bc_foextrap; this%diffG%hi_bc(1,1)=amrex_bc_foextrap
+         this%rhoDG%lo_bc(1,1)=amrex_bc_foextrap; this%rhoDG%hi_bc(1,1)=amrex_bc_foextrap
       end if
       if (.not.amr%yper) then
          this%visc%lo_bc(2,1) =amrex_bc_foextrap; this%visc%hi_bc(2,1) =amrex_bc_foextrap
          this%beta%lo_bc(2,1) =amrex_bc_foextrap; this%beta%hi_bc(2,1) =amrex_bc_foextrap
          this%diffL%lo_bc(2,1)=amrex_bc_foextrap; this%diffL%hi_bc(2,1)=amrex_bc_foextrap
          this%diffG%lo_bc(2,1)=amrex_bc_foextrap; this%diffG%hi_bc(2,1)=amrex_bc_foextrap
+         this%rhoDG%lo_bc(2,1)=amrex_bc_foextrap; this%rhoDG%hi_bc(2,1)=amrex_bc_foextrap
       end if
       if (.not.amr%zper) then
          this%visc%lo_bc(3,1) =amrex_bc_foextrap; this%visc%hi_bc(3,1) =amrex_bc_foextrap
          this%beta%lo_bc(3,1) =amrex_bc_foextrap; this%beta%hi_bc(3,1) =amrex_bc_foextrap
          this%diffL%lo_bc(3,1)=amrex_bc_foextrap; this%diffL%hi_bc(3,1)=amrex_bc_foextrap
          this%diffG%lo_bc(3,1)=amrex_bc_foextrap; this%diffG%hi_bc(3,1)=amrex_bc_foextrap
+         this%rhoDG%lo_bc(3,1)=amrex_bc_foextrap; this%rhoDG%hi_bc(3,1)=amrex_bc_foextrap
       end if
 
       ! Allocate per-level flux workspaces (built in reset_fields when levels are created or remade)
@@ -518,7 +523,7 @@ contains
          call this%Yg%finalize(); call this%Ygold%finalize(); deallocate(this%Ygmin,this%Ygmax)
       end if
       call this%visc%finalize(); call this%beta%finalize()
-      call this%diffL%finalize(); call this%diffG%finalize()
+      call this%diffL%finalize(); call this%diffG%finalize(); call this%rhoDG%finalize()
       call destroy_fluxes(this)
       if (allocated(this%Fx)) deallocate(this%Fx,this%Fy,this%Fz,this%FUx,this%FVy,this%FWz,this%FUy,this%FVx,this%FUz,this%FWx,this%FVz,this%FWy,this%Ex,this%Ey,this%Ez)
       nullify(this%user_init); nullify(this%user_tagging); nullify(this%user_bc); nullify(this%user_vofbc)
@@ -564,7 +569,7 @@ contains
          call this%Yg%setval(val=0.0_WP,lvl=lvl); call this%Ygold%setval(val=0.0_WP,lvl=lvl)
       end if
       call this%visc%setval(val=0.0_WP,lvl=lvl); call this%beta%setval(val=0.0_WP,lvl=lvl)
-      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl)
+      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl); call this%rhoDG%setval(val=0.0_WP,lvl=lvl)
    end subroutine on_init
 
    !> Override on_coarse: create new fine level from coarse
@@ -584,7 +589,7 @@ contains
       ! Momentum and derived variables are reset
       call reset_fields(this,lvl,ba,dm)
       ! No heat conduction on the new level until the user sets the phasic conductivities
-      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl)
+      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl); call this%rhoDG%setval(val=0.0_WP,lvl=lvl)
    end subroutine on_coarse
 
    !> Override on_remake: migrate data on regrid
@@ -606,7 +611,7 @@ contains
       ! Momentum and derived variables are reset
       call reset_fields(this,lvl,ba,dm)
       ! No heat conduction on the remade level until the user sets the phasic conductivities
-      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl)
+      call this%diffL%setval(val=0.0_WP,lvl=lvl); call this%diffG%setval(val=0.0_WP,lvl=lvl); call this%rhoDG%setval(val=0.0_WP,lvl=lvl)
    end subroutine on_remake
 
    !> Override on_clear: delete level
@@ -638,7 +643,7 @@ contains
          call this%Yg%clear_level(lvl); call this%Ygold%clear_level(lvl)
       end if
       call this%visc%clear_level(lvl); call this%beta%clear_level(lvl)
-      call this%diffL%clear_level(lvl); call this%diffG%clear_level(lvl)
+      call this%diffL%clear_level(lvl); call this%diffG%clear_level(lvl); call this%rhoDG%clear_level(lvl)
       call destroy_fluxes(this,lvl)
    end subroutine on_clear
 
@@ -670,7 +675,7 @@ contains
          call this%Yg%reset_level(lvl,ba,dm); call this%Ygold%reset_level(lvl,ba,dm)
       end if
       call this%visc%reset_level(lvl,ba,dm); call this%beta%reset_level(lvl,ba,dm)
-      call this%diffL%reset_level(lvl,ba,dm); call this%diffG%reset_level(lvl,ba,dm)
+      call this%diffL%reset_level(lvl,ba,dm); call this%diffG%reset_level(lvl,ba,dm); call this%rhoDG%reset_level(lvl,ba,dm)
       call build_fluxes(this,lvl,ba,dm)
    end subroutine reset_fields
    !> Build flux mfabs for get_dQdt and get_energy
@@ -1568,7 +1573,8 @@ end subroutine get_cell_velocity
       real(WP) :: dx,dy,dz,dxi,dyi,dzi
       logical :: on_sl
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pQold,pVFold,pPLICold,pPLold,pPGold,pVF,pBand,pRHOLold,pRHOGold
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pYl,pYg
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pYl,pYg,pRhoDG
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pdQdt,pRHOL,pRHOG,pTL,pTG
       type(fab_ptr), dimension(3) :: pVel,pVelold,pF,pM
       integer, dimension(3) :: halo_lo,halo_hi
 
@@ -1841,15 +1847,15 @@ end subroutine get_cell_velocity
          integer :: lvl,i,j,k
          type(amrex_mfiter) :: mfi
          type(amrex_box) :: bx
-         real(WP) :: dxi,dyi,dzi,div,mu,lam,strain,stress,w,cent,conv,rhop,rhom
+         real(WP) :: dxi,dyi,dzi,div,mu,lam,strain,stress,w,cent,conv,rhop,rhom,cL,cG
          real(WP), dimension(3) :: gradU,tii
          real(WP), dimension(-2: 0) :: wxp,wyp,wzp
          real(WP), dimension(-1:+1) :: wxm,wym,wzm
          real(WP), parameter :: eps=1.0e-15_WP
          logical :: bandx,bandy,bandz,efx,efy,efz
-         real(WP), dimension(:,:,:,:), contiguous, pointer :: pU,pV,pW,pRHOL,pRHOG,pPL,pPG,pVisc,pBeta
+         real(WP), dimension(:,:,:,:), contiguous, pointer :: pU,pV,pW,pPL,pPG,pVisc,pBeta
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pRHOIL,pRHOIG
-         real(WP), dimension(:,:,:,:), contiguous, pointer :: pTL,pTG,pDiffL,pDiffG
+         real(WP), dimension(:,:,:,:), contiguous, pointer :: pDiffL,pDiffG
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pFx,pFy,pFz
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pFUx,pFUy,pFUz
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pFVx,pFVy,pFVz
@@ -1881,6 +1887,8 @@ end subroutine get_cell_velocity
                pBeta=>this%beta%mf(lvl)%dataptr(mfi)
                pTL=>this%TL%mf(lvl)%dataptr(mfi); pTG=>this%TG%mf(lvl)%dataptr(mfi)
                pDiffL=>this%diffL%mf(lvl)%dataptr(mfi); pDiffG=>this%diffG%mf(lvl)%dataptr(mfi)
+               pRhoDG=>this%rhoDG%mf(lvl)%dataptr(mfi)
+               pdQdt=>dQdt%mf(lvl)%dataptr(mfi)
                pP=>this%P%mf(lvl)%dataptr(mfi)
                if (this%liq%ns.gt.1) pYl=>this%Yl%mf(lvl)%dataptr(mfi)
                if (this%gas%ns.gt.1) pYg=>this%Yg%mf(lvl)%dataptr(mfi)
@@ -1954,11 +1962,18 @@ end subroutine get_cell_velocity
                      end if
                   end if
                   if (this%conduct_mixed.and.efx) then
-                     if (all(pVF(i-1:i,j,k,1).ge.VFlo).and.all(pTL(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,3)=pFx(i,j,k,3)+cond_weight(pVF(i-1,j,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i-1:i,j,k,1))*dxi*(pTL(i,j,k,1)-pTL(i-1,j,k,1))
-                     if (all(pVF(i-1:i,j,k,1).le.VFhi).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,4)=pFx(i,j,k,4)+cond_weight(1.0_WP-pVF(i-1,j,k,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i-1:i,j,k,1))*dxi*(pTG(i,j,k,1)-pTG(i-1,j,k,1))
+                     cL=0.0_WP; cG=0.0_WP
+                     if (all(pVF(i-1:i,j,k,1).ge.VFlo).and.all(pTL(i-1:i,j,k,1).gt.0.0_WP)) cL=cond_weight(pVF(i-1,j,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i-1:i,j,k,1))*dxi*(pTL(i,j,k,1)-pTL(i-1,j,k,1))
+                     if (all(pVF(i-1:i,j,k,1).le.VFhi).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) cG=cond_weight(1.0_WP-pVF(i-1,j,k,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i-1:i,j,k,1))*dxi*(pTG(i,j,k,1)-pTG(i-1,j,k,1))
+                     pFx(i,j,k,3)=pFx(i,j,k,3)+cL; pFx(i,j,k,4)=pFx(i,j,k,4)+cG
+                     ! A distance-weighted face heats its mixed cell at the cell's common temperature
+                     call dist_share([i-1,j,k],[i,j,k],dxi,cL,cG,bx%lo,bx%hi)
+                     ! Gas species diffusion with the gas conduction weight, within the gas only
+                     if (all(pVF(i-1:i,j,k,1).le.VFhi).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) call gas_diffusion(1,[i,j,k],cond_weight(1.0_WP-pVF(i-1,j,k,1),1.0_WP-pVF(i,j,k,1)),dxi,0.5_WP*sum(pPG(i-1:i,j,k,1)))
                   else if (.not.bandx.and.efx) then
                      if (all(pVF(i-1:i,j,k,1).gt.VFhi).and.all(pTL(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,3)=pFx(i,j,k,3)+0.5_WP*sum(pDiffL(i-1:i,j,k,1))*dxi*(pTL(i,j,k,1)-pTL(i-1,j,k,1))
                      if (all(pVF(i-1:i,j,k,1).lt.VFlo).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,4)=pFx(i,j,k,4)+0.5_WP*sum(pDiffG(i-1:i,j,k,1))*dxi*(pTG(i,j,k,1)-pTG(i-1,j,k,1))
+                     if (all(pVF(i-1:i,j,k,1).lt.VFlo).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) call gas_diffusion(1,[i,j,k],1.0_WP,dxi,0.5_WP*sum(pPG(i-1:i,j,k,1)))
                   end if
                end do; end do; end do
                ! Y-faces
@@ -2006,11 +2021,18 @@ end subroutine get_cell_velocity
                      end if
                   end if
                   if (this%conduct_mixed.and.efy) then
-                     if (all(pVF(i,j-1:j,k,1).ge.VFlo).and.all(pTL(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,3)=pFy(i,j,k,3)+cond_weight(pVF(i,j-1,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i,j-1:j,k,1))*dyi*(pTL(i,j,k,1)-pTL(i,j-1,k,1))
-                     if (all(pVF(i,j-1:j,k,1).le.VFhi).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,4)=pFy(i,j,k,4)+cond_weight(1.0_WP-pVF(i,j-1,k,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i,j-1:j,k,1))*dyi*(pTG(i,j,k,1)-pTG(i,j-1,k,1))
+                     cL=0.0_WP; cG=0.0_WP
+                     if (all(pVF(i,j-1:j,k,1).ge.VFlo).and.all(pTL(i,j-1:j,k,1).gt.0.0_WP)) cL=cond_weight(pVF(i,j-1,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i,j-1:j,k,1))*dyi*(pTL(i,j,k,1)-pTL(i,j-1,k,1))
+                     if (all(pVF(i,j-1:j,k,1).le.VFhi).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) cG=cond_weight(1.0_WP-pVF(i,j-1,k,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i,j-1:j,k,1))*dyi*(pTG(i,j,k,1)-pTG(i,j-1,k,1))
+                     pFy(i,j,k,3)=pFy(i,j,k,3)+cL; pFy(i,j,k,4)=pFy(i,j,k,4)+cG
+                     ! A distance-weighted face heats its mixed cell at the cell's common temperature
+                     call dist_share([i,j-1,k],[i,j,k],dyi,cL,cG,bx%lo,bx%hi)
+                     ! Gas species diffusion with the gas conduction weight, within the gas only
+                     if (all(pVF(i,j-1:j,k,1).le.VFhi).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) call gas_diffusion(2,[i,j,k],cond_weight(1.0_WP-pVF(i,j-1,k,1),1.0_WP-pVF(i,j,k,1)),dyi,0.5_WP*sum(pPG(i,j-1:j,k,1)))
                   else if (.not.bandy.and.efy) then
                      if (all(pVF(i,j-1:j,k,1).gt.VFhi).and.all(pTL(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,3)=pFy(i,j,k,3)+0.5_WP*sum(pDiffL(i,j-1:j,k,1))*dyi*(pTL(i,j,k,1)-pTL(i,j-1,k,1))
                      if (all(pVF(i,j-1:j,k,1).lt.VFlo).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,4)=pFy(i,j,k,4)+0.5_WP*sum(pDiffG(i,j-1:j,k,1))*dyi*(pTG(i,j,k,1)-pTG(i,j-1,k,1))
+                     if (all(pVF(i,j-1:j,k,1).lt.VFlo).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) call gas_diffusion(2,[i,j,k],1.0_WP,dyi,0.5_WP*sum(pPG(i,j-1:j,k,1)))
                   end if
                end do; end do; end do
                ! Z-faces
@@ -2058,11 +2080,18 @@ end subroutine get_cell_velocity
                      end if
                   end if
                   if (this%conduct_mixed.and.efz) then
-                     if (all(pVF(i,j,k-1:k,1).ge.VFlo).and.all(pTL(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,3)=pFz(i,j,k,3)+cond_weight(pVF(i,j,k-1,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i,j,k-1:k,1))*dzi*(pTL(i,j,k,1)-pTL(i,j,k-1,1))
-                     if (all(pVF(i,j,k-1:k,1).le.VFhi).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,4)=pFz(i,j,k,4)+cond_weight(1.0_WP-pVF(i,j,k-1,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i,j,k-1:k,1))*dzi*(pTG(i,j,k,1)-pTG(i,j,k-1,1))
+                     cL=0.0_WP; cG=0.0_WP
+                     if (all(pVF(i,j,k-1:k,1).ge.VFlo).and.all(pTL(i,j,k-1:k,1).gt.0.0_WP)) cL=cond_weight(pVF(i,j,k-1,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i,j,k-1:k,1))*dzi*(pTL(i,j,k,1)-pTL(i,j,k-1,1))
+                     if (all(pVF(i,j,k-1:k,1).le.VFhi).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) cG=cond_weight(1.0_WP-pVF(i,j,k-1,1),1.0_WP-pVF(i,j,k,1))*0.5_WP*sum(pDiffG(i,j,k-1:k,1))*dzi*(pTG(i,j,k,1)-pTG(i,j,k-1,1))
+                     pFz(i,j,k,3)=pFz(i,j,k,3)+cL; pFz(i,j,k,4)=pFz(i,j,k,4)+cG
+                     ! A distance-weighted face heats its mixed cell at the cell's common temperature
+                     call dist_share([i,j,k-1],[i,j,k],dzi,cL,cG,bx%lo,bx%hi)
+                     ! Gas species diffusion with the gas conduction weight, within the gas only
+                     if (all(pVF(i,j,k-1:k,1).le.VFhi).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) call gas_diffusion(3,[i,j,k],cond_weight(1.0_WP-pVF(i,j,k-1,1),1.0_WP-pVF(i,j,k,1)),dzi,0.5_WP*sum(pPG(i,j,k-1:k,1)))
                   else if (.not.bandz.and.efz) then
                      if (all(pVF(i,j,k-1:k,1).gt.VFhi).and.all(pTL(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,3)=pFz(i,j,k,3)+0.5_WP*sum(pDiffL(i,j,k-1:k,1))*dzi*(pTL(i,j,k,1)-pTL(i,j,k-1,1))
                      if (all(pVF(i,j,k-1:k,1).lt.VFlo).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,4)=pFz(i,j,k,4)+0.5_WP*sum(pDiffG(i,j,k-1:k,1))*dzi*(pTG(i,j,k,1)-pTG(i,j,k-1,1))
+                     if (all(pVF(i,j,k-1:k,1).lt.VFlo).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) call gas_diffusion(3,[i,j,k],1.0_WP,dzi,0.5_WP*sum(pPG(i,j,k-1:k,1)))
                   end if
                end do; end do; end do
                ! xy-edge (FUy, FVx): convection (centered, or band interpolant) and shear stress
@@ -2244,8 +2273,73 @@ end subroutine get_cell_velocity
          implicit none
          real(WP), intent(in) :: a1,a2
          cond_weight=min(a1,a2)
-         if (this%conduct_dist.and.max(a1,a2).gt.VFhi.and.cond_weight.le.VFhi.and.cond_weight.ge.this%conduct_dist_min) cond_weight=1.0_WP/(0.5_WP+cond_weight)
+         if (dist_face(a1,a2)) cond_weight=1.0_WP/(0.5_WP+cond_weight)
       end function cond_weight
+
+      !> True on a face between a pure cell and a mixed cell, of phase fractions a1,a2, that takes the distance weight
+      logical function dist_face(a1,a2)
+         implicit none
+         real(WP), intent(in) :: a1,a2
+         dist_face=this%conduct_dist.and.max(a1,a2).gt.VFhi.and.min(a1,a2).le.VFhi.and.min(a1,a2).ge.this%conduct_dist_min
+      end function dist_face
+
+      !> On a distance-weighted face between cells c1 (lower) and c2 (upper) with conduction increments cL,cG, the mixed cell
+      !> (in tile tlo:thi) shares the heat it receives between its phases in proportion to their heat capacities
+      subroutine dist_share(c1,c2,inv_d,cL,cG,tlo,thi)
+         implicit none
+         integer, dimension(3), intent(in) :: c1,c2,tlo,thi
+         real(WP), intent(in) :: inv_d,cL,cG
+         integer :: ph,i,j,k
+         real(WP) :: h,CapL,CapG,fo
+         real(WP), dimension(2) :: a1,a2,c
+         a1=[pVF(c1(1),c1(2),c1(3),1),1.0_WP-pVF(c1(1),c1(2),c1(3),1)]
+         a2=[pVF(c2(1),c2(2),c2(3),1),1.0_WP-pVF(c2(1),c2(2),c2(3),1)]
+         c=[cL,cG]
+         do ph=1,2
+            if (c(ph).eq.0.0_WP.or..not.dist_face(a1(ph),a2(ph))) cycle
+            ! Mixed cell (smaller fraction of phase ph) and the heat it receives through phase ph
+            if (a1(ph).lt.a2(ph)) then
+               i=c1(1); j=c1(2); k=c1(3); h=+inv_d*c(ph)
+            else
+               i=c2(1); j=c2(2); k=c2(3); h=-inv_d*c(ph)
+            end if
+            if (any([i,j,k].lt.tlo).or.any([i,j,k].gt.thi)) cycle
+            ! Phasic heat capacities per unit cell volume
+            CapL=0.0_WP; CapG=0.0_WP
+            if (pRHOL(i,j,k,1).gt.0.0_WP.and.pTL(i,j,k,1).gt.0.0_WP) CapL=pVF(i,j,k,1)*pRHOL(i,j,k,1)*this%liq%get_cv_from_rho_T(rho=pRHOL(i,j,k,1),T=pTL(i,j,k,1),y=cached_y(this%liq%ns,pYl,i,j,k))
+            if (pRHOG(i,j,k,1).gt.0.0_WP.and.pTG(i,j,k,1).gt.0.0_WP) CapG=(1.0_WP-pVF(i,j,k,1))*pRHOG(i,j,k,1)*this%gas%get_cv_from_rho_T(rho=pRHOG(i,j,k,1),T=pTG(i,j,k,1),y=cached_y(this%gas%ns,pYg,i,j,k))
+            if (CapL+CapG.le.0.0_WP) cycle
+            ! Hand the other phase its share of h: Q(2+ph) is phase ph's energy, Q(5-ph) the other's
+            fo=merge(CapG,CapL,ph.eq.1)/(CapL+CapG)
+            pdQdt(i,j,k,2+ph)=pdQdt(i,j,k,2+ph)-fo*h
+            pdQdt(i,j,k,5-ph)=pdQdt(i,j,k,5-ph)+fo*h
+         end do
+      end subroutine dist_share
+
+      !> Gas species diffusion on the b-face of cell n with weight wg: Fick flux wg*rhoD*dY/dx of each transported species and
+      !> the interdiffusion enthalpy flux into the gas energy, with partial enthalpies at the face pressure pf, T and y
+      subroutine gas_diffusion(b,n,wg,inv_d,pf)
+         implicit none
+         integer, intent(in) :: b
+         integer, dimension(3), intent(in) :: n
+         real(WP), intent(in) :: wg,inv_d,pf
+         real(WP), dimension(this%gas%ns) :: yf,hk
+         real(WP) :: coef,fluxY
+         integer :: s,ns
+         integer, dimension(3) :: m
+         ns=this%gas%ns
+         if (ns.eq.1) return
+         m=n-eu(:,b)
+         coef=wg*0.5_WP*(pRhoDG(m(1),m(2),m(3),1)+pRhoDG(n(1),n(2),n(3),1))*inv_d
+         if (coef.eq.0.0_WP) return
+         yf(1:ns-1)=0.5_WP*(pYg(m(1),m(2),m(3),:)+pYg(n(1),n(2),n(3),:)); yf(ns)=max(0.0_WP,1.0_WP-sum(yf(1:ns-1)))
+         call this%gas%get_hk_from_p_T(p=pf,T=0.5_WP*(pTG(m(1),m(2),m(3),1)+pTG(n(1),n(2),n(3),1)),y=yf,hk=hk)
+         do s=1,ns-1
+            fluxY=coef*(pYg(n(1),n(2),n(3),s)-pYg(m(1),m(2),m(3),s))
+            pM(b)%p(n(1),n(2),n(3),this%Yg_lo+s-1)=pM(b)%p(n(1),n(2),n(3),this%Yg_lo+s-1)+fluxY
+            pM(b)%p(n(1),n(2),n(3),4)=pM(b)%p(n(1),n(2),n(3),4)+fluxY*(hk(s)-hk(ns))
+         end do
+      end subroutine gas_diffusion
 
       !> Species fluxes of phase ph (1 liquid, 2 gas) on b-face n from its mass flux and WENO mass fractions (zero for the
       !> other phase), and the face compositions yp (from the minus side) and ym (from the plus side)
@@ -3623,7 +3717,7 @@ end subroutine get_cell_velocity
       type(amrex_box) :: bx
       integer :: lvl,i,j,k,ierr
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pP,pU,pV,pW,pVisc,pBeta,pC
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pRHOL,pRHOG,pIL,pIG,pDiffL,pDiffG,pYl,pYg
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pRHOL,pRHOG,pIL,pIG,pDiffL,pDiffG,pYl,pYg,pRhoDG
       real(WP) :: dxi,dyi,dzi,rho,conv,pgrad,viscmax,alpha_heat
       pYl=>null(); pYg=>null()
       ! Get convective CFL from parent
@@ -3655,6 +3749,7 @@ end subroutine get_cell_velocity
             pRHOL=>this%RHOL%mf(lvl)%dataptr(mfi); pRHOG=>this%RHOG%mf(lvl)%dataptr(mfi)
             pIL=>this%IL%mf(lvl)%dataptr(mfi); pIG=>this%IG%mf(lvl)%dataptr(mfi)
             pDiffL=>this%diffL%mf(lvl)%dataptr(mfi); pDiffG=>this%diffG%mf(lvl)%dataptr(mfi)
+            pRhoDG=>this%rhoDG%mf(lvl)%dataptr(mfi)
             if (this%liq%ns.gt.1) pYl=>this%Yl%mf(lvl)%dataptr(mfi)
             if (this%gas%ns.gt.1) pYg=>this%Yg%mf(lvl)%dataptr(mfi)
             ! Loop over interior tiles
@@ -3667,6 +3762,8 @@ end subroutine get_cell_velocity
                   alpha_heat=pDiffL(i,j,k,1)/max(pRHOL(i,j,k,1)*this%liq%get_cv_from_rho_e(rho=pRHOL(i,j,k,1),e=pIL(i,j,k,1),y=cached_y(this%liq%ns,pYl,i,j,k)),tiny(1.0_WP))
                else if (pVF(i,j,k,1).lt.VFlo.and.pRHOG(i,j,k,1).gt.0.0_WP) then
                   alpha_heat=pDiffG(i,j,k,1)/max(pRHOG(i,j,k,1)*this%gas%get_cv_from_rho_e(rho=pRHOG(i,j,k,1),e=pIG(i,j,k,1),y=cached_y(this%gas%ns,pYg,i,j,k)),tiny(1.0_WP))
+                  ! Species diffusivity D=rhoD/rhoG if larger
+                  if (this%gas%ns.gt.1) alpha_heat=max(alpha_heat,pRhoDG(i,j,k,1)/pRHOG(i,j,k,1))
                end if
                ! Viscous CFL with the longitudinal coefficient (beta+4*visc/3)/rho, or the thermal diffusivity if larger
                viscmax=max((pBeta(i,j,k,1)+4.0_WP*pVisc(i,j,k,1)/3.0_WP)/rho,alpha_heat)

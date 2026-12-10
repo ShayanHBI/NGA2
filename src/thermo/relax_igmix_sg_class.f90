@@ -80,8 +80,9 @@ module relax_igmix_sg_class
       real(WP) :: p_cav=huge(1.0_WP)       !< Cavitation delay: nucleate only when pL < p_cav (default: nucleate at p_sat)
       procedure(p_cav_func), pointer, nopass :: user_p_cav=>null() !< Optional p_cav(T_l), replaces p_cav when set
       integer  :: cav_model=CAV_CONSTANT   !< Cavitation threshold model; CAV_CONSTANT and CAV_FUNCTION use user_p_cav if set, p_cav otherwise
-      real(WP) :: cav_lambda=1.0_WP        !< CNT water-quality factor on Psi (1: clean water)
       real(WP) :: cav_Vtau=8.65e-17_WP     !< CNT stretched volume times tension duration [m^3 s] (De Andrade 2021 V0*tN)
+      real(WP) :: cav_psi_a=0.4869_WP      !< CNT activity factor Psi=a-b*T[K] (De Andrade 2021 eq. 17): intercept
+      real(WP) :: cav_psi_b=6.1425e-4_WP   !< CNT activity factor slope b [1/K]
       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
@@ -1527,9 +1528,9 @@ contains
          rhol=this%liq%get_rho_from_p_T(p=psat,T=T,y=[1.0_WP])
          rhov=this%gas%get_rho_from_p_T(p=psat,T=T,y=y)
          zeta=1.0_WP-rhov/rhol+0.5_WP*(rhov/rhol)**2
-         ! IAPWS R1-76(2014) surface tension and the activity factor Psi (eq. 17)
+         ! IAPWS R1-76(2014) surface tension and the activity factor Psi (eq. 17), held at its 110 C value above 110 C (p. 2875)
          sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
-         Psi=this%cav_lambda*(0.4869_WP-6.1425e-4_WP*T)
+         Psi=this%cav_psi_a-this%cav_psi_b*min(T,383.15_WP)
          ! Kinetic prefactor J0=(rho_l/m)*sqrt(2*Psi*sigma/(pi*m)), m the molecular mass
          m=Mv/NA
          J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))

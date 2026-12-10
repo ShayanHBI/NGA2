@@ -403,7 +403,7 @@ contains
          call param_read('Base nx',nx)
          call param_read('Max level',maxlvl)
          call param_read('Run label',run_label,default='')
-         case_name='dropvap_nx'//trim(itoa(nx))
+         case_name='drp_nx'//trim(itoa(nx))
          ! AMR runs carry their number of levels, single-level runs keep the base name
          if (maxlvl.gt.0) case_name=trim(case_name)//'_lvl'//trim(itoa(maxlvl))
          if (len_trim(run_label).gt.0) case_name=trim(case_name)//'_'//trim(run_label)

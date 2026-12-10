@@ -1,5 +1,5 @@
 """2D drop in its own superheated vapor: droplet_vapor_stag monitors and vapor temperature vs the quasi-steady solution.
-Usage: python plot_drop.py [case, default dropvap_nx64_test]  ->  <case>.pdf (diagnostics); mesh study figure: plot_mesh_study.py"""
+Usage: python plot_drop.py [case, default drp_nx64_test]  ->  <case>.pdf (diagnostics); mesh study figure: plot_mesh_study.py"""
 import sys
 from math import log, sqrt
 from pathlib import Path
@@ -10,7 +10,7 @@ import matplotlib.pyplot as plt
 import yt
 
 HERE = Path(__file__).resolve().parent
-CASE = (sys.argv[1:] or ["dropvap_nx64_test"])[0]
+CASE = (sys.argv[1:] or ["drp_nx64_test"])[0]
 # Must match input: Tsat, far-field superheat, cp_v, h_lg (N10), domain length
 TSAT, DT, CPV, HLG, L = 500.0, 20.0, 2000.0, 1.0e5, 2.0e-3
 B, RE = CPV*DT/HLG, sqrt(2.0)*L
