@@ -52,7 +52,8 @@ class Model:
          YG,Yr,tg,tl=parts(th)
          return -Yr/((1.0-YG)*c.Le*c.Ja)-tg+c.K*tl
       thhi=(self.Tmax-c.Td0)/(c.Te-c.Td0)
-      th=brentq(res,-5.0,thhi,xtol=1e-14,rtol=1e-14)
+      # lower bracket at T=250 K (the fitted solver curve has ln T)
+      th=brentq(res,(250.0-c.Td0)/(c.Te-c.Td0),thhi,xtol=1e-14,rtol=1e-14)
       YG,Yr,tg,tl=parts(th)
       Rdot=Yr/((1.0-YG)*c.Le*c.X)
       return th,YG,Rdot
@@ -103,7 +104,76 @@ class Model:
       self.TG=np.array(TG); self.YG=np.array(YG); self.y=s.y
       return self
 
-if __name__=='__main__':
+def read_input(fname):
+   """Key : value pairs of an NGA2 input file (comments after '#' or '!' dropped)."""
+   d={}
+   for line in open(fname):
+      line=line.split('#')[0].split('!')[0]
+      if ':' in line:
+         k,v=line.split(':',1); d[k.strip()]=v.strip()
+   return d
+
+def solver_ysat(fname):
+   """Y_sat(T) of the NGA2 case: relax_igmix_sg get_pvsat with the liquid at the case pressure, T shifted by S,
+   Raoult with the solver's molar masses."""
+   d=read_input(fname); g=lambda k: float(d[k])
+   p=g('Pressure'); S=g('Temperature shift')
+   cvL=g('Liquid cv'); cpL=g('Liquid gamma')*cvL; cvV=g('Vapor cv'); cpV=g('Vapor gamma')*cvV; RV=cpV-cvV
+   AS=(cpL-cpV+g('Vapor qp')-g('Liquid qp'))/RV; BS=(g('Liquid q')-g('Vapor q'))/RV; CS=(cpV-cpL)/RV; DS=(cpL-cvL)/RV
+   def Ysat(T):
+      Tm=T+S; x=min(np.exp(AS+BS/Tm+CS*np.log(Tm)+DS*np.log(p+g('Liquid pinf')))/p,0.999)
+      return x*MV/(x*MV+(1.0-x)*MA)
+   return Ysat
+
+# Molar masses of relax_igmix_sg_class
+MV=0.0180153; MA=0.02897
+
+def scaled_case(fname,**phys):
+   """Reference case of the NGA2 input: Te, Td0, R0, r_e/R0, X from the input, real k, cp, h_lg, D (Case defaults unless given
+   in phys), solver Y_sat."""
+   d=read_input(fname); g=lambda k: float(d[k])
+   return Case(Te=g('Gas temperature'),Td0=g('Drop temperature'),R0=g('Drop radius'),re_R0=float(d.get('Outer radius / R0',4.0)),
+               rho_l=g('Density ratio')*1.226,Mv=MV,Ma=MA,Ysat=solver_ysat(fname),**phys)
+
+def profiles(M,k,r):
+   """Real T and Y at radii r (r/R0 scaled by the caller) of output k: liquid theta(r/R), gas on zeta=(r-R)/(re-R)."""
+   c=M.c; thl,thg,Y,R=M.unpack(M.y[:,k]); thG=(M.TG[k]-c.Td0)/(c.Te-c.Td0); YG=M.YG[k]
+   th=np.where(r<R,np.interp(r/R,M.zl,np.append(thl,thG)),
+               np.interp((r-R)/(c.re_R0-R),M.zg,np.concatenate(([thG],thg,[1.0]))))
+   Yr=np.where(r<R,YG,np.interp((r-R)/(c.re_R0-R),M.zg,np.concatenate(([YG],Y,[c.Ye]))))
+   return c.Td0+th*(c.Te-c.Td0),Yr
+
+def write_table(M,fname,S,nr=201):
+   """Boundary/reference table: line 2 nt nr R0 re X Te Td0 S; line 3 radii [m]; rows t R T_Gamma Y_Gamma T(r)+S Y(r)."""
+   c=M.c; r=np.linspace(0.0,c.re_R0,nr)
+   with open(fname,'w') as f:
+      f.write('# water_model.py table: t [s], R [m], T_Gamma+S [K], Y_Gamma, T(r)+S [K], Y(r)\n')
+      f.write(f'{len(M.t)} {nr} {c.R0:.15e} {c.re_R0*c.R0:.15e} {c.X:.15e} {c.Te:.15e} {c.Td0:.15e} {S:.15e}\n')
+      f.write(' '.join(f'{v:.15e}' for v in r*c.R0)+'\n')
+      for k in range(len(M.t)):
+         T,Y=profiles(M,k,r)
+         f.write(' '.join(f'{v:.15e}' for v in np.concatenate(([M.t[k],M.R[k]*c.R0,M.TG[k]+S,M.YG[k]],T+S,Y)))+'\n')
+
+if __name__=='__main__' and len(__import__('sys').argv)>1:
+   import argparse
+   ap=argparse.ArgumentParser(description='Reference model of an NGA2 case input, and its boundary table')
+   ap.add_argument('input'); ap.add_argument('--table',default=None)
+   ap.add_argument('--tend',type=float,default=0.06); ap.add_argument('--nout',type=int,default=2401)
+   ap.add_argument('--Nl',type=int,default=80); ap.add_argument('--Ng',type=int,default=320)
+   ap.add_argument('--d2stop',type=float,default=0.15)
+   ap.add_argument('--nr',type=int,default=201,help='table radii from 0 to r_e')
+   # Real properties of the fictitious fluid (defaults: Tanguy 2007 Table 1)
+   for k in ('hlg','D','k_l','cp_l'): ap.add_argument('--'+k,type=float,default=None)
+   a=ap.parse_args()
+   phys={k:getattr(a,k) for k in ('hlg','D','k_l','cp_l') if getattr(a,k) is not None}
+   c=scaled_case(a.input,**phys); S=float(read_input(a.input)['Temperature shift'])
+   M=Model(c,Nl=a.Nl,Ng=a.Ng).solve(a.tend,nout=a.nout,d2_stop=a.d2stop)
+   print(f"groups {({k2:round(v,5) for k2,v in c.groups().items()})}  t_d={c.t_d:.3e}s  steps {len(M.t)}  t_end={M.t[-1]:.4e}")
+   for d2 in (0.9,0.75,0.5,0.25,0.2):
+      if M.R[-1]**2<=d2:
+         j=np.argmax(M.R**2<=d2); print(f"   (d/d0)^2={d2}: t={M.t[j]:.5f}  TG={M.TG[j]:.3f}  YG={M.YG[j]:.4f}")
+   if a.table: write_table(M,a.table,S,nr=a.nr)
+elif __name__=='__main__':
    import sys, time
    for Te,tend in ((573.0,1.9),(373.0,5.6)):
       c=Case(Te=Te); t0=time.time()

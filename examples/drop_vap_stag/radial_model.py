@@ -132,15 +132,18 @@ def d_eq12(t,rho_l,t0=0.0,dstart=d0):
    return np.array(out)
 
 
-def write_table(m,fname,nr):
-   """psi(r,t) table for the NGA2 outer boundary: header, radii, then t R dR/dt psi(r_1..r_nr) per time."""
+def write_table(m,fname,nr,Td0,Te):
+   """T(r,t), Y(r,t) table for the NGA2 outer boundary: header, radii, then t R T_I Y_I T(r_1..r_nr) Y(r_1..r_nr) per time."""
+   # Heat analogy in the own vapor: T=Td0+(psi-1)*(Te-Td0)/B_T, B_T=psi_e-1; Y=1
    r=np.linspace(0.0,0.5*de,nr)
+   BT=(1.0-Y_e)/(1.0-Y_G)-1.0
    with open(fname,'w') as f:
-      f.write('# Pathak & Raessi (2018) Sec. 4.3 radial model: nt nr R0 re rho_l/rho_g psi_e D; r; then t R dRdt psi(r)\n')
-      f.write(f'{len(m.t)} {nr} {m.R0:.16e} {0.5*de:.16e} {m.rho_l/rho_g:.16e} {(1.0-Y_e)/(1.0-Y_G):.16e} {D:.16e}\n')
+      f.write('# Pathak & Raessi (2018) Sec. 4.3 radial model (heat analogy, own vapor): nt nr R0 re X Te Td0 S; r; then t R T_I Y_I T(r) Y(r)\n')
+      f.write(f'{len(m.t)} {nr} {m.R0:.16e} {0.5*de:.16e} {m.rho_l/rho_g:.16e} {Te:.16e} {Td0:.16e} {0.0:.16e}\n')
       f.write(' '.join(f'{x:.16e}' for x in r)+'\n')
       for k in range(len(m.t)):
-         f.write(f'{m.t[k]:.16e} {m.R[k]:.16e} {m.dRdt[k]:.16e} '+' '.join(f'{x:.12e}' for x in m.psi_of_r(k,r))+'\n')
+         T=Td0+(m.psi_of_r(k,r)-1.0)*(Te-Td0)/BT
+         f.write(f'{m.t[k]:.16e} {m.R[k]:.16e} {Td0:.16e} {1.0:.16e} '+' '.join(f'{x:.16e}' for x in T)+' '+' '.join(f'{1.0:.16e}' for x in r)+'\n')
 
 
 if __name__=='__main__':
@@ -151,6 +154,8 @@ if __name__=='__main__':
    ap.add_argument('--dt',type=float,default=2e-7,help='output interval [s]')
    ap.add_argument('--table',default='',help='write the NGA2 boundary table to this file')
    ap.add_argument('--nr',type=int,default=401)
+   ap.add_argument('--Td0',type=float,default=500.0,help='drop (saturation) temperature of the NGA2 case [K]')
+   ap.add_argument('--Te',type=float,default=505.0,help='far-field vapor temperature of the NGA2 case [K]')
    a=ap.parse_args()
    m=RadialModel(rho_l=a.rho_ratio*rho_g,N=a.N)
    m.solve(a.tend,np.arange(0.0,a.tend*(1.0+1e-12),a.dt))
@@ -159,5 +164,5 @@ if __name__=='__main__':
       k=np.argmin(abs(m.t-tt))
       print(f'  t={m.t[k]:.4e}  (d/d0)^2={m.Rs[k]**2:.6f}  dR/dt={m.dRdt[k]:.6e}')
    if a.table:
-      write_table(m,a.table,a.nr)
+      write_table(m,a.table,a.nr,a.Td0,a.Te)
       print('table written:',a.table)

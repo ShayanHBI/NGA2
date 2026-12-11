@@ -1,0 +1,71 @@
+# Fictitious fast drop in air (Pathak & Raessi 2018 transient model, water_model.py), staggered solver, SI units:
+# 3D octant cube of side r_e/sqrt(3) inscribed in the outer sphere r_e=3*R0, drop at the origin, density ratio 1.5,
+# h_lg=80 kJ/kg, Le=1, cp_l=cp_g, alpha_l=alpha_g/2, drop starting at the wet-bulb plateau of IF97 saturation
+
+# AMR grid (cube); the case tags the interface cells
+Dimension     : 3
+Base nx       : 32
+Max level     : 3
+Regrid nsteps : 50
+
+# Problem (real temperatures; the case adds the temperature shift), outer radius, probes on the x-axis
+Drop radius       : 150e-6
+Outer radius / R0 : 3
+Drop temperature  : 367.1698
+Gas temperature   : 573
+Temperature shift : 700
+Density ratio     : 1.5
+Probe radius 1    : 187.5e-6
+Probe radius 2    : 225e-6
+
+# EOS and transport: fluid_fit/fluid_fit Te=573 Td0=367.1698 TGp=367.1698 YGp=0.720114 X=1.5 hlg=8e4 D=3.752039e-5 kl=0.0345
+# cpl=1000 reR0=3 nx0=24 maxlvl=2 CFL=0.65 CFLa=0.45 clr=1.4 Tflo=352 Tfhi=372 (c_g=36.0, c_l=50.4 m/s, s=0.9391325)
+Pressure     : 1.589164011222752E+03
+Liquid gamma : 1.002537970259448E+00
+Liquid pinf  : 3.076654231983181E+03
+Liquid cv    : 9.367550271118540E+02
+Liquid q     : 0
+Liquid qp    : -6.305296896246826E+01
+Vapor gamma  : 1.001900490046483E+00
+Vapor cv     : 9.373510571568652E+02
+Vapor q      : 7.513059868088418E+04
+Vapor qp     : 0
+Air gamma    : 1.001180991057276E+00
+Air cv       : 9.380246847468622E+02
+Liquid thermal conductivity   : 3.240007068113131E-02
+Gas thermal conductivity      : 4.320009424150841E-02
+Gas rhoD                      : 4.6e-5
+Liquid viscosity              : 2.67e-5
+Gas viscosity                 : 1.78e-5
+Conduction into mixed cells   : .true.
+Interface distance conduction : .true.
+
+# Outer boundary from the reference model (python3 water_model.py input --table drp_fast.ref --hlg 8e4 --D 3.752039e-5
+# --k_l 0.0345 --cp_l 1000 --tend 3e-4 --d2stop 0.005 --nout 3001 --nr 901)
+Reference table : drp_fast.ref
+
+# Initial state: the reference solution at the start time (avoids the singular impulsive start; (d/d0)^2=0.903 at 2 us)
+Initial gas state : reference
+Start time        : 2e-6
+
+# Relaxation: pTg at instantaneous rates; no cavitation, no condensation seeds in the gas
+Relaxation type                    : pTg
+Cavitation pressure threshold      : -1e30
+Condensation temperature tolerance : 1e30
+VF relaxation band                 : 0.49
+Sliver fraction                    : 1e-2
+
+# Time integration: Max dt from CFLv=0.65 in the plateau gas (fluid_fit at 24+2: 2.4147e-8, times (96/256)^2 for 32+3);
+# same fluid as 24+2 for the mesh study, so CFLa drops to ~0.17
+Max dt        : 3.3e-9
+Max CFL       : 0.65
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 3e-4
+
+# Output
+Output period     : 1e-5
+Monitor period    : 1e-16
+Checkpoint period : 2e-5
+Restart from      :
+Run label         :
