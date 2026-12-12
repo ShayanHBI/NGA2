@@ -208,6 +208,17 @@ These link `src/libraries/{precision,material_class,thermorelax_class}.f90` and 
 
 ---
 
+## Context Budget
+
+- **Find before reading**: `grep -n` the routine/label, then read 40–80 lines around it. Never read a file >30 KB whole (e.g. `amrmpcompstag_class.f90`, `relax_igmix_sg_class.f90`, `relaxation_ent_max.tex`, a case `simulation.f90`).
+- **Read each region once per session**; no re-reads after Edit.
+- **Builds, runs, diffs, Python dumps**: redirect to a scratch file and show only `tail`/`grep` of it (≤50 lines per call).
+- **Handoff docs**: read only the START HERE file/block; keep it ≤10 KB, with history in a separate `*_history.md` read only by section on demand.
+- **Plots**: report numbers first; open a PNG only when the visual check matters, downscaled to ≤1000 px (`sips -Z 1000`).
+- **Replies short**; derivations go in the tex/notes file, not in chat.
+
+---
+
 ## Testing
 
 No separate test suite. Tests are example cases (check `monitor/` files and visualization output) and the standalone drivers above.
