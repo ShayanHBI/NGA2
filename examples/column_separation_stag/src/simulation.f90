@@ -349,9 +349,9 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Finite relaxation rates; omitted = instantaneous
-         call param_read('Mechanical relaxation rate',relax_model%MRR,default=huge(1.0_WP))
-         call param_read('Thermal relaxation rate',relax_model%TRR,default=huge(1.0_WP))
-         call param_read('Chemical relaxation rate',relax_model%CRR,default=huge(1.0_WP))
+         call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
+         call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
+         call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, condensation tolerance [K]
          if (trim(relaxation_type).eq.'pTg') then
             call param_read('Cavitation pressure threshold',relax_model%p_cav)

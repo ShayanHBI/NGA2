@@ -1,0 +1,94 @@
+# AMR grid
+Base nx   : 32
+Base ny   : 32
+Base nz   : 1
+Max level : 8
+
+# Regridding parameters
+Regrid nsteps      : 10
+Tag vorticity value   : 0.05
+Tag temperature value : 0.006
+
+# Geometry
+Wall BC : slip
+
+# Sponge zone (relaxation toward the free stream laterally and upstream, distances in D from the drop centre, rate in c_inf/D)
+Sponge radius : 5.0
+Sponge length : 2.0
+Sponge rate   : 1.0
+
+# Relaxation
+Relaxation type                           : pT
+VF relaxation band                        : 0.45
+Cavitation pressure threshold coefficient : 1
+Condensation temperature tolerance        : 100
+Mechanical relaxation rate                : huge
+Thermal relaxation rate                   : huge
+# Thermal relaxation time                   : dt
+# Chemical relaxation rate                  : huge
+# Chemical relaxation time                  : dt
+
+# Local relaxation rates and conduction into interfacial cells
+Film model                    : inversion
+Conduction into mixed cells   : true
+Interface distance conduction : false
+
+# EOS parameters
+# Made-up gas (carrier): c=250 m/s at 350 K (M=0.2), gamma=1.1 keeps viscous heating U^2/(2cp)=0.7 K
+GammaA : 1.1
+Air cv : 1623.38
+# Vapor water
+GammaV   : 1.4963
+Vapor cv : 929.06
+Vapor q  : 2.1442e6
+Vapor qp : 1.9413e4
+# Made-up liquid: rho=1000 kg/m3 and c=250 m/s at 300 K, cp=4019
+GammaL          : 1.05183
+Liquid pinf     : 5.9319e7
+Liquid covolume : 0.0
+Liquid cv       : 3821.2
+Liquid q        : -1.1711e6
+Liquid qp       : 0.0
+
+# Drop and free stream
+Drop diameter    : 1.0e-3
+Uinf             : 50.0
+Gas temperature  : 350.0
+Drop temperature : 300.0
+Gas pressure     : 101325.0
+
+# Initial flow
+Initial flow            : potential
+Initial layer thickness : 1.2e-5
+
+# Surface tension
+Surface tension : 0.072
+
+# Viscous parameters
+Reynolds number        : 3000
+Prandtl number         : 0.71
+Viscosity ratio        : 1.0e4
+Diffusivity ratio      : 25.23
+Sutherland exponent    : 1.5
+Sutherland temperature : 110.4
+Edge viscosity         : harmonic
+
+# Momentum transport in the interface band
+CTU alpha : 0.5
+
+# Time integration
+Max dt        : 5.6e-9
+Max CFL       : 0.6
+Max time      : 8.0e-5
+Subiterations : 3
+
+# Output
+Output period     : 2.5e-6
+Checkpoint period : 2.0e-5
+
+# Restart
+Restart from : 
+
+# Heat-transfer diagnostics
+Diagnostic period     : 2.0e-6
+Interfacial cell dump : false

@@ -64,7 +64,7 @@ d S = \frac pT\,d V + \frac1T\,d E - \sum_{i=1}^{n} \frac{\hat{\mu}_i(p,T)}{T} \
 \end{equation}
 where $\hat{\mu}_i = g_i + R_i T \ln{x_i}$. For the single species liquid phase we have
 \begin{equation}\label{dS_l}
-d S_l = \frac{p_l}{T_l}\,d V_l + \frac1{T_l}\,d E_l - \frac{g_l(p_l,T_l)}{T_l} \,d m_l.
+d S_l = \frac{p_l}{T_l}\,d V_l + \frac1{T_l}\,d E_l - \frac{\mu_l(p_l,T_l)}{T_l} \,d m_l.
 \end{equation}
 For the gas mixture, using ideal gas EOS, we can simplify the entropy differential relation. For pure vapor, at any given $p$ and $T$, equation \eqref{dg} reads
 \begin{equation}
@@ -80,7 +80,7 @@ g_v\left(p_v,T_g\right) - g_v\left(p_g,T_g\right) = R_v T \ln{x_v}.
 \end{equation}
 The above relation can be plugged into equation \eqref{dS} for the ideal gas mixture to get a simplified relation for $dS_g$
 \begin{equation}\label{dS_g}
-d S_g = \frac{p_g}{T_g}\,d V_g + \frac1{T_g}\,d E_g - \frac{g_v(p_v,T_g)}{T_g} \,d m_v.
+d S_g = \frac{p_g}{T_g}\,d V_g + \frac1{T_g}\,d E_g - \frac{\mu_v(p_v,T_g)}{T_g} \,d m_v.
 \end{equation}
 The extensive thermodynamic state for phase $k$ is defined as
 \begin{equation}\label{extensive_state}
@@ -114,7 +114,7 @@ d E_g=-d E_l-\sigma\kappa_c\,d V_l,\qquad d V_g=-d V_l,\qquad d m_v=-d m_l .
 Substituting into $d S=\boldsymbol{y}_l\cdot d\boldsymbol{x}_l+\boldsymbol{y}_g\cdot d\boldsymbol{x}_g$,
 \begin{equation}\label{dS_sigma}
 d S=\Bigl(\frac{p_l}{T_l}-\frac{p_g}{T_g}-\frac{p_{j}}{T_g}\Bigr)d V_l
-+\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)d E_l-\Bigl(\frac{g_l}{T_l}-\frac{g_v}{T_g}\Bigr)d m_l,
++\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)d E_l-\Bigl(\frac{\mu_l}{T_l}-\frac{\mu_v}{T_g}\Bigr)d m_l,
 \end{equation}
 where the interface pressure jump is $p_{j} = \sigma\kappa_c$. In matrix form the constraints read $d\boldsymbol{x}_g=-\boldsymbol{A}\,d\boldsymbol{x}_l$ with
 \begin{equation}\label{A_sigma}
@@ -126,7 +126,7 @@ so that $dS=\boldsymbol{y}_l\cdot d\boldsymbol{x}_l-\boldsymbol{y}_g\cdot\boldsy
 \end{equation}
 which reduces to $\boldsymbol{y}_l-\boldsymbol{y}_g$ for $p_{j}=0$; below, $\boldsymbol{F}$ denotes \eqref{F_sigma}. Equilibrium then requires
 \begin{equation}
-p_l-p_g=p_{j},\qquad T_l=T_g,\qquad g_l(p_l,T)=g_v(p_v,T).
+p_l-p_g=p_{j},\qquad T_l=T_g,\qquad \mu_l(p_l,T)=\mu_v(p_v,T).
 \end{equation}
 The first condition is the Laplace law. The third one keeps its form, but the liquid chemical potential is evaluated at the raised liquid pressure (Kelvin effect).
 
@@ -249,9 +249,9 @@ The components of $\boldsymbol{F}$ are the coefficients of $dV_l$, $dE_l$ and $d
 \begin{equation}\label{F_comp}
 F_1=\frac{p_l}{T_l}-\frac{p_g+p_{j}}{T_g},\qquad
 F_2=\frac1{T_l}-\frac1{T_g},\qquad
-F_3=-\frac{g_l}{T_l}+\frac{g_v}{T_g},
+F_3=-\frac{\mu_l}{T_l}+\frac{\mu_v}{T_g},
 \end{equation}
-with $g_l=g_l(p_l,T_l)$ and $g_v=g_v(p_v,T_g)$. The rows of $\boldsymbol{D}^T$ are $\boldsymbol{d}_M^T$, $\boldsymbol{d}_T^T$, $\boldsymbol{d}_C^T$,
+with $\mu_l=\mu_l(p_l,T_l)$ and $\mu_v=\mu_v(p_v,T_g)$. The rows of $\boldsymbol{D}^T$ are $\boldsymbol{d}_M^T$, $\boldsymbol{d}_T^T$, $\boldsymbol{d}_C^T$,
 \begin{equation}\label{DT}
 \boldsymbol{D}^T=\begin{bmatrix}1&-p_I&0\\0&-1&0\\-v_l&-e_l&-1\end{bmatrix},
 \end{equation}
@@ -273,53 +273,53 @@ and grouping the terms over $T_l$ and over $T_g$,
 
 \emph{Chemical.} Substituting $F_1$, $F_2$ and $F_3$ from \eqref{F_comp},
 \begin{equation}
-\tilde{F}_C=-v_l\Bigl(\frac{p_l}{T_l}-\frac{p_g+p_{j}}{T_g}\Bigr)-e_l\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)+\frac{g_l}{T_l}-\frac{g_v}{T_g},
+\tilde{F}_C=-v_l\Bigl(\frac{p_l}{T_l}-\frac{p_g+p_{j}}{T_g}\Bigr)-e_l\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)+\frac{\mu_l}{T_l}-\frac{\mu_v}{T_g},
 \end{equation}
 and grouping the terms over $T_l$ and over $T_g$,
 \begin{equation}\label{fC_grouped}
-\tilde{F}_C=-\frac{e_l+p_lv_l-g_l}{T_l}+\frac{e_l+(p_g+p_{j})v_l-g_v}{T_g}.
+\tilde{F}_C=-\frac{e_l+p_lv_l-\mu_l}{T_l}+\frac{e_l+(p_g+p_{j})v_l-\mu_v}{T_g}.
 \end{equation}
-By \eqref{hg}, $h_l=e_l+p_lv_l$ and $g_l=h_l-T_ls_l$, so the numerator of the first term is
+By \eqref{hg}, $h_l=e_l+p_lv_l$ and $\mu_l=h_l-T_ls_l$, so the numerator of the first term is
 \begin{equation}
-e_l+p_lv_l-g_l=h_l-g_l=T_ls_l,
+e_l+p_lv_l-\mu_l=h_l-\mu_l=T_ls_l,
 \end{equation}
-and the first term of \eqref{fC_grouped} is $-s_l$. The second term does not simplify the same way, because $v_l$ is multiplied by $p_g+p_{j}$ rather than by $p_l$, and $g_v$ is evaluated at $T_g$.
+and the first term of \eqref{fC_grouped} is $-s_l$. The second term does not simplify the same way, because $v_l$ is multiplied by $p_g+p_{j}$ rather than by $p_l$, and $\mu_v$ is evaluated at $T_g$.
 
 Collecting the three results,
 \begin{equation}\label{f_conj}
 \tilde{F}_M=\frac{p_l-p_I}{T_l}+\frac{p_I-p_g-p_{j}}{T_g},\qquad
 \tilde{F}_T=\frac1{T_g}-\frac1{T_l},\qquad
-\tilde{F}_C=\frac{e_l+(p_g+p_{j})v_l-g_v}{T_g}-s_l.
+\tilde{F}_C=\frac{e_l+(p_g+p_{j})v_l-\mu_v}{T_g}-s_l.
 \end{equation}
 
 \paragraph{Forces of the sequential steps.}
 The literature, e.g.~\cite{Pelanti2022}, writes the three steps in the differences of pressure, temperature and chemical potential,
 \begin{equation}\label{F_seq}
-\hat{F}_M\equiv p_l-p_g-p_{j},\qquad \hat{F}_T\equiv T_l-T_g,\qquad \hat{F}_C\equiv g_l-g_v,
+\hat{F}_M\equiv p_l-p_g-p_{j},\qquad \hat{F}_T\equiv T_l-T_g,\qquad \hat{F}_C\equiv \mu_l-\mu_v,
 \end{equation}
-collected in $\hat{\boldsymbol{F}}\equiv[\hat{F}_M,\hat{F}_T,\hat{F}_C]^T$. With the intensive variables of each phase, $\boldsymbol{z}_l=[p_l,T_l,g_l]^T$ and $\boldsymbol{z}_g=[p_g,T_g,g_v]^T$, $g_v=g_v(p_v,T_g)$,
+collected in $\hat{\boldsymbol{F}}\equiv[\hat{F}_M,\hat{F}_T,\hat{F}_C]^T$. With the intensive variables of each phase, $\boldsymbol{z}_l=[p_l,T_l,\mu_l]^T$ and $\boldsymbol{z}_g=[p_g,T_g,\mu_v]^T$, $\mu_v=\mu_v(p_v,T_g)$,
 \begin{equation}\label{Fhat_def}
 \hat{\boldsymbol{F}}=\boldsymbol{z}_l-\boldsymbol{z}_g-[p_{j},\,0,\,0]^T .
 \end{equation}
 $\hat{\boldsymbol{F}}$ is not $\tilde{\boldsymbol{F}}$: $\tilde{\boldsymbol{F}}$ holds derivatives of the entropy, $\hat{\boldsymbol{F}}$ differences of intensive variables. Below, the Newton iteration is derived with $\hat{\boldsymbol{F}}$ as the residual, following the steps of \eqref{dF_dx}--\eqref{newton_X}, and the two residuals are then related.
 
 \paragraph{Newton step in $\hat{\boldsymbol{F}}$.}
-\emph{Intensive variables from the potentials.} By \eqref{potentials}, the potentials of phase $k$ are $\boldsymbol{y}_k=[p_k/T_k,\,1/T_k,\,-g_k/T_k]^T$, with $g_g\equiv g_v$ as in \eqref{F_comp}. Inverting these relations,
+\emph{Intensive variables from the potentials.} By \eqref{potentials}, the potentials of phase $k$ are $\boldsymbol{y}_k=[p_k/T_k,\,1/T_k,\,-\mu_k/T_k]^T$, with $\mu_g\equiv \mu_v$ as in \eqref{F_comp}. Inverting these relations,
 \begin{equation}
-p_k=\frac{y_{k,1}}{y_{k,2}},\qquad T_k=\frac1{y_{k,2}},\qquad g_k=-\frac{y_{k,3}}{y_{k,2}} .
+p_k=\frac{y_{k,1}}{y_{k,2}},\qquad T_k=\frac1{y_{k,2}},\qquad \mu_k=-\frac{y_{k,3}}{y_{k,2}} .
 \end{equation}
 Differentiating, and using $1/y_{k,2}=T_k$, $y_{k,1}/y_{k,2}^2=p_kT_k$ and $y_{k,3}/y_{k,2}^2=-g_kT_k$,
 \begin{equation}
 \begin{aligned}
 dp_k&=\frac{dy_{k,1}}{y_{k,2}}-\frac{y_{k,1}}{y_{k,2}^2}\,dy_{k,2}=T_k\,dy_{k,1}-p_kT_k\,dy_{k,2},\\
 dT_k&=-\frac{dy_{k,2}}{y_{k,2}^2}=-T_k^2\,dy_{k,2},\\
-dg_k&=-\frac{dy_{k,3}}{y_{k,2}}+\frac{y_{k,3}}{y_{k,2}^2}\,dy_{k,2}=-g_kT_k\,dy_{k,2}-T_k\,dy_{k,3},
+d\mu_k&=-\frac{dy_{k,3}}{y_{k,2}}+\frac{y_{k,3}}{y_{k,2}^2}\,dy_{k,2}=-g_kT_k\,dy_{k,2}-T_k\,dy_{k,3},
 \end{aligned}
 \end{equation}
 or, in matrix form,
 \begin{equation}\label{dz_dy}
 d\boldsymbol{z}_k=\boldsymbol{G}_k\,d\boldsymbol{y}_k,\qquad
-\boldsymbol{G}_k\equiv\frac{\partial\boldsymbol{z}_k}{\partial\boldsymbol{y}_k}=T_k\begin{bmatrix}1&-p_k&0\\0&-T_k&0\\0&-g_k&-1\end{bmatrix}.
+\boldsymbol{G}_k\equiv\frac{\partial\boldsymbol{z}_k}{\partial\boldsymbol{y}_k}=T_k\begin{bmatrix}1&-p_k&0\\0&-T_k&0\\0&-\mu_k&-1\end{bmatrix}.
 \end{equation}
 
 \emph{Force.} As in \eqref{dF_dx}, $d\boldsymbol{y}_l=-\boldsymbol{K}_l\,d\boldsymbol{x}_l$ and $d\boldsymbol{y}_g=\boldsymbol{K}_g\boldsymbol{A}\,d\boldsymbol{x}_l$, and $p_{j}$ is constant, like $\boldsymbol{A}$. Differentiating \eqref{Fhat_def} and substituting \eqref{dz_dy} and \eqref{dx_rot},
@@ -349,9 +349,9 @@ Each component of \eqref{f_conj} is rewritten in $\hat{F}_M$, $\hat{F}_T$ and $\
 \tilde{F}_M=\frac{p_l-p_I}{T_l}+\frac{\hat{F}_M-(p_l-p_I)}{T_g}=\frac{\hat{F}_M}{T_g}+(p_l-p_I)\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)=\frac{\hat{F}_M}{T_g}-\frac{p_l-p_I}{T_lT_g}\,\hat{F}_T .
 \end{equation}
 
-\emph{Chemical.} Substituting $p_g+p_{j}=p_l-\hat{F}_M$ and $g_v=g_l-\hat{F}_C$, and $e_l+p_lv_l-g_l=T_ls_l$ by \eqref{hg}, the numerator of the first term of $\tilde{F}_C$ in \eqref{f_conj} is
+\emph{Chemical.} Substituting $p_g+p_{j}=p_l-\hat{F}_M$ and $\mu_v=\mu_l-\hat{F}_C$, and $e_l+p_lv_l-\mu_l=T_ls_l$ by \eqref{hg}, the numerator of the first term of $\tilde{F}_C$ in \eqref{f_conj} is
 \begin{equation}
-e_l+(p_g+p_{j})v_l-g_v=e_l+p_lv_l-g_l-v_l\hat{F}_M+\hat{F}_C=T_ls_l-v_l\hat{F}_M+\hat{F}_C,
+e_l+(p_g+p_{j})v_l-\mu_v=e_l+p_lv_l-\mu_l-v_l\hat{F}_M+\hat{F}_C=T_ls_l-v_l\hat{F}_M+\hat{F}_C,
 \end{equation}
 so
 \begin{equation}
@@ -476,25 +476,31 @@ where the bracket is the combination $\hat{J}''_{CC}$ of \eqref{row_C} at the cu
 \begin{equation}
 \left(\frac{\partial \hat{F}_C}{\partial\tilde{m}_l}\right)_{\hat{F}_M,\hat{F}_T}=\hat{J}''_{CC}.
 \end{equation}
-Physically, mass given by the liquid lowers $g_l$ relative to $g_v$, so $\hat{J}''_{CC}<0$ is expected.
+Physically, mass given by the liquid lowers $\mu_l$ relative to $\mu_v$, so $\hat{J}''_{CC}<0$ is expected.
 
 \emph{Elimination and constraints.} The three derivations repeat the algebra of \eqref{elim_V}--\eqref{row_C}: eliminating $\delta\tilde{V}_l$ with the first row is what holding $\hat{F}_M$ does, and eliminating $\delta\tilde{E}_l$ with the reduced second row is what holding $\hat{F}_T$ does. The pivots are therefore the derivatives of the forces under exactly the constraints of the sequential steps. At the start state of each step, these are the derivatives that the sequential relaxation below computes from the entries of $\hat{\boldsymbol{J}}$: \eqref{K_M} for the mechanical step at any state, \eqref{K_T} for the thermal step at $\hat{F}_M=0$, and \eqref{K_C} for the chemical step at $\hat{F}_M=\hat{F}_T=0$. At $\hat{F}_M=0$ the interface pressure, which lies between $p_g+p_{j}$ and $p_l$, equals $p_l$, so the heat $d\tilde{E}_l=-(dE_l+p_I\,dV_l)$ is the heat given by the liquid when each phase works at its own pressure. With every transfer counted in the direction its force drives it, each force decreases along its own transfer, and the stiffnesses of the steps are defined as the magnitudes of the three derivatives (positivity is shown below),
-\begin{equation}\label{stiff_def}
-\left(\frac{\partial \hat{F}_M}{\partial\tilde{V}_l}\right)_{\tilde{E}_l,\tilde{m}_l}=\hat{J}_{MM}=-\mathcal{K}^M,\quad \left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\hat{J}'_{TT}=-\mathcal{K}^T,\quad \left(\frac{\partial \hat{F}_C}{\partial\tilde{m}_l}\right)_{\hat{F}_M,\hat{F}_T}=\hat{J}''_{CC}=-\mathcal{K}^C .
+\begin{equation}\label{stiffness_mech}
+\left(\frac{\partial \hat{F}_M}{\partial\tilde{V}_l}\right)_{\tilde{E}_l,\tilde{m}_l}=\hat{J}_{MM}=-\mathcal{K}_M,
+\end{equation}
+\begin{equation}\label{stiffness_therm}
+\left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\hat{J}'_{TT}=-\mathcal{K}_T,
+\end{equation}
+\begin{equation}\label{stiffness_chem}
+\left(\frac{\partial \hat{F}_C}{\partial\tilde{m}_l}\right)_{\hat{F}_M,\hat{F}_T}=\hat{J}''_{CC}=-\mathcal{K}_C .
 \end{equation}
 
 \emph{Positivity.} At equilibrium $\hat{F}_M=0$, so $p_I$, which lies between $p_g+p_{j}$ and $p_l$, equals $p_l$, and $C_{MT}=0$ in \eqref{C_def}: $\boldsymbol{C}$ is lower triangular. By \eqref{J_rel}, $\tilde{\boldsymbol{J}}=\boldsymbol{C}\hat{\boldsymbol{J}}$, and for a lower-triangular $\boldsymbol{C}$ the leading $k\times k$ block of the product is the product of the leading blocks, $\tilde{\boldsymbol{J}}_k=\boldsymbol{C}_k\hat{\boldsymbol{J}}_k$. Taking determinants, $\det\tilde{\boldsymbol{J}}_k=\bigl(\prod_{i\le k}C_{ii}\bigr)\det\hat{\boldsymbol{J}}_k$. The elimination makes each leading determinant the product of the first $k$ pivots, so the ratio of consecutive leading determinants is the $k$-th pivot, and the pivots of $\tilde{\boldsymbol{J}}$ are $C_{ii}$ times those of $\hat{\boldsymbol{J}}$. $\tilde{\boldsymbol{J}}=-\tilde{\boldsymbol{K}}$ with $\tilde{\boldsymbol{K}}$ positive definite, so its leading determinants are positive and the pivots of $\tilde{\boldsymbol{J}}$ are $-s_i$ with
 \begin{equation}\label{pivots}
 s_M=\tilde{K}_{MM}>0,\qquad s_T=\frac{\det\tilde{\boldsymbol{K}}_{MT}}{\tilde{K}_{MM}}>0,\qquad s_C=\frac{\det\tilde{\boldsymbol{K}}}{\det\tilde{\boldsymbol{K}}_{MT}}>0,
 \end{equation}
-where $\tilde{\boldsymbol{K}}_{MT}$ is the leading $2\times2$ block. With $C_{MM}=1/T$, $C_{TT}=1/T^2$, $C_{CC}=1/T$ and the pivots $-\mathcal{K}^M$, $-\mathcal{K}^T$, $-\mathcal{K}^C$ of $\hat{\boldsymbol{J}}$,
+where $\tilde{\boldsymbol{K}}_{MT}$ is the leading $2\times2$ block. With $C_{MM}=1/T$, $C_{TT}=1/T^2$, $C_{CC}=1/T$ and the pivots $-\mathcal{K}_M$, $-\mathcal{K}_T$, $-\mathcal{K}_C$ of $\hat{\boldsymbol{J}}$,
 \begin{equation}\label{pivot_K}
 \begin{gathered}
--s_M=C_{MM}(-\mathcal{K}^M),\qquad -s_T=C_{TT}(-\mathcal{K}^T),\qquad -s_C=C_{CC}(-\mathcal{K}^C)\\
-\Longrightarrow\quad\mathcal{K}^M=T\,s_M,\qquad \mathcal{K}^T=T^2s_T,\qquad \mathcal{K}^C=T\,s_C,
+-s_M=C_{MM}(-\mathcal{K}_M),\qquad -s_T=C_{TT}(-\mathcal{K}_T),\qquad -s_C=C_{CC}(-\mathcal{K}_C)\\
+\Longrightarrow\quad\mathcal{K}_M=T\,s_M,\qquad \mathcal{K}_T=T^2s_T,\qquad \mathcal{K}_C=T\,s_C,
 \end{gathered}
 \end{equation}
-all positive at equilibrium, and by continuity near it. Away from equilibrium $\mathcal{K}^M$ of \eqref{K_M} depends on $p_I$. For the ideal gas, the numerator of its gas term is $K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)=p_g+(\gamma_g-1)(p_I-p_{j})$, which is negative when $p_I-p_{j}<-p_g/(\gamma_g-1)$, i.e.\ when $p_I$ is taken close to the pressure of a liquid in tension; with a small gas volume $\mathcal{K}^M$ is then negative. The pivot of the entropy force, $\tilde K_{MM}=\boldsymbol{d}_M^T\boldsymbol{K}\boldsymbol{d}_M$, is positive at every state by the definiteness of $\boldsymbol{K}$; the two differ by the term $\hat{F}_M\,\partial(1/T_M)/\partial\tilde V_l$ of \eqref{J_rel}.
+all positive at equilibrium, and by continuity near it. Away from equilibrium $\mathcal{K}_M$ of \eqref{K_M} depends on $p_I$. For the ideal gas, the numerator of its gas term is $K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)=p_g+(\gamma_g-1)(p_I-p_{j})$, which is negative when $p_I-p_{j}<-p_g/(\gamma_g-1)$, i.e.\ when $p_I$ is taken close to the pressure of a liquid in tension; with a small gas volume $\mathcal{K}_M$ is then negative. The pivot of the entropy force, $\tilde K_{MM}=\boldsymbol{d}_M^T\boldsymbol{K}\boldsymbol{d}_M$, is positive at every state by the definiteness of $\boldsymbol{K}$; the two differ by the term $\hat{F}_M\,\partial(1/T_M)/\partial\tilde V_l$ of \eqref{J_rel}.
 
 \emph{Sequential steps.} Each elimination is one relaxation step:
 \begin{enumerate}
@@ -502,9 +508,9 @@ all positive at equilibrium, and by continuity near it. Away from equilibrium $\
 \item thermal, from a state with $\hat{F}_M^n=0$: there $\hat{F}^{\prime n}_T=\hat{F}^n_T$ by \eqref{schur_1}, and \eqref{elim_Q} with $\delta\tilde{m}_l^n=0$ gives $\delta\tilde{E}_l^n$, with $\delta\tilde{V}_l^n=-(\hat{J}^n_{MT}/\hat{J}^n_{MM})\,\delta\tilde{E}_l^n$ holding $\hat{F}_M=0$; after it $\hat{F}_M^{n+1}=\hat{F}_T^{n+1}=0$ to first order;
 \item chemical, from a state with $\hat{F}_M^n=\hat{F}_T^n=0$: there $\hat{F}^{\prime\prime n}_C=\hat{F}^n_C$, and \eqref{row_C} gives $\delta\tilde{m}_l^n$, with $\delta\tilde{V}_l^n$ and $\delta\tilde{E}_l^n$ from \eqref{elim_V} and \eqref{elim_Q} holding $\hat{F}_M=\hat{F}_T=0$; after it $\hat{\boldsymbol{F}}^{n+1}=0$ to first order.
 \end{enumerate}
-With \eqref{stiff_def} evaluated at the start state $\boldsymbol{x}^n$ of each step, the transfers of the three steps are
+With \eqref{stiffness_mech}--\eqref{stiffness_chem} evaluated at the start state $\boldsymbol{x}^n$ of each step, the transfers of the three steps are
 \begin{equation}\label{step_F}
-\delta\tilde{V}_l^n=\frac{\hat{F}_M^n}{\mathcal{K}^{M,n}},\qquad \delta\tilde{E}_l^n=\frac{\hat{F}_T^n}{\mathcal{K}^{T,n}},\qquad \delta\tilde{m}_l^n=\frac{\hat{F}_C^n}{\mathcal{K}^{C,n}}.
+\delta\tilde{V}_l^n=\frac{\hat{F}_M^n}{\mathcal{K}_M^{n}},\qquad \delta\tilde{E}_l^n=\frac{\hat{F}_T^n}{\mathcal{K}_T^{n}},\qquad \delta\tilde{m}_l^n=\frac{\hat{F}_C^n}{\mathcal{K}_C^{n}}.
 \end{equation}
 With $\hat{\boldsymbol{J}}$ frozen at $\boldsymbol{x}^n$, each step leaves the linearized faster forces at zero and after the third all three vanish, so the three steps add up to the Newton step \eqref{newton_hat}. In the sequential relaxation each step is instead evaluated at its own start state, where the faster forces vanish: its right-hand side is the component of $\hat{\boldsymbol{F}}$ of the step at that state, and its pivot is evaluated there. A step is then the Newton step of a constrained entropy maximum: over $\mathrm{span}\{\boldsymbol{d}_M\}$ (mechanical), over $\{\delta m_l=0\}$ (thermo-mechanical), and over all exchanges (full equilibrium). Iterating each stage, as described at the end of the sequential relaxation, reaches these maxima exactly and ends at $\boldsymbol{F}=0$.
 
@@ -529,7 +535,7 @@ per unit $\delta\tilde{V}_l$, $\delta\tilde{E}_l$ and $\delta\tilde{m}_l$, respe
 \end{equation}
 By \eqref{Fhat_def}, the entries of $\hat{\boldsymbol{J}}$ are the differences of the phase changes,
 \begin{equation}\label{J_cols}
-\hat{J}_{Mb}=\partial_bp_l-\partial_bp_g,\qquad \hat{J}_{Tb}=\partial_bT_l-\partial_bT_g,\qquad \hat{J}_{Cb}=\partial_bg_l-\partial_bg_v .
+\hat{J}_{Mb}=\partial_bp_l-\partial_bp_g,\qquad \hat{J}_{Tb}=\partial_bT_l-\partial_bT_g,\qquad \hat{J}_{Cb}=\partial_b\mu_l-\partial_b\mu_v .
 \end{equation}
 
 \emph{Phase at fixed mass.} The Gr\"uneisen coefficient, the specific heat at constant volume and the isentropic bulk modulus are
@@ -551,7 +557,7 @@ At fixed mass $v=V/m$ and $e=E/m$, so with $C_v\equiv mc_v$, and with \eqref{dg}
 \begin{equation}\label{dz_fixed_m}
 dp=\frac{(\Gamma p-K_s)\,dV+\Gamma\,dE}{V},\qquad dT=\Bigl(\frac{p}{C_v}-\frac{\Gamma T}{V}\Bigr)dV+\frac{dE}{C_v},\qquad dg=v\,dp-s\,dT .
 \end{equation}
-For the gas, \eqref{dz_fixed_m} holds at fixed composition with the mixture coefficients $\Gamma_g$, $K_{s,g}$, $C_{v,g}$. At fixed composition $p_v/p_g$ is fixed, so the vapor chemical potential $g_v(p_v,T_g)$ changes by $dg_v=\bar v_v\,dp_g-\bar s_v\,dT_g$, with $\bar v_v\equiv v_vp_v/p_g=R_vT_g/p_g$ and $\bar s_v\equiv s_v(p_v,T_g)$.
+For the gas, \eqref{dz_fixed_m} holds at fixed composition with the mixture coefficients $\Gamma_g$, $K_{s,g}$, $C_{v,g}$. At fixed composition $p_v/p_g$ is fixed, so the vapor chemical potential $\mu_v(p_v,T_g)$ changes by $d\mu_v=\bar v_v\,dp_g-\bar s_v\,dT_g$, with $\bar v_v\equiv v_vp_v/p_g=R_vT_g/p_g$ and $\bar s_v\equiv s_v(p_v,T_g)$.
 
 \emph{Gas mass.} Along $\boldsymbol{d}_C$ the gas also receives vapor at fixed $m_a$. For the ideal-gas mixture, $T_g=(E_g-m_vq_v-m_aq_a)/C_{v,g}$ and $p_g=(m_vR_v+m_aR_a)T_g/V_g$, with $C_{v,g}=m_vc_{v,v}+m_ac_{v,a}$ and $\Gamma_g=(m_vR_v+m_aR_a)/C_{v,g}$, so
 \begin{equation}\label{dz_mass_g}
@@ -560,7 +566,7 @@ For the gas, \eqref{dz_fixed_m} holds at fixed composition with the mixture coef
 \end{equation}
 With the vapor mole fraction $x_v\equiv p_v/p_g=m_vR_v/(m_vR_v+m_aR_a)$, $dp_v=x_v\,dp_g+p_g\,dx_v$ and $dx_v=x_v(1-x_v)\,dm_v/m_v$ at fixed $m_a$, so
 \begin{equation}\label{dgv}
-dg_v=\bar v_v\,dp_g-\bar s_v\,dT_g+\mathcal{K}_{CC}\,dm_v,\qquad \mathcal{K}_{CC}\equiv\frac{R_vT_g(1-x_v)}{m_v}.
+d\mu_v=\bar v_v\,dp_g-\bar s_v\,dT_g+\mathcal{K}_{CC}\,dm_v,\qquad \mathcal{K}_{CC}\equiv\frac{R_vT_g(1-x_v)}{m_v}.
 \end{equation}
 
 \emph{Entries.} Substituting \eqref{dirs_lg} into \eqref{dz_fixed_m}, \eqref{dz_mass_g} and \eqref{dgv}: along $\boldsymbol{d}_M$,
@@ -574,21 +580,21 @@ along $\boldsymbol{d}_T$,
 \begin{equation}\label{dT_phase}
 \partial_Tp_l=-\frac{\Gamma_l}{V_l},\qquad \partial_TT_l=-\frac1{C_{v,l}},\qquad \partial_Tp_g=\frac{\Gamma_g}{V_g},\qquad \partial_TT_g=\frac1{C_{v,g}};
 \end{equation}
-along $\boldsymbol{d}_C$ the liquid gives mass at its own specific volume and energy, so its intensive state does not change, $\partial_Cp_l=\partial_CT_l=\partial_Cg_l=0$, and
+along $\boldsymbol{d}_C$ the liquid gives mass at its own specific volume and energy, so its intensive state does not change, $\partial_Cp_l=\partial_CT_l=\partial_C\mu_l=0$, and
 \begin{equation}\label{dC_phase}
 \partial_Cp_g=\frac{\Gamma_g\bigl(e_l+(p_g+p_{j})v_l-e_v\bigr)-K_{s,g}v_l+R_vT_g}{V_g},\qquad
 \partial_CT_g=\frac{e_l+(p_g+p_{j})v_l-e_v}{C_{v,g}}-\frac{\Gamma_gT_gv_l}{V_g}.
 \end{equation}
 For the chemical potentials, the masses are fixed along $\boldsymbol{d}_M$ and $\boldsymbol{d}_T$, and the vapor mass changes along $\boldsymbol{d}_C$:
 \begin{equation}\label{dg_phase}
-\partial_bg_l=v_l\,\partial_bp_l-s_l\,\partial_bT_l,\qquad \partial_bg_v=\bar v_v\,\partial_bp_g-\bar s_v\,\partial_bT_g+\mathcal{K}_{CC}\,\delta_{bC}.
+\partial_b\mu_l=v_l\,\partial_bp_l-s_l\,\partial_bT_l,\qquad \partial_b\mu_v=\bar v_v\,\partial_bp_g-\bar s_v\,\partial_bT_g+\mathcal{K}_{CC}\,\delta_{bC}.
 \end{equation}
 \eqref{J_cols} with \eqref{dM_phase}--\eqref{dg_phase} gives all entries of $\hat{\boldsymbol{J}}$ at any state.
 
 \paragraph{Mechanical step.}
-From the start state $0$, the mechanical step is \eqref{elim_V} with $\delta\tilde{E}_l=\delta\tilde{m}_l=0$, i.e.\ $\hat{J}_{MM}\,\delta\tilde{V}_l=-\hat{F}_M^0$. By \eqref{J_cols} and \eqref{dM_phase}, $\hat{J}_{MM}=-\mathcal{K}^M$ with
+From the start state $0$, the mechanical step is \eqref{elim_V} with $\delta\tilde{E}_l=\delta\tilde{m}_l=0$, i.e.\ $\hat{J}_{MM}\,\delta\tilde{V}_l=-\hat{F}_M^0$. By \eqref{J_cols} and \eqref{dM_phase}, $\hat{J}_{MM}=-\mathcal{K}_M$ with
 \begin{equation}\label{K_M}
-\mathcal{K}^M=\frac{K_{s,l}+\Gamma_l(p_I-p_l)}{V_l}+\frac{K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)}{V_g},\qquad \delta\tilde{V}_l=\frac{\hat{F}_M^0}{\mathcal{K}^M},
+\mathcal{K}_M=\frac{K_{s,l}+\Gamma_l(p_I-p_l)}{V_l}+\frac{K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)}{V_g},\qquad \delta\tilde{V}_l=\frac{\hat{F}_M^0}{\mathcal{K}_M},
 \end{equation}
 all evaluated at $0$. By \eqref{dirs_lg}, the extensive increments are $\delta V_l=-\delta V_g=\delta\tilde{V}_l$, $\delta E_l=-p_I\,\delta\tilde{V}_l$, $\delta E_g=(p_I-p_{j})\,\delta\tilde{V}_l$, $\delta m_l=\delta m_v=0$, and the intensive increments are
 \begin{equation}\label{incr_M}
@@ -600,7 +606,7 @@ with the coefficients \eqref{dM_phase}.
 \begin{equation}\label{FM_end}
 \tilde{F}_M=(p^*-p_I)\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr),
 \end{equation}
-which for $T_l\neq T_g$ vanishes only if $p_I=p^*$. For any other constant $p_I$, the pressures pass $p_I$ before they equalize, $p_I$ leaves the interval between $p_g+p_{j}$ and $p_l$, and the maximum of $S$ on the path lies before the pressure equilibrium. The instantaneous mechanical step therefore takes $p_I=p^*$, the pressure of its own end state. Then, where $p_l$ decreases and $p_g$ increases along $\boldsymbol{d}_M$, i.e.\ where both numerators of $\mathcal{K}^M$ in \eqref{K_M} are positive, $p_l>p^*>p_g+p_{j}$ before the end state for $\hat{F}_M^0>0$ (and the reverse for $\hat{F}_M^0<0$): $p^*$ lies between the two pressures at every state of the path, $\tilde{F}_M=\hat{F}_M/T_M$ keeps the sign of $\hat{F}_M^0$ up to the end state and changes it there, and the end state is the unique maximum of $S$ on its path. For a stiffened-gas or NASG liquid and the ideal-gas mixture, the numerators are $\bigl(p_l+\gamma_lp_\infty+(\gamma_l-1)p_I\bigr)/(1-b\rho_l)$ and $p_g+\Gamma_g(p_I-p_{j})$ (Algorithm, step 2), both positive for $p_I=p^*$, since $p^*>-p_\infty$ and $p^*-p_{j}=p_g^*>0$. Pressure equilibrium is one condition; the split of the energy is set by the work at $p_I$ in $\boldsymbol{d}_M$, here at the end pressure, so the end state depends on no other closure. The linear step above, with $p_I$ at $0$, agrees with it to first order, since $p_I^0-p^*=\mathcal{O}(\hat{F}_M^0)$.
+which for $T_l\neq T_g$ vanishes only if $p_I=p^*$. For any other constant $p_I$, the pressures pass $p_I$ before they equalize, $p_I$ leaves the interval between $p_g+p_{j}$ and $p_l$, and the maximum of $S$ on the path lies before the pressure equilibrium. The instantaneous mechanical step therefore takes $p_I=p^*$, the pressure of its own end state. Then, where $p_l$ decreases and $p_g$ increases along $\boldsymbol{d}_M$, i.e.\ where both numerators of $\mathcal{K}_M$ in \eqref{K_M} are positive, $p_l>p^*>p_g+p_{j}$ before the end state for $\hat{F}_M^0>0$ (and the reverse for $\hat{F}_M^0<0$): $p^*$ lies between the two pressures at every state of the path, $\tilde{F}_M=\hat{F}_M/T_M$ keeps the sign of $\hat{F}_M^0$ up to the end state and changes it there, and the end state is the unique maximum of $S$ on its path. For a stiffened-gas or NASG liquid and the ideal-gas mixture, the numerators are $\bigl(p_l+\gamma_lp_\infty+(\gamma_l-1)p_I\bigr)/(1-b\rho_l)$ and $p_g+\Gamma_g(p_I-p_{j})$ (Algorithm, step 2), both positive for $p_I=p^*$, since $p^*>-p_\infty$ and $p^*-p_{j}=p_g^*>0$. Pressure equilibrium is one condition; the split of the energy is set by the work at $p_I$ in $\boldsymbol{d}_M$, here at the end pressure, so the end state depends on no other closure. The linear step above, with $p_I$ at $0$, agrees with it to first order, since $p_I^0-p^*=\mathcal{O}(\hat{F}_M^0)$.
 
 \emph{Choice of $p_I$ for the instantaneous step.} Every constant $p_I$ gives a path along $\boldsymbol{d}_M$ that ends in pressure equilibrium, $\hat{F}_M=0$, and conserves $E_l+E_g+p_{j}V_l$; the paths differ only in the split of the energy, through the work $p_I\,\delta\tilde{V}_l$. The equivalence of $\hat{F}_M=0$ and $\tilde{F}_M=0$ in \eqref{f_F} rests on \eqref{pI_w}, i.e.\ on $p_I$ lying between the pressures of the state at which the forces are evaluated. A $p_I$ evaluated at the start state, such as the impedance-weighted value of the Algorithm, satisfies this at the start but not at the end state, where both pressures equal $p^*$, so there \eqref{FM_end} is non-zero: the state of pressure equilibrium is not the maximum of $S$ on its path, and its entropy differs from that maximum at second order in $\hat{F}_M^0$. $p_I=p^*$ satisfies \eqref{pI_w} at every state of its path, so its end state is at once the pressure equilibrium and the maximum of $S$ on the path, which is the definition of the end states of all three stages; it needs no interface-pressure closure, and for a NASG liquid it has the closed form below. It is therefore the $p_I$ of the instantaneous mechanical step. $p^*$ is not known before the step: for a NASG liquid the end state has the closed form below, and for a general equation of state it is the root of the system \eqref{mech_end}, solved by Newton's method in the end state and $p^*$ together. The finite-rate step keeps $p_I$ at its start state, between the current pressures, where \eqref{dSdt_steps} holds.
 
@@ -612,9 +618,9 @@ From the start state $*$, where $\hat{F}_M^*=0$ and therefore $p_I=p_l=p_g+p_{j}
 \hat{J}_{TM}&=-\Bigl(\frac{\Gamma_lT_l}{V_l}+\frac{\Gamma_gT_g}{V_g}\Bigr),&\qquad \hat{J}_{TT}&=-\Bigl(\frac1{C_{v,l}}+\frac1{C_{v,g}}\Bigr).
 \end{aligned}
 \end{equation}
-With $\hat{F}_M^*=0$, $\hat{F}^{\prime}_T=\hat{F}_T^*$ by \eqref{schur_1}, and $\hat{J}'_{TT}=-\mathcal{K}^T$ with
+With $\hat{F}_M^*=0$, $\hat{F}^{\prime}_T=\hat{F}_T^*$ by \eqref{schur_1}, and $\hat{J}'_{TT}=-\mathcal{K}_T$ with
 \begin{equation}\label{K_T}
-\mathcal{K}^T=\frac1{C_{v,l}}+\frac1{C_{v,g}}-\frac{\bigl(\Gamma_lT_l/V_l+\Gamma_gT_g/V_g\bigr)\bigl(\Gamma_l/V_l+\Gamma_g/V_g\bigr)}{K_{s,l}/V_l+K_{s,g}/V_g},\qquad \delta\tilde{E}_l=\frac{\hat{F}_T^*}{\mathcal{K}^T},
+\mathcal{K}_T=\frac1{C_{v,l}}+\frac1{C_{v,g}}-\frac{\bigl(\Gamma_lT_l/V_l+\Gamma_gT_g/V_g\bigr)\bigl(\Gamma_l/V_l+\Gamma_g/V_g\bigr)}{K_{s,l}/V_l+K_{s,g}/V_g},\qquad \delta\tilde{E}_l=\frac{\hat{F}_T^*}{\mathcal{K}_T},
 \end{equation}
 all evaluated at $*$. The volume that holds $\hat{F}_M=0$ follows from \eqref{elim_V} with a zero force term,
 \begin{equation}
@@ -627,12 +633,12 @@ By \eqref{dirs_lg}, the extensive increments are $\delta V_l=-\delta V_g=\delta\
 \delta T_l^T=-\frac{\Gamma_lT_l}{V_l}\,\delta\tilde{V}_l-\frac{\delta\tilde{E}_l}{C_{v,l}},\qquad \delta T_g^T=\frac{\Gamma_gT_g}{V_g}\,\delta\tilde{V}_l+\frac{\delta\tilde{E}_l}{C_{v,g}},
 \end{gathered}
 \end{equation}
-where the two forms of $\delta p^T$ agree because $\hat{J}_{MM}\,\delta\tilde{V}_l+\hat{J}_{MT}\,\delta\tilde{E}_l=0$. Per unit $\delta\tilde{E}_l$, these are the derivatives $(\partial p/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$ and $(\partial T_k/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$, and $\mathcal{K}^T=(\partial T_g/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}-(\partial T_l/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$.
+where the two forms of $\delta p^T$ agree because $\hat{J}_{MM}\,\delta\tilde{V}_l+\hat{J}_{MT}\,\delta\tilde{E}_l=0$. Per unit $\delta\tilde{E}_l$, these are the derivatives $(\partial p/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$ and $(\partial T_k/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$, and $\mathcal{K}_T=(\partial T_g/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}-(\partial T_l/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}$.
 
 \emph{End state.} Along the step $\hat{F}_M=0$ is held, so $\tilde{F}_M=0$ by \eqref{f_F}, and by \eqref{dS_f}
 \begin{equation}
 dS=\tilde{F}_T\,d\tilde{E}_l=\frac{\hat{F}_T}{T_lT_g}\,d\tilde{E}_l .
-\end{equation} $S$ is stationary only at $\hat{F}_T=T_l-T_g=0$, and there $(\partial\tilde{F}_T/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=-\mathcal{K}^T/(T_lT_g)<0$, so the end state is the maximum of $S$ at fixed masses: $\hat{F}_M=\hat{F}_T=0$, two conditions for the two unknowns $V_l$ and $E_l$, independent of $p_I$.
+\end{equation} $S$ is stationary only at $\hat{F}_T=T_l-T_g=0$, and there $(\partial\tilde{F}_T/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=-\mathcal{K}_T/(T_lT_g)<0$, so the end state is the maximum of $S$ at fixed masses: $\hat{F}_M=\hat{F}_T=0$, two conditions for the two unknowns $V_l$ and $E_l$, independent of $p_I$.
 
 \paragraph{Chemical step.}
 From the start state $**$, where $\hat{F}_M^{**}=\hat{F}_T^{**}=0$, so that $p_I=p_l=p_g+p_{j}$, $T_l=T_g=T$ and $e_l+(p_g+p_{j})v_l=h_l$, the chemical step is \eqref{row_C}, with $\delta\tilde{V}_l$ and $\delta\tilde{E}_l$ from \eqref{elim_V} and \eqref{elim_Q}. The block of the rows and columns $M$, $T$ is \eqref{J_MT_block} with $T_l=T_g=T$, and the column $C$ is, by \eqref{J_cols}, \eqref{dC_phase} and \eqref{dg_phase},
@@ -643,10 +649,10 @@ From the start state $**$, where $\hat{F}_M^{**}=\hat{F}_T^{**}=0$, so that $p_I
 \hat{J}_{CC}=\bar v_v\hat{J}_{MC}-\bar s_v\hat{J}_{TC}-\mathcal{K}_{CC}.
 \end{gathered}
 \end{equation}
-With $\hat{F}_M^{**}=\hat{F}_T^{**}=0$, $\hat{F}^{\prime\prime}_C=\hat{F}_C^{**}$ by \eqref{schur_1} and \eqref{row_C}, so $\delta\tilde{m}_l=\hat{F}_C^{**}/\mathcal{K}^C$ with $\mathcal{K}^C\equiv-\hat{J}''_{CC}$. The heat and volume that accompany the mass follow from \eqref{elim_Q} and \eqref{elim_V} with zero force terms; with $\hat{J}_{MM}=-\mathcal{K}^M$ and $\hat{J}'_{TT}=-\mathcal{K}^T$ of \eqref{K_M} and \eqref{K_T} at $**$,
+With $\hat{F}_M^{**}=\hat{F}_T^{**}=0$, $\hat{F}^{\prime\prime}_C=\hat{F}_C^{**}$ by \eqref{schur_1} and \eqref{row_C}, so $\delta\tilde{m}_l=\hat{F}_C^{**}/\mathcal{K}_C$ with $\mathcal{K}_C\equiv-\hat{J}''_{CC}$. The heat and volume that accompany the mass follow from \eqref{elim_Q} and \eqref{elim_V} with zero force terms; with $\hat{J}_{MM}=-\mathcal{K}_M$ and $\hat{J}'_{TT}=-\mathcal{K}_T$ of \eqref{K_M} and \eqref{K_T} at $**$,
 \begin{equation}\label{VE_C}
-\delta\tilde{E}_l=\frac{\hat{J}'_{TC}}{\mathcal{K}^T}\,\delta\tilde{m}_l,\quad \hat{J}'_{TC}=\hat{J}_{TC}+\frac{\hat{J}_{TM}\hat{J}_{MC}}{\mathcal{K}^M},\qquad
-\delta\tilde{V}_l=\frac{\hat{J}_{MT}\,\delta\tilde{E}_l+\hat{J}_{MC}\,\delta\tilde{m}_l}{\mathcal{K}^M}.
+\delta\tilde{E}_l=\frac{\hat{J}'_{TC}}{\mathcal{K}_T}\,\delta\tilde{m}_l,\quad \hat{J}'_{TC}=\hat{J}_{TC}+\frac{\hat{J}_{TM}\hat{J}_{MC}}{\mathcal{K}_M},\qquad
+\delta\tilde{V}_l=\frac{\hat{J}_{MT}\,\delta\tilde{E}_l+\hat{J}_{MC}\,\delta\tilde{m}_l}{\mathcal{K}_M}.
 \end{equation}
 The liquid changes only through $\delta\tilde{V}_l$ and $\delta\tilde{E}_l$, since $\partial_Cz_l=0$, and the gas has the same pressure and temperature increments because $\hat{F}_M$ and $\hat{F}_T$ are held. By \eqref{dM_phase} and \eqref{dT_phase} at $p_I=p_l$,
 \begin{equation}\label{PiTh}
@@ -655,29 +661,29 @@ The liquid changes only through $\delta\tilde{V}_l$ and $\delta\tilde{E}_l$, sin
 \end{equation}
 which define $\Pi$ and $\Theta$, the changes of $p$ and $T$ per unit mass received by the liquid.
 
-\emph{Pivot.} By the derivation of the pivots \eqref{stiff_def}, $\hat{J}''_{CC}\,\delta\tilde{m}_l$ is the change of $\hat{F}_C=g_l-g_v$ along the step. By \eqref{dg_phase}, the liquid potential changes by $v_l\,\delta p^C-s_l\,\delta T^C$, and the vapor potential, summed over the three transfers, by $\bar v_v\,\delta p^C-\bar s_v\,\delta T^C+\mathcal{K}_{CC}\,\delta\tilde{m}_l$. With $\Delta v\equiv v_l-\bar v_v$ and $\Delta s\equiv s_l-\bar s_v$,
+\emph{Pivot.} By the derivation of the pivots \eqref{stiffness_mech}--\eqref{stiffness_chem}, $\hat{J}''_{CC}\,\delta\tilde{m}_l$ is the change of $\hat{F}_C=\mu_l-\mu_v$ along the step. By \eqref{dg_phase}, the liquid potential changes by $v_l\,\delta p^C-s_l\,\delta T^C$, and the vapor potential, summed over the three transfers, by $\bar v_v\,\delta p^C-\bar s_v\,\delta T^C+\mathcal{K}_{CC}\,\delta\tilde{m}_l$. With $\Delta v\equiv v_l-\bar v_v$ and $\Delta s\equiv s_l-\bar s_v$,
 \begin{equation}
 \hat{J}''_{CC}\,\delta\tilde{m}_l=\Delta v\,\delta p^C-\Delta s\,\delta T^C-\mathcal{K}_{CC}\,\delta\tilde{m}_l,
 \end{equation}
 and by \eqref{PiTh}
 \begin{equation}\label{K_C}
-\mathcal{K}^C=-\hat{J}''_{CC}=\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC},\qquad \delta\tilde{m}_l=\frac{\hat{F}_C^{**}}{\mathcal{K}^C},
+\mathcal{K}_C=-\hat{J}''_{CC}=\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC},\qquad \delta\tilde{m}_l=\frac{\hat{F}_C^{**}}{\mathcal{K}_C},
 \end{equation}
 all evaluated at $**$. By \eqref{dirs_lg}, the extensive increments are $\delta m_l=-\delta m_v=-\delta\tilde{m}_l$, $\delta V_l=-\delta V_g=\delta\tilde{V}_l-v_l\,\delta\tilde{m}_l$, $\delta E_l=-p_l\,\delta\tilde{V}_l-\delta\tilde{E}_l-e_l\,\delta\tilde{m}_l$ and $\delta E_g=-\delta E_l-p_{j}\,\delta V_l$.
 
-\emph{End state.} Along the step $\hat{F}_M=\hat{F}_T=0$ are held, so $\tilde{F}_M=\tilde{F}_T=0$ and $\tilde{F}_C=\hat{F}_C/T$ by \eqref{f_F}, and $dS=\tilde{F}_C\,d\tilde{m}_l=\hat{F}_C\,d\tilde{m}_l/T$: the volume and energy that accompany the mass generate no entropy, and the result does not depend on $\boldsymbol{d}_C$. $S$ is stationary only at $\hat{F}_C=g_l-g_v=0$, with $g_v$ at the vapor partial pressure, and there $(\partial\tilde{F}_C/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}=-\mathcal{K}^C/T<0$, so the end state is the maximum of $S$ over all exchanges, $\boldsymbol{F}=0$.
+\emph{End state.} Along the step $\hat{F}_M=\hat{F}_T=0$ are held, so $\tilde{F}_M=\tilde{F}_T=0$ and $\tilde{F}_C=\hat{F}_C/T$ by \eqref{f_F}, and $dS=\tilde{F}_C\,d\tilde{m}_l=\hat{F}_C\,d\tilde{m}_l/T$: the volume and energy that accompany the mass generate no entropy, and the result does not depend on $\boldsymbol{d}_C$. $S$ is stationary only at $\hat{F}_C=\mu_l-\mu_v=0$, with $\mu_v$ at the vapor partial pressure, and there $(\partial\tilde{F}_C/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}=-\mathcal{K}_C/T<0$, so the end state is the maximum of $S$ over all exchanges, $\boldsymbol{F}=0$.
 
 \paragraph{Dilute vapor.}
-$\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$ is singular as $m_v\to0$, and $\hat{F}_C$ contains $-R_vT_g\ln x_v$ through $g_v(p_v,T_g)$: in the dilute limit $\hat{F}_C$ is linear in $\ln m_v$, not in $m_v$. In the iteration of the chemical stage the Newton unknown of the mass is therefore $u=\ln m_v$: with $\delta u=\delta\tilde{m}_l/m_v$ from \eqref{row_C}, the new vapor mass is $m_ve^{\delta u}$, the transferred mass $m_v(e^{\delta u}-1)$ agrees with $\delta\tilde{m}_l$ to first order, and $\delta\tilde{E}_l$ and $\delta\tilde{V}_l$ follow from \eqref{elim_Q} and \eqref{elim_V} with this mass. The vapor mass is set to $m_ve^{\delta u}$ itself, not computed as $m_v+m_v(e^{\delta u}-1)$, which rounds to zero once $e^{\delta u}$ is below the machine precision. The root is unchanged and $m_v$ stays positive. A dry gas ($m_v=0$, $\hat{F}_C=+\infty$) is first given a vapor mass of negligible mole fraction along $\boldsymbol{d}_C$.
+$\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$ is singular as $m_v\to0$, and $\hat{F}_C$ contains $-R_vT_g\ln x_v$ through $\mu_v(p_v,T_g)$: in the dilute limit $\hat{F}_C$ is linear in $\ln m_v$, not in $m_v$. In the iteration of the chemical stage the Newton unknown of the mass is therefore $u=\ln m_v$: with $\delta u=\delta\tilde{m}_l/m_v$ from \eqref{row_C}, the new vapor mass is $m_ve^{\delta u}$, the transferred mass $m_v(e^{\delta u}-1)$ agrees with $\delta\tilde{m}_l$ to first order, and $\delta\tilde{E}_l$ and $\delta\tilde{V}_l$ follow from \eqref{elim_Q} and \eqref{elim_V} with this mass. The vapor mass is set to $m_ve^{\delta u}$ itself, not computed as $m_v+m_v(e^{\delta u}-1)$, which rounds to zero once $e^{\delta u}$ is below the machine precision. The root is unchanged and $m_v$ stays positive. A dry gas ($m_v=0$, $\hat{F}_C=+\infty$) is first given a vapor mass of negligible mole fraction along $\boldsymbol{d}_C$.
 
 \paragraph{Summary.}
-From its own start state, each step transfers $\delta\tilde{V}_l=\hat{F}_M^0/\mathcal{K}^M$, $\delta\tilde{E}_l=\hat{F}_T^*/\mathcal{K}^T$, $\delta\tilde{m}_l=\hat{F}_C^{**}/\mathcal{K}^C$ with the faster equilibria held and each stiffness evaluated at the start state of its step. The stiffnesses $\mathcal{K}^M$, $\mathcal{K}^T$, $\mathcal{K}^C$ derived above from the entries of $\hat{\boldsymbol{J}}$ are the pivots \eqref{stiff_def} of the Newton system \eqref{newton_hat} at the start state of each step, so each step is an elimination step of \eqref{newton_hat}. One pass of the three steps reaches the equilibria of the steps to first order; iterating the stages as below reaches them exactly, and the last stage ends at the full equilibrium $\boldsymbol{F}=0$ of \eqref{equilibrium_condition}.
+From its own start state, each step transfers $\delta\tilde{V}_l=\hat{F}_M^0/\mathcal{K}_M$, $\delta\tilde{E}_l=\hat{F}_T^*/\mathcal{K}_T$, $\delta\tilde{m}_l=\hat{F}_C^{**}/\mathcal{K}_C$ with the faster equilibria held and each stiffness evaluated at the start state of its step. The stiffnesses $\mathcal{K}_M$, $\mathcal{K}_T$, $\mathcal{K}_C$ derived above from the entries of $\hat{\boldsymbol{J}}$ are the pivots \eqref{stiffness_mech}--\eqref{stiffness_chem} of the Newton system \eqref{newton_hat} at the start state of each step, so each step is an elimination step of \eqref{newton_hat}. One pass of the three steps reaches the equilibria of the steps to first order; iterating the stages as below reaches them exactly, and the last stage ends at the full equilibrium $\boldsymbol{F}=0$ of \eqref{equilibrium_condition}.
 
 \paragraph{Update of pressure and temperature.}
-The transfers of a step give the new extensive state exactly, $\boldsymbol{x}_l^{n+1}=\boldsymbol{x}_l^n+\boldsymbol{D}^n\,\delta\tilde{\boldsymbol{x}}_l^n$ and $\boldsymbol{x}_g^{n+1}=\boldsymbol{x}_g^n-\boldsymbol{A}\boldsymbol{D}^n\,\delta\tilde{\boldsymbol{x}}_l^n$ by \eqref{update_X}. The intensive state ($p_k$, $T_k$, $g_k$) at the start of the next step can be obtained in three ways.
+The transfers of a step give the new extensive state exactly, $\boldsymbol{x}_l^{n+1}=\boldsymbol{x}_l^n+\boldsymbol{D}^n\,\delta\tilde{\boldsymbol{x}}_l^n$ and $\boldsymbol{x}_g^{n+1}=\boldsymbol{x}_g^n-\boldsymbol{A}\boldsymbol{D}^n\,\delta\tilde{\boldsymbol{x}}_l^n$ by \eqref{update_X}. The intensive state ($p_k$, $T_k$, $\mu_k$) at the start of the next step can be obtained in three ways.
 \begin{enumerate}
 \item \emph{Linear update}, as in the steps above: $p_k$ and $T_k$ are advanced by the linear increments of the step ($\delta p_k^M$, $\delta T_k^M$, $\delta p^T$, $\delta T_k^T$, $\delta p^C$, $\delta T^C$). The equilibria of the step then hold exactly in the updated values, e.g.\ $p_l^*-p_g^*=p_{j}$, so the next step starts with its faster forces exactly zero, as its derivation assumes. The updated values are, however, not the equation-of-state values at $\boldsymbol{x}^{n+1}$; they differ from them by $\mathcal{O}(\lVert\hat{\boldsymbol{F}}^n\rVert^2)$, so the intensive and extensive states are consistent only to first order.
-\item \emph{Equation-of-state update}: $p_k$, $T_k$ and $g_k$ are evaluated from the equations of state at $\boldsymbol{x}^{n+1}$. The state is then consistent, but the equilibria of the step hold only to first order, and the next step starts with faster forces of order $\mathcal{O}(\lVert\hat{\boldsymbol{F}}^n\rVert^2)$ instead of zero. These residuals enter the elimination through the full right-hand sides $\hat{F}^{\prime n}_T$ and $\hat{F}^{\prime\prime n}_C$ of \eqref{schur_1} and \eqref{row_C}, and through the term $\hat{F}_M^n$ of \eqref{elim_V}; keeping them, instead of $\hat{F}_T^n$ and $\hat{F}_C^n$ alone, makes the next step a Newton step that also corrects the faster forces.
+\item \emph{Equation-of-state update}: $p_k$, $T_k$ and $\mu_k$ are evaluated from the equations of state at $\boldsymbol{x}^{n+1}$. The state is then consistent, but the equilibria of the step hold only to first order, and the next step starts with faster forces of order $\mathcal{O}(\lVert\hat{\boldsymbol{F}}^n\rVert^2)$ instead of zero. These residuals enter the elimination through the full right-hand sides $\hat{F}^{\prime n}_T$ and $\hat{F}^{\prime\prime n}_C$ of \eqref{schur_1} and \eqref{row_C}, and through the term $\hat{F}_M^n$ of \eqref{elim_V}; keeping them, instead of $\hat{F}_T^n$ and $\hat{F}_C^n$ alone, makes the next step a Newton step that also corrects the faster forces.
 \item \emph{Mixture-energy update}, Pelanti's closure~\cite[eqs.~(59), (70), (82)]{Pelanti2022}: $V_l$ and the masses are taken from $\boldsymbol{x}^{n+1}$, and the energy is split between the phases so that $\hat{F}_M=0$ exactly, with $E_l+E_g+p_{j}V_l$ unchanged. This adds to the transfer of the step a heat $\delta\tilde{E}_l^{c}$ along $\boldsymbol{d}_T$, the root of $\hat{F}_M(\boldsymbol{x}_l^{n+1}+\boldsymbol{d}_T\,\delta\tilde{E}_l^{c})=0$, which is of order $\lVert\hat{\boldsymbol{F}}^n\rVert^2$ and changes neither $V_l$ nor the masses. The state is consistent and in exact pressure equilibrium, but the temperature (and chemical) equilibria of the step hold only to first order. Because the correction is a heat exchanged at frozen volumes, the $\mathcal{O}(\lVert\hat{\boldsymbol{F}}^n\rVert^2)$ energy error of the linear step changes mostly the temperature of the phase with the smaller heat capacity.
 \end{enumerate}
 The three options give the same transfers to first order. Option 1 is a single linearized pass; option 2 is required for the iteration below; option 3 is Pelanti's one-pass procedure.
@@ -693,21 +699,21 @@ A single pass takes one Newton step per stage and reaches the relaxed states to 
 \end{enumerate}
 The $pT$- and $pTg$-relaxed states are unique, so they do not depend on $p_I$ or on the path. The unknowns of the iteration are $\tilde{V}_l$, $\tilde{E}_l$ and $u=\ln m_v$ (Dilute vapor), and the step is damped: for $\lambda=1,\frac12,\frac14,\dots$ the trial step has the mass $m_v^n(e^{\lambda\delta u^n}-1)$, with $\delta u^n$ from \eqref{row_C}, and $\delta\tilde{E}_l$, $\delta\tilde{V}_l$ from \eqref{elim_Q} and \eqref{elim_V} with $\lambda\hat{\boldsymbol{F}}^n$ in place of $\hat{\boldsymbol{F}}^n$ and this mass. The first $\lambda$ for which both phases have a state of their equations of state ($V_k>0$, $m_l>0$, $m_g>0$, $\rho_l$ below the largest density of its equation of state ($1/b$ for NASG), $p_l+p_\infty>0$, $p_g>0$, $T_k>0$, and $m_v>0$ in the full system) is taken. At $\lambda=1$ the trial is the Newton step, so near the end state the iteration converges quadratically; as $\lambda\to0$ it tends to $\lambda$ times the Newton step, and since the halving acts on the unknowns, a mass step $\delta u$ of any size is reduced to an admissible one.
 
-\emph{Pivots and convergence.} The elimination divides by the pivots $\hat{J}^n_{MM}=-\mathcal{K}^{M,n}$, $\hat{J}^{\prime n}_{TT}=-\mathcal{K}^{T,n}$ and $\hat{J}^{\prime\prime n}_{CC}=-\mathcal{K}^{C,n}$ of the block. They are positive near the end state by \eqref{pivot_K}; an iterate at which one of them is not positive stops the relaxation, and the cell is returned unchanged. The iteration ends when each force of the block satisfies
+\emph{Pivots and convergence.} The elimination divides by the pivots $\hat{J}^n_{MM}=-\mathcal{K}_M^{n}$, $\hat{J}^{\prime n}_{TT}=-\mathcal{K}_T^{n}$ and $\hat{J}^{\prime\prime n}_{CC}=-\mathcal{K}_C^{n}$ of the block. They are positive near the end state by \eqref{pivot_K}; an iterate at which one of them is not positive stops the relaxation, and the cell is returned unchanged. The iteration ends when each force of the block satisfies
 \begin{equation}\label{conv_tol}
 |\hat{F}_k|\le\max\Bigl(\mathrm{tol}_k\,z_k^{\mathrm{ref}},\;10\,\epsilon_{\mathrm{m}}\bigl[\,|z_k|+V\bigl(|Z_{l,k1}|+|Z_{g,k1}|\bigr)+\bigl(|E_l|+|E_g|\bigr)|Z_{l,k2}|+|E_g|\,|Z_{g,k2}|\,\bigr]\Bigr),\qquad k\in\{M,T,C\},
 \end{equation}
-with the tolerances $\mathrm{tol}_k$, the scales $z^{\mathrm{ref}}=[\max(|p_l|,|p_g+p_{j}|),\,\max(T_l,T_g),\,R_vT_g]$, the magnitudes $|z_k|=|p_l|$, $\max(T_l,T_g)$, $\max(|g_l|,|g_v|)$, $\boldsymbol{Z}_k\equiv\partial\boldsymbol{z}_k/\partial\boldsymbol{x}_k$ with the columns of \eqref{dz_fixed_m}, $V=V_l+V_g$ and the machine precision $\epsilon_{\mathrm{m}}$. The second term is the round-off of $\hat{F}_k$: $V_g=V-V_l$ and $E_l$ are obtained from the conserved totals and carry their round-off, which $\boldsymbol{Z}_k$ amplifies.
+with the tolerances $\mathrm{tol}_k$, the scales $z^{\mathrm{ref}}=[\max(|p_l|,|p_g+p_{j}|),\,\max(T_l,T_g),\,R_vT_g]$, the magnitudes $|z_k|=|p_l|$, $\max(T_l,T_g)$, $\max(|\mu_l|,|\mu_v|)$, $\boldsymbol{Z}_k\equiv\partial\boldsymbol{z}_k/\partial\boldsymbol{x}_k$ with the columns of \eqref{dz_fixed_m}, $V=V_l+V_g$ and the machine precision $\epsilon_{\mathrm{m}}$. The second term is the round-off of $\hat{F}_k$: $V_g=V-V_l$ and $E_l$ are obtained from the conserved totals and carry their round-off, which $\boldsymbol{Z}_k$ amplifies.
 
 \emph{Chemical stage on the $pT$-relaxed states.} Started far from the $pT$-relaxed state, the mass step of \eqref{row_C} is driven by the faster forces through $\hat{F}^{\prime\prime}_C$, and a large mass step leaves the phases far from the $pT$-relaxed state through the linear $\delta\tilde{V}_l$ and $\delta\tilde{E}_l$ that accompany it. The $pTg$-relaxed state is therefore computed from $\boldsymbol{x}^0$ with the masses as the only outer unknown. With the air mass fixed, the masses are set by $m_v$. Let $S^*(m_v)$ be the maximum of $S$ at fixed masses, attained at the unique $pT$-relaxed state. $S$ is concave in the extensive state, and at fixed masses the maximization is over a convex set of $(V_l,E_l)$, so $S^*$ is concave in $m_v$. Along the $pT$-relaxed states $\hat{F}_M=\hat{F}_T=0$, so by the end state of the chemical step $dS^*=\hat{F}_C\,dm_v/T$ with $dm_v=d\tilde{m}_l$, and $\hat{F}_C/T$ is non-increasing in $m_v$: it has at most one root, and its sign tells on which side of the root $m_v$ lies. The iteration is:
 \begin{enumerate}
 \item the $pT$-relaxed state at the masses of $\boldsymbol{x}^0$ (item 2 above, or the closed form below for a NASG liquid), which gives the start $m_v^0$ on the $pT$-relaxed states;
-\item at the iterate $m_v^n$, with $\boldsymbol{D}$ evaluated there ($p_I=p_l$, since the iterate is a $pT$-relaxed state, and $v_l$, $e_l$ of the iterate) instead of at $\boldsymbol{x}^0$, the Newton step $\delta u^n=\delta\tilde{m}_l^n/m_v^n$ of \eqref{row_C}; its pivot $-\mathcal{K}^C$ is the derivative of $\hat{F}_C$ along the $pT$-relaxed states by \eqref{stiff_def}, so this is Newton's method in $u$ on $\hat{F}_C(m_v)$. $u^n$ is a lower bound of the root if $\hat{F}^{\prime\prime n}_C>0$ and an upper bound if $\hat{F}^{\prime\prime n}_C<0$. $\hat{F}^{\prime\prime}_C$ is used rather than $\hat{F}_C$ because the iterates hold $\hat{F}_M$ and $\hat{F}_T$ only to the tolerance of the iteration, and $\hat{F}^{\prime\prime}_C$ is the chemical force with these residuals eliminated, the one that sets the sign of $\delta u^n$. $u^n$ is always one of the bounds, and a Newton point outside the bounds found so far is replaced by their midpoint;
+\item at the iterate $m_v^n$, with $\boldsymbol{D}$ evaluated there ($p_I=p_l$, since the iterate is a $pT$-relaxed state, and $v_l$, $e_l$ of the iterate) instead of at $\boldsymbol{x}^0$, the Newton step $\delta u^n=\delta\tilde{m}_l^n/m_v^n$ of \eqref{row_C}; its pivot $-\mathcal{K}_C$ is the derivative of $\hat{F}_C$ along the $pT$-relaxed states by \eqref{stiffness_mech}--\eqref{stiffness_chem}, so this is Newton's method in $u$ on $\hat{F}_C(m_v)$. $u^n$ is a lower bound of the root if $\hat{F}^{\prime\prime n}_C>0$ and an upper bound if $\hat{F}^{\prime\prime n}_C<0$. $\hat{F}^{\prime\prime}_C$ is used rather than $\hat{F}_C$ because the iterates hold $\hat{F}_M$ and $\hat{F}_T$ only to the tolerance of the iteration, and $\hat{F}^{\prime\prime}_C$ is the chemical force with these residuals eliminated, the one that sets the sign of $\delta u^n$. $u^n$ is always one of the bounds, and a Newton point outside the bounds found so far is replaced by their midpoint;
 \item the trial transfer: the mass $m_v^n(e^{\delta u}-1)$ with $\delta\tilde{E}_l$ and $\delta\tilde{V}_l$ from \eqref{elim_Q} and \eqref{elim_V}, which hold $\hat{F}_M$ and $\hat{F}_T$ to first order, followed by the $pT$-relaxed state at the new masses (item 2 above, or the closed form below for a NASG liquid). If that state does not exist, $\delta u$ is halved;
 \end{enumerate}
 until $\hat{\boldsymbol{F}}=0$. Every accepted iterate is a $pT$-relaxed state, the bounds close on the unique root, and Newton's method converges quadratically near it.
 
-\emph{Existence of the root.} If the gas contains air, $m_a>0$ keeps $V_g=(m_vR_v+m_aR_a)T/p_g$ positive as $m_v\to0$, so $p_v\to0$, $g_v\to-\infty$ and $\hat{F}_C\to+\infty$: a root exists. For a pure vapor, $m_a=0$, the gas can vanish as $m_v\to0$ and a root need not exist; the maximum of $S$ is then on the boundary $m_g=0$, and the cell condenses completely. As $m_v\to0$ on the $pT$-relaxed states, $p_g\to0$ and $\hat{F}_C\to+\infty$ unless the liquid holding all the water fills the volume at $p_l>p_{j}$; for a NASG liquid at temperature $T$, $p_l+p_\infty=R_lT/(v_l-b)$ with $R_l=(\gamma_l-1)c_{v,l}$, so this requires the water density $(m_l+m_v)/V\ge1/\bigl(b+R_lT/(p_\infty+p_{j})\bigr)$. At $\alpha_l=\tfrac12$ the water density is at most $(\rho_l+\rho_v)/2$, with $\rho_l<1/b$, and below the critical point ($T<T_c$, $p_v<p_c$) it stays below this bound: complete condensation occurs only past the critical point, where the model is not applied, and is not treated.
+\emph{Existence of the root.} If the gas contains air, $m_a>0$ keeps $V_g=(m_vR_v+m_aR_a)T/p_g$ positive as $m_v\to0$, so $p_v\to0$, $\mu_v\to-\infty$ and $\hat{F}_C\to+\infty$: a root exists. For a pure vapor, $m_a=0$, the gas can vanish as $m_v\to0$ and a root need not exist; the maximum of $S$ is then on the boundary $m_g=0$, and the cell condenses completely. As $m_v\to0$ on the $pT$-relaxed states, $p_g\to0$ and $\hat{F}_C\to+\infty$ unless the liquid holding all the water fills the volume at $p_l>p_{j}$; for a NASG liquid at temperature $T$, $p_l+p_\infty=R_lT/(v_l-b)$ with $R_l=(\gamma_l-1)c_{v,l}$, so this requires the water density $(m_l+m_v)/V\ge1/\bigl(b+R_lT/(p_\infty+p_{j})\bigr)$. At $\alpha_l=\tfrac12$ the water density is at most $(\rho_l+\rho_v)/2$, with $\rho_l<1/b$, and below the critical point ($T<T_c$, $p_v<p_c$) it stays below this bound: complete condensation occurs only past the critical point, where the model is not applied, and is not treated.
 
 \emph{Order.} The $p$- and $pT$-relaxed states are computed by items 1 and 2 of the direct iteration, or for a NASG liquid by the closed forms below. For the $pTg$-relaxed state, a cell with $\alpha_l<\epsilon_n$ or $\alpha_l>1-\epsilon_n$ is first seeded by nucleation (Sec.~\ref{sec_nuc}); then the $pT$-relaxed state at the masses of $\boldsymbol{x}^0$ is computed, and the chemical stage on the $pT$-relaxed states follows. A cell with $\alpha_l<\epsilon_n$ or $\alpha_l>1-\epsilon_n$ that is not seeded is returned unchanged: a single-phase cell is then the maximum of $S$ by \eqref{nuc_cond}, and a two-phase one is left to the caller. The direct iteration of the full system solves the same $\hat{\boldsymbol{F}}=0$ and ends at the same state, but its mass step can leave the admissible states, so it is not used for the $pTg$-relaxed state; the chemical stage on the $pT$-relaxed states converges from any start for which the root exists.
 
@@ -725,7 +731,7 @@ whose difference is $R_l-R_g=\hat{F}_M$. Along \eqref{mech_path} at fixed $p^*$ 
 \begin{bmatrix}\partial_Mp_l & -1-\delta\,\Gamma_l/V_l\\[2pt] \partial_Mp_g & -1+\delta\,\Gamma_g/V_g\end{bmatrix}
 \begin{bmatrix}\Delta\delta\\ \Delta p^*\end{bmatrix}=-\begin{bmatrix}R_l\\ R_g\end{bmatrix},
 \end{equation}
-with every coefficient at the current iterate. At $\delta=0$ the determinant is $\partial_Mp_g-\partial_Mp_l=\mathcal{K}^M$ of \eqref{K_M} at $p_I=p^*$, positive by the End state of the mechanical step. Each iterate is evaluated on the path \eqref{mech_path} from $\boldsymbol{x}^0$, not by increments, so the conservation holds exactly at every iterate; the iteration starts at $\delta=0$ with $p^*$ the impedance-weighted $p_I$ of the Algorithm, step 2, is damped by halving the step until both phases have a state, as in the iteration of the stages, and ends when $\hat{F}_M$ and $R_l$ are below the tolerance of $\hat{F}_M$ in \eqref{conv_tol}. For a NASG liquid and the ideal-gas mixture its root is the closed form below.
+with every coefficient at the current iterate. At $\delta=0$ the determinant is $\partial_Mp_g-\partial_Mp_l=\mathcal{K}_M$ of \eqref{K_M} at $p_I=p^*$, positive by the End state of the mechanical step. Each iterate is evaluated on the path \eqref{mech_path} from $\boldsymbol{x}^0$, not by increments, so the conservation holds exactly at every iterate; the iteration starts at $\delta=0$ with $p^*$ the impedance-weighted $p_I$ of the Algorithm, step 2, is damped by halving the step until both phases have a state, as in the iteration of the stages, and ends when $\hat{F}_M$ and $R_l$ are below the tolerance of $\hat{F}_M$ in \eqref{conv_tol}. For a NASG liquid and the ideal-gas mixture its root is the closed form below.
 
 \paragraph{Closed form of the mechanical stage.}
 For a NASG liquid, $(p_l+\gamma_lp_\infty)(V_l-bm_l)=(\gamma_l-1)(E_l-m_lq_l)$ ($b=0$ for a stiffened gas), and for the ideal-gas mixture of fixed composition, $p_gV_g=\Gamma_g(E_g-Q_g)$ with $Q_g=m_vq_v+m_aq_a$. Let $\delta\equiv V_l-V_l^0=V_g^0-V_g$ be the volume received by the liquid, $W^0\equiv V_l^0-bm_l$, and $y\equiv p^*-p_{j}$ the gas pressure of the end state. By \eqref{dirs_lg} with $p_I=p^*$, $E_l=E_l^0-p^*\delta$ and $E_g=E_g^0+y\,\delta$. The gas relation at the end state, $y(V_g^0-\delta)=\Gamma_g(E_g^0-Q_g)+\Gamma_gy\,\delta=p_g^0V_g^0+\Gamma_gy\,\delta$, gives
@@ -763,11 +769,11 @@ a\,y^2+b\,y+c=0,\qquad a=C\omega,\qquad b=\omega\pi(C+A_l)-E_s(A_l+A_g),\qquad c
 For an admissible start, $E_l^0-m_lq_l=m_lc_{v,l}T_l^0+p_\infty W^0$ and $E_g^0-Q_g=C_{v,g}T_g^0$, so $E_s=m_lc_{v,l}T_l^0+C_{v,g}T_g^0+\pi W^0>0$ for $p_{j}>-p_\infty$; with $\omega>W^0>0$, $a>0$ and $c<0$, and \eqref{pT_quad} has exactly one root with $y>0$, its larger root, computed without cancellation as $y=-2c/(b+\sqrt{b^2-4ac})$ for $b\ge0$ and $y=(-b+\sqrt{b^2-4ac})/(2a)$ otherwise. This is the unique $pT$-relaxed state, consistently with its uniqueness as the maximum of $S$ at fixed masses. It is admissible: $y>0$, $p_l+p_\infty=y+\pi>0$, and by \eqref{pT_volume} $T=\omega\,y(y+\pi)/\bigl(A_ly+A_g(y+\pi)\bigr)>0$, so $W>0$ and $V_g=\omega A_g(y+\pi)/\bigl(A_ly+A_g(y+\pi)\bigr)>0$. The cell is updated with $V_g$, $E_g=C_{v,g}T+Q_g$ with $T=yV_g/A_g$, and $E_l$ from the conservation of $E_l+E_g+p_{j}V_l$, which then holds exactly. The same conditions, $E_s>0$, $\omega>0$ and $p_{j}>-p_\infty$, decide whether the $pT$-relaxed state exists at the trial masses of the chemical stage on the $pT$-relaxed states.
 
 \paragraph{Relation to Pelanti's sequential relaxation.}
-Instantaneous relaxation needs only the state at which each force vanishes, not the size of the force. The entropy forces $\tilde{\boldsymbol{F}}$ and the forces $\hat{\boldsymbol{F}}$ are related by the invertible matrix $\boldsymbol{C}$ of \eqref{C_def}, so they vanish at the same states and give the same end states. The steps above are moreover computed in $\hat{\boldsymbol{F}}$, whose components are Pelanti's forces~\cite{Pelanti2022}: $p_1-p_2$, $T_1-T_2$, $g_1-g_2$ with phase 1 the liquid, $p_{j}=0$, and $g_2$ the pure vapor. Her stiffnesses are those of the steps above:
+Instantaneous relaxation needs only the state at which each force vanishes, not the size of the force. The entropy forces $\tilde{\boldsymbol{F}}$ and the forces $\hat{\boldsymbol{F}}$ are related by the invertible matrix $\boldsymbol{C}$ of \eqref{C_def}, so they vanish at the same states and give the same end states. The steps above are moreover computed in $\hat{\boldsymbol{F}}$, whose components are Pelanti's forces~\cite{Pelanti2022}: $p_1-p_2$, $T_1-T_2$, $\mu_1-\mu_2$ with phase 1 the liquid, $p_{j}=0$, and $\mu_2$ the pure vapor. Her stiffnesses are those of the steps above:
 \begin{itemize}
-\item mechanical: $K_p=\mu\,(1/\xi_1^p+1/\xi_2^p)$~\cite[eq.~(55)]{Pelanti2022}, where $1/\xi_k^p=[\Gamma_k(p_I-p_k)+\rho_kc_k^2]/\alpha_k$~\cite[eq.~(51)]{Pelanti2022} is the phase-$k$ term of $\mathcal{K}^M$ in \eqref{K_M}, so $K_p=\mu\,\mathcal{K}^M$;
-\item thermal: per unit heat given by phase 1, $(\partial T_1/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=-1/\xi_1^T$ and $(\partial T_2/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=1/\xi_2^T$~\cite[eqs.~(62), (63)]{Pelanti2022}, so $K_T=\vartheta\,(1/\xi_1^T+1/\xi_2^T)$~\cite[eq.~(66)]{Pelanti2022} is $\vartheta\,\mathcal{K}^T$ of \eqref{K_T};
-\item chemical: her $S_p$ and $S_T$~\cite[eq.~(23)]{Pelanti2022} are the changes of $p$ and $T$ per unit mass received by phase 1 in the $pT$-relaxed model, $-(\partial p/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}$ and $-(\partial T/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}$, i.e.\ $\Pi$ and $\Theta$. By~\cite[eqs.~(71b), (71c), (73)]{Pelanti2022}, $1/\xi_1^g=S_p/\rho_1-s_1S_T$ and $1/\xi_2^g=-S_p/\rho_2+s_2S_T$, so $K_g=\nu\,(1/\xi_1^g+1/\xi_2^g)=\nu\,(\Delta v\,\Pi-\Delta s\,\Theta)$, which is $\nu\,\mathcal{K}^C$ with $\mathcal{K}_{CC}=0$ for a pure vapor. Her eq.~(72) prints $-s_2S_T$ for $k=2$; the sign used here follows from her eq.~(71c).
+\item mechanical: $K_p=\mu\,(1/\xi_1^p+1/\xi_2^p)$~\cite[eq.~(55)]{Pelanti2022}, where $1/\xi_k^p=[\Gamma_k(p_I-p_k)+\rho_kc_k^2]/\alpha_k$~\cite[eq.~(51)]{Pelanti2022} is the phase-$k$ term of $\mathcal{K}_M$ in \eqref{K_M}, so $K_p=\mu\,\mathcal{K}_M$;
+\item thermal: per unit heat given by phase 1, $(\partial T_1/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=-1/\xi_1^T$ and $(\partial T_2/\partial\tilde{E}_l)_{\hat{F}_M,\tilde{m}_l}=1/\xi_2^T$~\cite[eqs.~(62), (63)]{Pelanti2022}, so $K_T=\vartheta\,(1/\xi_1^T+1/\xi_2^T)$~\cite[eq.~(66)]{Pelanti2022} is $\vartheta\,\mathcal{K}_T$ of \eqref{K_T};
+\item chemical: her $S_p$ and $S_T$~\cite[eq.~(23)]{Pelanti2022} are the changes of $p$ and $T$ per unit mass received by phase 1 in the $pT$-relaxed model, $-(\partial p/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}$ and $-(\partial T/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}$, i.e.\ $\Pi$ and $\Theta$. By~\cite[eqs.~(71b), (71c), (73)]{Pelanti2022}, $1/\xi_1^g=S_p/\rho_1-s_1S_T$ and $1/\xi_2^g=-S_p/\rho_2+s_2S_T$, so $K_g=\nu\,(1/\xi_1^g+1/\xi_2^g)=\nu\,(\Delta v\,\Pi-\Delta s\,\Theta)$, which is $\nu\,\mathcal{K}_C$ with $\mathcal{K}_{CC}=0$ for a pure vapor. Her eq.~(72) prints $-s_2S_T$ for $k=2$; the sign used here follows from her eq.~(71c).
 \end{itemize}
 Her instantaneous limits~\cite[eqs.~(57), (68), (79), (80)]{Pelanti2022} are therefore the transfers \eqref{step_F}, with the heat and mass signs of footnote~\ref{fn_sign}. She takes the volume fraction and the partial density from these transfers and then closes the pressure with the mixture energy relation~\cite[eqs.~(59), (70), (82)]{Pelanti2022}, which is option 3 of the update of pressure and temperature, in one pass; the steps above as written use option 1. One pass of the steps \eqref{step_F} with option 3 is therefore her instantaneous procedure, step by step. Her one-pass states are first-order approximations of the exact relaxed states, which the iteration of the stages reaches: the $pT$- and $pTg$-relaxed states are unique, and the mechanical end state is the one of the path $\boldsymbol{d}_M$ with the chosen $p_I$.
 
@@ -777,158 +783,208 @@ Her instantaneous limits~\cite[eqs.~(57), (68), (79), (80)]{Pelanti2022} are the
 \subsubsection{Finite-rate relaxation}
 Starting from equation \eqref{dS_F_dx}, we have
 \begin{equation}\label{dSdt}
-\frac{dS}{dt} = \boldsymbol{F} \cdot \frac{d\boldsymbol{x}_l}{dt}
+\frac{dS}{dt} = \boldsymbol{F} \cdot \frac{d\boldsymbol{x}_l}{dt} = \tilde{\boldsymbol{F}} \cdot \frac{d\tilde{\boldsymbol{x}}_l}{dt} = \boldsymbol{C} \hat{\boldsymbol{F}} \cdot \frac{d\tilde{\boldsymbol{x}}_l}{dt}.
 \end{equation}
-Entropy maximization fixes the end state of each step, but not how fast it is approached. The rate requires a constitutive law for the transfers, which is additional physical input. As in the sequential relaxation, the mechanical, thermal and chemical processes are assumed to act on separated time scales, in this order from the fastest to the slowest~\cite[Sec.~5]{Pelanti2022}.
+Entropy maximization fixes the end state of each step, but not how fast it is approached. The rate requires a constitutive law for the transfers, which is additional physical input.
+
+\paragraph{Instantaneous and finite steps.}
+Each step $k\in\{M,T,C\}$ has a rate $\mathcal{R}_k\in[0,\infty]$. A step with $\mathcal{R}_k=\infty$ is instantaneous: its force vanishes at all times, so it is held at zero while the other steps act, and they carry the transfer that holds it. A step with $0<\mathcal{R}_k<\infty$ transfers its coordinate only at its own rate, so its coordinate is held while the other steps act. A step with $\mathcal{R}_k=0$ is inactive. The steps are taken in the order $M$, $T$, $C$, and the instantaneous steps are the first ones: the set of instantaneous steps $\mathcal{I}$ is $\emptyset$, $\{M\}$, $\{M,T\}$ or $\{M,T,C\}$ (a slower process is not instantaneous while a faster one is finite, as in the ordering of Pelanti~\cite[Sec.~5]{Pelanti2022}). With $\boldsymbol{e}_M$, $\boldsymbol{e}_T$, $\boldsymbol{e}_C$ the unit vectors of $\tilde{\boldsymbol{x}}_l=[\tilde{V}_l,\tilde{E}_l,\tilde{m}_l]^T$, the transfer during a finite step $k$ is
+\begin{equation}\label{step_dir}
+d\tilde{\boldsymbol{x}}_l=\boldsymbol{e}_k\,d\tilde{x}_k+\sum_{i\in\mathcal{I}}\boldsymbol{e}_i\,d\tilde{x}_i,
+\end{equation}
+where the $d\tilde{x}_i$, $i\in\mathcal{I}$, hold $\hat{F}_i=0$. With $\mathcal{R}_M=\mathcal{R}_T=\infty$ this is the sequential relaxation, with the chemical step at a finite rate.
 
 \paragraph{Entropy production of each step.}
-With $d\boldsymbol{x}_l/dt=\boldsymbol{D}\,\dot{\tilde{\boldsymbol{x}}}_l$, \eqref{dSdt} becomes $dS/dt=\tilde{\boldsymbol{F}}\cdot\dot{\tilde{\boldsymbol{x}}}_l=\tilde{F}_M\dot{\tilde{V}}_l+\tilde{F}_T\dot{\tilde{E}}_l+\tilde{F}_C\dot{\tilde{m}}_l$ by the same steps as \eqref{dS_f}. During a step the faster forces are held at zero and the slower transfers are inactive, so only the term of the step remains. By \eqref{f_F},
+By \eqref{C_def} and \eqref{pI_w}, at any state
+\begin{equation}\label{Ftilde_any}
+\tilde{F}_M=\frac{\hat{F}_M}{T_M},\qquad \tilde{F}_T=\frac{\hat{F}_T}{T_lT_g},\qquad \tilde{F}_C=\frac{\Phi_C}{T_g},\qquad
+\Phi_C\equiv\hat{F}_C-v_l\hat{F}_M+s_l\hat{F}_T .
+\end{equation}
+For $i\in\mathcal{I}$, $\hat{F}_i=0$, and since $\mathcal{I}$ holds the first steps, $\tilde{F}_i=0$ by \eqref{Ftilde_any}. Substituting \eqref{step_dir} into \eqref{dSdt}, only the term of the step remains, which gives the entropy production per each relaxation step
 \begin{equation}\label{dSdt_steps}
 \frac{dS}{dt}=\frac{\hat{F}_M}{T_M}\,\dot{\tilde{V}}_l,\qquad
 \frac{dS}{dt}=\frac{\hat{F}_T}{T_lT_g}\,\dot{\tilde{E}}_l,\qquad
-\frac{dS}{dt}=\frac{\hat{F}_C}{T}\,\dot{\tilde{m}}_l,
+\frac{dS}{dt}=\frac{\Phi_C}{T_g}\,\dot{\tilde{m}}_l,
 \end{equation}
-in the mechanical, thermal and chemical step, respectively. The second law, $dS/dt\ge0$, therefore requires that the liquid expands while $\hat{F}_M>0$, gives heat while $\hat{F}_T>0$, and gives mass while $\hat{F}_C>0$.
+in the mechanical, thermal and chemical step, respectively. Where the faster forces vanish, $\hat{F}_M=\hat{F}_T=0$ and $T_l=T_g=T$, $\Phi_C=\hat{F}_C$ and the last entry is $\hat{F}_C\,\dot{\tilde{m}}_l/T$.
+
+\emph{Chemical force.} By \eqref{f_conj},
+\begin{equation}\label{Phi_conj}
+\Phi_C=e_l+(p_g+p_{j})v_l-T_gs_l-\mu_v,
+\end{equation}
+so $\Phi_C/T_g$ is the entropy produced per unit mass taken from the liquid at its own specific state $(v_l,e_l,s_l)$ and added to the gas. The specific energies of the two phases are defined up to a common constant $e_0$, and their specific entropies up to a common constant $s_0$: the equilibrium of the phases fixes only the differences of the constants. With $\mu_k=e_k+p_kv_k-T_ks_k$, a shift $s\to s+s_0$ in both phases changes $\mu_k$ by $-T_ks_0$, so
+\begin{equation}\label{ref_shift}
+\hat{F}_C\to\hat{F}_C-s_0\hat{F}_T,\qquad \Phi_C\to\Phi_C,
+\end{equation}
+while $e\to e+e_0$ changes neither. $\hat{F}_C=\mu_l-\mu_v$ therefore depends on the arbitrary $s_0$ where $T_l\neq T_g$, and $\Phi_C$ does not. Pelanti's model~\cite[eqs.~(1a), (1e), (1f)]{Pelanti2022} lets the transferred mass carry the energy $\mu_I$ and no volume, with $\mu_I$ between $\mu_l$ and $\mu_v$; its conjugate force is proportional to $\hat{F}_C$ at any state, but $\mu_I$ also changes by $-T_Is_0$ with $T_I$ between $T_l$ and $T_g$, so the energy carried by the mass depends on $s_0$ where $T_l\neq T_g$. Pelanti needs no value of $\mu_I$~\cite[p.~3]{Pelanti2022}, since her chemical step holds the pressure and temperature equilibria, where the two directions give the same step. The direction $\boldsymbol{d}_C$ and the force $\Phi_C$ are used here.
 
 \paragraph{Rate law.}
-The simplest law with these signs is linear in the force of the step, with a positive rate times the liquid-minus-gas difference,
+The simplest law with the signs of \eqref{dSdt_steps} is linear in the force of the step,
 \begin{equation}\label{step_laws}
-\dot{\tilde{V}}_l=\lambda \hat{F}_M,\qquad \dot{\tilde{E}}_l=\vartheta \hat{F}_T,\qquad \dot{\tilde{m}}_l=\nu \hat{F}_C,
+\dot{\tilde{V}}_l=\mathcal{R}_M \hat{F}_M,\qquad \dot{\tilde{E}}_l=\mathcal{R}_T \hat{F}_T,\qquad \dot{\tilde{m}}_l=\mathcal{R}_C \Phi_C,
 \end{equation}
-with rates $\lambda,\vartheta,\nu\ge0$ that may depend on the state. Substituting \eqref{step_laws} into \eqref{dSdt_steps},
+with rates $\mathcal{R}_M,\mathcal{R}_T,\mathcal{R}_C\ge0$ that may depend on the state. Substituting \eqref{step_laws} into \eqref{dSdt_steps},
 \begin{equation}\label{dSdt_rates}
-\frac{dS}{dt}=\frac{\lambda \hat{F}_M^2}{T_M},\qquad \frac{dS}{dt}=\frac{\vartheta \hat{F}_T^2}{T_lT_g},\qquad \frac{dS}{dt}=\frac{\nu \hat{F}_C^2}{T},
+\frac{dS}{dt}=\frac{\mathcal{R}_M \hat{F}_M^2}{T_M},\qquad \frac{dS}{dt}=\frac{\mathcal{R}_T \hat{F}_T^2}{T_lT_g},\qquad \frac{dS}{dt}=\frac{\mathcal{R}_C \Phi_C^2}{T_g},
 \end{equation}
-all non-negative. With $\hat{\boldsymbol{F}}$ of \eqref{Fhat_def}, \eqref{step_laws} reads
+all non-negative at any state. With $\boldsymbol{\Phi}\equiv[\hat{F}_M,\hat{F}_T,\Phi_C]^T$, \eqref{step_laws} reads
 \begin{equation}\label{rate_matrix}
-\dot{\tilde{\boldsymbol{x}}}_l=\boldsymbol{R}\,\hat{\boldsymbol{F}},\qquad \boldsymbol{R}=\mathrm{diag}(\lambda,\vartheta,\nu),
+\dot{\tilde{\boldsymbol{x}}}_l=\boldsymbol{R}\,\boldsymbol{\Phi},\qquad \boldsymbol{R}=\mathrm{diag}(\mathcal{R}_M,\mathcal{R}_T,\mathcal{R}_C),
 \end{equation}
-each step using its own row. These are Pelanti's relaxation sources~\cite[eq.~(2)]{Pelanti2022} with phase 1 the liquid, up to the sign convention for heat and mass\footnote{\label{fn_sign}Pelanti~\cite[eq.~(2)]{Pelanti2022} counts all transfers as received by phase 1, so her heat and mass sources are $\vartheta(T_2-T_1)$ and $\nu(g_2-g_1)$, a positive rate times gas minus liquid. Here heat and mass are counted as given by the liquid, so her sources are $-\dot{\tilde{E}}_l=-\vartheta \hat{F}_T$ and $-\dot{\tilde{m}}_l=-\nu \hat{F}_C$ with the same rates; her directions are $-\boldsymbol{d}_T$ and $-\boldsymbol{d}_C$, and her transfers are $-\delta\tilde{E}_l$ and $-\delta\tilde{m}_l$.}, and her mechanical rate $\mu$ is renamed $\lambda$ to avoid a clash with the chemical potential. Departures from her model: $p_{j}$ in $\hat{F}_M$, and $g_v(p_v,T_g)$ in place of her pure-vapor $g_2$. Written in the entropy forces instead, by \eqref{f_F}, \eqref{step_laws} is $\dot{\tilde{\boldsymbol{x}}}_l=\boldsymbol{L}\,\tilde{\boldsymbol{F}}$ with $\boldsymbol{L}=\mathrm{diag}(\lambda T_M,\,\vartheta T_lT_g,\,\nu T)$: the temperatures move into the coefficients. Pelanti allows her rates to be functions of the state~\cite[after eq.~(2)]{Pelanti2022}, so both forms describe the same models; $\hat{\boldsymbol{F}}$ is used here so that the rates are hers.
+each step using its own row. These are Pelanti's relaxation sources~\cite[eq.~(2)]{Pelanti2022} with phase 1 the liquid, her rates $\mu$, $\vartheta$, $\nu$ being $\mathcal{R}_M$, $\mathcal{R}_T$, $\mathcal{R}_C$, up to the sign convention for heat and mass\footnote{\label{fn_sign}Pelanti~\cite[eq.~(2)]{Pelanti2022} counts all transfers as received by phase 1, so her heat and mass sources are $\vartheta(T_2-T_1)$ and $\nu(\mu_2-\mu_1)$, a positive rate times gas minus liquid. Here heat and mass are counted as given by the liquid, so her sources are $-\dot{\tilde{E}}_l=-\mathcal{R}_T \hat{F}_T$ and $-\dot{\tilde{m}}_l=-\mathcal{R}_C \hat{F}_C$ with the same rates; her directions are $-\boldsymbol{d}_T$ and $-\boldsymbol{d}_C$, and her transfers are $-\delta\tilde{E}_l$ and $-\delta\tilde{m}_l$.}, and with $\Phi_C$ in place of her $\mu_2-\mu_1$ (sign aside), which is the same force in her chemical step. Departures from her model: $p_{j}$ in $\hat{F}_M$, $\mu_v(p_v,T_g)$ in place of her pure-vapor $\mu_2$, and $\Phi_C$ where $T_l\neq T_g$ or $p_l\neq p_g+p_{j}$.
 
 \paragraph{Relaxation equation of each step.}
-Along a step, with the faster forces held at zero, the force changes with the transferred amount through the stiffness \eqref{stiff_def}. By the chain rule and \eqref{step_laws},
-\begin{equation}
+The relaxation equation of each step is derived by applying the chain rule to \eqref{stiffness_mech}, \eqref{stiffness_therm} and \eqref{stiffness_chem}, with the forces of the instantaneous steps and the coordinates of the other finite steps held,
+\begin{equation}\label{step_odes}
 \begin{aligned}
-\frac{d\hat{F}_M}{dt}&=\left(\frac{\partial \hat{F}_M}{\partial\tilde{V}_l}\right)_{\tilde{E}_l,\tilde{m}_l}\dot{\tilde{V}}_l=-\mathcal{K}^M\lambda \hat{F}_M,\\
-\frac{d\hat{F}_T}{dt}&=\left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\dot{\tilde{E}}_l=-\mathcal{K}^T\vartheta \hat{F}_T,\\
-\frac{d\hat{F}_C}{dt}&=\left(\frac{\partial \hat{F}_C}{\partial\tilde{m}_l}\right)_{\hat{F}_M,\hat{F}_T}\dot{\tilde{m}}_l=-\mathcal{K}^C\nu \hat{F}_C .
+\frac{d\hat{F}_M}{dt}&=\left(\frac{\partial \hat{F}_M}{\partial\tilde{V}_l}\right)_{\tilde{E}_l,\tilde{m}_l}\dot{\tilde{V}}_l=-\mathcal{K}_M\mathcal{R}_M \hat{F}_M,\\
+\frac{d\hat{F}_T}{dt}&=\left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{h_M,\tilde{m}_l}\dot{\tilde{E}}_l=-\mathcal{K}_T\mathcal{R}_T \hat{F}_T,\\
+\frac{d\Phi_C}{dt}&=\left(\frac{\partial \Phi_C}{\partial\tilde{m}_l}\right)_{h_M,h_T}\dot{\tilde{m}}_l=-\mathcal{K}_C\mathcal{R}_C \Phi_C,
 \end{aligned}
 \end{equation}
-In vector form, \eqref{stiff_def} reads $d\hat{\boldsymbol{F}}=-\boldsymbol{\mathcal{K}}\,d\tilde{\boldsymbol{x}}_l$ row by row, with $\boldsymbol{\mathcal{K}}\equiv\mathrm{diag}(\mathcal{K}^M,\mathcal{K}^T,\mathcal{K}^C)$, and with \eqref{rate_matrix}, since diagonal matrices commute,
+where $h_M=\hat{F}_M$ if the mechanical step is instantaneous and $h_M=\tilde{V}_l$ otherwise, and $h_T=\hat{F}_T$ if the thermal step is instantaneous and $h_T=\tilde{E}_l$ otherwise. With the mechanical and thermal steps instantaneous, the three derivatives are those of \eqref{stiffness_mech}--\eqref{stiffness_chem} (shown below for $\Phi_C$).
+
+\emph{Stiffnesses from $\hat{\boldsymbol{J}}$.} Differentiating \eqref{Ftilde_any},
+\begin{equation}\label{dPhi}
+d\Phi_C=d\hat{F}_C-v_l\,d\hat{F}_M+s_l\,d\hat{F}_T-\hat{F}_M\,dv_l+\hat{F}_T\,ds_l .
+\end{equation}
+The last two terms vanish along every transfer of a step. Along $\boldsymbol{d}_C$ the liquid keeps its specific state, $dv_l=ds_l=0$, since by \eqref{dirs_lg} its $V_l$, $E_l$, $m_l$ change in the ratios $v_l:e_l:1$. A step moves along $\boldsymbol{d}_M$ or $\boldsymbol{d}_T$ while $\Phi_C$ matters only if the mechanical or thermal step is instantaneous (the step itself excepted). Then $\hat{F}_M=0$, $p_I=p_l$, and along $\boldsymbol{d}_M$ the liquid is isentropic, $T_l\,ds_l=de_l+p_l\,dv_l=(p_l-p_I)\,dv_l=0$; along $\boldsymbol{d}_T$, $\hat{F}_T=0$ and $\hat{F}_M=0$ as well, since $\mathcal{I}$ holds the first steps. Hence at the start state of each step $d\boldsymbol{\Phi}=\hat{\boldsymbol{J}}^\Phi d\tilde{\boldsymbol{x}}_l$ along the transfers of the step, with
+\begin{equation}\label{J_Phi}
+\hat{J}^\Phi_{Mb}=\hat{J}_{Mb},\qquad \hat{J}^\Phi_{Tb}=\hat{J}_{Tb},\qquad \hat{J}^\Phi_{Cb}=\hat{J}_{Cb}-v_l\hat{J}_{Mb}+s_l\hat{J}_{Tb},\qquad b\in\{M,T,C\}.
+\end{equation}
+Holding $\hat{F}_i=0$ for $i\in\mathcal{I}$ eliminates the rows and columns of $\mathcal{I}$, as in \eqref{elim_V} and \eqref{elim_Q}:
+\begin{equation}\label{K_steps}
+\mathcal{K}_k=-\Bigl(\hat{J}^\Phi_{kk}-\hat{\boldsymbol{J}}^\Phi_{k\mathcal{I}}\,\hat{\boldsymbol{J}}_{\mathcal{I}\mathcal{I}}^{-1}\,\hat{\boldsymbol{J}}_{\mathcal{I}k}\Bigr),\qquad
+d\tilde{\boldsymbol{x}}_{\mathcal{I}}=-\hat{\boldsymbol{J}}_{\mathcal{I}\mathcal{I}}^{-1}\,\hat{\boldsymbol{J}}_{\mathcal{I}k}\,d\tilde{x}_k,
+\end{equation}
+the second being the transfer of the instantaneous steps that holds their forces. For each step:
+\begin{itemize}
+\item mechanical: $\mathcal{I}=\emptyset$ and $\mathcal{K}_M=-\hat{J}_{MM}$, \eqref{K_M};
+\item thermal: with the mechanical step instantaneous, $\mathcal{K}_T=-\hat{J}'_{TT}$, \eqref{K_T}; with it finite, $\mathcal{K}_T=-\hat{J}_{TT}=1/C_{v,l}+1/C_{v,g}$ by \eqref{J_MT_block}, positive at any state;
+\item chemical: with both faster steps instantaneous, the rows $M$ and $T$ added to row $C$ in \eqref{J_Phi} are removed by the elimination, and $\mathcal{K}_C=-\hat{J}''_{CC}$, \eqref{K_C}; with the mechanical step instantaneous and the thermal step finite, $\mathcal{K}_C=-(\hat{J}'_{CC}+s_l\hat{J}'_{TC})$ by \eqref{schur_1}; with both finite, $\mathcal{K}_C=-(\hat{J}_{CC}-v_l\hat{J}_{MC}+s_l\hat{J}_{TC})$.
+\end{itemize}
+The entries of $\hat{\boldsymbol{J}}$ are \eqref{J_cols} with \eqref{dM_phase}--\eqref{dg_phase} at the start state of the step, at any state.
+
+\emph{Positivity of $\mathcal{K}_C$.} Let $\boldsymbol{u}=\boldsymbol{e}_C+\sum_{i\in\mathcal{I}}\chi_i\boldsymbol{e}_i$ be the transfer per unit mass of the chemical step, by \eqref{K_steps}. By \eqref{df_rot}, $d\tilde{\boldsymbol{F}}=-\tilde{\boldsymbol{K}}\boldsymbol{u}\,d\tilde{m}_l$, and the $\chi_i$ hold $d\tilde{F}_i=0$ for $i\in\mathcal{I}$ (where $\hat{F}_i=0$, $d\tilde{F}_i$ is a positive multiple of $d\hat{F}_i$ by \eqref{Ftilde_any}). Then $d\tilde{F}_C=-\boldsymbol{u}^T\tilde{\boldsymbol{K}}\boldsymbol{u}\,d\tilde{m}_l$, and since $\Phi_C=T_g\tilde{F}_C$,
+\begin{equation}\label{KC_pos}
+\mathcal{K}_C=T_g\,\boldsymbol{u}^T\tilde{\boldsymbol{K}}\boldsymbol{u}-\tilde{F}_C\,\frac{dT_g}{d\tilde{m}_l},
+\end{equation}
+with the derivative along $\boldsymbol{u}$. $\tilde{\boldsymbol{K}}$ is positive definite, so the first term is positive and $\mathcal{K}_C>0$ at $\Phi_C=0$ and, by continuity, near it, as $\mathcal{K}_M$ after \eqref{pivot_K}.
+
+In matrix form $d\boldsymbol{\Phi}=-\boldsymbol{\mathcal{K}}\,d\tilde{\boldsymbol{x}}_l$ along the steps, with $\boldsymbol{\mathcal{K}}\equiv\mathrm{diag}(\mathcal{K}_M,\mathcal{K}_T,\mathcal{K}_C)$, and with \eqref{rate_matrix}, since diagonal matrices commute,
 \begin{equation}\label{force_ode}
-\frac{d\hat{\boldsymbol{F}}}{dt}=-\boldsymbol{\mathcal{K}}\boldsymbol{R}\,\hat{\boldsymbol{F}}=-\boldsymbol{R}\boldsymbol{\mathcal{K}}\,\hat{\boldsymbol{F}},
+\frac{d\boldsymbol{\Phi}}{dt}=-\boldsymbol{\mathcal{K}}\boldsymbol{R}\,\boldsymbol{\Phi}=-\boldsymbol{R}\boldsymbol{\mathcal{K}}\,\boldsymbol{\Phi},
 \end{equation}
 each step using its own row.
 
 \paragraph{Solution with frozen coefficients.}
-Freezing $\boldsymbol{R}$ and $\boldsymbol{\mathcal{K}}$ at the start state of the step, where the force is $\hat{\boldsymbol{F}}^0$, \eqref{force_ode} has the exact solution
+As in~\cite{Pelanti2022}, freezing $\boldsymbol{R}$ and $\boldsymbol{\mathcal{K}}$ at the start state of the step, where the force is $\boldsymbol{\Phi}^0$, \eqref{force_ode} has the exact solution
 \begin{equation}\label{force_exp}
-\hat{\boldsymbol{F}}(t)=e^{-\boldsymbol{R}\boldsymbol{\mathcal{K}}t}\,\hat{\boldsymbol{F}}^0,
+\boldsymbol{\Phi}(t)=\boldsymbol{\Phi}^0\,e^{\left(-\boldsymbol{R}\boldsymbol{\mathcal{K}}t\right)},
 \end{equation}
-where the exponential of the diagonal matrix is taken entry by entry.
-Substituting \eqref{force_exp} into \eqref{step_laws} and integrating over $[0,\Delta t]$, for the mechanical step
-\begin{equation}
-\delta\tilde{V}_l=\int_0^{\Delta t}\lambda \hat{F}_M^0\,e^{-\lambda\mathcal{K}^Mt}\,dt=\frac{\hat{F}_M^0}{\mathcal{K}^M}\bigl(1-e^{-\lambda\mathcal{K}^M\Delta t}\bigr),
+where the exponential of the diagonal matrix is taken entry by entry. The set of equations for one time step read for mechanical step,
+\begin{equation}\label{fin_M}
+\hat{F}_M^*=\hat{F}_M^0\,e^{\left(-\mathcal{K}_M^0 \mathcal{R}_M^0 \Delta t\right)}, \quad \hat{F}_M=p_l-p_g-p_j,
 \end{equation}
-and likewise for the thermal and chemical steps,
-\begin{equation}\label{finite_solution}
-\delta\tilde{\boldsymbol{x}}_l=\boldsymbol{\Omega}\,\delta\tilde{\boldsymbol{x}}_l^\infty,\qquad \boldsymbol{\Omega}\equiv\boldsymbol{I}-e^{-\boldsymbol{R}\boldsymbol{\mathcal{K}}\Delta t}=\mathrm{diag}(\omega_M,\omega_T,\omega_C),\qquad
-\delta\tilde{\boldsymbol{x}}_l^\infty=\boldsymbol{\mathcal{K}}^{-1}\hat{\boldsymbol{F}}^0,
+\begin{equation}\label{fin_M_x}
+\tilde{V}_l^*=\tilde{V}_l^0+\frac{\hat{F}_M^0}{\mathcal{K}_M^0}\,\left[ 1 - e^{\left(-\mathcal{K}_M^0 \mathcal{R}_M^0 \Delta t\right)} \right],
 \end{equation}
-$\delta\tilde{\boldsymbol{x}}_l^\infty=[\hat{F}_M^0/\mathcal{K}^M,\,\hat{F}_T^0/\mathcal{K}^T,\,\hat{F}_C^0/\mathcal{K}^C]^T$ holds the instantaneous transfers \eqref{step_F} of the sequential relaxation. Every increment of a sequential step ($\delta p$, $\delta T$, $\delta V$, $\delta E$, $\delta m$) is linear in its transfer, so a finite-rate step is the instantaneous step with all of its increments multiplied by the entry of $\boldsymbol{\Omega}$ of the step, $\omega\in[0,1)$. $\omega\to1$ as the rate goes to infinity, which recovers the instantaneous sequential relaxation, i.e.\ the Newton step of the constrained entropy maximum of the step; $\omega=0$ for zero rate. Within the linearization the force keeps its sign and decays monotonically, so by \eqref{dSdt_rates} the entropy increases throughout the step and the state does not pass the end state of the step. The entries of $\boldsymbol{R}\boldsymbol{\mathcal{K}}$, $\lambda\mathcal{K}^M$, $\vartheta\mathcal{K}^T$, $\nu\mathcal{K}^C$, are Pelanti's exponents $K_p$, $K_T$, $K_g$~\cite[eqs.~(55), (66), (76)]{Pelanti2022}, and \eqref{finite_solution} is her solution~\cite[eqs.~(54), (56), (65), (67), (75), (77)]{Pelanti2022}, up to the closure noted in the relation to Pelanti's sequential relaxation.
+thermal step,
+\begin{equation}\label{fin_T}
+\hat{F}_T^{**}=\hat{F}_T^*\,e^{\left(-\mathcal{K}_T^* \mathcal{R}_T^* \Delta t\right)}, \quad \hat{F}_T=T_l-T_g,
+\end{equation}
+\begin{equation}\label{fin_T_x}
+\tilde{E}_l^{**}=\tilde{E}_l^*+\frac{\hat{F}_T^*}{\mathcal{K}_T^*}\,\left[ 1 - e^{\left(-\mathcal{K}_T^* \mathcal{R}_T^* \Delta t\right)} \right],
+\end{equation}
+and chemical step,
+\begin{equation}\label{fin_C}
+\Phi_C^{\otimes}=\Phi_C^{**}\,e^{\left(-\mathcal{K}_C^{**} \mathcal{R}_C^{**} \Delta t\right)}, \quad \Phi_C=\mu_l-\mu_v-v_l(p_l-p_g-p_j)+s_l(T_l-T_g),
+\end{equation}
+\begin{equation}\label{fin_C_x}
+\tilde{m}_l^{\otimes}=\tilde{m}_l^{**}+\frac{\Phi_C^{**}}{\mathcal{K}_C^{**}}\,\left[ 1 - e^{\left(-\mathcal{K}_C^{**} \mathcal{R}_C^{**} \Delta t\right)} \right].
+\end{equation}
+Each finite step carries the transfer \eqref{K_steps} of the instantaneous steps, after which these are iterated to their equilibria (Iteration of the stages); a step with $\mathcal{R}_k=\infty$ is computed by that iteration. With $\omega_k\equiv1-e^{-\mathcal{K}_k\mathcal{R}_k\Delta t}\in[0,1)$, a finite step transfers $\delta\tilde{x}_k=\omega_k\Phi_k/\mathcal{K}_k$, $\omega_k$ times the Newton step of the step at its start state; $\omega_k\to1$ as $\mathcal{R}_k\to\infty$ and $\omega_k=0$ at $\mathcal{R}_k=0$. Within the linearization each force keeps its sign and decays monotonically, so by \eqref{dSdt_rates} the entropy increases throughout each step. The entries of $\boldsymbol{R}\boldsymbol{\mathcal{K}}$ with the faster steps instantaneous are Pelanti's exponents $K_p$, $K_T$, $K_g$~\cite[eqs.~(55), (66), (76)]{Pelanti2022}, and \eqref{fin_M}--\eqref{fin_C_x} are then her solution~\cite[eqs.~(54), (56), (65), (67), (75), (77)]{Pelanti2022}, up to the closure of the intensive state. The chemical rate may instead be set by a relaxation time, $\mathcal{R}_C=1/(\mathcal{K}_C\tau_C)$ with $\mathcal{K}_C$ at $**$, so that $\omega_C=1-e^{-\Delta t/\tau_C}$ in every cell; likewise $\mathcal{R}_T=1/(\mathcal{K}_T\tau_T)$.
 
-\paragraph{Chemical step.}
-The chemical step takes \eqref{finite_solution} with $\mathcal{K}^C$ at the start state $**$ of the step, as Pelanti~\cite[eqs.~(75), (77)]{Pelanti2022}:
-\begin{equation}\label{finite_C}
-\delta\tilde{m}_l=\omega_C\,\frac{\hat{F}_C^{**}}{\mathcal{K}^C},\qquad \omega_C=1-e^{-\nu\mathcal{K}^C\Delta t}.
+\paragraph{Simultaneous transfers.}
+Without splitting the steps, the three processes act at once,
+\begin{equation}\label{simult}
+\frac{d\boldsymbol{x}_l}{dt}=\mathcal{R}_M\hat{F}_M\,\boldsymbol{d}_M+\mathcal{R}_T\hat{F}_T\,\boldsymbol{d}_T+\mathcal{R}_C\Phi_C\,\boldsymbol{d}_C,\qquad
+\frac{dS}{dt}=\frac{\mathcal{R}_M\hat{F}_M^2}{T_M}+\frac{\mathcal{R}_T\hat{F}_T^2}{T_lT_g}+\frac{\mathcal{R}_C\Phi_C^2}{T_g}\ge0,
 \end{equation}
-The chemical rate may instead be set by a relaxation time $\tau_C$, a rate that depends on the state as \eqref{step_laws} allows: $\nu=1/(\mathcal{K}^C\tau_C)$ with $\mathcal{K}^C$ at $**$. Then $\nu\mathcal{K}^C\Delta t=\Delta t/\tau_C$ and $\omega_C=1-e^{-\Delta t/\tau_C}$ in every cell; $\nu$ and $\tau_C$ are the same law, related by $\nu\mathcal{K}^C\tau_C=1$, and neither needs the end state of the step.
+by \eqref{dS_f} and \eqref{Ftilde_any}, with the instantaneous steps as the constraints $\hat{F}_i=0$, $i\in\mathcal{I}$. The steps \eqref{fin_M}--\eqref{fin_C_x} advance \eqref{simult} by one process at a time, each from the end state of the previous one, a first-order splitting in $\Delta t$ in which each step keeps the entropy inequality of its own process.
 
-\emph{Dilute vapor.} For the ideal-gas mixture, $p_g=(m_vR_v+m_aR_a)T_g/V_g$ and the definition of $x_v$ before \eqref{dgv} give the vapor partial pressure
+\paragraph{Chemical step: dilute vapor, dry gas, condensation.}
+For the ideal-gas mixture, $p_g=(m_vR_v+m_aR_a)T_g/V_g$ and the definition of $x_v$ before \eqref{dgv} give the vapor partial pressure
 \begin{equation}\label{pv_dalton}
 p_v=x_vp_g=\frac{m_vR_vT_g}{V_g},
 \end{equation}
-and $g_v(p_v,T_g)$ contains $R_vT_g\ln p_v$, so $\mathcal{K}^C$ contains $\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$, which dominates as $m_v\to0$. In this limit, with the pressure, temperature and gas volume held along the step ($\Pi=\Theta=0$, $\chi_V=v_l$), $\hat{F}_C=R_vT\ln(m_v^\infty/m_v)$ and $\mathcal{K}^C=R_vT/m_v$, where $m_v^\infty$ is the vapor mass at which $\hat{F}_C=0$. With $y\equiv\ln(m_v^\infty/m_v)$, \eqref{finite_C} transfers $\delta\tilde{m}_l=\omega_C\,m_v^{**}y^{**}$. With $\tau_C$ and $\Delta t\ll\tau_C$ this is $\delta m_v=m_vy\,\Delta t/\tau_C$, so over successive steps $dy/dt=-y/\tau_C$ and
+and $\mu_v(p_v,T_g)$ contains $R_vT_g\ln p_v$, so $\mathcal{K}_C$ contains $\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$, which dominates as $m_v\to0$. In this limit, with the faster steps instantaneous and the pressure, temperature and gas volume held along the step ($\Pi=\Theta=0$, $\chi_V=v_l$), $\Phi_C=R_vT\ln(m_v^\infty/m_v)$ and $\mathcal{K}_C=R_vT/m_v$, where $m_v^\infty$ is the vapor mass at which $\Phi_C=0$. With $y\equiv\ln(m_v^\infty/m_v)$, \eqref{fin_C_x} transfers $\delta\tilde{m}_l=\omega_C\,m_v^{**}y^{**}$. With $\tau_C$ and $\Delta t\ll\tau_C$ this is $\delta m_v=m_vy\,\Delta t/\tau_C$, so over successive steps $dy/dt=-y/\tau_C$ and
 \begin{equation}\label{dilute_decay}
 y=y_0\,e^{-t/\tau_C}:
 \end{equation}
-the distance from saturation in $\ln m_v$ decays on $\tau_C$, although each step uses only $\hat{F}_C^{**}$ and $\mathcal{K}^C$ at $**$. At a fixed $\nu$ instead, $\nu\mathcal{K}^C\Delta t=\nu R_vT\Delta t/m_v$ grows without bound as $m_v\to0$, $\omega_C\to1$, and a step multiplies $m_v$ by at most $1+y^{**}$, while the rate law \eqref{step_laws} transfers $\nu R_vTy^{**}\Delta t$; in a nearly dry gas the frozen solution then lags the rate law unless $\nu R_vT\Delta t\lesssim m_v$.
+the distance from saturation in $\ln m_v$ decays on $\tau_C$, although each step uses only $\Phi_C^{**}$ and $\mathcal{K}_C$ at $**$. At a fixed $\mathcal{R}_C$ instead, $\mathcal{R}_C\mathcal{K}_C\Delta t=\mathcal{R}_CR_vT\Delta t/m_v$ grows without bound as $m_v\to0$, $\omega_C\to1$, and a step multiplies $m_v$ by at most $1+y^{**}$, while the rate law \eqref{step_laws} transfers $\mathcal{R}_CR_vTy^{**}\Delta t$; in a nearly dry gas the frozen solution then lags the rate law unless $\mathcal{R}_CR_vT\Delta t\lesssim m_v$.
 
-\emph{Dry gas.} At $m_v^{**}=0$, $\hat{F}_C^{**}$ and $\mathcal{K}^C$ are infinite and \eqref{finite_C} is undefined. The gas is first given a vapor of negligible mole fraction $x_v^s$ along $\boldsymbol{d}_C$ (Dilute vapor) and $\hat{F}_M=\hat{F}_T=0$ restored, as in the instantaneous chemical stage, and the step starts from this state. The seed sets only $y_0=\ln(m_v^\infty/m_v^s)$: by \eqref{dilute_decay} the time to reach a distance $y$ is $\tau_C\ln(y_0/y)$, so dividing $x_v^s$ by a factor $f$ adds $\tau_C\ln(1+\ln f/y_0)$.
+\emph{Dry gas.} At $m_v^{**}=0$, $\Phi_C^{**}$ and $\mathcal{K}_C$ are infinite and \eqref{fin_C_x} is undefined. The gas is first given a vapor of negligible mole fraction $x_v^s$ along $\boldsymbol{d}_C$ and the instantaneous steps restored, and the step starts from this state. The seed sets only $y_0=\ln(m_v^\infty/m_v^s)$: by \eqref{dilute_decay} the time to reach a distance $y$ is $\tau_C\ln(y_0/y)$, so dividing $x_v^s$ by a factor $f$ adds $\tau_C\ln(1+\ln f/y_0)$.
 
-\emph{Condensation.} As vapor condenses $\mathcal{K}^C$ grows, the frozen $\mathcal{K}^C$ underestimates it, and the linear end state $m_v^{**}+\hat{F}_C^{**}/\mathcal{K}^C$ can be negative. \eqref{finite_C} then removes more vapor than the gas holds once $\omega_C>m_v^{**}\mathcal{K}^C/|\hat{F}_C^{**}|$, and the step leaves the admissible states.
-
-\paragraph{Activation.}
-In one relaxation call the transfers faster than the finite-rate one are instantaneous ($r\to\infty$) and the slower ones are not activated, as in Pelanti's steps 2(a)--2(c)~\cite[Sec.~5]{Pelanti2022}, where the mechanical step is always instantaneous. After a linearized finite step the faster equilibria hold only to first order; they can be restored by iterating the faster stages with option 2 of the update of pressure and temperature.
+\emph{Condensation.} As vapor condenses $\mathcal{K}_C$ grows, the frozen $\mathcal{K}_C$ underestimates it, and the linear end state $m_v^{**}+\Phi_C^{**}/\mathcal{K}_C$ can be negative. \eqref{fin_C_x} then removes more vapor than the gas holds once $\omega_C>m_v^{**}\mathcal{K}_C/|\Phi_C^{**}|$, and the step leaves the admissible states.
 
 \paragraph{Algorithm of a relaxation call.}
-The relaxation acts on each cell after the hyperbolic step of size $\Delta t$; the momentum is not changed. A cell in which one phase is absent or nearly absent is first seeded by the nucleation of Sec.~\ref{sec_nuc} when the chemical step is activated. Per unit cell volume, $V_l=\alpha_l$ and $V_g=\alpha_g=1-\alpha_l$, and the cell state is
+The relaxation acts on each cell after the hyperbolic step of size $\Delta t$; the momentum is not changed. A cell in which one phase is absent or nearly absent is first seeded by the nucleation of Sec.~\ref{sec_nuc} when the chemical step is active. Per unit cell volume, $V_l=\alpha_l$ and $V_g=\alpha_g=1-\alpha_l$, and the cell state is
 \begin{equation}\label{cell_state}
 \alpha_l,\qquad m_l=\alpha_l\rho_l,\qquad m_g=\alpha_g\rho_g,\qquad E_l=\alpha_l\rho_le_l,\qquad E_g=\alpha_g\rho_ge_g,\qquad m_v=\alpha_g\rho_gY_v,
 \end{equation}
-with the air mass $m_a=m_g-m_v$ fixed. The steps are taken in the order $M$, $T$, $C$. With $s$ the slowest activated step, the steps before $s$ are instantaneous ($\omega=1$), the step $s$ has the rate $r_s\in\{\lambda,\vartheta,\nu\}$ ($\omega_s=1$ if $r_s=\infty$), and the steps after $s$ are skipped. Each step consists of the following parts, with every coefficient evaluated at the start state of the step and $\boldsymbol{D}$ held there.
+with the air mass $m_a=m_g-m_v$ fixed. The active steps are set by the relaxation model ($p$: $M$; $pT$: $M$, $T$; $pTg$: $M$, $T$, $C$), each with its rate. The steps of $\mathcal{I}$ are first iterated to their equilibria (Iteration of the stages, or for a NASG liquid the closed forms of the mechanical stage and the $pT$-relaxed state). Each finite step then consists of the following parts, with every coefficient evaluated at the start state of the step and $\boldsymbol{D}$ held there, and ends with the steps of $\mathcal{I}$ iterated again to their equilibria.
 
-\emph{1. Phase state.} From the equations of state at the current cell state: $\rho_k$, $e_k$, $p_k$, $T_k$, the sound speed $c_k$ with $K_{s,k}=\rho_kc_k^2$, $\Gamma_k$, and $C_{v,k}=m_kc_{v,k}$; for the liquid $v_l=1/\rho_l$, $h_l$, $s_l$ and $g_l(p_l,T_l)$; for the gas $x_v=p_v/p_g$, $\bar v_v=R_vT_g/p_g$, $\bar s_v=s_v(p_v,T_g)$, $g_v(p_v,T_g)$, $e_v=c_{v,v}T_g+q_v$ and $\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$. For the ideal-gas mixture $\Gamma_g=(m_vR_v+m_aR_a)/C_{v,g}$ and $K_{s,g}=(1+\Gamma_g)\,p_g$.
+\emph{1. Phase state.} From the equations of state at the current cell state: $\rho_k$, $e_k$, $p_k$, $T_k$, the sound speed $c_k$ with $K_{s,k}=\rho_kc_k^2$, $\Gamma_k$, and $C_{v,k}=m_kc_{v,k}$; for the liquid $v_l=1/\rho_l$, $h_l$, $s_l$ and $\mu_l(p_l,T_l)$; for the gas $x_v=p_v/p_g$, $\bar v_v=R_vT_g/p_g$, $\bar s_v=s_v(p_v,T_g)$, $\mu_v(p_v,T_g)$, $e_v=c_{v,v}T_g+q_v$ and $\mathcal{K}_{CC}=R_vT_g(1-x_v)/m_v$. For the ideal-gas mixture $\Gamma_g=(m_vR_v+m_aR_a)/C_{v,g}$ and $K_{s,g}=(1+\Gamma_g)\,p_g$.
 
-\emph{2. Mechanical step.} $p_I$ is chosen between $p_g+p_{j}$ and $p_l$ and held during the step. The default is Pelanti's impedance-weighted interface pressure~\cite{Pelanti2022}, $p_I=\bigl(Z_gp_l+Z_l(p_g+p_{j})\bigr)/(Z_l+Z_g)$ with $Z_k=\rho_kc_k$, for which $p_I-p_g-p_{j}=Z_g\hat{F}_M/(Z_l+Z_g)$ and $p_l-p_I=Z_l\hat{F}_M/(Z_l+Z_g)$. It keeps both numerators of $\mathcal{K}^M$ in \eqref{K_M} positive except for extreme forces. For the ideal-gas mixture, $K_{s,g}=\gamma_gp_g$ and $\Gamma_g=\gamma_g-1$, so the gas numerator is $\gamma_gp_g+(\gamma_g-1)Z_g\hat{F}_M/(Z_l+Z_g)$, negative only for $-\hat{F}_M>\gamma_gp_g(Z_l+Z_g)/\bigl((\gamma_g-1)Z_g\bigr)$. For a stiffened-gas or NASG liquid, $K_{s,l}=\gamma_l(p_l+p_\infty)/(1-b\rho_l)$ and $\Gamma_l=(\gamma_l-1)/(1-b\rho_l)$, so the liquid numerator is $\bigl(p_l+\gamma_lp_\infty+(\gamma_l-1)p_I\bigr)/(1-b\rho_l)$, positive for $p_I>-(p_l+\gamma_lp_\infty)/(\gamma_l-1)$. A $p_I$ close to the pressure of a liquid in tension, such as $p_I=p_l$ or the mean of $p_l$ and $p_g+p_{j}$, can instead make $\mathcal{K}^M$ negative when the gas volume is small, as shown after \eqref{pivot_K}. With this $p_I$, by \eqref{K_M},
+\emph{2. Mechanical step} ($\mathcal{I}=\emptyset$). $p_I$ is chosen between $p_g+p_{j}$ and $p_l$ and held during the step. The default is Pelanti's impedance-weighted interface pressure~\cite[after eq.~(3)]{Pelanti2022}, $p_I=\bigl(Z_gp_l+Z_l(p_g+p_{j})\bigr)/(Z_l+Z_g)$ with $Z_k=\rho_kc_k$, for which $p_I-p_g-p_{j}=Z_g\hat{F}_M/(Z_l+Z_g)$ and $p_l-p_I=Z_l\hat{F}_M/(Z_l+Z_g)$. It keeps both numerators of $\mathcal{K}_M$ in \eqref{K_M} positive except for extreme forces. For the ideal-gas mixture, $K_{s,g}=\gamma_gp_g$ and $\Gamma_g=\gamma_g-1$, so the gas numerator is $\gamma_gp_g+(\gamma_g-1)Z_g\hat{F}_M/(Z_l+Z_g)$, negative only for $-\hat{F}_M>\gamma_gp_g(Z_l+Z_g)/\bigl((\gamma_g-1)Z_g\bigr)$. For a stiffened-gas or NASG liquid, $K_{s,l}=\gamma_l(p_l+p_\infty)/(1-b\rho_l)$ and $\Gamma_l=(\gamma_l-1)/(1-b\rho_l)$, so the liquid numerator is $\bigl(p_l+\gamma_lp_\infty+(\gamma_l-1)p_I\bigr)/(1-b\rho_l)$, positive for $p_I>-(p_l+\gamma_lp_\infty)/(\gamma_l-1)$. A $p_I$ close to the pressure of a liquid in tension, such as $p_I=p_l$ or the mean of $p_l$ and $p_g+p_{j}$, can instead make $\mathcal{K}_M$ negative when the gas volume is small, as shown after \eqref{pivot_K}. With this $p_I$, by \eqref{K_M},
 \begin{equation}\label{alg_M}
 \begin{gathered}
-\hat{F}_M^0=p_l-p_g-p_{j},\qquad \mathcal{K}^M=\frac{K_{s,l}+\Gamma_l(p_I-p_l)}{\alpha_l}+\frac{K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)}{\alpha_g},\\
-\omega_M=1-e^{-\lambda\mathcal{K}^M\Delta t},\qquad \delta\tilde{V}_l=\omega_M\,\frac{\hat{F}_M^0}{\mathcal{K}^M},\\
+\hat{F}_M^0=p_l-p_g-p_{j},\qquad \mathcal{K}_M=\frac{K_{s,l}+\Gamma_l(p_I-p_l)}{\alpha_l}+\frac{K_{s,g}+\Gamma_g(p_I-p_{j}-p_g)}{\alpha_g},\\
+\omega_M=1-e^{-\mathcal{K}_M\mathcal{R}_M\Delta t},\qquad \delta\tilde{V}_l=\omega_M\,\frac{\hat{F}_M^0}{\mathcal{K}_M},\\
 \alpha_l\leftarrow\alpha_l+\delta\tilde{V}_l,\qquad E_l\leftarrow E_l-p_I\,\delta\tilde{V}_l,\qquad E_g\leftarrow E_g+(p_I-p_{j})\,\delta\tilde{V}_l,
 \end{gathered}
 \end{equation}
-with $m_l$, $m_g$, $m_v$ unchanged. The linear increments of the intensive state are \eqref{incr_M}. An instantaneous mechanical step ($\lambda=\infty$) takes instead $p_I=p^*$, the pressure of its end state (End state of the mechanical step), by \eqref{mech_newton}, or by \eqref{mech_quad} for a NASG liquid.
+with $m_l$, $m_g$, $m_v$ unchanged. The linear increments of the intensive state are \eqref{incr_M}. An instantaneous mechanical step ($\mathcal{R}_M=\infty$) takes instead $p_I=p^*$, the pressure of its end state (End state of the mechanical step), by \eqref{mech_newton}, or by \eqref{mech_quad} for a NASG liquid.
 
-\emph{3. Thermal step.} From a state with $\hat{F}_M=0$, with $p_I$ held at $p_l$, by \eqref{K_T},
+\emph{3. Thermal step.} With the mechanical step instantaneous, from a state with $\hat{F}_M=0$ and $p_I$ held at $p_l$, by \eqref{K_T},
 \begin{equation}\label{alg_T}
 \begin{gathered}
-\hat{F}_T^*=T_l-T_g,\qquad \mathcal{K}^T=\frac1{C_{v,l}}+\frac1{C_{v,g}}-\frac{\bigl(\Gamma_lT_l/\alpha_l+\Gamma_gT_g/\alpha_g\bigr)\bigl(\Gamma_l/\alpha_l+\Gamma_g/\alpha_g\bigr)}{K_{s,l}/\alpha_l+K_{s,g}/\alpha_g},\\
-\omega_T=1-e^{-\vartheta\mathcal{K}^T\Delta t},\qquad \delta\tilde{E}_l=\omega_T\,\frac{\hat{F}_T^*}{\mathcal{K}^T},\qquad \delta\tilde{V}_l=-\frac{\Gamma_l/\alpha_l+\Gamma_g/\alpha_g}{K_{s,l}/\alpha_l+K_{s,g}/\alpha_g}\,\delta\tilde{E}_l,\\
+\hat{F}_T^*=T_l-T_g,\qquad \mathcal{K}_T=\frac1{C_{v,l}}+\frac1{C_{v,g}}-\frac{\bigl(\Gamma_lT_l/\alpha_l+\Gamma_gT_g/\alpha_g\bigr)\bigl(\Gamma_l/\alpha_l+\Gamma_g/\alpha_g\bigr)}{K_{s,l}/\alpha_l+K_{s,g}/\alpha_g},\\
+\omega_T=1-e^{-\mathcal{K}_T\mathcal{R}_T\Delta t},\qquad \delta\tilde{E}_l=\omega_T\,\frac{\hat{F}_T^*}{\mathcal{K}_T},\qquad \delta\tilde{V}_l=-\frac{\Gamma_l/\alpha_l+\Gamma_g/\alpha_g}{K_{s,l}/\alpha_l+K_{s,g}/\alpha_g}\,\delta\tilde{E}_l,\\
 \alpha_l\leftarrow\alpha_l+\delta\tilde{V}_l,\qquad E_l\leftarrow E_l-p_I\,\delta\tilde{V}_l-\delta\tilde{E}_l,\qquad E_g\leftarrow E_g+(p_I-p_{j})\,\delta\tilde{V}_l+\delta\tilde{E}_l,
 \end{gathered}
 \end{equation}
-with $m_l$, $m_g$, $m_v$ unchanged. The linear increments of the intensive state are \eqref{incr_T}.
+with $m_l$, $m_g$, $m_v$ unchanged; the linear increments of the intensive state are \eqref{incr_T}. With the mechanical step finite, $\tilde{V}_l$ is held: $\mathcal{K}_T=1/C_{v,l}+1/C_{v,g}$, $\delta\tilde{V}_l=0$, and the energies change by $\mp\delta\tilde{E}_l$ only.
 
-\emph{4. Chemical step.} From a state with $\hat{F}_M=\hat{F}_T=0$, $T_l=T_g=T$, with $p_I$ held at $p_l$: the entries \eqref{J_MT_block} and \eqref{J_colC} with $V_k=\alpha_k$, and $\mathcal{K}^M$, $\mathcal{K}^T$ of \eqref{alg_M} and \eqref{alg_T} at this state, give by \eqref{VE_C}, \eqref{PiTh} and \eqref{K_C} the volume and heat per unit mass and the stiffness,
+\emph{4. Chemical step.} With both faster steps instantaneous, from a state with $\hat{F}_M=\hat{F}_T=0$, $T_l=T_g=T$, with $p_I$ held at $p_l$: the entries \eqref{J_MT_block} and \eqref{J_colC} with $V_k=\alpha_k$, and $\mathcal{K}_M$, $\mathcal{K}_T$ of \eqref{alg_M} and \eqref{alg_T} at this state, give by \eqref{VE_C}, \eqref{PiTh} and \eqref{K_C} the volume and heat per unit mass and the stiffness,
 \begin{equation}\label{alg_C_coef}
 \begin{gathered}
-\chi_E\equiv\frac{\delta\tilde{E}_l}{\delta\tilde{m}_l}=\frac1{\mathcal{K}^T}\Bigl(\hat{J}_{TC}+\frac{\hat{J}_{TM}\hat{J}_{MC}}{\mathcal{K}^M}\Bigr),\qquad
-\chi_V\equiv\frac{\delta\tilde{V}_l}{\delta\tilde{m}_l}=\frac{\hat{J}_{MT}\,\chi_E+\hat{J}_{MC}}{\mathcal{K}^M},\\
+\chi_E\equiv\frac{\delta\tilde{E}_l}{\delta\tilde{m}_l}=\frac1{\mathcal{K}_T}\Bigl(\hat{J}_{TC}+\frac{\hat{J}_{TM}\hat{J}_{MC}}{\mathcal{K}_M}\Bigr),\qquad
+\chi_V\equiv\frac{\delta\tilde{V}_l}{\delta\tilde{m}_l}=\frac{\hat{J}_{MT}\,\chi_E+\hat{J}_{MC}}{\mathcal{K}_M},\\
 \Pi=\frac{K_{s,l}}{\alpha_l}\,\chi_V+\frac{\Gamma_l}{\alpha_l}\,\chi_E,\qquad \Theta=\frac{\Gamma_lT}{\alpha_l}\,\chi_V+\frac{\chi_E}{C_{v,l}},\qquad
-\mathcal{K}^C=(v_l-\bar v_v)\,\Pi-(s_l-\bar s_v)\,\Theta+\mathcal{K}_{CC},
+\mathcal{K}_C=(v_l-\bar v_v)\,\Pi-(s_l-\bar s_v)\,\Theta+\mathcal{K}_{CC}.
 \end{gathered}
 \end{equation}
-and the updates
+With a faster step finite, its coordinate is held and \eqref{K_steps} gives $\mathcal{K}_C$ and the transfer of the instantaneous steps from the entries \eqref{J_cols} at the start state: $\chi_E=0$ with the thermal step finite, $\chi_V=0$ with the mechanical step finite, and $\chi_V=\hat{J}_{MC}/\mathcal{K}_M$ with the mechanical step instantaneous and the thermal step finite. In all cases the updates are
 \begin{equation}\label{alg_C}
 \begin{gathered}
-\hat{F}_C^{**}=g_l-g_v,\qquad \omega_C=1-e^{-\nu\mathcal{K}^C\Delta t},\qquad \delta\tilde{m}_l=\omega_C\,\frac{\hat{F}_C^{**}}{\mathcal{K}^C},\qquad \delta\tilde{E}_l=\chi_E\,\delta\tilde{m}_l,\qquad \delta\tilde{V}_l=\chi_V\,\delta\tilde{m}_l,\\
+\Phi_C^{**}=\mu_l-\mu_v-v_l\hat{F}_M+s_l\hat{F}_T,\qquad \omega_C=1-e^{-\mathcal{K}_C\mathcal{R}_C\Delta t},\qquad \delta\tilde{m}_l=\omega_C\,\frac{\Phi_C^{**}}{\mathcal{K}_C},\qquad \delta\tilde{E}_l=\chi_E\,\delta\tilde{m}_l,\qquad \delta\tilde{V}_l=\chi_V\,\delta\tilde{m}_l,\\
 \alpha_l\leftarrow\alpha_l+\delta\tilde{V}_l-v_l\,\delta\tilde{m}_l,\qquad m_l\leftarrow m_l-\delta\tilde{m}_l,\qquad m_g\leftarrow m_g+\delta\tilde{m}_l,\qquad m_v\leftarrow m_v+\delta\tilde{m}_l,\\
 E_l\leftarrow E_l-p_I\,\delta\tilde{V}_l-\delta\tilde{E}_l-e_l\,\delta\tilde{m}_l,\qquad E_g\leftarrow E_g+(p_I-p_{j})\,\delta\tilde{V}_l+\delta\tilde{E}_l+(e_l+p_{j}v_l)\,\delta\tilde{m}_l .
 \end{gathered}
 \end{equation}
-The linear increments of the intensive state are $\delta p^C=-\Pi\,\delta\tilde{m}_l$ and $\delta T^C=-\Theta\,\delta\tilde{m}_l$ for both phases.
+With both faster steps instantaneous, $\Phi_C^{**}=\hat{F}_C^{**}$ and the linear increments of the intensive state are $\delta p^C=-\Pi\,\delta\tilde{m}_l$ and $\delta T^C=-\Theta\,\delta\tilde{m}_l$ for both phases.
 
-\emph{5. Intensive state.} After each step the intensive state is updated by one of the options of the update of pressure and temperature: the linear increments above (option 1), the equations of state at the updated cell state (option 2), or Pelanti's mixture-energy closure (option 3). When the steps up to $s$ are instantaneous, the relaxed state is computed instead by the iteration of the stages with option 2, or for a NASG liquid by the closed forms of the mechanical stage and the $pT$-relaxed state; with a finite step $s$, the faster equilibria are reached by that iteration before the step, and may be restored the same way after it (Activation).
+\emph{5. Intensive state.} After each step the intensive state is updated by one of the options of the update of pressure and temperature: the linear increments above (option 1), the equations of state at the updated cell state (option 2), or Pelanti's mixture-energy closure (option 3), which assumes $\hat{F}_M=0$ and is used only with the mechanical step instantaneous. The steps of $\mathcal{I}$ are then restored by the iteration of the stages with option 2.
 
 \emph{Conservation.} The updates \eqref{alg_M}--\eqref{alg_C} follow \eqref{dirs_lg}, so for any $p_I$ and any $\omega$ each step satisfies exactly
 \begin{equation}\label{alg_cons}
 \delta\alpha_l+\delta\alpha_g=0,\qquad \delta m_l+\delta m_g=0,\qquad \delta m_a=0,\qquad \delta E_l+\delta E_g+p_{j}\,\delta\alpha_l=0 .
 \end{equation}
-Without surface tension ($p_{j}=0$) and with Pelanti's sign convention (footnote~\ref{fn_sign}), \eqref{alg_M}--\eqref{alg_C} are her finite-rate steps~\cite[eqs.~(54)--(56), (65)--(67), (75)--(77)]{Pelanti2022} with her stiffnesses, up to the closure of the intensive state.
+Without surface tension ($p_{j}=0$), with Pelanti's sign convention (footnote~\ref{fn_sign}) and with the faster steps instantaneous, \eqref{alg_M}--\eqref{alg_C} are her finite-rate steps~\cite[eqs.~(54)--(56), (65)--(67), (75)--(77)]{Pelanti2022} with her stiffnesses, up to the closure of the intensive state.
 
-\paragraph{Simultaneous transfers.}
-Without rate separation the three transfers act at once, and $dS/dt=\tilde{F}_M\dot{\tilde{V}}_l+\tilde{F}_T\dot{\tilde{E}}_l+\tilde{F}_C\dot{\tilde{m}}_l$. $\tilde{F}_M=\hat{F}_M/T_M$ and $\tilde{F}_T=\hat{F}_T/(T_lT_g)$ hold at any state, but $\tilde{F}_C=\hat{F}_C/T$ only at pressure and temperature equilibrium; in general $\tilde{F}_C=(\hat{F}_C-v_l\hat{F}_M+s_l\hat{F}_T)/T_g$ by \eqref{C_def}. Pelanti's model~\cite[eqs.~(1e), (1f)]{Pelanti2022} lets the transferred mass carry the energy $g_I$ and no volume; for mass given by the liquid this is the direction $\boldsymbol{d}_C^P=[0,\,-g_I,\,-1]^T$, which is related to $\boldsymbol{d}_C$ by
-\begin{equation}\label{dC_dCP}
-\boldsymbol{d}_C=\boldsymbol{d}_C^P-v_l\,\boldsymbol{d}_M+(e_l+p_Iv_l-g_I)\,\boldsymbol{d}_T .
-\end{equation}
-Its conjugate force is $\tilde{F}_C^P=\boldsymbol{d}_C^P\cdot\boldsymbol{F}=-g_IF_2-F_3=(g_l-g_I)/T_l+(g_I-g_v)/T_g$. The interface chemical potential lies between $g_l$ and $g_v$~\cite[eq.~(3)]{Pelanti2022}; with $g_l-g_I=w_C(g_l-g_v)$ and $g_I-g_v=(1-w_C)(g_l-g_v)$, $w_C\in[0,1]$, the same steps as for $\tilde{F}_M$ in \eqref{f_F} give, at any state,
-\begin{equation}\label{f_P}
-\tilde{F}_C^P=\frac{w_C\hat{F}_C}{T_l}+\frac{(1-w_C)\hat{F}_C}{T_g}=\frac{\hat{F}_C}{T_C},\qquad \frac1{T_C}\equiv\frac{w_C}{T_l}+\frac{1-w_C}{T_g}.
-\end{equation}
-With $\boldsymbol{d}_C^P$, \eqref{rate_matrix} therefore gives $dS/dt=\lambda \hat{F}_M^2/T_M+\vartheta \hat{F}_T^2/(T_lT_g)+\nu \hat{F}_C^2/T_C\ge0$ for simultaneous transfers as well. Under rate separation the choice between $\boldsymbol{d}_C$ and $\boldsymbol{d}_C^P$ does not matter, since $\tilde{F}_M=\tilde{F}_T=0$ there by \eqref{f_F}.
-
-\textcolor{red}{Open: (i) solution of simultaneous transfers; (ii) values of $\lambda$, $\vartheta$, $\nu$.}
+\textcolor{red}{Open: values of $\mathcal{R}_M$, $\mathcal{R}_T$, $\mathcal{R}_C$.}
 
 \subsubsection{Nucleation}\label{sec_nuc}
 The relaxation above needs both phases in the cell: the potentials $\boldsymbol{y}_k$ of \eqref{potentials} are intensive and undefined for a phase of zero mass. A cell that holds a single phase lies on the boundary $m_l=0$ or $m_g=0$ of the admissible states. It is the maximum of $S$ over all exchanges only if no creation of a small amount of the absent phase increases $S$. Otherwise the phase present is metastable, a superheated liquid or a supersaturated gas: a seed of the absent phase is then created, and the steps $M$, $T$, $C$ start from the two-phase state.
@@ -938,7 +994,7 @@ Let $P$ denote the phase present, the parent, and let the seed be a mass $\delta
 \begin{equation}\label{nuc_a}
 a\equiv\frac{dS}{d\delta m}=s_s-\boldsymbol{y}_P\cdot\boldsymbol{A}_P\boldsymbol{\sigma}=\frac{g_P-B_s}{T_P},\qquad B_s\equiv e_s+p_P^*v_s-T_Ps_s,
 \end{equation}
-with $g_P=g_l(p_l,T_l)$ for the liquid by \eqref{dS_l}, $g_P=g_v(p_v,T_g)$ for the gas by \eqref{dS_g}, and $p_P^*=p_l-p_{j}$ for a liquid parent, $p_P^*=p_g+p_{j}$ for a gas parent: the pressure of the seed phase in Laplace equilibrium with the parent.
+with $g_P=\mu_l(p_l,T_l)$ for the liquid by \eqref{dS_l}, $g_P=\mu_v(p_v,T_g)$ for the gas by \eqref{dS_g}, and $p_P^*=p_l-p_{j}$ for a liquid parent, $p_P^*=p_g+p_{j}$ for a gas parent: the pressure of the seed phase in Laplace equilibrium with the parent.
 
 \emph{Best seed.} At fixed $(p_P^*,T_P)$, $B_s$ is a function of the seed state. By \eqref{first_thermo_law}, $dB_s=(T_s-T_P)\,ds_s-(p_s-p_P^*)\,dv_s$, so $B_s$ is stationary at $T_s=T_P$, $p_s=p_P^*$. It is a minimum there, because $e_s(s_s,v_s)$ is convex for a stable phase and $B_s$ differs from it by a linear function of $(s_s,v_s)$; its minimum is $g_s(p_P^*,T_P)$. Hence some seed increases $S$ to first order if and only if
 \begin{equation}\label{nuc_cond}
@@ -952,7 +1008,7 @@ a=\frac{g_P-g_s(p_s,T)+(p_s-p_P^*)\,v_s}{T}.
 \paragraph{Cavitation.}
 The parent is the liquid and the seed is pure vapor. Define the saturation pressure $p_{vsat}(p_l,T)$ of the liquid as the pressure of the vapor in chemical equilibrium with the liquid at $(p_l,T)$,
 \begin{equation}\label{pvsat_def}
-g_v(p_{vsat},T)=g_l(p_l,T).
+\mu_v(p_{vsat},T)=\mu_l(p_l,T).
 \end{equation}
 By \eqref{dg}, $(\partial g_v/\partial p)_T=v_v>0$, so $g_v(p_l-p_{j},T_l)<g_l(p_l,T_l)=g_v(p_{vsat},T_l)$ if and only if $p_l-p_{j}<p_{vsat}$, and \eqref{nuc_cond} is
 \begin{equation}\label{cav_crit}
@@ -967,13 +1023,13 @@ in which the liquid pressure enters through $b$ and $p_\infty$. The seed is vapo
 \paragraph{Condensation.}
 The parent is the gas and the seed is liquid. Define the saturation temperature $T_{sat}(p_l,p_v)$ by
 \begin{equation}\label{Tsat_def}
-g_l(p_l,T_{sat})=g_v(p_v,T_{sat}),
+\mu_l(p_l,T_{sat})=\mu_v(p_v,T_{sat}),
 \end{equation}
-the temperature at which liquid at $p_l$ is in chemical equilibrium with the vapor at the partial pressure $p_v$. At fixed $p_l$ and $p_v$, by \eqref{dg}, $\partial(g_v-g_l)/\partial T=s_l-\bar s_v$, and at $T_{sat}$, where $g_l=g_v$, $\bar s_v-s_l=(\bar h_v-h_l)/T_{sat}$ with $\bar h_v=h_v(T)$ of the ideal-gas vapor. On the branch where the latent heat $\bar h_v-h_l$ is positive, $g_v>g_l$ if and only if $T<T_{sat}$, and \eqref{nuc_cond}, with the liquid at $p_g+p_{j}$, is
+the temperature at which liquid at $p_l$ is in chemical equilibrium with the vapor at the partial pressure $p_v$. At fixed $p_l$ and $p_v$, by \eqref{dg}, $\partial(\mu_v-\mu_l)/\partial T=s_l-\bar s_v$, and at $T_{sat}$, where $\mu_l=\mu_v$, $\bar s_v-s_l=(\bar h_v-h_l)/T_{sat}$ with $\bar h_v=h_v(T)$ of the ideal-gas vapor. On the branch where the latent heat $\bar h_v-h_l$ is positive, $\mu_v>\mu_l$ if and only if $T<T_{sat}$, and \eqref{nuc_cond}, with the liquid at $p_g+p_{j}$, is
 \begin{equation}\label{cond_crit}
 T_g<T_{sat}(p_g+p_{j},p_v).
 \end{equation}
-For the NASG liquid, \eqref{Tsat_def} is \eqref{pvsat_nasg} with $p_{vsat}=p_v$, solved for $T$ by Newton's method on the branch where its right-hand side increases with $T$; differentiating \eqref{pvsat_def} at fixed $p_l$ gives $d\ln p_{vsat}/dT=(\bar h_v-h_l)/(R_vT^2)$, so this is the branch of positive latent heat. The seed is liquid at $(p_g+p_{j},T_g)$, in Laplace and thermal equilibrium with the gas, which by the best seed gives the largest $a=[g_v(p_v,T_g)-g_l(p_g+p_{j},T_g)]/T_g>0$. It occupies its own volume $\delta m\,v_l$, taken from the gas: $\delta V_g=-\delta m\,v_l$, $\delta E_g=-\delta m\,(e_l+p_{j}v_l)$, $\delta m_v=-\delta m$, and the liquid receives $\delta m\,[v_l,e_l,1]^T$.
+For the NASG liquid, \eqref{Tsat_def} is \eqref{pvsat_nasg} with $p_{vsat}=p_v$, solved for $T$ by Newton's method on the branch where its right-hand side increases with $T$; differentiating \eqref{pvsat_def} at fixed $p_l$ gives $d\ln p_{vsat}/dT=(\bar h_v-h_l)/(R_vT^2)$, so this is the branch of positive latent heat. The seed is liquid at $(p_g+p_{j},T_g)$, in Laplace and thermal equilibrium with the gas, which by the best seed gives the largest $a=[\mu_v(p_v,T_g)-\mu_l(p_g+p_{j},T_g)]/T_g>0$. It occupies its own volume $\delta m\,v_l$, taken from the gas: $\delta V_g=-\delta m\,v_l$, $\delta E_g=-\delta m\,(e_l+p_{j}v_l)$, $\delta m_v=-\delta m$, and the liquid receives $\delta m\,[v_l,e_l,1]^T$.
 
 \paragraph{Thresholds.}
 \eqref{cav_crit} and \eqref{cond_crit} are the thermodynamic limits of metastability. Two model parameters delay nucleation beyond them: cavitation requires in addition $p_l<p_{cav}$, and condensation $T_g<T_{sat}-\Delta T_c$. The defaults $p_{cav}=\infty$ and $\Delta T_c=0$ nucleate at the thermodynamic limits.
@@ -995,18 +1051,18 @@ The columns of $\boldsymbol{Z}_P$ for $V_P$ and $E_P$ are \eqref{dz_fixed_m}. Th
 \end{equation}
 evaluated at the parent state before the seed. Then $a(\delta m)=0$ to first order and $\delta S=\tfrac12\,a(0)\,\delta m$ to second order by \eqref{nuc_dS2}: the seed does not carry the parent past the state at which it is in equilibrium with the seed.
 
-\emph{Cavitation.} For the liquid parent, $dg_l=v_l\,dp_l-s_l\,dT_l$ by \eqref{dg}, so $\boldsymbol{Z}_{l,3}=v_l\boldsymbol{Z}_{l,1}-s_l\boldsymbol{Z}_{l,2}$, and \eqref{nuc_dA} is $dA/d\delta m=-(v_v-v_l)\,dp_l/d\delta m+(s_v-s_l)\,dT_l/d\delta m$. The liquid gives the volume $\delta m\,v_v$ and the mass $\delta m$, so at fixed mass it is compressed by $\delta m\,(v_v-v_l)$ and gives the energy $\delta m\,(e_v-p_{j}v_v-e_l)$; by \eqref{dz_fixed_m} its pressure rises by $dp_l/d\delta m=[K_{s,l}(v_v-v_l)-\Gamma_l(e_v-p_{j}v_v-e_l+p_l(v_v-v_l))]/V_l$. With $A(0)=(p_{vsat}-p_l+p_{j})\,v_v$ by \eqref{nuc_dS}, neglecting the temperature and $\Gamma_l$ terms and $v_l$ against $v_v$, which holds for a stiff liquid, \eqref{nuc_cap} becomes
+\emph{Cavitation.} For the liquid parent, $d\mu_l=v_l\,dp_l-s_l\,dT_l$ by \eqref{dg}, so $\boldsymbol{Z}_{l,3}=v_l\boldsymbol{Z}_{l,1}-s_l\boldsymbol{Z}_{l,2}$, and \eqref{nuc_dA} is $dA/d\delta m=-(v_v-v_l)\,dp_l/d\delta m+(s_v-s_l)\,dT_l/d\delta m$. The liquid gives the volume $\delta m\,v_v$ and the mass $\delta m$, so at fixed mass it is compressed by $\delta m\,(v_v-v_l)$ and gives the energy $\delta m\,(e_v-p_{j}v_v-e_l)$; by \eqref{dz_fixed_m} its pressure rises by $dp_l/d\delta m=[K_{s,l}(v_v-v_l)-\Gamma_l(e_v-p_{j}v_v-e_l+p_l(v_v-v_l))]/V_l$. With $A(0)=(p_{vsat}-p_l+p_{j})\,v_v$ by \eqref{nuc_dS}, neglecting the temperature and $\Gamma_l$ terms and $v_l$ against $v_v$, which holds for a stiff liquid, \eqref{nuc_cap} becomes
 \begin{equation}\label{nuc_cap_cav}
 \delta m\le\frac{\rho_vV_l\,(p_{vsat}-p_l+p_{j})}{K_{s,l}}:
 \end{equation}
 the liquid may be compressed at most to $p_{vsat}+p_{j}$, where the seed would be in Laplace equilibrium with it.
 
-\emph{Condensation.} For the gas parent, \eqref{nuc_dA} collects two effects. The gas loses vapor, which lowers $g_v$ by $\mathcal{K}_{CC}\,\delta m$ by \eqref{dgv}, and it is heated at nearly fixed volume by the latent heat that the seed leaves in it. At fixed $V_g$ and masses, \eqref{dz_fixed_m} and \eqref{dg_phase} give $dT_g=dE_g/C_{v,g}$, $dp_g=\Gamma_g\,dE_g/V_g$ and $dg_v=(R_v-\bar s_v)\,dE_g/C_{v,g}$, so the heating changes $A$ by $[(R_v-\bar s_v+s_l)/C_{v,g}-v_l\Gamma_g/V_g]\,dE_g$, which is negative when $T(\bar s_v-s_l)$, the latent heat, exceeds $R_vT$. Both effects decrease $A$, and \eqref{nuc_cap} stops the seed before they cancel $A(0)$.
+\emph{Condensation.} For the gas parent, \eqref{nuc_dA} collects two effects. The gas loses vapor, which lowers $\mu_v$ by $\mathcal{K}_{CC}\,\delta m$ by \eqref{dgv}, and it is heated at nearly fixed volume by the latent heat that the seed leaves in it. At fixed $V_g$ and masses, \eqref{dz_fixed_m} and \eqref{dg_phase} give $dT_g=dE_g/C_{v,g}$, $dp_g=\Gamma_g\,dE_g/V_g$ and $d\mu_v=(R_v-\bar s_v)\,dE_g/C_{v,g}$, so the heating changes $A$ by $[(R_v-\bar s_v+s_l)/C_{v,g}-v_l\Gamma_g/V_g]\,dE_g$, which is negative when $T(\bar s_v-s_l)$, the latent heat, exceeds $R_vT$. Both effects decrease $A$, and \eqref{nuc_cap} stops the seed before they cancel $A(0)$.
 
 \emph{Limits.} Both seeds are further limited to a volume fraction $\epsilon_n$ of the cell, $\delta m\le\epsilon_n\rho_s$ with $\epsilon_n=0.01$, and to half of the mass that the parent gives: $\delta m\le m_l/2$ for cavitation and $\delta m\le\min(m_v,m_g)/2$ for condensation.
 
 \paragraph{Relaxation from the seed.}
-Nucleation is tested only when the chemical step is activated, in cells with $\alpha_l<\epsilon_n$ or $\alpha_l>1-\epsilon_n$: cavitation if $\alpha_l>1/2$, condensation otherwise. A dry gas cannot condense, since $g_v\to-\infty$ as $m_v\to0$. In a near-pure cell the seed is added to the traces of its own phase, and the merged phase starts the relaxation. The seed conserves exactly
+Nucleation is tested only when the chemical step is activated, in cells with $\alpha_l<\epsilon_n$ or $\alpha_l>1-\epsilon_n$: cavitation if $\alpha_l>1/2$, condensation otherwise. A dry gas cannot condense, since $\mu_v\to-\infty$ as $m_v\to0$. In a near-pure cell the seed is added to the traces of its own phase, and the merged phase starts the relaxation. The seed conserves exactly
 \begin{equation}\label{nuc_cons}
 \delta\alpha_l+\delta\alpha_g=0,\qquad \delta m_l+\delta m_g=0,\qquad \delta m_a=0,\qquad \delta E_l+\delta E_g+p_{j}\,\delta\alpha_l=0,
 \end{equation}
@@ -1109,9 +1165,9 @@ p_l^* = p_l^0 + \delta p_l^M,\qquad p_g^* = p_g^0 + \delta p_g^M,
 \begin{equation}\label{phi_M}
 \phi_l^M\equiv \frac{W_g^{eff}}{W_l^{eff}+W_g^{eff}},\qquad \phi_g^M\equiv \frac{W_l^{eff}}{W_l^{eff}+W_g^{eff}}.
 \end{equation}
-In terms of the transferred volume $\delta\tilde{V}_l=\delta V_l=-\delta V_g$, \eqref{dp_W} gives $d\hat{F}_M=dp_l-dp_g=-(1/W_l^{eff}+1/W_g^{eff})\,d\tilde{V}_l$, so by \eqref{stiff_def} and \eqref{step_F}, with $W_k^{eff}$ at the start state $0$,
+In terms of the transferred volume $\delta\tilde{V}_l=\delta V_l=-\delta V_g$, \eqref{dp_W} gives $d\hat{F}_M=dp_l-dp_g=-(1/W_l^{eff}+1/W_g^{eff})\,d\tilde{V}_l$, so by \eqref{stiffness_mech}--\eqref{stiffness_chem} and \eqref{step_F}, with $W_k^{eff}$ at the start state $0$,
 \begin{equation}\label{K_M_phase}
-\mathcal{K}^M=\frac1{W_l^{eff}}+\frac1{W_g^{eff}},\qquad \delta\tilde{V}_l=\frac{\hat{F}_M^0}{\mathcal{K}^M},\qquad \delta E_l=-p_{I,l}\,\delta\tilde{V}_l,\qquad \delta E_g=p_{I,g}\,\delta\tilde{V}_l,
+\mathcal{K}_M=\frac1{W_l^{eff}}+\frac1{W_g^{eff}},\qquad \delta\tilde{V}_l=\frac{\hat{F}_M^0}{\mathcal{K}_M},\qquad \delta E_l=-p_{I,l}\,\delta\tilde{V}_l,\qquad \delta E_g=p_{I,g}\,\delta\tilde{V}_l,
 \end{equation}
 This is \eqref{K_M}, with $1/W_k^{eff}$ its phase terms, and it gives $\delta p_l^M=-\delta\tilde{V}_l/W_l^{eff}=-\phi_l^M\hat{F}_M^0$. $1/W_k^{eff}=[\Gamma_k(p_{I,k}-p_k)+K_{s,k}]/V_k$ is Pelanti's $1/\xi_k^p$~\cite[eq.~(51)]{Pelanti2022}, where $p_{j}=0$.
 \noindent The corresponding temperature change would be
@@ -1303,18 +1359,18 @@ W_E\equiv W_T-\frac{a_lb_l}{C_{p,l}}-\frac{a_gb_g}{C_{p,g}},
 \left(\frac{\partial T_l}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\frac1{C_{p,l}}\Bigl[-1+a_l\left(\frac{\partial p}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\Bigr],\qquad
 \left(\frac{\partial T_g}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\frac1{C_{p,g}}\Bigl[1+a_g\left(\frac{\partial p}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\Bigr],
 \end{equation}
-and, by \eqref{stiff_def} and \eqref{step_F},
+and, by \eqref{stiffness_mech}--\eqref{stiffness_chem} and \eqref{step_F},
 \begin{equation}\label{K_T_step}
 \begin{split}
-\mathcal{K}^T&=-\left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\left(\frac{\partial T_g}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}-\left(\frac{\partial T_l}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\\
+\mathcal{K}_T&=-\left(\frac{\partial \hat{F}_T}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}=\left(\frac{\partial T_g}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}-\left(\frac{\partial T_l}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\\
 &=\frac1{C_{p,l}}+\frac1{C_{p,g}}+\frac1{W_E}\Bigl(\frac{a_l}{C_{p,l}}-\frac{a_g}{C_{p,g}}\Bigr)\Bigl(\frac{b_l}{C_{p,l}}-\frac{b_g}{C_{p,g}}\Bigr),\qquad
-\delta\tilde{E}_l=\frac{\hat{F}_T^*}{\mathcal{K}^T}.
+\delta\tilde{E}_l=\frac{\hat{F}_T^*}{\mathcal{K}_T}.
 \end{split}
 \end{equation}
 This step reproduces the thermal solution above:
 \begin{equation}
-\phi_l^T=-\frac1{\mathcal{K}^T}\left(\frac{\partial T_l}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l},\qquad
-\phi_g^T=\frac1{\mathcal{K}^T}\left(\frac{\partial T_g}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l},\qquad
+\phi_l^T=-\frac1{\mathcal{K}_T}\left(\frac{\partial T_l}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l},\qquad
+\phi_g^T=\frac1{\mathcal{K}_T}\left(\frac{\partial T_g}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l},\qquad
 \delta p^T=\left(\frac{\partial p}{\partial\tilde{E}_l}\right)_{\hat{F}_M,\tilde{m}_l}\delta\tilde{E}_l .
 \end{equation}
 These are the increments \eqref{incr_T} of the thermal step, and \eqref{K_T_step} equals \eqref{K_T}.
@@ -1328,7 +1384,7 @@ T_l^{\otimes} = T_l^{**} + \delta T^C, \quad T_g^{\otimes} = T_g^{**} + \delta T
 \end{equation}
 The chemical component of $\hat{\boldsymbol{F}}$ at the start state and the chemical potential equilibrium are
 \begin{equation}\label{F_C}
-\hat{F}_C^{**} = g_l^{**} - g_v^{**}, \quad g_l^{\otimes} = g_v^{\otimes}.
+\hat{F}_C^{**} = \mu_l^{**} - \mu_v^{**}, \quad \mu_l^{\otimes} = \mu_v^{\otimes}.
 \end{equation}
 \paragraph{Chemical equilibrium as a constrained entropy maximum.}
 In this step the pressure and temperature equilibria $p_l=p_g+p_{j}$ and $T_l=T_g=T$ are held and mass crosses the interface. The free variable is the mass $\delta\tilde{m}_l=-\delta m_l$ given by the liquid to the gas, with $dm_v=d\tilde{m}_l$; $V_l$ and $E_l$ adjust to hold the two equilibria. Whatever these adjustments are, \eqref{dS_F_dx} with the components \eqref{F_comp} gives
@@ -1337,21 +1393,21 @@ dS=F_1\,dV_l+F_2\,dE_l-F_3\,d\tilde{m}_l.
 \end{equation}
 At the held equilibria the first two components vanish,
 \begin{equation}\label{F12_zero}
-F_1=\frac{p_l}{T}-\frac{p_g+p_{j}}{T}=\frac{p_l-p_g-p_{j}}{T}=0,\qquad F_2=\frac1T-\frac1T=0,\qquad F_3=-\frac{g_l-g_v}{T},
+F_1=\frac{p_l}{T}-\frac{p_g+p_{j}}{T}=\frac{p_l-p_g-p_{j}}{T}=0,\qquad F_2=\frac1T-\frac1T=0,\qquad F_3=-\frac{\mu_l-\mu_v}{T},
 \end{equation}
 so the volume and energy that accompany the mass generate no entropy, and
 \begin{equation}\label{dS_C_sum}
-dS=\frac{g_l-g_v}{T}\,d\tilde{m}_l=\tilde{F}_C\,d\tilde{m}_l,\qquad \tilde{F}_C=\frac{\hat{F}_C}{T}.
+dS=\frac{\mu_l-\mu_v}{T}\,d\tilde{m}_l=\tilde{F}_C\,d\tilde{m}_l,\qquad \tilde{F}_C=\frac{\hat{F}_C}{T}.
 \end{equation}
-The same follows from $\tilde{F}_C$ of \eqref{f_conj}: with $p_g+p_{j}=p_l$ and $T_g=T_l=T$, and by \eqref{hg} $h_l=e_l+p_lv_l$ and $g_l=h_l-Ts_l$,
+The same follows from $\tilde{F}_C$ of \eqref{f_conj}: with $p_g+p_{j}=p_l$ and $T_g=T_l=T$, and by \eqref{hg} $h_l=e_l+p_lv_l$ and $\mu_l=h_l-Ts_l$,
 \begin{equation}\label{fC_steps}
-\tilde{F}_C=\frac{e_l+p_lv_l-g_v}{T}-s_l=\frac{h_l-Ts_l-g_v}{T}=\frac{g_l-g_v}{T}=\frac{\hat{F}_C}{T}.
+\tilde{F}_C=\frac{e_l+p_lv_l-\mu_v}{T}-s_l=\frac{h_l-Ts_l-\mu_v}{T}=\frac{\mu_l-\mu_v}{T}=\frac{\hat{F}_C}{T}.
 \end{equation}
 $T>0$, so $S$ increases while mass goes from the phase with the higher chemical potential to the one with the lower ($d\tilde{m}_l>0$, evaporation, at $\hat{F}_C>0$; $d\tilde{m}_l<0$, condensation, at $\hat{F}_C<0$), and is stationary only at
 \begin{equation}
-\hat{F}_C=g_l-g_v=0 .
+\hat{F}_C=\mu_l-\mu_v=0 .
 \end{equation}
-The entropy maximum of chemical relaxation is therefore the equality of chemical potentials, with $g_v$ at the vapor partial pressure; the temperature enters only the positive factor $1/T$. Because $F_1=F_2=0$, the result does not depend on the volume and energy that accompany the mass, i.e.\ on $\boldsymbol{d}_C$. With the held equilibria, the end state of the chemical step is the maximum of $S$ over all exchanges, $\boldsymbol{F}=0$.
+The entropy maximum of chemical relaxation is therefore the equality of chemical potentials, with $\mu_v$ at the vapor partial pressure; the temperature enters only the positive factor $1/T$. Because $F_1=F_2=0$, the result does not depend on the volume and energy that accompany the mass, i.e.\ on $\boldsymbol{d}_C$. With the held equilibria, the end state of the chemical step is the maximum of $S$ over all exchanges, $\boldsymbol{F}=0$.
 
 During chemical relaxation, total volume, energy, and mass stay unchanged.
 \begin{equation}
@@ -1404,7 +1460,7 @@ H_g = m_v h_v(T_g) + m_a h_a(T_g) \rightarrow \bar{h}_v = \left( \frac{\partial 
 \end{equation}
 Now expanding $dG_k$ as functions of $dp_k$, $dT_k$, and $dm_k$
 \begin{equation}
-dg_l = -s_l dT_l + v_l dp_l \quad and \quad dg_v = v_v dp_v - s_v dT_g,
+d\mu_l = -s_l dT_l + v_l dp_l \quad and \quad d\mu_v = v_v dp_v - s_v dT_g,
 \end{equation}
 where $\mu_v = \left( \frac{\partial G_g}{\partial m_v} \right)_{p_g,T_g,m_a}$ and $p_v=x_vp_g$.
 The mol fraction of vapor in gas phase is
@@ -1417,7 +1473,7 @@ dx_v = \frac{M_a M_v m_a}{(M_a m_v + M_v m_a)^2} dm_v = \frac{x_v (1-x_v)}{m_v} 
 \end{equation}
 Hence,
 \begin{equation}
-dg_v = v_v x_v dp_g - s_v dT_g + v_v p_g \frac{x_v (1-x_v)}{m_v} dm_v.
+d\mu_v = v_v x_v dp_g - s_v dT_g + v_v p_g \frac{x_v (1-x_v)}{m_v} dm_v.
 \end{equation}
 Finally, the $3 \times 3$ system is
 \begin{align}
@@ -1425,7 +1481,7 @@ Finally, the $3 \times 3$ system is
 - \mathcal{A}_{pT} \,\delta p^C + C_p \,\delta T^C - \Delta h \,\delta\tilde{m}_l &= 0,\\
 - \Delta v \,\delta p^C + \Delta s \,\delta T^C + \mathcal{K}_{CC} \,\delta\tilde{m}_l &= \hat{F}_C^{**},
 \end{align}
-where the third row is $\hat{F}_C^{**}+\delta \hat{F}_C=0$ with $d\hat{F}_C=dg_l-dg_v$, $\Delta s=s_l-\bar s_v$, $\bar s_v=s_v(T,p_v)$, and
+where the third row is $\hat{F}_C^{**}+\delta \hat{F}_C=0$ with $d\hat{F}_C=d\mu_l-d\mu_v$, $\Delta s=s_l-\bar s_v$, $\bar s_v=s_v(T,p_v)$, and
 \begin{equation}
 \mathcal{K}_{CC} = v_v p_g \frac{x_v (1-x_v)}{m_v} = \frac{R_v T_g (1-x_v)}{m_v}.
 \end{equation}
@@ -1452,9 +1508,9 @@ where $\Pi$ and $\Theta$ of \eqref{PiTh}, evaluated at the start state $**$, tak
 \begin{equation}
 \Pi = \frac{C_p \Delta v - \mathcal{A}_p \Delta h}{\mathcal{D}}, \quad \Theta = \frac{\mathcal{A}_{pT} \Delta v - W_T \Delta h}{\mathcal{D}}.
 \end{equation}
-The last row of the $3\times3$ system, with $dp=-\Pi\,d\tilde{m}_l$ and $dT=-\Theta\,d\tilde{m}_l$ along the step, gives $d\hat{F}_C=dg_l-dg_v=-(\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC})\,d\tilde{m}_l$, i.e.\ $(\partial \hat{F}_C/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}=-(\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC})$, so by \eqref{stiff_def} and \eqref{step_F}
+The last row of the $3\times3$ system, with $dp=-\Pi\,d\tilde{m}_l$ and $dT=-\Theta\,d\tilde{m}_l$ along the step, gives $d\hat{F}_C=d\mu_l-d\mu_v=-(\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC})\,d\tilde{m}_l$, i.e.\ $(\partial \hat{F}_C/\partial\tilde{m}_l)_{\hat{F}_M,\hat{F}_T}=-(\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC})$, so by \eqref{stiffness_mech}--\eqref{stiffness_chem} and \eqref{step_F}
 \begin{equation}\label{K_C_phase}
-\mathcal{K}^C=\frac1{\phi_l^C}=\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC},\qquad \delta\tilde{m}_l=\frac{\hat{F}_C^{**}}{\mathcal{K}^C},
+\mathcal{K}_C=\frac1{\phi_l^C}=\Delta v\,\Pi-\Delta s\,\Theta+\mathcal{K}_{CC},\qquad \delta\tilde{m}_l=\frac{\hat{F}_C^{**}}{\mathcal{K}_C},
 \end{equation}
 which is \eqref{K_C}. The volume and energy that accompany $\delta\tilde{m}_l$ follow from the held equilibria, not from $\boldsymbol{d}_C$.
 

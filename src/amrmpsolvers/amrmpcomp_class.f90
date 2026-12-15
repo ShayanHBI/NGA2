@@ -2850,7 +2850,7 @@ contains
 
    !> Split-remix relaxation: the minor phase and an equal volume of the dominant phase relax as a
    !> VF=0.5 sub-cell reactor, then the rest of the dominant phase is remixed into the result
-   subroutine apply_relax_splitremix(this,dt,time,CRR,tauC)
+   subroutine apply_relax_splitremix(this,dt,time,R_C)
       use mpi_f08,                only: MPI_Wtime
       use messager,               only: die
       use amrvof_geometry,        only: get_plane_dist,cut_hex_vol
@@ -2863,8 +2863,7 @@ contains
       class(amrmpcomp), intent(inout) :: this
       real(WP), intent(in) :: dt
       real(WP), intent(in) :: time
-      type(amrdata), intent(inout), optional :: CRR  !< Diagnostic: chemical rate used per cell
-      type(amrdata), intent(inout), optional :: tauC !< Diagnostic: chemical relaxation time per cell
+      type(amrdata), intent(inout), optional :: R_C  !< Chemical rate per cell, loaded into the relaxation before each cell and stored back after it
       real(WP), parameter :: VF_nuc=0.01_WP      !< Near-pure band where nucleation is attempted first (pTg_relax's VF_nuc)
       integer,  parameter :: remix_rigid=1       !< Additive remix of the relaxed part b and the inert part i
       integer,  parameter :: remix_rigidM=2      !< Additive remix, then whole-cell mechanical relaxation
@@ -2873,7 +2872,7 @@ contains
       real(WP) :: t0
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pQ,pCL,pCG,pCurv,pPLIC,pCRR,ptauC
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pQ,pCL,pCG,pCurv,pPLIC,pR_C
       logical :: oldmix,newmix,nucleated,pstab0
       real(WP) :: dx,dy,dz,cell_vol,vol_liq,vol_gas
       real(WP), dimension(3) :: lo,hi,bary_liq,bary_gas,rand_dir
@@ -2911,8 +2910,6 @@ contains
       iL=[1,3,(n,n=this%Yl_lo,this%Yl_hi)]
       iG=[2,4,(n,n=this%Yg_lo,this%Yg_hi)]
       dbg_n=0 ! debug
-      if (present(CRR)) call CRR%setval(val=0.0_WP)
-      if (present(tauC)) call tauC%setval(val=0.0_WP)
       ! Apply relaxation on finest level only (mixture cells are always at finest)
       lvl=this%amr%maxlvl
       dx=this%amr%dx(lvl); dy=this%amr%dy(lvl); dz=this%amr%dz(lvl)
@@ -2926,11 +2923,12 @@ contains
          pCG  =>this%CG%dataptr(mfi)
          pCurv=>this%curv%dataptr(mfi)
          pPLIC=>this%plic%dataptr(mfi)
-         if (present(CRR)) pCRR=>CRR%mf(lvl)%dataptr(mfi)
-         if (present(tauC)) ptauC=>tauC%mf(lvl)%dataptr(mfi)
+         if (present(R_C)) pR_C=>R_C%mf(lvl)%dataptr(mfi)
          ! Loop over valid cells
          bx=mfi%tilebox()
          do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+            ! Chemical rate of this cell
+            if (present(R_C)) rlx%R_C=pR_C(i,j,k,1)
             ! Check if mixture cell prior to relaxation
             oldmix=(pVF(i,j,k,1).ge.VFlo.and.pVF(i,j,k,1).le.VFhi)
             Pjump=this%sigma*pCurv(i,j,k,1)
@@ -2979,8 +2977,7 @@ contains
                end if
             end if
             ! Chemical rate of the call that set this cell (the reactor's for split-remix)
-            if (present(CRR)) pCRR(i,j,k,1)=rlx%CRR_loc
-            if (present(tauC)) ptauC(i,j,k,1)=rlx%tauC_loc
+            if (present(R_C)) pR_C(i,j,k,1)=rlx%R_C
             ! debug: report cells entering hot, or whose energy density or hottest phase T jumped across relaxation
             dbg_flr=(rlx%acc(5).gt.dbg_flr0) ! debug
             dbg_T1=phase_T(pVF(i,j,k,1),pQ(i,j,k,:)) ! debug

@@ -27,8 +27,7 @@ module simulation
    type(timetracker) :: time
    type(amrmpcomp), target :: fs
    type(amrdata) :: dQdt,Umag,Mach
-   type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
-   type(amrdata) :: Da_a,Da_f         !< Acoustic and convective Damkohler numbers
+   type(amrdata) :: R_C    !< Chemical relaxation rate per cell
 
    !> Visualization
    type(event)  :: viz_evt
@@ -505,35 +504,6 @@ contains
       call solver%amr%mfiter_destroy(mfi)
    end subroutine my_tagger
 
-   !> Acoustic and convective Damkohler numbers Da_a=(dx/c)/tauC and Da_f=(dx/|u|)/tauC per cell; zero where tauC=0
-   subroutine get_damkohler()
-      use amrex_amr_module, only: amrex_mfiter,amrex_box
-      integer :: lvl,i,j,k
-      type(amrex_mfiter) :: mfi
-      type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pC,pUmag,ptauC,pDa_a,pDa_f
-      real(WP), parameter :: myeps=1.0e-15_WP
-      call Da_a%setval(val=0.0_WP)
-      call Da_f%setval(val=0.0_WP)
-      do lvl=0,amr%clvl()
-         call amr%mfiter_build(lvl,mfi)
-         do while (mfi%next())
-            pC=>fs%C%mf(lvl)%dataptr(mfi)
-            pUmag=>Umag%mf(lvl)%dataptr(mfi)
-            ptauC=>tauCloc%mf(lvl)%dataptr(mfi)
-            pDa_a=>Da_a%mf(lvl)%dataptr(mfi)
-            pDa_f=>Da_f%mf(lvl)%dataptr(mfi)
-            bx=mfi%tilebox()
-            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
-               if (ptauC(i,j,k,1).le.0.0_WP) cycle
-               pDa_a(i,j,k,1)=amr%dx(lvl)/(max(pC(i,j,k,1),myeps)*ptauC(i,j,k,1))
-               pDa_f(i,j,k,1)=amr%dx(lvl)/(max(pUmag(i,j,k,1),myeps)*ptauC(i,j,k,1))
-            end do; end do; end do
-         end do
-         call amr%mfiter_destroy(mfi)
-      end do
-   end subroutine get_damkohler
-
    !> Read a relaxation rate: a number or the word huge (instantaneous); absent key = huge
    subroutine read_rate(tag,rate)
       use param, only: param_read
@@ -569,12 +539,12 @@ contains
          relax_model=>relax_inst
          if (param_exists('Mechanical relaxation rate').or.param_exists('Thermal relaxation rate').or.param_exists('Chemical relaxation rate')) then
             ! Finite relaxation rates (Pelanti 2022: lambda=mu, theta=vartheta, nu); omitted = instantaneous
-            call read_rate('Mechanical relaxation rate',relax_finite%MRR)
-            call read_rate('Thermal relaxation rate',relax_finite%TRR)
-            call read_rate('Chemical relaxation rate',relax_finite%CRR)
-            write(message,'("[Relaxation rates] MRR=",es12.5e3," TRR=",es12.5e3," CRR=",es12.5e3)') relax_finite%MRR,relax_finite%TRR,relax_finite%CRR
+            call read_rate('Mechanical relaxation rate',relax_finite%R_M)
+            call read_rate('Thermal relaxation rate',relax_finite%R_T)
+            call read_rate('Chemical relaxation rate',relax_finite%R_C)
+            write(message,'("[Relaxation rates] R_M=",es12.5e3," R_T=",es12.5e3," R_C=",es12.5e3)') relax_finite%R_M,relax_finite%R_T,relax_finite%R_C
             call log(message)
-            if (min(relax_finite%MRR,relax_finite%TRR,relax_finite%CRR).lt.huge(1.0_WP)) case_name='impact_relax_'//trim(relaxation_type)//'_finite'
+            if (min(relax_finite%R_M,relax_finite%R_T,relax_finite%R_C).lt.huge(1.0_WP)) case_name='impact_relax_'//trim(relaxation_type)//'_finite'
             relax_model=>relax_finite
          end if
          if (param_exists('Chemical relaxation time')) then
@@ -829,10 +799,7 @@ contains
          call dQdt%initialize(amr,name='dQdt',ncomp=fs%nQ,ng=0,interp=interp_none); call dQdt%register()
          call Umag%initialize(amr,name='Umag',ncomp=1    ,ng=0,interp=interp_none); call Umag%register()
          call Mach%initialize(amr,name='Mach',ncomp=1    ,ng=0,interp=interp_none); call Mach%register()
-         call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
-         call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
-         call Da_a%initialize(amr,name='Da_a',ncomp=1   ,ng=0,interp=interp_none); call Da_a%register()
-         call Da_f%initialize(amr,name='Da_f',ncomp=1   ,ng=0,interp=interp_none); call Da_f%register()
+         call R_C%initialize(amr,name='R_C',ncomp=1  ,ng=0,interp=interp_const); call R_C%register()
       end block create_workspace
 
       ! Initialize regridding
@@ -874,11 +841,9 @@ contains
          ! Compute Umag and Mach number
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-         ! Chemical rate is set by the relaxation; Damkohler numbers from the current dt
-         call CRRloc%setval(val=0.0_WP)
-         call tauCloc%setval(val=0.0_WP)
+         ! Chemical rate per cell starts at the rate of the relaxation
+         call R_C%setval(val=relax_model%R_C)
          if (tauC_is_dt) relax_finite%tauC=time%dt
-         call get_damkohler()
       end block init_regridding
 
       ! Initialize checkpoint save event
@@ -909,10 +874,7 @@ contains
          call viz%add_scalar(Umag,1,'Umag')
          call viz%add_scalar(Mach,1,'Mach')
          call viz%add_scalar(fs%Yg,1,'Yv')
-         call viz%add_scalar(CRRloc,1,'CRR')
-         call viz%add_scalar(tauCloc,1,'tauC')
-         call viz%add_scalar(Da_a,1,'Da_a')
-         call viz%add_scalar(Da_f,1,'Da_f')
+         call viz%add_scalar(R_C,1,'R_C')
          call viz%add_surfmesh(fs%smesh,'plic')
          ! Create visualization output event
          viz_evt=event(time=time,name='Visualization output')
@@ -1113,7 +1075,7 @@ contains
          call probe_boxes('S2b_plic') ! debug
          ! Get most up-to-date pressure
          ! call fs%apply_relax(dt=time%dt,time=time%t)
-         call fs%apply_relax_splitremix(dt=time%dt,time=time%t,CRR=CRRloc,tauC=tauCloc)
+         call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
          ! call debug_probe('14-post-apply_relax-stage2') ! debug
          call probe_boxes('S2c_relax') ! debug
          call fs%get_primitive(Q=fs%Q)
@@ -1155,9 +1117,6 @@ contains
          ! Compute Umag and Mach number
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-
-         ! Compute acoustic and convective Damkohler numbers
-         call get_damkohler()
 
          ! Visualization output
          if (viz_evt%occurs()) call viz%write(time=time%t)
@@ -1212,10 +1171,7 @@ contains
       call dQdt%finalize()
       call Umag%finalize()
       call Mach%finalize()
-      call CRRloc%finalize()
-      call tauCloc%finalize()
-      call Da_a%finalize()
-      call Da_f%finalize()
+      call R_C%finalize()
       ! Finalize materials
       call water%finalize()
       call gas%finalize()

@@ -25,7 +25,7 @@ module simulation
    type(timetracker) :: time
    type(amrmpcompstag), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
-   type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
+   type(amrdata) :: R_C    !< Chemical relaxation rate per cell
 
    !> Previous sub-iterate, for the convergence monitor
    type(amrdata) :: Qprev,rhoUprev
@@ -539,10 +539,10 @@ contains
          use string,   only: str_long
          character(len=str_long) :: message
          character(len=str_medium) :: val,Mlabel,Tlabel,Clabel
-         call read_rate('Mechanical relaxation rate',relax_model%MRR,Mlabel)
-         call read_rate('Thermal relaxation rate',relax_model%TRR,Tlabel)
-         call read_rate('Chemical relaxation rate',relax_model%CRR,Clabel)
-         write(message,'("[Relaxation rates] MRR=",es12.5e3," TRR=",es12.5e3," CRR=",es12.5e3)') relax_model%MRR,relax_model%TRR,relax_model%CRR
+         call read_rate('Mechanical relaxation rate',relax_model%R_M,Mlabel)
+         call read_rate('Thermal relaxation rate',relax_model%R_T,Tlabel)
+         call read_rate('Chemical relaxation rate',relax_model%R_C,Clabel)
+         write(message,'("[Relaxation rates] R_M=",es12.5e3," R_T=",es12.5e3," R_C=",es12.5e3)') relax_model%R_M,relax_model%R_T,relax_model%R_C
          call log(message)
          if (param_exists('Chemical relaxation time')) then
             ! The word dt sets tauC to the flow time step every step
@@ -561,7 +561,7 @@ contains
             if (trim(val).eq.'dt') then
                tauT_is_dt=.true.
             else
-               read(val,*) relax_model%tauT
+               read(val,*) relax_model%tau_T
             end if
             call log('[Thermal relaxation time] tauT='//trim(val)//' (overrides the thermal rate)')
             Tlabel='tauT'//trim(adjustl(val))
@@ -811,8 +811,7 @@ contains
          call rhoUprev%initialize(amr,name='rhoUprev',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call rhoUprev%register()
          call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
          call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
-         call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
-         call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
+         call R_C%initialize(amr,name='R_C',ncomp=1  ,ng=0,interp=interp_const); call R_C%register()
       end block create_workspace
 
       ! Initialize regridding
@@ -849,11 +848,10 @@ contains
          call fs%get_cell_velocity()
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-         ! Chemical rate is set by the relaxation
-         call CRRloc%setval(val=0.0_WP)
-         call tauCloc%setval(val=0.0_WP)
+         ! Chemical rate per cell starts at the rate of the relaxation
+         call R_C%setval(val=relax_model%R_C)
          if (tauC_is_dt) relax_model%tauC=time%dt
-         if (tauT_is_dt) relax_model%tauT=time%dt
+         if (tauT_is_dt) relax_model%tau_T=time%dt
       end block init_regridding
 
       ! Initialize checkpoint save event
@@ -888,8 +886,7 @@ contains
          call viz%add_scalar(Mach,1,'Mach')
          call viz%add_scalar(fs%Yg,1,'Yv')
          call viz%add_scalar(fs%beta,1,'beta')
-         call viz%add_scalar(CRRloc,1,'CRR')
-         call viz%add_scalar(tauCloc,1,'tauC')
+         call viz%add_scalar(R_C,1,'R_C')
          call viz%add_surfmesh(fs%smesh,'plic')
          ! Create visualization output event
          viz_evt=event(time=time,name='Visualization output')
@@ -1028,7 +1025,7 @@ contains
          call time%adjust_dt()
          call time%increment()
          if (tauC_is_dt) relax_model%tauC=time%dt
-         if (tauT_is_dt) relax_model%tauT=time%dt
+         if (tauT_is_dt) relax_model%tau_T=time%dt
 
          ! Remember old state
          call fs%store_old()
@@ -1062,7 +1059,7 @@ contains
             call fs%build_plic(time=time%t)
 
             ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t,CRR=CRRloc,tauC=tauCloc)
+            call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
 
             ! Get primitive variables of the new iterate
             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
@@ -1214,8 +1211,7 @@ contains
       call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize()
       call Mach%finalize()
-      call CRRloc%finalize()
-      call tauCloc%finalize()
+      call R_C%finalize()
       ! Finalize materials
       call water%finalize()
       call gas%finalize()

@@ -120,7 +120,6 @@ contains
       logical  :: mixture
       integer  :: ier
       this%nucleated=.false.
-      this%CRR_loc=0.0_WP; this%tauC_loc=0.0_WP
       this%it_M=0; this%it_T=0; this%it_C=0
       this%KM=0.0_WP; this%KT=0.0_WP; this%KC=0.0_WP
       VF0=VF; Q0=Q

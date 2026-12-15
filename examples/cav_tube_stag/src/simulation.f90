@@ -468,9 +468,9 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Finite relaxation rates (Pelanti 2022: lambda, vartheta, nu); omitted = instantaneous
-         call param_read('Mechanical relaxation rate',relax_model%MRR,default=huge(1.0_WP))
-         call param_read('Thermal relaxation rate',relax_model%TRR,default=huge(1.0_WP))
-         call param_read('Chemical relaxation rate',relax_model%CRR,default=huge(1.0_WP))
+         call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
+         call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
+         call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
          ! Closure of a finite-rate step: Pelanti's mixture-energy closure (energy_split) or restore the faster equilibria
          call param_read('Finite-rate closure',closure_name,default='energy_split')
          select case (trim(closure_name))
@@ -478,7 +478,7 @@ contains
          case ('restore_faster_eq'); relax_model%closure=restore_faster_eq
          case default; call die('[simulation_init] Finite-rate closure must be energy_split or restore_faster_eq')
          end select
-         write(message,'("[Relaxation rates] MRR=",es12.5," TRR=",es12.5," CRR=",es12.5," closure=",a)') relax_model%MRR,relax_model%TRR,relax_model%CRR,trim(closure_name)
+         write(message,'("[Relaxation rates] R_M=",es12.5," R_T=",es12.5," R_C=",es12.5," closure=",a)') relax_model%R_M,relax_model%R_T,relax_model%R_C,trim(closure_name)
          call log(message)
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then

@@ -39,7 +39,7 @@ contains
       call this%relax_igmix_max_ent_finite%initialize(liq=liq,gas=gas,indV=indV,indA=indA)
       this%bL=nasg_covolume(liq)
       !> Default p_I=p* for the instantaneous mechanical stage: its end state is the pressure equilibrium and the maximum of S
-      !> on its path (tex: Choice of p_I); a finite mechanical step (MRR<huge) holds the impedance p_I of its start state
+      !> on its path (tex: Choice of p_I); a finite mechanical step (R_M<huge) holds the impedance p_I of its start state
       this%pI_mode=pI_end
    end subroutine initialize
 

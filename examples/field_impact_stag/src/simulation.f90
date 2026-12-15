@@ -25,7 +25,7 @@ module simulation
    type(timetracker) :: time
    type(amrmpcompstag), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach,Schlieren
-   type(amrdata) :: CRRloc,tauCloc    !< Local chemical rate and chemical relaxation time
+   type(amrdata) :: R_C    !< Chemical relaxation rate per cell
    type(amrdata) :: PLMIN,TPLMIN      !< Running minimum of the bulk liquid pressure (VF>=0.5) and its time
 
    !> Previous sub-iterate, for the convergence monitor
@@ -568,9 +568,9 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Finite relaxation rates (Pelanti 2022: lambda, vartheta, nu); omitted = instantaneous
-         call read_rate('Mechanical relaxation rate',relax_model%MRR,rate_label)
-         call read_rate('Thermal relaxation rate',relax_model%TRR,rate_label)
-         call read_rate('Chemical relaxation rate',relax_model%CRR,rate_label)
+         call read_rate('Mechanical relaxation rate',relax_model%R_M,rate_label)
+         call read_rate('Thermal relaxation rate',relax_model%R_T,rate_label)
+         call read_rate('Chemical relaxation rate',relax_model%R_C,rate_label)
          ! Closure of a finite-rate step: restore the faster equilibria or Pelanti's mixture-energy closure (energy_split)
          call param_read('Finite-rate closure',closure_name,default='restore_faster_eq')
          select case (trim(closure_name))
@@ -578,7 +578,7 @@ contains
          case ('restore_faster_eq'); relax_model%closure=restore_faster_eq
          case default; call die('[simulation_init] Finite-rate closure must be energy_split or restore_faster_eq')
          end select
-         write(message,'("[Relaxation rates] MRR=",es12.5," TRR=",es12.5," CRR=",es12.5," closure=",a)') relax_model%MRR,relax_model%TRR,relax_model%CRR,trim(closure_name)
+         write(message,'("[Relaxation rates] R_M=",es12.5," R_T=",es12.5," R_C=",es12.5," closure=",a)') relax_model%R_M,relax_model%R_T,relax_model%R_C,trim(closure_name)
          call log(message)
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then
@@ -649,8 +649,7 @@ contains
          call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
          call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
          call Schlieren%initialize(amr,name='DensityGradient',ncomp=1,ng=0,interp=interp_none); call Schlieren%register()
-         call CRRloc%initialize(amr,name='CRR',ncomp=1  ,ng=0,interp=interp_const); call CRRloc%register()
-         call tauCloc%initialize(amr,name='tauC',ncomp=1,ng=0,interp=interp_const); call tauCloc%register()
+         call R_C%initialize(amr,name='R_C',ncomp=1  ,ng=0,interp=interp_const); call R_C%register()
          call PLMIN%initialize (amr,name='PLMIN' ,ncomp=1,ng=0,interp=interp_const); call PLMIN%register()
          call TPLMIN%initialize(amr,name='TPLMIN',ncomp=1,ng=0,interp=interp_const); call TPLMIN%register()
       end block create_workspace
@@ -677,8 +676,7 @@ contains
          if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl,Cfloor=Cfloor)
          if (use_vreman) call fs%add_vreman(dt=time%dt)
          call fs%get_cell_velocity()
-         call CRRloc%setval(val=0.0_WP)
-         call tauCloc%setval(val=0.0_WP)
+         call R_C%setval(val=relax_model%R_C)
          ! Running minimum from the checkpoint on restart
          if (restarted) then
             call io%read_data(dirname=trim(restart_dir),data=PLMIN,dataname='PLMIN')
@@ -716,8 +714,7 @@ contains
          call viz%add_scalar(Schlieren,1,'DensityGradient')
          call viz%add_scalar(fs%Yg,1,'Yv')
          call viz%add_scalar(fs%beta,1,'beta')
-         call viz%add_scalar(CRRloc,1,'CRR')
-         call viz%add_scalar(tauCloc,1,'tauC')
+         call viz%add_scalar(R_C,1,'R_C')
          call viz%add_scalar(PLMIN,1,'PLMIN')
          call viz%add_scalar(TPLMIN,1,'TPLMIN')
          call viz%add_surfmesh(fs%smesh,'plic')
@@ -891,7 +888,7 @@ contains
             call fs%build_plic(time=time%t)
 
             ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t,CRR=CRRloc,tauC=tauCloc)
+            call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
 
             ! Get primitive variables of the new iterate
             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
@@ -1065,7 +1062,7 @@ contains
       call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
       call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize(); call Mach%finalize(); call Schlieren%finalize()
-      call CRRloc%finalize(); call tauCloc%finalize()
+      call R_C%finalize()
       call PLMIN%finalize(); call TPLMIN%finalize()
       call liquid%finalize()
       call gas%finalize()

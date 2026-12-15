@@ -526,9 +526,9 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Finite relaxation rates (Pelanti 2022: lambda, vartheta, nu); omitted = instantaneous
-         call param_read('Mechanical relaxation rate',relax_model%MRR,default=huge(1.0_WP))
-         call param_read('Thermal relaxation rate',relax_model%TRR,default=huge(1.0_WP))
-         call param_read('Chemical relaxation rate',relax_model%CRR,default=huge(1.0_WP))
+         call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
+         call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
+         call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
          call param_read('Finite-rate closure',closure_name,default='restore_faster_eq')
          select case (trim(closure_name))
          case ('energy_split');      relax_model%closure=energy_split

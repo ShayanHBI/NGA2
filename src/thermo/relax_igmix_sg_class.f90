@@ -96,8 +96,12 @@ module relax_igmix_sg_class
       real(WP) :: RHOGmin=1.0e-2_WP   !< Skip mechanical relax when gas density falls below this
       real(WP) :: phist  =1.0_WP      !< Temporal weighting on equilibrium pressure
       real(WP) :: phi0   =0.0_WP      !< Temporal weighting on interface pressure
-      real(WP) :: CRR_loc=0.0_WP      !< Diagnostic: chemical rate used by the last apply (0 if no chemical step)
-      real(WP) :: tauC_loc=0.0_WP     !< Diagnostic: chemical relaxation time 1/(nu*K) of the last apply (0 if no chemical step)
+      !> Rates of the finite-rate subclasses (huge = instantaneous, 0 = inactive), unused by the instantaneous classes; R_C is the
+      !> rate of the cell being relaxed, and a step with tauC>0 sets it to 1/(K*tauC)
+      real(WP) :: R_M =huge(1.0_WP)   !< Mechanical rate [1/(Pa s)] (Pelanti mu)
+      real(WP) :: R_T =huge(1.0_WP)   !< Thermal rate [W/(m^3 K)] (Pelanti vartheta)
+      real(WP) :: R_C =huge(1.0_WP)   !< Chemical rate [kg s/m^5] (Pelanti nu)
+      real(WP) :: tauC=-1.0_WP        !< Chemical relaxation time; >0 sets R_C=1/(K*tauC) in each cell, K the chemical stiffness
       !> Case-owned stability guards (defaults are no-ops; a case opts in by setting these)
       real(WP) :: Pmin_liq=-1.0e30_WP   !< Liquid pressure floor (e.g. max sustainable tension); off by default
       real(WP) :: Tmin_liq=-1.0_WP      !< Liquid temperature floor; off by default

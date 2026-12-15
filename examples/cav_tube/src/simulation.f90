@@ -392,10 +392,10 @@ contains
          case default; call die('[simulation_init] Relaxation type must be p, pT, pThybrid, or pTg')
          end select
          ! Finite relaxation rates (Pelanti 2022: lambda=mu, theta=vartheta, nu); omitted = instantaneous
-         ! call param_read('Mechanical relaxation rate',relax_model%MRR,default=huge(1.0_WP))
-         ! call param_read('Thermal relaxation rate',relax_model%TRR,default=huge(1.0_WP))
-         ! call param_read('Chemical relaxation rate',relax_model%CRR,default=huge(1.0_WP))
-         ! write(message,'("[Relaxation rates] MRR=",es12.5," TRR=",es12.5," CRR=",es12.5)') relax_model%MRR,relax_model%TRR,relax_model%CRR
+         ! call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
+         ! call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
+         ! call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
+         ! write(message,'("[Relaxation rates] R_M=",es12.5," R_T=",es12.5," R_C=",es12.5)') relax_model%R_M,relax_model%R_T,relax_model%R_C
          ! call log(message)
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, condensation tolerance [K]
          if (trim(relaxation_type).eq.'pTg') then
