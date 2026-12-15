@@ -72,6 +72,7 @@ module relax_igmix_max_ent_inst_class
       procedure :: relax_MT
       procedure :: relax_C
       procedure :: complete_evaporation
+      procedure :: complete_condensation
       procedure :: liq_v_from_p_T
       procedure :: nucleate
       procedure :: get_entropy
@@ -734,6 +735,15 @@ contains
                return
             end if
          end if
+         ! Newton asks for more mass than a gas without air holds: the maximum of S may be the boundary m_g=0
+         if (st%ma.le.0.0_WP.and.st%mv+dx(3).le.0.0_WP) then
+            call this%complete_condensation(VF,Q,Pjump,done)
+            if (done) then
+               this%it_C=it
+               ierr=RELAX_OK
+               return
+            end if
+         end if
          if (ut.le.lo.or.ut.ge.hi) ut=0.5_WP*(lo+hi)
          ! Trial: mass with E~,V~ holding F_M,F_T to first order, then F_M=F_T=0 restored; the liquid gives at most m_l
          do ih=0,this%itmax_half
@@ -780,6 +790,35 @@ contains
       Q(1)=0.0_WP; Q(3)=0.0_WP; VF=0.0_WP
       done=.true.
    end subroutine complete_evaporation
+
+   !> Complete condensation of a gas without air: pure liquid with all the water (V_l=1, E_l+E_g+p_j*V_l kept) is the maximum
+   !> of S if it has a state with p_l>p_j and a vapor seed at (p_l-p_j,T_l) would not grow (g_v>=g_l)
+   subroutine complete_condensation(this,VF,Q,Pjump,done)
+      implicit none
+      class(relax_igmix_max_ent_inst), intent(in)    :: this
+      real(WP),                        intent(inout) :: VF
+      real(WP), dimension(:),          intent(inout) :: Q
+      real(WP),                        intent(in)    :: Pjump
+      logical,                         intent(out)   :: done
+      type(phasic_state) :: st
+      real(WP) :: pv,sv,gv
+      integer :: iV,ier
+      done=.false.
+      iV=this%iVQ()
+      if (Q(2)-min(Q(iV),Q(2)).gt.0.0_WP) return
+      st%Vl=1.0_WP; st%El=Q(3)+Q(4)-Pjump*(1.0_WP-VF); st%ml=Q(1)+Q(2)
+      call this%liq_state(st,ier)
+      if (ier.ne.RELAX_OK) return
+      pv=st%pl-Pjump
+      if (pv.le.0.0_WP) return
+      ! Pure vapor potential at (p_l-p_j,T_l), as in gas_state with x_v=1
+      sv=this%gas%cp(this%indV)*log(st%Tl)-this%gas%R(this%indV)*log(pv)+this%gas%qp(this%indV)
+      gv=this%gas%cp(this%indV)*st%Tl+this%gas%q(this%indV)-st%Tl*sv
+      if (gv.lt.st%gl) return
+      Q(1)=st%ml; Q(3)=st%El
+      Q(2)=0.0_WP; Q(iV)=0.0_WP; Q(4)=0.0_WP; VF=1.0_WP
+      done=.true.
+   end subroutine complete_condensation
 
    !> Seed the opposite phase in a metastable near-pure cell (tex Nucleation): superheated liquid (p_vsat(p_l,T_l)>p_l-p_j,
    !> p_l<p_cav) gets vapor at (p_vsat,T_l); supersaturated gas (T_g<T_sat(p_g+p_j,p_v)-Tctol) gets liquid at (p_g+p_j,T_g).
