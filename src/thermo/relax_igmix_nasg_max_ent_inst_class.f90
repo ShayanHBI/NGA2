@@ -1,6 +1,6 @@
-!> Maximum-entropy relaxation (relaxation_ent_max.tex) for a NASG (or stiffened-gas, b=0) liquid: relax_igmix_max_ent_inst with
-!> the closed forms of the mechanical stage with p_I=p* and of the pT-relaxed state (tex: Closed form of the mechanical stage,
-!> Closed form of the pT-relaxed state), and the liquid state from the NASG relations
+!> Maximum-entropy relaxation (~/Desktop/relaxation_framework, maxent.tex, app_nasg.tex) for a NASG (or stiffened-gas, b=0) liquid: relax_igmix_max_ent_inst with
+!> the closed forms of the mechanical stage with p_I=p* and of the pT-relaxed state (tex: app_nasg, Mechanical stage,
+!> app_nasg, Thermo-mechanical stage), and the liquid state from the NASG relations
 module relax_igmix_nasg_max_ent_inst_class
    use precision,                      only: WP
    use relax_igmix_max_ent_inst_class, only: relax_igmix_max_ent_inst,phasic_state,pI_end
@@ -167,8 +167,8 @@ contains
       v=this%liq%R*T/(p+this%liq%pinf)+bL
    end function nasg_liq_v_from_p_T
 
-   !> Mechanical stage with p_I=p*, the end pressure (tex: Closed form of the mechanical stage, eqs. mech_gas, mech_liq, mech_quad):
-   !> the larger root of eq. mech_quad, unique and admissible for an admissible start
+   !> Mechanical stage with p_I=p*, the end pressure (tex: app_nasg, Mechanical stage, eqs. nasg_mech_gas, nasg_mech_liq, nasg_mech_quad):
+   !> the larger root of eq. nasg_mech_quad, unique and admissible for an admissible start
    subroutine nasg_relax_M(this,bL,VF,Q,Pjump,ierr)
       implicit none
       class(relax_igmix_max_ent_inst), intent(inout) :: this
@@ -198,7 +198,7 @@ contains
       if (pg0.le.0.0_WP) return
       ierr=RELAX_FAILED
       if (Pjump+this%liq%pinf.le.0.0_WP) return
-      ! Eq. mech_quad in z=y-p_g0, y=p*-p_j the gas pressure of the end state
+      ! Eq. nasg_mech_quad in z=y-p_g0, y=p*-p_j the gas pressure of the end state
       a=gl*Vg0+(1.0_WP+Gg)*W0
       b=a*pg0+gl*Vg0*(Pjump+this%liq%pinf)-(1.0_WP+Gg)*W0*(pl0-pg0-Pjump)
       c=-(1.0_WP+Gg)*W0*pg0*(pl0-pg0-Pjump)
@@ -210,7 +210,7 @@ contains
       end if
       y=pg0+z
       if (y.le.0.0_WP) return
-      ! Volume received by the liquid (eq. mech_gas); liquid works at p*=y+p_j, gas at y (eq. dirs_lg)
+      ! Volume received by the liquid (eq. nasg_mech_gas); liquid works at p*=y+p_j, gas at y (eq. dirs_lg)
       dl=Vg0*z/((1.0_WP+Gg)*y)
       ! Pivot K^M at the start with p_I=p* (eq. K_M; NASG numerators of Algorithm step 2)
       this%KM=(pl0+gl*this%liq%pinf+(gl-1.0_WP)*(y+Pjump))/W0+(pg0+Gg*y)/Vg0
@@ -220,8 +220,8 @@ contains
       ierr=RELAX_OK
    end subroutine nasg_relax_M
 
-   !> pT-relaxed state at fixed masses (tex: Closed form of the pT-relaxed state, eqs. pT_energy, pT_volume, pT_quad):
-   !> the positive root y=p_g of eq. pT_quad, unique and admissible for E_s>0, omega>0, p_j>-pinf
+   !> pT-relaxed state at fixed masses (tex: app_nasg, Thermo-mechanical stage, eqs. nasg_pT_energy, nasg_pT_volume, nasg_pT_quad):
+   !> the positive root y=p_g of eq. nasg_pT_quad, unique and admissible for E_s>0, omega>0, p_j>-pinf
    subroutine nasg_relax_MT(this,bL,VF,Q,Pjump,ierr)
       implicit none
       class(relax_igmix_max_ent_inst), intent(inout) :: this
@@ -248,12 +248,12 @@ contains
       Ct =ml*this%liq%cv+Cvg
       om =1.0_WP-bL*ml
       pi =this%liq%pinf+Pjump
-      ! Eq. pT_energy: C*T+pi*W=Es (C is Ct here: Fortran does not distinguish it from the coefficient c)
+      ! Eq. nasg_pT_energy: C*T+pi*W=Es (C is Ct here: Fortran does not distinguish it from the coefficient c)
       Etot=Q(3)+Q(4)+Pjump*VF
       Es=Q(3)+Q(4)-ml*this%liq%q-Qg+Pjump*(VF-bL*ml)
       ierr=RELAX_FAILED
       if (pi.le.0.0_WP.or.Es.le.0.0_WP) return
-      ! Pivot K^T at the start (eq. K_T) with Gamma_l/V_l=(gamma-1)/W0, K_s,l/V_l=gamma*(p_l+pinf)/W0, Gamma_g=A_g/C_v,g
+      ! Pivot K^T at the start (eq. S_T) with Gamma_l/V_l=(gamma-1)/W0, K_s,l/V_l=gamma*(p_l+pinf)/W0, Gamma_g=A_g/C_v,g
       W0=VF-bL*ml; Vg0=1.0_WP-VF
       Tl0=(Q(3)-ml*this%liq%q-this%liq%pinf*W0)/(ml*this%liq%cv)
       Tg0=(Q(4)-Qg)/Cvg
@@ -263,7 +263,7 @@ contains
          kl=this%liq%gamma*(pl0+this%liq%pinf)/W0; kg=(1.0_WP+Ag/Cvg)*pg0/Vg0
          this%KT=1.0_WP/(ml*this%liq%cv)+1.0_WP/Cvg-(rl*Tl0+rg*Tg0)*(rl+rg)/(kl+kg)
       end if
-      ! Eq. pT_quad: larger root, without cancellation
+      ! Eq. nasg_pT_quad: larger root, without cancellation
       a=Ct*om
       b=om*pi*(Ct+Al)-Es*(Al+Ag)
       c=-Es*Ag*pi
@@ -273,7 +273,7 @@ contains
       else
          y=(-b+sq)/(2.0_WP*a)
       end if
-      ! Gas volume and temperature (eq. pT_volume), gas energy from its EOS, liquid energy from conservation
+      ! Gas volume and temperature (eq. nasg_pT_volume), gas energy from its EOS, liquid energy from conservation
       Vg=om*Ag*(y+pi)/(Al*y+Ag*(y+pi))
       T=y*Vg/Ag
       VF=1.0_WP-Vg

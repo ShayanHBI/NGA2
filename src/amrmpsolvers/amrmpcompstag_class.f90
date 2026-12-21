@@ -14,7 +14,7 @@ module amrmpcompstag_class
    ! Expose type and constants
    public :: amrmpcompstag,VFlo,VFhi,BC_LIQ,BC_GAS,BC_REFLECT,BC_USER
    public :: remix_rigid,remix_rigidM,remix_rigidMT
-   public :: film_off,film_inversion,film_strain,film_hybrid
+   public :: film_off,film_bl,film_strain,film_hybrid
    public :: visc_edge_arithmetic,visc_edge_harmonic
 
    ! Split-remix remix modes (field remix_mode)
@@ -24,7 +24,7 @@ module amrmpcompstag_class
 
    ! Film models of the local relaxation rates R_T, R_C (field film_model, rate_closure.tex)
    integer, parameter :: film_off=0          !< Rates from the relaxation model (constant or relaxation time)
-   integer, parameter :: film_inversion=1    !< Gas film from the Blasius profile through the first two gas rows
+   integer, parameter :: film_bl=1           !< Gas film from the Blasius boundary layer: first gas row velocity over the edge velocity U_e
    integer, parameter :: film_strain=2       !< Films from the surface strain of the second row into each phase
    integer, parameter :: film_hybrid=3       !< Each film the larger of the strain film and the conduction floor 2k/l
 
@@ -46,7 +46,7 @@ module amrmpcompstag_class
 
    !> Diagnostic counts of the last get_dQdt and get_energy calls
    type :: diag_counts
-      real(WP) :: nvf_guard=0.0_WP,nsliver=0.0_WP,nrelax_fail=0.0_WP,nC_clip=0.0_WP
+      real(WP) :: nvf_guard=0.0_WP,nsliver=0.0_WP,nrelax_fail=0.0_WP
    end type diag_counts
 
    !> AMR staggered compressible multiphase solver type
@@ -131,6 +131,7 @@ module amrmpcompstag_class
       logical  :: clean_empty_phase=.false. !< After relaxation, a mixed cell with a non-positive phasic mass is pure in the other phase
       logical  :: conduct_mixed=.false.  !< Phasic conduction on every face where the phase exists on both sides (band included), weight = smaller phase fraction
       logical  :: conduct_dist=.false.   !< With conduct_mixed: pure-to-mixed faces use the 1D distance from the pure cell centre to the interface
+      logical  :: conduct_band=.false.   !< Without conduct_mixed: also conduct the band faces between two pure cells of the same phase
       real(WP) :: conduct_dist_min=0.01_WP !< Smallest phase fraction of the mixed cell that uses the distance weight
       logical  :: relax_whole_cell=.false. !< Every finest cell relaxes whole (no split-remix; max-ent near-pure cells included)
       integer  :: visc_edge=visc_edge_arithmetic !< Edge viscosity of the shear stresses: arithmetic or harmonic mean of the 4 cells
@@ -159,7 +160,6 @@ module amrmpcompstag_class
       real(WP) :: nvf_guard=0.0_WP               !< Band cells whose transported phase volume sum vanished in the last get_dQdt call (given the majority phase)
       real(WP) :: nsliver=0.0_WP                 !< Mixed cells equilibrated as slivers in the last get_energy call
       real(WP) :: nrelax_fail=0.0_WP             !< Whole-cell relaxation: mixed cells left unrelaxed (ierr/=RELAX_OK) in the last relaxation call
-      real(WP) :: nC_clip=0.0_WP                 !< Film model: chemical steps with R_C=0 (J and Phi_C of opposite sign) in the last relaxation call
       type(diag_counts) :: cnt                   !< This rank's values of the counts above, which get_info sums across ranks
 
       ! Minimum density for stability
@@ -1998,7 +1998,7 @@ end subroutine get_cell_velocity
                      call dist_share([i-1,j,k],[i,j,k],dxi,cL,cG,bx%lo,bx%hi)
                      ! Gas species diffusion with the gas conduction weight, within the gas only
                      if (all(pVF(i-1:i,j,k,1).le.VFhi).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) call gas_diffusion(1,[i,j,k],cond_weight(1.0_WP-pVF(i-1,j,k,1),1.0_WP-pVF(i,j,k,1)),dxi,0.5_WP*sum(pPG(i-1:i,j,k,1)))
-                  else if (.not.bandx.and.efx) then
+                  else if ((.not.bandx.or.this%conduct_band).and.efx) then
                      if (all(pVF(i-1:i,j,k,1).gt.VFhi).and.all(pTL(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,3)=pFx(i,j,k,3)+0.5_WP*sum(pDiffL(i-1:i,j,k,1))*dxi*(pTL(i,j,k,1)-pTL(i-1,j,k,1))
                      if (all(pVF(i-1:i,j,k,1).lt.VFlo).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) pFx(i,j,k,4)=pFx(i,j,k,4)+0.5_WP*sum(pDiffG(i-1:i,j,k,1))*dxi*(pTG(i,j,k,1)-pTG(i-1,j,k,1))
                      if (all(pVF(i-1:i,j,k,1).lt.VFlo).and.all(pTG(i-1:i,j,k,1).gt.0.0_WP)) call gas_diffusion(1,[i,j,k],1.0_WP,dxi,0.5_WP*sum(pPG(i-1:i,j,k,1)))
@@ -2057,7 +2057,7 @@ end subroutine get_cell_velocity
                      call dist_share([i,j-1,k],[i,j,k],dyi,cL,cG,bx%lo,bx%hi)
                      ! Gas species diffusion with the gas conduction weight, within the gas only
                      if (all(pVF(i,j-1:j,k,1).le.VFhi).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) call gas_diffusion(2,[i,j,k],cond_weight(1.0_WP-pVF(i,j-1,k,1),1.0_WP-pVF(i,j,k,1)),dyi,0.5_WP*sum(pPG(i,j-1:j,k,1)))
-                  else if (.not.bandy.and.efy) then
+                  else if ((.not.bandy.or.this%conduct_band).and.efy) then
                      if (all(pVF(i,j-1:j,k,1).gt.VFhi).and.all(pTL(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,3)=pFy(i,j,k,3)+0.5_WP*sum(pDiffL(i,j-1:j,k,1))*dyi*(pTL(i,j,k,1)-pTL(i,j-1,k,1))
                      if (all(pVF(i,j-1:j,k,1).lt.VFlo).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) pFy(i,j,k,4)=pFy(i,j,k,4)+0.5_WP*sum(pDiffG(i,j-1:j,k,1))*dyi*(pTG(i,j,k,1)-pTG(i,j-1,k,1))
                      if (all(pVF(i,j-1:j,k,1).lt.VFlo).and.all(pTG(i,j-1:j,k,1).gt.0.0_WP)) call gas_diffusion(2,[i,j,k],1.0_WP,dyi,0.5_WP*sum(pPG(i,j-1:j,k,1)))
@@ -2116,7 +2116,7 @@ end subroutine get_cell_velocity
                      call dist_share([i,j,k-1],[i,j,k],dzi,cL,cG,bx%lo,bx%hi)
                      ! Gas species diffusion with the gas conduction weight, within the gas only
                      if (all(pVF(i,j,k-1:k,1).le.VFhi).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) call gas_diffusion(3,[i,j,k],cond_weight(1.0_WP-pVF(i,j,k-1,1),1.0_WP-pVF(i,j,k,1)),dzi,0.5_WP*sum(pPG(i,j,k-1:k,1)))
-                  else if (.not.bandz.and.efz) then
+                  else if ((.not.bandz.or.this%conduct_band).and.efz) then
                      if (all(pVF(i,j,k-1:k,1).gt.VFhi).and.all(pTL(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,3)=pFz(i,j,k,3)+0.5_WP*sum(pDiffL(i,j,k-1:k,1))*dzi*(pTL(i,j,k,1)-pTL(i,j,k-1,1))
                      if (all(pVF(i,j,k-1:k,1).lt.VFlo).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) pFz(i,j,k,4)=pFz(i,j,k,4)+0.5_WP*sum(pDiffG(i,j,k-1:k,1))*dzi*(pTG(i,j,k,1)-pTG(i,j,k-1,1))
                      if (all(pVF(i,j,k-1:k,1).lt.VFlo).and.all(pTG(i,j,k-1:k,1).gt.0.0_WP)) call gas_diffusion(3,[i,j,k],1.0_WP,dzi,0.5_WP*sum(pPG(i,j,k-1:k,1)))
@@ -3364,7 +3364,7 @@ end subroutine get_cell_velocity
    !> non-positive mass relax whole; other mixed cells are split into an inert part and a VF=0.5 reactor, relaxed, and remixed.
    !> The model sees the amrmpcomp Q layout with internal energies (total energies less their mass shares of the kinetic energy).
    !> CHASE's positivity gate (gate_cell, floor_phase) and rhoG_min refusal are not ported: they may have to come back.
-   subroutine apply_relax_splitremix(this,dt,time,R_C,R_T,tau_T)
+   subroutine apply_relax_splitremix(this,dt,time,R_C,R_T,tau_T,film_diag)
       use mpi_f08,                only: MPI_Wtime
       use amrex_amr_module,       only: amrex_multifab_destroy
       use messager,               only: die
@@ -3382,6 +3382,7 @@ end subroutine get_cell_velocity
       type(amrdata), intent(inout), optional :: R_C  !< Chemical rate per cell, loaded into the relaxation before each cell and stored back after it
       type(amrdata), intent(inout), optional :: R_T  !< Thermal rate per cell, loaded and stored back like R_C
       type(amrdata), intent(inout), optional :: tau_T !< Thermal relaxation time per cell, loaded and stored back like R_T (max-ent finite relaxation only)
+      type(amrdata), intent(inout), optional :: film_diag !< Film diagnostics per cell (11 comps): T(y1),y1,y_e,u1/U_e,eta1,h_inv,h_g,h_l,fT,branch(0 whole,1 reactor,2 nucleated),vr
       real(WP), parameter :: VF_nuc=0.01_WP      !< Near-pure band where nucleation is attempted first (pTg_relax's VF_nuc)
       integer :: lvl,i,j,k,n,ierr,model0
       real(WP) :: tw0
@@ -3398,7 +3399,30 @@ end subroutine get_cell_velocity
       integer, dimension(:), allocatable :: iL,iG
       real(WP) :: Pjump,VFn,VFr,vr,vol0
       real(WP), dimension(this%nQ+3) :: qc,Qn,Qi,Qr,Qr0
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pR_T,pSD,pUc,pVFg,pTGg,pRHOL,pRHOG,pTL,pTG,pPL,pPG,pDiffL,pDiffG
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pR_T,pSD,pUc,pVFg,pTGg,pRHOL,pRHOG,pTL,pTG,pPL,pPG,pDiffL,pDiffG,pFD
+      ! Blasius f' (fB) and f'' (dfB) at eta=0,0.1,..,6, f'''+f*f''=0, eta=y*sqrt(U_e/(2*nu*x))
+      real(WP), dimension(61), parameter :: fB=[0.0000000000_WP,0.0469590800_WP,0.0939052990_WP,0.1408056190_WP,0.1876051394_WP,0.2342274734_WP, &
+      &   0.2805754595_WP,0.3265323042_WP,0.3719632443_WP,0.4167177885_WP,0.4606325768_WP,0.5035348533_WP, &
+      &   0.5452465121_WP,0.5855886252_WP,0.6243863210_WP,0.6614738339_WP,0.6966995168_WP,0.7299305820_WP, &
+      &   0.7610573335_WP,0.7899966644_WP,0.8166946244_WP,0.8411279136_WP,0.8633042183_WP,0.8832613782_WP, &
+      &   0.9010654452_WP,0.9168077650_WP,0.9306012654_WP,0.9425761799_WP,0.9528754535_WP,0.9616500809_WP, &
+      &   0.9690546068_WP,0.9752429900_WP,0.9803649830_WP,0.9845631336_WP,0.9879704626_WP,0.9907088229_WP, &
+      &   0.9928879081_WP,0.9946048447_WP,0.9959442815_WP,0.9969788791_WP,0.9977700983_WP,0.9983691913_WP, &
+      &   0.9988183096_WP,0.9991516548_WP,0.9993966134_WP,0.9995748327_WP,0.9997032076_WP,0.9997947595_WP, &
+      &   0.9998594018_WP,0.9999045902_WP,0.9999358654_WP,0.9999572958_WP,0.9999718345_WP,0.9999815997_WP, &
+      &   0.9999880934_WP,0.9999923688_WP,0.9999951556_WP,0.9999969541_WP,0.9999981032_WP,0.9999988301_WP, &
+      &   0.9999992853_WP]
+      real(WP), dimension(61), parameter :: dfB=[0.4695999884_WP,0.4695632359_WP,0.4693060574_WP,0.4686087821_WP,0.4672541981_WP,0.4650303583_WP, &
+      &   0.4617344317_WP,0.4571774851_WP,0.4511900209_WP,0.4436280168_WP,0.4343791460_WP,0.4233687838_WP, &
+      &   0.4105653612_WP,0.3959846021_WP,0.3796921966_WP,0.3618045203_WP,0.3424871134_WP,0.3219507762_WP, &
+      &   0.3004453118_WP,0.2782511378_WP,0.2556691727_WP,0.2330095621_WP,0.2105799250_WP,0.1886738496_WP, &
+      &   0.1675603578_WP,0.1474749699_WP,0.1286128653_WP,0.1111244487_WP,0.0951134370_WP,0.0806373780_WP, &
+      &   0.0677103444_WP,0.0563074082_WP,0.0463704180_WP,0.0378145684_WP,0.0305352632_WP,0.0244148313_WP, &
+      &   0.0193287334_WP,0.0151509957_WP,0.0117587072_WP,0.0090355118_WP,0.0068741056_WP,0.0051778141_WP, &
+      &   0.0038613653_WP,0.0028510023_WP,0.0020840830_WP,0.0015083154_WP,0.0010807574_WP,0.0007666950_WP, &
+      &   0.0005384867_WP,0.0003744424_WP,0.0002577820_WP,0.0001757023_WP,0.0001185658_WP,0.0000792134_WP, &
+      &   0.0000523957_WP,0.0000343122_WP,0.0000222464_WP,0.0000142800_WP,0.0000090751_WP,0.0000057100_WP, &
+      &   0.0000035569_WP]
       class(relax_igmix_max_ent_finite), pointer :: rfin
       type(amrex_multifab) :: Uc,VFg,TGg
       real(WP) :: hAl,hAg
@@ -3458,14 +3482,15 @@ end subroutine get_cell_velocity
             call die('[amrmpcompstag apply_relax_splitremix] the film model requires a max-ent finite relaxation model')
          end select
          if (this%film_mu_l.le.0.0_WP.or.this%film_mu_g.le.0.0_WP) call die('[amrmpcompstag apply_relax_splitremix] the film model requires film_mu_l>0 and film_mu_g>0')
-         rfin%nC_clip=0.0_WP
          dlo=this%amr%geom(lvl)%domain%lo; dhi=this%amr%geom(lvl)%domain%hi
          per=[this%amr%xper,this%amr%yper,this%amr%zper]
          act=[this%amr%nx,this%amr%ny,this%amr%nz].gt.1
          ! Cell-centred velocity, VF and gas temperature copies with ghosts deep enough for the gas-cell search of film_coeffs
-         call this%amr%mfab_build(lvl=lvl,mfab=Uc,ncomp=3,nover=6)
-         call this%amr%mfab_build(lvl=lvl,mfab=VFg,ncomp=1,nover=7)
-         call this%amr%mfab_build(lvl=lvl,mfab=TGg,ncomp=1,nover=6)
+         call this%amr%mfab_build(lvl=lvl,mfab=Uc,ncomp=3,nover=16)
+         call this%amr%mfab_build(lvl=lvl,mfab=VFg,ncomp=1,nover=17)
+         call this%amr%mfab_build(lvl=lvl,mfab=TGg,ncomp=1,nover=16)
+         ! Ghosts not covered by this level read as liquid, so the gas-cell walk stops there
+         call VFg%setval(1.0_WP)
          call this%amr%mfiter_build(lvl,mfi)
          do while (mfi%next())
             pUc=>Uc%dataptr(mfi); pVFg=>VFg%dataptr(mfi); pVF=>this%VF%mf(lvl)%dataptr(mfi)
@@ -3496,6 +3521,7 @@ end subroutine get_cell_velocity
          if (present(R_C)) pR_C=>R_C%mf(lvl)%dataptr(mfi)
          if (present(R_T)) pR_T=>R_T%mf(lvl)%dataptr(mfi)
          if (present(tau_T)) ptau_T=>tau_T%mf(lvl)%dataptr(mfi)
+         if (present(film_diag)) pFD=>film_diag%mf(lvl)%dataptr(mfi)
          if (film) then
             pSD=>this%SD%dataptr(mfi); pUc=>Uc%dataptr(mfi); pVFg=>VFg%dataptr(mfi); pTGg=>TGg%dataptr(mfi)
             pRHOL=>this%RHOL%mf(lvl)%dataptr(mfi); pRHOG=>this%RHOG%mf(lvl)%dataptr(mfi)
@@ -3511,10 +3537,9 @@ end subroutine get_cell_velocity
             if (present(R_T)) rlx%R_T=pR_T(i,j,k,1)
             if (present(tau_T)) rfin%tau_T=ptau_T(i,j,k,1)
             ! Film conductances of the cell before its relaxation (zero outside cut cells)
-            if (film) then
-               call film_coeffs(i,j,k,hAl,hAg)
-               rfin%hAl=hAl; rfin%hAg=hAg
-            end if
+            if (present(film_diag)) pFD(i,j,k,:)=0.0_WP
+            ! Film conductances for the diagnostics only: the relaxation takes its rates as inputs
+            if (film) call film_coeffs(i,j,k,hAl,hAg)
             ! Check if mixture cell prior to relaxation
             oldmix=(pVF(i,j,k,1).ge.VFlo.and.pVF(i,j,k,1).le.VFhi)
             Pjump=this%sigma*pCurv(i,j,k,1)
@@ -3544,18 +3569,16 @@ end subroutine get_cell_velocity
                   nucleated=(rlx%nucleated.and.ierr.eq.RELAX_OK)
                   if (nucleated) then
                      pVF(i,j,k,1)=VFn; qc=Qn
+                     if (present(film_diag)) pFD(i,j,k,10)=2.0_WP
                   end if
                end if
                ! Split-remix relaxation branch
                if (.not.nucleated) then
                   call split(pVF(i,j,k,1),qc,Qi,Qr,vr)
+                  if (present(film_diag)) pFD(i,j,k,10:11)=[1.0_WP,vr]
                   Qr0=Qr; VFr=0.5_WP
                   ! Ledger in physical units: the reactor holds vr of the cell
                   vol0=rlx%vol; rlx%vol=vr*vol0
-                  ! Film conductances per unit reactor volume: the reactor carries the cell's whole interface exchange
-                  if (film) then
-                     rfin%hAl=hAl/vr; rfin%hAg=hAg/vr
-                  end if
                   call relax_noguard(VFr,Qr,Pjump,ierr)
                   rlx%vol=vol0
                   ! No vapor can exist at the reactor state: consistent pT state, not a failure
@@ -3646,10 +3669,7 @@ end subroutine get_cell_velocity
       class is (relax_igmix_max_ent_inst)
          r%relax_near_pure=rnp0
       end select
-      ! Film model off again outside this call, its clip count kept for get_info
       if (film) then
-         this%cnt%nC_clip=rfin%nC_clip
-         rfin%hAl=-1.0_WP; rfin%hAg=-1.0_WP
          call amrex_multifab_destroy(Uc)
          call amrex_multifab_destroy(VFg)
          call amrex_multifab_destroy(TGg)
@@ -3715,19 +3735,22 @@ end subroutine get_cell_velocity
          integer, intent(in) :: ic,jc,kc
          real(WP), intent(out) :: hAl_,hAg_
          real(WP), parameter :: Pr0=0.7_WP,thetaB=0.41391_WP,q99=0.99_WP
-         integer, parameter :: kmax=6
+         integer, parameter :: kmax=16
          ! Howarth C(c) at Pr=0.7 for strain ratios c=0,0.25,..,1 (h=C*k*sqrt(D_s/nu)); Blasius f'(eta) in blasius_fp (Falkner-Skan scaling)
          real(WP), dimension(5), parameter :: Ctab=[0.49587_WP,0.47960_WP,0.47330_WP,0.47101_WP,0.47049_WP]
          ! Interface-to-outer liquid strain phi(K) of the two-fluid counterflow, K=sqrt(mu_l/mu_g)*(rho_g/rho_l)^(1/4) (local_rates.tex)
          real(WP), dimension(5), parameter :: Ktab=[0.3_WP,0.66_WP,1.25_WP,3.3_WP,10.0_WP],phitab=[2.9323_WP,1.9897_WP,1.5582_WP,1.2241_WP,1.0760_WP]
          integer, dimension(3) :: c0,c1,c2,cl,ci
          integer, dimension(3,2) :: cgs
-         real(WP), dimension(3) :: np,ng,ut1,ut2
+         real(WP), dimension(3) :: np,ng,ut1
          real(WP), dimension(3,3) :: G,S,Pm
-         real(WP) :: sig,aI,y1,y2,r,elo,ehi,trS,m2,disc,lmax,lmin,cr,Cc,kg,kl,rg,rl,cpg,cpl,Pr,Dsg,Dsl,hstr,hinv,hl,hg,hFg,hFl,q,eta,x,phi,dT,fT
+         real(WP) :: sig,aI,y1,y2,r,elo,ehi,trS,m2,disc,lmax,lmin,cr,Cc,kg,kl,rg,rl,cpg,cpl,Pr,Dsg,Dsl,hstr,hbl,hl,hg,hFg,hFl,q,eta,x,phi,dT,fT
          integer :: d,sd,n,b,reach,m,nf
-         logical :: inside
+         logical :: inside,edge
+         integer, dimension(3) :: cg
+         real(WP) :: u1,ue
          hAl_=0.0_WP; hAg_=0.0_WP
+         q=0.0_WP; eta=0.0_WP; fT=1.0_WP
          aI=pSD(ic,jc,kc,1)
          if (pVF(ic,jc,kc,1).lt.VFlo.or.pVF(ic,jc,kc,1).gt.VFhi.or.aI.le.0.0_WP) return
          kg=pDiffG(ic,jc,kc,1); kl=pDiffL(ic,jc,kc,1)
@@ -3749,6 +3772,7 @@ end subroutine get_cell_velocity
          end do
          if (.not.inside) then
             hAg_=aI*hFg; hAl_=aI*hFl
+            if (present(film_diag)) pFD(ic,jc,kc,7:9)=[hFg,hFl,1.0_WP]
             return
          end if
          ! Phasic properties of the cell
@@ -3773,40 +3797,48 @@ end subroutine get_cell_velocity
          n=min(int(4.0_WP*cr)+1,4)
          Cc=Ctab(n)+(4.0_WP*cr-real(n-1,WP))*(Ctab(n+1)-Ctab(n))
          hstr=Cc*(Pr/Pr0)**0.4_WP*kg*sqrt(max(Dsg,0.0_WP)*rg/this%film_mu_g)
-         ! Gas inversion film (eq. hinv): Blasius eta at the first gas row from the tangential velocities relative to the cut cell
-         hinv=0.0_WP
+         ! Gas boundary-layer film (eq. hinv): Blasius eta at the first gas row from the tangential velocities relative to the cut cell
+         hbl=0.0_WP
          ! Interface velocity: first pure-liquid cell of rows -1,-2 along the same line (row -2 if neither is pure)
          ci=c0-sd*eu(:,d)
          if (pVF(ci(1),ci(2),ci(3),1).lt.VFhi) ci=c0-2*sd*eu(:,d)
-         ! Gas velocities from the first two cells along the line, up to kmax out, that are pure gas with pure-gas face neighbours
-         nf=0
+         ! Gas velocities along the line, up to kmax out, from cells that are pure gas with pure-gas face neighbours:
+         ! u1 at the first such cell, U_e the largest tangential speed beyond it, found where the speed starts to drop (layer edge)
+         nf=0; u1=0.0_WP; ue=0.0_WP; edge=.false.
+         cgs=spread(c0,2,2)
          do m=1,kmax
-            if (.not.gas_clear(c0+m*sd*eu(:,d))) cycle
-            nf=nf+1; cgs(:,nf)=c0+m*sd*eu(:,d)
-            if (nf.eq.2) exit
+            cg=c0+m*sd*eu(:,d)
+            if (.not.gas_clear(cg)) then
+               if (nf.gt.0) exit
+               cycle
+            end if
+            ut1=pUc(cg(1),cg(2),cg(3),1:3)-pUc(ci(1),ci(2),ci(3),1:3); ut1=ut1-dot_product(ut1,ng)*ng
+            if (nf.eq.0) then
+               nf=1; cgs(:,1)=cg; cgs(:,2)=cg; u1=norm2(ut1); ue=u1
+            else if (norm2(ut1).gt.ue) then
+               cgs(:,2)=cg; ue=norm2(ut1)
+            else
+               edge=.true.
+               exit
+            end if
          end do
-         if (nf.lt.2) cgs=spread(c0,2,2)
-         ut1=pUc(cgs(1,1),cgs(2,1),cgs(3,1),1:3)-pUc(ci(1),ci(2),ci(3),1:3); ut1=ut1-dot_product(ut1,ng)*ng
-         ut2=pUc(cgs(1,2),cgs(2,2),cgs(3,2),1:3)-pUc(ci(1),ci(2),ci(3),1:3); ut2=ut2-dot_product(ut2,ng)*ng
          y1=sig*(dot_product(np,cell_centre(cgs(:,1)))-pPLIC(ic,jc,kc,4))
          y2=sig*(dot_product(np,cell_centre(cgs(:,2)))-pPLIC(ic,jc,kc,4))
-         if (nf.eq.2.and.norm2(ut2).gt.0.0_WP.and.y1.gt.0.0_WP.and.y2.gt.y1) then
-            ! Two-row shape inversion f'(eta)/f'(eta*y2/y1)=u1/u2 by bisection (increasing from y1/y2 to 1); q capped at q99
-            q=min(norm2(ut1)/norm2(ut2),q99)
-            r=y2/y1
-            ! No solution for q<=y1/y2: hinv stays zero
-            if (q*r.gt.1.0_WP) then
+         if (edge.and.ue.gt.0.0_WP.and.y1.gt.0.0_WP) then
+            ! Blasius eta from f'(eta)=u1/U_e by bisection; first gas cell outside the layer (q>=q99): no solution, hbl stays zero
+            q=u1/ue
+            if (q.gt.0.0_WP.and.q.lt.q99) then
                elo=0.0_WP; ehi=6.0_WP
                do n=1,60
                   eta=0.5_WP*(elo+ehi)
-                  if (blasius_fp(eta).lt.q*blasius_fp(r*eta)) then
+                  if (blasius_fp(eta).lt.q) then
                      elo=eta
                   else
                      ehi=eta
                   end if
                end do
                eta=0.5_WP*(elo+ehi)
-               hinv=thetaB*(Pr/Pr0)**(1.0_WP/3.0_WP)*kg*eta/y1
+               hbl=thetaB*(Pr/Pr0)**(1.0_WP/3.0_WP)*kg*eta/y1
             end if
          end if
          ! Liquid strain film (mobile surface): h_l=sqrt(2/pi)*sqrt(k_l*rho_l*c_l*a_s), a_s=phi(K)*D_s of the second liquid row
@@ -3821,10 +3853,10 @@ end subroutine get_cell_velocity
          hl=sqrt(2.0_WP/Pi)*sqrt(kl*rl*cpl*phi*max(Dsl,0.0_WP))
          ! Films of the model
          select case (this%film_model)
-         case (film_inversion)
-            ! No inversion solution: gas conduction floor 2k/l
-            hg=hinv
-            if (hinv.le.0.0_WP) hg=hFg
+         case (film_bl)
+            ! No boundary-layer solution: gas conduction floor 2k/l
+            hg=hbl
+            if (hbl.le.0.0_WP) hg=hFg
          case (film_strain)
             hg=hstr
          case default
@@ -3833,12 +3865,17 @@ end subroutine get_cell_velocity
          ! Liquid conduction floor in every mode (rate_closure.tex sec. 3)
          hl=max(hl,hFl)
          hAg_=aI*hg; hAl_=aI*hl
-         ! Inversion driving temperature T(y1) of the first gas row: both conductances scaled so R_T*(TG-TL)=R_T0*(T(y1)-TL) at the step start
-         if (this%film_model.eq.film_inversion.and.hinv.gt.0.0_WP) then
+         ! Boundary-layer driving temperature: outer difference (T(y1)-TL)/theta(eta1) from the first gas row and the Pohlhausen profile
+         ! Both conductances scaled so R_T*(TG-TL)=R_T0*(T(y1)-TL)/theta(eta1) at the step start
+         if (this%film_model.eq.film_bl.and.hbl.gt.0.0_WP) then
             dT=pTG(ic,jc,kc,1)-pTL(ic,jc,kc,1)
             fT=0.0_WP
-            if (abs(dT).gt.0.0_WP) fT=max((pTGg(cgs(1,1),cgs(2,1),cgs(3,1),1)-pTL(ic,jc,kc,1))/dT,0.0_WP)
+            if (abs(dT).gt.0.0_WP) fT=max((pTGg(cgs(1,1),cgs(2,1),cgs(3,1),1)-pTL(ic,jc,kc,1))/dT,0.0_WP)/blasius_theta(eta,Pr)
             hAg_=fT*hAg_; hAl_=fT*hAl_
+         end if
+         if (present(film_diag)) then
+            if (nf.ge.1) pFD(ic,jc,kc,1)=pTGg(cgs(1,1),cgs(2,1),cgs(3,1),1)
+            pFD(ic,jc,kc,2:9)=[y1,y2,q,eta,hbl,hg,hl,fT]
          end if
       end subroutine film_coeffs
       !> True if cell c and its face neighbours are pure gas, so no face of its cell-centred velocity touches liquid
@@ -3875,28 +3912,6 @@ end subroutine get_cell_velocity
          real(WP), intent(in) :: e
          real(WP) :: fp,t
          integer :: i
-         real(WP), dimension(61), parameter :: fB=[0.0000000000_WP,0.0469590800_WP,0.0939052990_WP,0.1408056190_WP,0.1876051394_WP,0.2342274734_WP, &
-         &   0.2805754595_WP,0.3265323042_WP,0.3719632443_WP,0.4167177885_WP,0.4606325768_WP,0.5035348533_WP, &
-         &   0.5452465121_WP,0.5855886252_WP,0.6243863210_WP,0.6614738339_WP,0.6966995168_WP,0.7299305820_WP, &
-         &   0.7610573335_WP,0.7899966644_WP,0.8166946244_WP,0.8411279136_WP,0.8633042183_WP,0.8832613782_WP, &
-         &   0.9010654452_WP,0.9168077650_WP,0.9306012654_WP,0.9425761799_WP,0.9528754535_WP,0.9616500809_WP, &
-         &   0.9690546068_WP,0.9752429900_WP,0.9803649830_WP,0.9845631336_WP,0.9879704626_WP,0.9907088229_WP, &
-         &   0.9928879081_WP,0.9946048447_WP,0.9959442815_WP,0.9969788791_WP,0.9977700983_WP,0.9983691913_WP, &
-         &   0.9988183096_WP,0.9991516548_WP,0.9993966134_WP,0.9995748327_WP,0.9997032076_WP,0.9997947595_WP, &
-         &   0.9998594018_WP,0.9999045902_WP,0.9999358654_WP,0.9999572958_WP,0.9999718345_WP,0.9999815997_WP, &
-         &   0.9999880934_WP,0.9999923688_WP,0.9999951556_WP,0.9999969541_WP,0.9999981032_WP,0.9999988301_WP, &
-         &   0.9999992853_WP]
-         real(WP), dimension(61), parameter :: dfB=[0.4695999884_WP,0.4695632359_WP,0.4693060574_WP,0.4686087821_WP,0.4672541981_WP,0.4650303583_WP, &
-         &   0.4617344317_WP,0.4571774851_WP,0.4511900209_WP,0.4436280168_WP,0.4343791460_WP,0.4233687838_WP, &
-         &   0.4105653612_WP,0.3959846021_WP,0.3796921966_WP,0.3618045203_WP,0.3424871134_WP,0.3219507762_WP, &
-         &   0.3004453118_WP,0.2782511378_WP,0.2556691727_WP,0.2330095621_WP,0.2105799250_WP,0.1886738496_WP, &
-         &   0.1675603578_WP,0.1474749699_WP,0.1286128653_WP,0.1111244487_WP,0.0951134370_WP,0.0806373780_WP, &
-         &   0.0677103444_WP,0.0563074082_WP,0.0463704180_WP,0.0378145684_WP,0.0305352632_WP,0.0244148313_WP, &
-         &   0.0193287334_WP,0.0151509957_WP,0.0117587072_WP,0.0090355118_WP,0.0068741056_WP,0.0051778141_WP, &
-         &   0.0038613653_WP,0.0028510023_WP,0.0020840830_WP,0.0015083154_WP,0.0010807574_WP,0.0007666950_WP, &
-         &   0.0005384867_WP,0.0003744424_WP,0.0002577820_WP,0.0001757023_WP,0.0001185658_WP,0.0000792134_WP, &
-         &   0.0000523957_WP,0.0000343122_WP,0.0000222464_WP,0.0000142800_WP,0.0000090751_WP,0.0000057100_WP, &
-         &   0.0000035569_WP]
          if (e.ge.6.0_WP) then
             fp=1.0_WP
             return
@@ -3905,6 +3920,25 @@ end subroutine get_cell_velocity
          t=10.0_WP*e-real(i-1,WP)
          fp=(2.0_WP*t**3-3.0_WP*t**2+1.0_WP)*fB(i)+(t**3-2.0_WP*t**2+t)*0.1_WP*dfB(i)+(3.0_WP*t**2-2.0_WP*t**3)*fB(i+1)+(t**3-t**2)*0.1_WP*dfB(i+1)
       end function blasius_fp
+      !> Pohlhausen temperature profile of the Blasius layer, theta(eta)=int_0^eta (f'')^Pr / int_0^6 (f'')^Pr, trapezoid on the f'' table
+      function blasius_theta(e,Pr) result(th)
+         real(WP), intent(in) :: e,Pr
+         real(WP) :: th,seg,It,Ie,t,ge
+         integer :: i
+         It=0.0_WP; Ie=0.0_WP
+         do i=1,60
+            seg=0.05_WP*(dfB(i)**Pr+dfB(i+1)**Pr)
+            It=It+seg
+            if (real(i,WP).le.10.0_WP*e) Ie=Ie+seg
+         end do
+         if (e.lt.6.0_WP) then
+            i=min(int(10.0_WP*e)+1,60)
+            t=10.0_WP*e-real(i-1,WP)
+            ge=dfB(i)+t*(dfB(i+1)-dfB(i))
+            Ie=Ie+0.05_WP*t*(dfB(i)**Pr+ge**Pr)
+         end if
+         th=min(Ie/It,1.0_WP)
+      end function blasius_theta
       !> Isobaric heat capacity of a material at (p,T,y) by a centred difference of h
       real(WP) function cp_fd(mat,p,T,y)
          class(material), intent(in) :: mat
@@ -4130,7 +4164,7 @@ end subroutine get_cell_velocity
       integer, dimension(:,:,:,:), contiguous, pointer :: pMask
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pRHOL,pRHOG,pIL,pIG,pPL,pPG,pTL,pTG
       real(WP), dimension(:,:,:,:), contiguous, pointer :: prhoU,prhoV,prhoW,pU,pV,pW,pQ,pYl,pYg
-      real(WP), dimension(4) :: buf
+      real(WP), dimension(3) :: buf
       real(WP), dimension(this%nQ) :: Qsum
       integer :: n
 
@@ -4244,9 +4278,9 @@ end subroutine get_cell_velocity
       end if
 
       ! Diagnostic counts of the last calls, summed across ranks from this rank's values
-      buf=[this%cnt%nvf_guard,this%cnt%nsliver,this%cnt%nrelax_fail,this%cnt%nC_clip]
-      call MPI_ALLREDUCE(MPI_IN_PLACE,buf,4,MPI_REAL_WP,MPI_SUM,this%amr%comm,ierr)
-      this%nvf_guard=buf(1); this%nsliver=buf(2); this%nrelax_fail=buf(3); this%nC_clip=buf(4)
+      buf=[this%cnt%nvf_guard,this%cnt%nsliver,this%cnt%nrelax_fail]
+      call MPI_ALLREDUCE(MPI_IN_PLACE,buf,3,MPI_REAL_WP,MPI_SUM,this%amr%comm,ierr)
+      this%nvf_guard=buf(1); this%nsliver=buf(2); this%nrelax_fail=buf(3)
 
       ! Reduce per-rank timing to min/max across ranks
       call MPI_ALLREDUCE(this%wt_mid   ,this%wtmax_mid   ,1,MPI_REAL_WP,MPI_MAX,this%amr%comm,ierr); call MPI_ALLREDUCE(this%wt_mid   ,this%wtmin_mid   ,1,MPI_REAL_WP,MPI_MIN,this%amr%comm,ierr)

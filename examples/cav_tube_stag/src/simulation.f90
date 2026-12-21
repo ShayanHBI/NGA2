@@ -428,9 +428,7 @@ contains
          use messager,             only: log
          use string,               only: str_long
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
-         use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
          character(len=str_long) :: message
-         character(len=str_medium) :: closure_name
          real(WP) :: psat0,Tsat0
          logical :: conv
          integer :: it
@@ -471,14 +469,7 @@ contains
          call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
          call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
          call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
-         ! Closure of a finite-rate step: Pelanti's mixture-energy closure (energy_split) or restore the faster equilibria
-         call param_read('Finite-rate closure',closure_name,default='energy_split')
-         select case (trim(closure_name))
-         case ('energy_split');      relax_model%closure=energy_split
-         case ('restore_faster_eq'); relax_model%closure=restore_faster_eq
-         case default; call die('[simulation_init] Finite-rate closure must be energy_split or restore_faster_eq')
-         end select
-         write(message,'("[Relaxation rates] R_M=",es12.5," R_T=",es12.5," R_C=",es12.5," closure=",a)') relax_model%R_M,relax_model%R_T,relax_model%R_C,trim(closure_name)
+         write(message,'("[Relaxation rates] R_M=",es12.5," R_T=",es12.5," R_C=",es12.5)') relax_model%R_M,relax_model%R_T,relax_model%R_C
          call log(message)
          ! Nucleation thresholds in SI: liquid pressure [Pa] below which cavitation seeds, superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then

@@ -1,0 +1,549 @@
+!> Local thermal rate R_T of the interfacial cells from the interface distances and an outer-flow fit
+module interface_heat_rate
+   use precision, only: WP
+   implicit none
+   private
+
+   public :: get_heat_rate,apply_heat_step,HR_RESOLVED,HR_MODELED
+
+   integer, parameter :: HR_RESOLVED=1   !< Two resistances in series with the plain gas distance
+   integer, parameter :: HR_MODELED=2    !< Gas distance replaced by the effective one from the fitted thermal layer
+
+   integer, parameter :: stencil=4       !< Cell stencil around the interfacial cell
+   integer, parameter :: nghost=5        !< Ghost cells of the local copies
+   integer, parameter :: nmax=3*(2*stencil)*(2*stencil+1)**2   !< Largest sample count (3D)
+
+contains
+
+   !> Thermal rate R_T of the finest level and optional diagnostics [Sigma,d_l,d_g,1/ell,d_eff,U_s,a,nfit,fallback,h]
+   subroutine get_heat_rate(fs,R_T,model,mu_g,diag)
+      use amrmpcompstag_class, only: amrmpcompstag,VFlo
+      use amrdata_class,       only: amrdata
+      use heat_rate_tools,     only: lr_fit,lr_rate,lr_deff,lr_inv_ell,lr_L
+      use amrex_amr_module,    only: amrex_multifab,amrex_multifab_destroy,amrex_mfiter,amrex_box,amrex_reflect_even=>amrex_bc_reflect_even,amrex_reflect_odd=>amrex_bc_reflect_odd
+      use amrvof_class,        only: BC_REFLECT
+      use messager,            only: die
+      implicit none
+      class(amrmpcompstag), intent(inout) :: fs
+      type(amrdata), intent(inout) :: R_T
+      integer, intent(in) :: model
+      real(WP), intent(in) :: mu_g
+      type(amrdata), intent(inout), optional :: diag
+      integer :: lvl,i,j,k,d,kf,jf,if_,ns,nfit,dim,nsg
+      integer, dimension(3) :: dlo,dhi,ic,lo,hi,flo,fhi,fc,fm
+      logical, dimension(3) :: per,act
+      real(WP) :: dx,dy,dz,nn2,Sigma,dl,dg,kl,kg,kappa,Us,a,nu_g,Pr,cpg,L,inv_ell,deff,h,fval,T0,eps
+      real(WP), dimension(3) :: nraw,n,xc,xI,ui,xlo
+      real(WP), dimension(:), allocatable :: y
+      real(WP), dimension(3,nmax) :: xf
+      integer, dimension(nmax) :: ef
+      real(WP), dimension(nmax) :: uf
+      logical :: ok,fallback
+      type(amrex_multifab) :: VFg,Ug,Vg,Wg
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pCurv,pSD,pDiffL,pDiffG,pRHOG,pPG,pTG,pQ,pRT,pDG,pU,pV,pW,pVFg
+      real(WP), dimension(3) :: sgn_lo,sgn_hi
+      ! Finest level only, as the film model
+      lvl=fs%amr%maxlvl
+      dx=fs%amr%dx(lvl); dy=fs%amr%dy(lvl); dz=fs%amr%dz(lvl)
+      dlo=fs%amr%geom(lvl)%domain%lo; dhi=fs%amr%geom(lvl)%domain%hi
+      per=[fs%amr%xper,fs%amr%yper,fs%amr%zper]
+      act=[fs%amr%nx,fs%amr%ny,fs%amr%nz].gt.1
+      dim=count(act)
+      xlo=[fs%amr%xlo,fs%amr%ylo,fs%amr%zlo]
+      if (dim.lt.2) call die('[get_heat_rate] requires a 2D or 3D grid')
+      if ((act(2).and.abs(dy-dx).gt.1.0e-12_WP*dx).or.(act(3).and.abs(dz-dx).gt.1.0e-12_WP*dx)) call die('[get_heat_rate] requires cubic cells')
+      if (model.ne.HR_RESOLVED.and.model.ne.HR_MODELED) call die('[get_heat_rate] unknown model')
+      ! Local copies with ghosts deep enough for the stencil: ghosts that no valid cell fills read as liquid, so they never sample
+      ghost_copies: block
+         call fs%amr%mfab_build(lvl=lvl,mfab=VFg,ncomp=1,nover=nghost)
+         call fs%amr%mfab_build(lvl=lvl,mfab=Ug,ncomp=1,nover=nghost,atface=[.true. ,.false.,.false.])
+         call fs%amr%mfab_build(lvl=lvl,mfab=Vg,ncomp=1,nover=nghost,atface=[.false.,.true. ,.false.])
+         call fs%amr%mfab_build(lvl=lvl,mfab=Wg,ncomp=1,nover=nghost,atface=[.false.,.false.,.true. ])
+         call VFg%setval(1.0_WP); call Ug%setval(0.0_WP); call Vg%setval(0.0_WP); call Wg%setval(0.0_WP)
+         call VFg%copy(srcmf=fs%VF%mf(lvl),srccomp=1,dstcomp=1,nc=1,ng=0)
+         call Ug%copy(srcmf=fs%U%mf(lvl),srccomp=1,dstcomp=1,nc=1,ng=0)
+         call Vg%copy(srcmf=fs%V%mf(lvl),srccomp=1,dstcomp=1,nc=1,ng=0)
+         call Wg%copy(srcmf=fs%W%mf(lvl),srccomp=1,dstcomp=1,nc=1,ng=0)
+         ! Periodic and intra-level ghosts
+         call VFg%fill_boundary(fs%amr%geom(lvl))
+         call Ug%fill_boundary(fs%amr%geom(lvl)); call Vg%fill_boundary(fs%amr%geom(lvl)); call Wg%fill_boundary(fs%amr%geom(lvl))
+         ! Symmetry boundaries are mirrored in the copies; other physical boundaries keep VF=1
+         sgn_lo=merge(1.0_WP,0.0_WP,fs%lo_bc.eq.BC_REFLECT); sgn_hi=merge(1.0_WP,0.0_WP,fs%hi_bc.eq.BC_REFLECT)
+         call mirror_ghosts(VFg,0,sgn_lo,sgn_hi)
+         call mirror_ghosts(Ug,1,bc_sign(fs%U%lo_bc(:,1)),bc_sign(fs%U%hi_bc(:,1)))
+         call mirror_ghosts(Vg,2,bc_sign(fs%V%lo_bc(:,1)),bc_sign(fs%V%hi_bc(:,1)))
+         call mirror_ghosts(Wg,3,bc_sign(fs%W%lo_bc(:,1)),bc_sign(fs%W%hi_bc(:,1)))
+      end block ghost_copies
+      ! Loop over the valid cells of the finest level
+      call fs%amr%mfiter_build(lvl,mfi)
+      do while (mfi%next())
+         pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+         pCurv=>fs%curv%dataptr(mfi); pSD=>fs%SD%dataptr(mfi); pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi); pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
+         pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi)
+         pRT=>R_T%mf(lvl)%dataptr(mfi)
+         if (present(diag)) pDG=>diag%mf(lvl)%dataptr(mfi)
+         pVFg=>VFg%dataptr(mfi); pU=>Ug%dataptr(mfi); pV=>Vg%dataptr(mfi); pW=>Wg%dataptr(mfi)
+         bx=mfi%tilebox()
+         do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+            pRT(i,j,k,1)=0.0_WP
+            if (present(diag)) pDG(i,j,k,:)=0.0_WP
+            ! Interfacial cells only: a PLIC plane and a positive surface density
+            if (abs(pPLIC(i,j,k,4)).ge.1.0e9_WP.or.pSD(i,j,k,1).le.0.0_WP) cycle
+            ! Unit normal into the gas, point of the plane closest to the cell centre
+            ic=[i,j,k]
+            xc=xlo+(real(ic,WP)+0.5_WP)*dx
+            nraw=pPLIC(i,j,k,1:3); nn2=dot_product(nraw,nraw)
+            n=nraw/sqrt(nn2)
+            n=sign(1.0_WP,dot_product(n,pCG(i,j,k,1:3)-pCL(i,j,k,1:3)))*n
+            xI=xc-(dot_product(nraw,xc)-pPLIC(i,j,k,4))/nn2*nraw
+            Sigma=pSD(i,j,k,1)
+            dl=abs(dot_product(n,pCL(i,j,k,1:3)-xI)); dg=abs(dot_product(n,pCG(i,j,k,1:3)-xI))
+            kl=pDiffL(i,j,k,1); kg=pDiffG(i,j,k,1)
+            ! No rate without a conductivity on either side
+            if (kl.le.0.0_WP.or.kg.le.0.0_WP) cycle
+            kappa=pCurv(i,j,k,1)
+            Us=0.0_WP; a=0.0_WP; inv_ell=0.0_WP; nfit=0; fallback=.false.
+            if (model.eq.HR_MODELED) then
+               ! Gas face velocities of the stencil: both adjacent cells pure gas
+               ns=0
+               lo=ic; hi=ic
+               where (act) lo=ic-stencil
+               where (act) hi=ic+stencil
+               do d=1,3
+                  if (.not.act(d)) cycle
+                  flo=lo; fhi=hi
+                  flo(d)=ic(d)-stencil+1; fhi(d)=ic(d)+stencil
+                  fm=0; fm(d)=1
+                  do kf=flo(3),fhi(3); do jf=flo(2),fhi(2); do if_=flo(1),fhi(1)
+                     fc=[if_,jf,kf]
+                     if (pVFg(fc(1),fc(2),fc(3),1).ge.VFlo.or.pVFg(fc(1)-fm(1),fc(2)-fm(2),fc(3)-fm(3),1).ge.VFlo) cycle
+                     select case (d)
+                     case (1); fval=pU(fc(1),fc(2),fc(3),1)
+                     case (2); fval=pV(fc(1),fc(2),fc(3),1)
+                     case (3); fval=pW(fc(1),fc(2),fc(3),1)
+                     end select
+                     ns=ns+1
+                     xf(:,ns)=xlo+(real(fc,WP)+0.5_WP)*dx-0.5_WP*dx*real(fm,WP)
+                     ef(ns)=d
+                     uf(ns)=fval
+                  end do; end do; end do
+               end do
+               ! Cell-centred velocity of the interfacial cell
+               ui=0.0_WP
+               if (act(1)) ui(1)=0.5_WP*(pU(i,j,k,1)+pU(i+1,j,k,1))
+               if (act(2)) ui(2)=0.5_WP*(pV(i,j,k,1)+pV(i,j+1,k,1))
+               if (act(3)) ui(3)=0.5_WP*(pW(i,j,k,1)+pW(i,j,k+1,1))
+               call lr_fit(dim=dim,ns=ns,xf=xf(:,1:ns),ef=ef(1:ns),uf=uf(1:ns),ui=ui,n=n,xI=xI,kappa=kappa,dx=dx,Us=Us,a=a,nfit=nfit,ok=ok)
+               if (ok) then
+                  ! Gas composition and isobaric heat capacity as the film model
+                  nsg=fs%gas%ns
+                  if (allocated(y)) deallocate(y)
+                  allocate(y(nsg))
+                  y(1:nsg-1)=0.0_WP
+                  if (pQ(i,j,k,2).gt.0.0_WP) y(1:nsg-1)=max(0.0_WP,min(pQ(i,j,k,fs%Yg_lo:fs%Yg_hi)/pQ(i,j,k,2),1.0_WP))
+                  y(nsg)=max(0.0_WP,1.0_WP-sum(y(1:nsg-1)))
+                  T0=pTG(i,j,k,1); eps=1.0e-6_WP
+                  cpg=(fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP+eps),y=y)-fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP-eps),y=y))/(2.0_WP*eps*T0)
+                  nu_g=mu_g/pRHOG(i,j,k,1)
+                  Pr=mu_g*cpg/kg
+                  L=lr_L(kappa,dx,dim)
+                  inv_ell=lr_inv_ell(a,Us,nu_g,Pr,L,dim)
+               else
+                  fallback=.true.; Us=0.0_WP; a=0.0_WP
+               end if
+            end if
+            deff=lr_deff(dg,inv_ell)
+            pRT(i,j,k,1)=lr_rate(Sigma,dl,dg,kl,kg,inv_ell)
+            h=pRT(i,j,k,1)/Sigma
+            if (present(diag)) pDG(i,j,k,:)=[Sigma,dl,dg,inv_ell,deff,Us,a,real(nfit,WP),merge(1.0_WP,0.0_WP,fallback),h]
+         end do; end do; end do
+      end do
+      call fs%amr%mfiter_destroy(mfi)
+      call amrex_multifab_destroy(VFg); call amrex_multifab_destroy(Ug); call amrex_multifab_destroy(Vg); call amrex_multifab_destroy(Wg)
+
+   contains
+
+      !> Reflection sign of each direction's BC code: +1 reflect_even, -1 reflect_odd, 0 otherwise
+      function bc_sign(codes) result(s)
+         integer, dimension(3), intent(in) :: codes
+         real(WP), dimension(3) :: s
+         s=0.0_WP
+         where (codes.eq.amrex_reflect_even) s=1.0_WP
+         where (codes.eq.amrex_reflect_odd) s=-1.0_WP
+      end function bc_sign
+
+      !> Mirror the physical-boundary ghosts of a copy about the boundary (cdir=0 cell data, else the nodal direction)
+      subroutine mirror_ghosts(mf,cdir,sgn_l,sgn_h)
+         type(amrex_multifab), intent(inout) :: mf
+         integer, intent(in) :: cdir
+         real(WP), dimension(3), intent(in) :: sgn_l,sgn_h
+         type(amrex_mfiter) :: mfi_m
+         real(WP), dimension(:,:,:,:), contiguous, pointer :: p
+         integer :: ii,jj,kk,dd,fh,off
+         integer, dimension(3) :: ind,src
+         call fs%amr%mfiter_build(lvl,mfi_m,tiling=.false.)
+         do while (mfi_m%next())
+            p=>mf%dataptr(mfi_m)
+            ! Directions in turn, so that corner ghosts see the mirrored data of the previous direction
+            do dd=1,3
+               if (.not.act(dd).or.per(dd)) cycle
+               fh=dhi(dd); off=1
+               if (dd.eq.cdir) then; fh=dhi(dd)+1; off=0; end if
+               do kk=lbound(p,3),ubound(p,3); do jj=lbound(p,2),ubound(p,2); do ii=lbound(p,1),ubound(p,1)
+                  ind=[ii,jj,kk]
+                  src=ind
+                  if (ind(dd).lt.dlo(dd)) then
+                     if (sgn_l(dd).eq.0.0_WP) cycle
+                     src(dd)=2*dlo(dd)-ind(dd)-off
+                     p(ii,jj,kk,1)=sgn_l(dd)*p(src(1),src(2),src(3),1)
+                  else if (ind(dd).gt.fh) then
+                     if (sgn_h(dd).eq.0.0_WP) cycle
+                     src(dd)=2*fh+off-ind(dd)
+                     p(ii,jj,kk,1)=sgn_h(dd)*p(src(1),src(2),src(3),1)
+                  end if
+               end do; end do; end do
+            end do
+         end do
+         call fs%amr%mfiter_destroy(mfi_m)
+      end subroutine mirror_ghosts
+
+   end subroutine get_heat_rate
+
+   !> Heat step of the finest level: conduction through the faces of the interfacial cells and the interphase exchange at R_T (sec. Heat step of lr_coupling)
+   !> optional heat = heat given by the liquid per unit volume; stats = [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V]
+   subroutine apply_heat_step(fs,dt,time,R_T,heat,stats)
+      use amrmpcompstag_class, only: amrmpcompstag,VFlo,VFhi
+      use amrdata_class,       only: amrdata
+      use heat_rate_tools,     only: lr_kface,lr_exchange,lr_face_frac
+      use amrex_amr_module,    only: amrex_multifab,amrex_multifab_destroy,amrex_mfiter,amrex_box
+      use parallel,            only: MPI_REAL_WP
+      use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
+      use messager,            only: die
+      implicit none
+      class(amrmpcompstag), intent(inout) :: fs
+      real(WP), intent(in) :: dt,time
+      type(amrdata), intent(inout) :: R_T
+      type(amrdata), intent(inout), optional :: heat
+      real(WP), dimension(3), intent(out), optional :: stats
+      integer :: lvl,i,j,k,d,s,kk,kp,dim,nsg,nf,m,ierr
+      integer, dimension(3) :: dlo,dhi,ic,cn
+      integer, dimension(3,6) :: nbc
+      integer, dimension(2,6) :: role
+      logical, dimension(3) :: per,act
+      logical, dimension(6) :: nbE
+      real(WP) :: dx,Q,vol,Tj,Hh,Gh,HI,x
+      real(WP), dimension(3) :: xlo,st
+      real(WP), dimension(2) :: C,T,a,b,sH,sHT,dEI,Tn,Ab,bt
+      real(WP), dimension(2,6) :: Hf,Gf
+      real(WP), dimension(:), allocatable :: y
+      type(amrex_multifab) :: Wk,Tp,dE
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pTL,pTG,pRHOL,pRHOG,pDiffL,pDiffG,pYg,pQ,pRT,pWk,pTp,pdE,pHQ
+      ! Finest level only, as get_heat_rate
+      lvl=fs%amr%maxlvl
+      dx=fs%amr%dx(lvl)
+      dlo=fs%amr%geom(lvl)%domain%lo; dhi=fs%amr%geom(lvl)%domain%hi
+      per=[fs%amr%xper,fs%amr%yper,fs%amr%zper]
+      act=[fs%amr%nx,fs%amr%ny,fs%amr%nz].gt.1
+      dim=count(act)
+      xlo=[fs%amr%xlo,fs%amr%ylo,fs%amr%zlo]
+      vol=fs%amr%cell_vol(lvl)
+      nsg=fs%gas%ns
+      if (dim.lt.2) call die('[apply_heat_step] requires a 2D or 3D grid')
+      if ((act(2).and.abs(fs%amr%dy(lvl)-dx).gt.1.0e-12_WP*dx).or.(act(3).and.abs(fs%amr%dz(lvl)-dx).gt.1.0e-12_WP*dx)) call die('[apply_heat_step] requires cubic cells')
+      if (fs%liq%ns.ne.1) call die('[apply_heat_step] requires a single-species liquid')
+      allocate(y(nsg))
+      call fs%amr%mfab_build(lvl=lvl,mfab=Wk,ncomp=8,nover=1)
+      call fs%amr%mfab_build(lvl=lvl,mfab=Tp,ncomp=2,nover=1)
+      call fs%amr%mfab_build(lvl=lvl,mfab=dE,ncomp=3,nover=0)
+      call Wk%setval(0.0_WP); call Tp%setval(0.0_WP); call dE%setval(0.0_WP)
+      st=0.0_WP
+      ! Phase heat capacities, conductivities and temperatures of the valid cells, with ghosts from the neighbouring boxes
+      cell_state: block
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi)
+            pTL=>fs%TL%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi)
+            pRHOL=>fs%RHOL%mf(lvl)%dataptr(mfi); pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi)
+            pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi); pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
+            if (nsg.gt.1) pYg=>fs%Yg%mf(lvl)%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (pVF(i,j,k,1).gt.0.0_WP.and.pRHOL(i,j,k,1).gt.0.0_WP.and.pTL(i,j,k,1).gt.0.0_WP) then
+                  pWk(i,j,k,1)=pVF(i,j,k,1)*pRHOL(i,j,k,1)*fs%liq%get_cv_from_rho_T(rho=pRHOL(i,j,k,1),T=pTL(i,j,k,1),y=[1.0_WP])
+               end if
+               if (pVF(i,j,k,1).lt.1.0_WP.and.pRHOG(i,j,k,1).gt.0.0_WP.and.pTG(i,j,k,1).gt.0.0_WP) then
+                  y(nsg)=1.0_WP
+                  if (nsg.gt.1) then
+                     y(1:nsg-1)=pYg(i,j,k,1:nsg-1)
+                     y(nsg)=max(0.0_WP,1.0_WP-sum(y(1:nsg-1)))
+                  end if
+                  pWk(i,j,k,2)=(1.0_WP-pVF(i,j,k,1))*pRHOG(i,j,k,1)*fs%gas%get_cv_from_rho_T(rho=pRHOG(i,j,k,1),T=pTG(i,j,k,1),y=y)
+               end if
+               pWk(i,j,k,3)=pDiffL(i,j,k,1); pWk(i,j,k,4)=pDiffG(i,j,k,1)
+               pWk(i,j,k,5)=pTL(i,j,k,1); pWk(i,j,k,6)=pTG(i,j,k,1)
+               pWk(i,j,k,7:8)=1.0_WP
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+         call Wk%fill_boundary(fs%amr%geom(lvl))
+      end block cell_state
+      ! Lower bound of the receiver weight of each interfacial cell, from the faces it owns and its exchange
+      weights: block
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.interfacial(i,j,k)) cycle
+               ic=[i,j,k]
+               C=pWk(i,j,k,1:2)
+               if (max(C(1),C(2)).le.0.0_WP) cycle
+               call gather_faces(ic,C)
+               Ab=C
+               do m=1,nf
+                  do kk=1,2
+                     if (role(kk,m).eq.1.or.role(kk,m).eq.3) Ab(kk)=Ab(kk)+Hf(kk,m)
+                  end do
+               end do
+               HI=pRT(i,j,k,1)*dt
+               do kk=1,2
+                  kp=3-kk
+                  if (C(kk).le.0.0_WP) then
+                     bt(kk)=0.0_WP
+                  else if (C(kp).le.0.0_WP.or.HI.le.0.0_WP) then
+                     bt(kk)=C(kk)/Ab(kk)
+                  else
+                     x=1.0_WP/HI+1.0_WP/Ab(kp)
+                     bt(kk)=C(kk)*x/(Ab(kk)*x+1.0_WP)
+                  end if
+               end do
+               pWk(i,j,k,7:8)=bt
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+         call Wk%fill_boundary(fs%amr%geom(lvl))
+      end block weights
+      ! Pass 1: interfacial cells, conduction implicit through the faces to pure cells, then the exchange
+      ! Step A: interfacial cells, owned faces implicit (neighbour at its start temperature), then the exchange
+      pass_interfacial: block
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi)
+            if (present(heat)) pHQ=>heat%mf(lvl)%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (present(heat)) pHQ(i,j,k,1)=0.0_WP
+               pTp(i,j,k,1:2)=pWk(i,j,k,5:6)
+               if (.not.interfacial(i,j,k)) cycle
+               st(1)=st(1)+1.0_WP
+               ic=[i,j,k]
+               C=pWk(i,j,k,1:2); T=pWk(i,j,k,5:6)
+               if (max(C(1),C(2)).le.0.0_WP) cycle
+               ! Faces of the cell: conductance, and sums for the implicit terms
+               ! Owned faces: conductance, and sums for the implicit terms
+               call gather_faces(ic,C)
+               sH=0.0_WP; sHT=0.0_WP
+               do m=1,nf
+                  do kk=1,2
+                     if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
+                     Gh=Hf(kk,m)
+                     if (role(kk,m).eq.1) then
+                        Gh=min(Hf(kk,m),pWk(nbc(1,m),nbc(2,m),nbc(3,m),6+kk)*pWk(nbc(1,m),nbc(2,m),nbc(3,m),kk)/(2.0_WP*real(dim,WP)))
+                     end if
+                     Gf(kk,m)=Gh
+                     Tj=pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)
+                     sH(kk)=sH(kk)+Gh; sHT(kk)=sHT(kk)+Gh*Tj
+                  end do
+               end do
+               ! Heat capacities with the implicit face terms and the right-hand sides; exchange in closed form
+               Q=0.0_WP; Tn=T
+               do kk=1,2
+                  a(kk)=C(kk)+sH(kk)
+                  b(kk)=C(kk)*T(kk)+sHT(kk)
+               end do
+               if (C(1).gt.0.0_WP.and.C(2).gt.0.0_WP) Q=lr_exchange(a(1),a(2),b(1)/a(1),b(2)/a(2),pRT(i,j,k,1)*dt)
+               if (C(1).gt.0.0_WP) Tn(1)=(b(1)-Q)/a(1)
+               if (C(2).gt.0.0_WP) Tn(2)=(b(2)+Q)/a(2)
+               pTp(i,j,k,1:2)=Tn
+               ! Energy changes: the face to pure cells with the solved temperature, and the exchange
+               ! Energy changes: the owned faces with the solved temperature, and the exchange
+               dEI=0.0_WP
+               do m=1,nf
+                  do kk=1,2
+                     if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
+                     dEI(kk)=dEI(kk)+Gf(kk,m)*(pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)-Tn(kk))
+                  end do
+               end do
+               pdE(i,j,k,1)=dEI(1)-Q
+               pdE(i,j,k,2)=dEI(2)+Q
+               pdE(i,j,k,3)=Q
+               st(2)=st(2)+Q*vol
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+         call Tp%fill_boundary(fs%amr%geom(lvl))
+      end block pass_interfacial
+      ! Step B: receivers of interfacial faces add the heat computed with the owner temperature of step A
+      receive_II: block
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.interfacial(i,j,k)) cycle
+               ic=[i,j,k]
+               C=pWk(i,j,k,1:2)
+               if (max(C(1),C(2)).le.0.0_WP) cycle
+               call gather_faces(ic,C)
+               do m=1,nf
+                  do kk=1,2
+                     if (role(kk,m).ne.2) cycle
+                     Gh=min(Hf(kk,m),pWk(i,j,k,6+kk)*C(kk)/(2.0_WP*real(dim,WP)))
+                     pdE(i,j,k,kk)=pdE(i,j,k,kk)+Gh*(pTp(nbc(1,m),nbc(2,m),nbc(3,m),kk)-pWk(i,j,k,4+kk))
+                  end do
+               end do
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+      end block receive_II
+      ! Pass 2: pure cells give the flux to their interfacial neighbours with the identical expression
+      pass_pure: block
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.interfacial(i,j,k)) then
+                  ic=[i,j,k]
+                  do d=1,3
+                     if (.not.act(d)) cycle
+                     do s=-1,1,2
+                        cn=ic; cn(d)=ic(d)+s
+                        if (.not.per(d).and.(cn(d).lt.dlo(d).or.cn(d).gt.dhi(d))) cycle
+                        if (.not.interfacial(cn(1),cn(2),cn(3))) cycle
+                        do kk=1,2
+                           Hh=face_H(cn,ic,d,kk,.false.)
+                           if (Hh.gt.0.0_WP) pdE(i,j,k,kk)=pdE(i,j,k,kk)-Hh*(pWk(i,j,k,4+kk)-pTp(cn(1),cn(2),cn(3),kk))
+                        end do
+                     end do
+                  end do
+               end if
+               ! Energy transfers of the phases, and the conservation residual
+               pQ(i,j,k,3)=pQ(i,j,k,3)+pdE(i,j,k,1)
+               pQ(i,j,k,4)=pQ(i,j,k,4)+pdE(i,j,k,2)
+               st(3)=st(3)+(pdE(i,j,k,1)+pdE(i,j,k,2))*vol
+            end do; end do; end do
+            if (present(heat)) then
+               pHQ=>heat%mf(lvl)%dataptr(mfi)
+               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                  pHQ(i,j,k,1)=pdE(i,j,k,3)
+               end do; end do; end do
+            end if
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+      end block pass_pure
+      call MPI_ALLREDUCE(MPI_IN_PLACE,st,3,MPI_REAL_WP,MPI_SUM,fs%amr%comm,ierr)
+      if (present(stats)) stats=st
+      call amrex_multifab_destroy(Wk); call amrex_multifab_destroy(Tp); call amrex_multifab_destroy(dE)
+      ! Restrict and fill, as the relaxation
+      call fs%restrict_Q(time)
+
+   contains
+
+      !> Interfacial cell: volume fraction inside the VF band
+      logical function interfacial(i,j,k)
+         integer, intent(in) :: i,j,k
+         interfacial=pVF(i,j,k,1).ge.VFlo.and.pVF(i,j,k,1).le.VFhi
+      end function interfacial
+
+      !> Faces of cell ic: neighbours, conductances and roles per phase (0 none, 1 owner of an interfacial face, 2 receiver, 3 interfacial-pure)
+      subroutine gather_faces(ic,C)
+         integer, dimension(3), intent(in) :: ic
+         real(WP), dimension(2), intent(in) :: C
+         integer :: d,s,kk
+         integer, dimension(3) :: cq
+         real(WP) :: Cr
+         nf=0
+         do d=1,3
+            if (.not.act(d)) cycle
+            do s=-1,1,2
+               cq=ic; cq(d)=ic(d)+s
+               if (.not.per(d).and.(cq(d).lt.dlo(d).or.cq(d).gt.dhi(d))) cycle
+               nf=nf+1
+               nbc(:,nf)=cq
+               nbE(nf)=interfacial(cq(1),cq(2),cq(3))
+               do kk=1,2
+                  Hf(kk,nf)=0.0_WP; role(kk,nf)=0
+                  if (C(kk).le.0.0_WP) cycle
+                  if (nbE(nf)) then
+                     if (s.gt.0) then; Hf(kk,nf)=face_H(ic,cq,d,kk,.true.); else; Hf(kk,nf)=face_H(cq,ic,d,kk,.true.); end if
+                     if (Hf(kk,nf).le.0.0_WP) cycle
+                     Cr=pWk(cq(1),cq(2),cq(3),kk)
+                     if (C(kk).lt.Cr.or.(C(kk).eq.Cr.and.s.gt.0)) then; role(kk,nf)=1; else; role(kk,nf)=2; end if
+                  else
+                     Hf(kk,nf)=face_H(ic,cq,d,kk,.false.)
+                     if (Hf(kk,nf).gt.0.0_WP) role(kk,nf)=3
+                  end if
+               end do
+            end do
+         end do
+      end subroutine gather_faces
+
+      !> Liquid fraction of the face of cell c toward direction s*e, from the plane of c
+      real(WP) function wet_liq(c,e,s)
+         integer, dimension(3), intent(in) :: c
+         integer, intent(in) :: e,s
+         integer :: t1,t2
+         real(WP), dimension(3) :: x0,nrm
+         real(WP) :: g1,g2
+         nrm=pPLIC(c(1),c(2),c(3),1:3)
+         x0=xlo+(real(c,WP)+0.5_WP)*dx
+         x0(e)=xlo(e)+(real(c(e),WP)+merge(1.0_WP,0.0_WP,s.gt.0))*dx
+         t1=mod(e,3)+1; t2=mod(e+1,3)+1
+         x0(t1)=x0(t1)-0.5_WP*dx; x0(t2)=x0(t2)-0.5_WP*dx
+         g1=0.0_WP; g2=0.0_WP
+         if (act(t1)) g1=nrm(t1)*dx
+         if (act(t2)) g2=nrm(t2)*dx
+         wet_liq=lr_face_frac(dot_product(nrm,x0)-pPLIC(c(1),c(2),c(3),4),g1,g2)
+      end function wet_liq
+
+      !> Face conductance of phase kk between cells ca,cb (cb=ca+-e): both cells interfacial (lower first) or ca interfacial and cb pure
+      real(WP) function face_H(ca,cb,e,kk,bothI)
+         integer, dimension(3), intent(in) :: ca,cb
+         integer, intent(in) :: e,kk
+         logical, intent(in) :: bothI
+         integer :: sg
+         real(WP) :: wa,wb,w,dd,kf,Ca_,Cb_
+         sg=cb(e)-ca(e)
+         wa=wet_liq(ca,e,sg); wb=wet_liq(cb,e,-sg)
+         if (kk.eq.1) then
+            w=min(wa,wb)
+            dd=abs(pCL(cb(1),cb(2),cb(3),e)-pCL(ca(1),ca(2),ca(3),e))
+         else
+            w=min(1.0_WP-wa,1.0_WP-wb)
+            dd=abs(pCG(cb(1),cb(2),cb(3),e)-pCG(ca(1),ca(2),ca(3),e))
+         end if
+         dd=max(dd,1.0e-12_WP*dx)
+         kf=lr_kface(pWk(ca(1),ca(2),ca(3),2+kk),pWk(cb(1),cb(2),cb(3),2+kk))
+         Ca_=pWk(ca(1),ca(2),ca(3),kk); Cb_=pWk(cb(1),cb(2),cb(3),kk)
+         if (w.le.0.0_WP.or.Cb_.le.0.0_WP.or.Ca_.le.0.0_WP) then
+            face_H=0.0_WP
+         else if (bothI) then
+            face_H=dt*kf*w/(dd*dx)
+         else
+            face_H=min(dt*kf*w/(dd*dx),Cb_/(2.0_WP*real(dim,WP)))
+         end if
+      end function face_H
+
+   end subroutine apply_heat_step
+
+end module interface_heat_rate

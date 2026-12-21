@@ -495,9 +495,7 @@ contains
          use messager,             only: log
          use string,               only: str_short,str_long
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,CAV_CNT
-         use relax_igmix_max_ent_finite_class, only: restore_faster_eq,energy_split
          character(len=str_long) :: message
-         character(len=str_medium) :: closure_name
          character(len=str_short)  :: pl_cav
          real(WP) :: sigma,psat0
          logical :: conv
@@ -529,12 +527,6 @@ contains
          call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
          call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
          call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
-         call param_read('Finite-rate closure',closure_name,default='restore_faster_eq')
-         select case (trim(closure_name))
-         case ('energy_split');      relax_model%closure=energy_split
-         case ('restore_faster_eq'); relax_model%closure=restore_faster_eq
-         case default; call die('[simulation_init] Finite-rate closure must be energy_split or restore_faster_eq')
-         end select
          ! Nucleation: cavitation threshold [Pa] or CNT (De Andrade et al. 2021), superheat and condensation tolerances [K]
          if (trim(relaxation_type).eq.'pTg') then
             call param_read('Cavitation pressure threshold',pl_cav)

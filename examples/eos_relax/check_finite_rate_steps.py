@@ -7,7 +7,7 @@ gA,cvA,qA,qpA=mp.mpf('1.4'),mp.mpf(718),mp.mpf(0),mp.mpf(0)
 RV,RA=(gV-1)*cvV,(gA-1)*cvA
 pj=mp.mpf(3000)
 
-# ---------------- state S=[Vl,ml,mv,ma,El,Eg] -> primitives and coefficients (tex Sec. "Cell state") ----------------
+# ---------------- state S=[Vl,ml,mv,ma,El,Eg] -> primitives and coefficients (relaxation_framework governing.tex, Relaxation system) ----------------
 def prim(S):
    Vl,ml,mv,ma,El,Eg=S; Vg=1-Vl; mg=mv+ma
    rl=ml/Vl; psi=1-bL*rl

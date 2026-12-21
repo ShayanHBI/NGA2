@@ -1,6 +1,5 @@
-!> Finite-rate maximum-entropy relaxation (relaxation_ent_max.tex, Finite-rate relaxation) for a NASG (or stiffened-gas, b=0)
-!> liquid: relax_igmix_max_ent_finite with the closed forms of the mechanical stage with p_I=p* and of the pT-relaxed state,
-!> the liquid state from the NASG relations, and Pelanti's closed-form mixture-energy closure
+!> Coupled finite-rate maximum-entropy relaxation for a NASG (or stiffened-gas, b=0) liquid: relax_igmix_max_ent_finite with
+!> the closed forms of the mechanical stage with p_I=p* and of the pT-relaxed state, and the liquid state from the NASG relations
 module relax_igmix_nasg_max_ent_finite_class
    use precision,                           only: WP
    use relax_igmix_max_ent_inst_class,      only: relax_igmix_max_ent_inst,phasic_state,pI_end
@@ -8,7 +7,6 @@ module relax_igmix_nasg_max_ent_finite_class
    use relax_igmix_nasg_max_ent_inst_class, only: nasg_covolume,nasg_liq_state,nasg_liq_v_from_p_T,nasg_relax_M,nasg_relax_MT,nasg_admissible
    use stiffened_gas_class,                 only: stiffened_gas
    use igmix_class,                         only: igmix
-   use thermorelax_class,                   only: RELAX_OK,RELAX_BAD_LIQUID,RELAX_BAD_GAS
    implicit none
    private
 
@@ -24,7 +22,6 @@ module relax_igmix_nasg_max_ent_finite_class
       procedure :: liq_v_from_p_T
       procedure :: relax_M
       procedure :: relax_MT
-      procedure :: mixture_energy_closure
    end type relax_igmix_nasg_max_ent_finite
 
 contains
@@ -96,31 +93,5 @@ contains
       integer,                                intent(out)   :: ierr
       call nasg_relax_MT(this,this%bL,VF,Q,Pjump,ierr)
    end subroutine relax_MT
-
-   !> Pelanti 2022 eqs. 59, 70, 82: V_l and the masses kept, energies split so that p_l-p_g=p_j with E_l+E_g fixed
-   subroutine mixture_energy_closure(this,VF,Q,Pjump,ierr)
-      implicit none
-      class(relax_igmix_nasg_max_ent_finite), intent(inout) :: this
-      real(WP),                          intent(inout) :: VF
-      real(WP), dimension(:),            intent(inout) :: Q
-      real(WP),                          intent(in)    :: Pjump
-      integer,                           intent(out)   :: ierr
-      real(WP), dimension(this%gas%ns) :: y
-      real(WP) :: gG,qG,Vlb,p
-      y=0.0_WP; y(this%indV)=min(Q(this%iVQ())/Q(2),1.0_WP); y(this%indA)=1.0_WP-y(this%indV)
-      gG=sum(y*this%gas%cp(1:this%gas%ns))/sum(y*this%gas%cv(1:this%gas%ns))
-      qG=sum(y*this%gas%q(1:this%gas%ns))
-      Vlb=VF-this%bL*Q(1)
-      ierr=RELAX_BAD_LIQUID
-      if (Vlb.le.0.0_WP) return
-      p=(Q(3)+Q(4)-Q(1)*this%liq%q-Q(2)*qG-Vlb*this%liq%gamma*this%liq%pinf/(this%liq%gamma-1.0_WP)+(1.0_WP-VF)*Pjump/(gG-1.0_WP)) &
-      & /(Vlb/(this%liq%gamma-1.0_WP)+(1.0_WP-VF)/(gG-1.0_WP))
-      if (p+this%liq%pinf.le.0.0_WP) return
-      ierr=RELAX_BAD_GAS
-      if (p-Pjump.le.0.0_WP) return
-      Q(3)=Vlb*(p+this%liq%gamma*this%liq%pinf)/(this%liq%gamma-1.0_WP)+Q(1)*this%liq%q
-      Q(4)=(1.0_WP-VF)*this%gas%get_rhoe_from_p_rho(p=p-Pjump,rho=Q(2)/(1.0_WP-VF),y=y)
-      ierr=RELAX_OK
-   end subroutine mixture_energy_closure
 
 end module relax_igmix_nasg_max_ent_finite_class

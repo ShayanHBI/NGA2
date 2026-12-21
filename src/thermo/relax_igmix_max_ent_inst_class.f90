@@ -1,6 +1,6 @@
-!> Maximum-entropy sequential relaxation (relaxation_ent_max.tex): SG/NASG liquid + vapor/air ideal-gas mixture.
+!> Maximum-entropy sequential relaxation (~/Desktop/relaxation_framework, maxent.tex; "tex:" below = that document): SG/NASG liquid + vapor/air ideal-gas mixture.
 !> Transfers x~=[V~,E~,m~] (volume received, heat and mass given by the liquid) move x_l=[V_l,E_l,m_l] along D=[d_M,d_T,d_C].
-!> Newton on F^=[p_l-p_g-p_j,T_l-T_g,g_l-g_v(p_v,T_g)] with J^=(Z_l+Z_g*A)*D, eliminated M->T->C (eqs. newton_rows-row_C);
+!> Newton on F^=[p_l-p_g-p_j,T_l-T_g,g_l|g-g_v(p_v,T_g)] with J^=(Z_l+Z_g*A)*D, eliminated M->T->C (eqs. newton_rows-row_C);
 !> relaxed states by the iteration of the stages (EOS update, D held at the start, damped steps; tex: Iteration of the stages).
 module relax_igmix_max_ent_inst_class
    use precision,            only: WP
@@ -23,6 +23,8 @@ module relax_igmix_max_ent_inst_class
       real(WP) :: Vl,El,ml,Vg,Eg,mv,ma
       real(WP) :: pl,Tl,gl,sl,cl
       real(WP) :: pg,Tg,gv,sv,xv,cg
+      ! Liquid Gibbs function at the gas-side p_g+p_j and T_g (eq. Fhat_vec)
+      real(WP) :: glg
       logical  :: dry_gas
       real(WP), dimension(3)   :: F
       real(WP), dimension(3,3) :: Zl,Zg
@@ -32,7 +34,7 @@ module relax_igmix_max_ent_inst_class
       !> Interface-pressure closure of d_M (eq. pI_w). Default pI_end, p_I=p*: the only constant p_I whose end state is the pressure
       !> equilibrium and the maximum of S on its path (tex: Choice of p_I), by Newton on eqs. mech_end (NR_stage_pI_end)
       !> Other modes hold p_I at the start state: of these only the impedance weighting keeps K^M>0 except at extreme forces
-      !> (tex Algorithm step 2), and the end state is not the maximum of S on its path (eq. FM_end), so p-only does not
+      !> (algorithm.tex step 5), and the end state is not the maximum of S on its path (eq. FM_end), so p-only does not
       !> guarantee dS>=0 when T_l and T_g differ. A finite mechanical step uses the impedance p_I for pI_end; pT, pTg do not depend on p_I
       integer  :: pI_mode=pI_end
       !> Stage tolerances: |F_M|<FM_tol*p, |F_T|<FT_tol*T, |F_C|<FC_tol*Rv*T (floored at round-off)
@@ -44,7 +46,7 @@ module relax_igmix_max_ent_inst_class
       real(WP) :: xv_dry_seed=1.0e-10_WP
       !> pTg: an unseeded near-pure mixed cell is relaxed whole instead of returned for split-remix
       logical  :: relax_near_pure=.false.
-      !> Diagnostics: iterations of the last stages, and pivots K^M,K^T,K^C at their start (eq. stiff_def)
+      !> Diagnostics: iterations of the last stages, and pivots K^M,K^T,K^C at their start (eqs. stiffness_mech, stiffness_therm, stiffness_chem)
       integer  :: it_M=0,it_T=0,it_C=0
       real(WP) :: KM=0.0_WP,KT=0.0_WP,KC=0.0_WP
    contains
@@ -260,7 +262,8 @@ contains
       call this%gas_state(st,ierr)
       if (ierr.ne.RELAX_OK) return
       ! Forces (eq. Fhat_def)
-      st%F=[st%pl-st%pg-Pjump,st%Tl-st%Tg,st%gl-st%gv]
+      st%glg=(st%El+(st%pg+Pjump)*st%Vl)/st%ml-st%Tg*st%sl
+      st%F=[st%pl-st%pg-Pjump,st%Tl-st%Tg,st%glg-st%gv]
       if (st%dry_gas) st%F(3)=0.0_WP
    end subroutine get_state
 
@@ -281,7 +284,7 @@ contains
       if (.not.(st%Tl.gt.0.0_WP.and.st%cl.gt.0.0_WP)) return
       st%sl=this%liq%get_s_from_p_T(p=st%pl,T=st%Tl,y=[1.0_WP])
       st%gl=this%liq%get_g_from_p_T(p=st%pl,T=st%Tl,y=[1.0_WP])
-      ! Z_l from dp=((Gamma*p-K_s)dV+Gamma*dE)/V, dT=(p/C_v-Gamma*T/V)dV+dE/C_v (tex: Jacobian in the transfer coordinates),
+      ! Z_l from dp=((Gamma*p-K_s)dV+Gamma*dE)/V, dT=(p/C_v-Gamma*T/V)dV+dE/C_v (tex: Sequential relaxation, Entries of the stiffness matrix),
       ! the mass column from homogeneity of degree 0, dg=v*dp-s*dT
       Gam=this%liq%get_gruneisen_from_rho_e(rho=rho,e=el,y=[1.0_WP])
       Ks=rho*st%cl**2
@@ -338,8 +341,8 @@ contains
       ierr=RELAX_OK
    end subroutine gas_state
 
-   !> Transfer directions at the reference state (tex: Matrix decomposition): columns d_M=[1,-p_I,0], d_T=[0,-1,0], d_C=[-v_l,-e_l,-1].
-   !> With ns>=2 p_I=p_l (eqs. alg_T, alg_C): only the chemical stage on the pT-relaxed states (relax_C, ns=3) uses it;
+   !> Transfer directions at the reference state (tex: Transfer coordinates): columns d_M=[1,-p_I,0], d_T=[0,-1,0], d_C=[-v_l,-e_l,-1].
+   !> With ns>=2 p_I=p_l (tex: Thermal step): only the chemical stage on the pT-relaxed states (relax_C, ns=3) uses it;
    !> the direct iterations (NR_stage_block) hold the p_I of pI_mode at their start state (tex: Iteration of the stages).
    function get_dir(this,st,Pjump,ns) result(D)
       implicit none
@@ -374,9 +377,16 @@ contains
       real(WP), dimension(3,3),   intent(in) :: D
       real(WP),                   intent(in) :: Pjump
       real(WP), dimension(3,3) :: J,ZA
+      real(WP), dimension(3) :: dvl,dsl
+      real(WP) :: vl,el
       ZA=st%Zl+st%Zg
       ZA(:,1)=ZA(:,1)+Pjump*st%Zg(:,2)
       J=matmul(ZA,D)
+      ! Row C of F^_C=g_l|g-g_v (eq. J_cols): rows of g_l-g_v combined by eq. mulg, plus F^_T*ds_l-F^_M*dv_l (eq. dvs_phase)
+      vl=st%Vl/st%ml; el=st%El/st%ml
+      dvl=[1.0_WP,0.0_WP,-vl]/st%ml
+      dsl=[st%pl,1.0_WP,-(el+st%pl*vl)]/(st%ml*st%Tl)
+      J(3,:)=J(3,:)-vl*J(1,:)+st%sl*J(2,:)+matmul(st%F(2)*dsl-st%F(1)*dvl,D)
    end function get_jac
 
    !> Leading ns x ns block of J^*dx~=-F^ by the elimination M->T->C (eqs. elim_V, schur_1, elim_Q, row_C), pivots -J_MM,
@@ -436,7 +446,7 @@ contains
       ierr=RELAX_OK
    end subroutine eliminate
 
-   !> x_l+=D*dx~, x_g-=A*D*dx~ (eq. update_X): exact conservation of V, E_l+E_g+p_j*V_l and mass.
+   !> x_l+=D*dx~, x_g-=A*D*dx~ (eq. dirs_lg): exact conservation of V, E_l+E_g+p_j*V_l and mass.
    !> If mv is given, the vapor mass is set to it with the air mass held (tex: Dilute vapor); dx(3) must be mv-m_v.
    subroutine transfer(this,D,dx,Pjump,VF,Q,mv)
       implicit none
@@ -480,7 +490,7 @@ contains
       select case (k)
       case (1); tol=max(this%FM_tol*max(abs(st%pl),abs(st%pg+Pjump)),10.0_WP*epsilon(1.0_WP)*abs(st%pl)+rs)
       case (2); tol=max(max(this%FT_tol,10.0_WP*epsilon(1.0_WP))*max(st%Tl,st%Tg),10.0_WP*epsilon(1.0_WP)*max(st%Tl,st%Tg)+rs)
-      case default; tol=max(this%FC_tol*this%gas%R(this%indV)*st%Tg,10.0_WP*epsilon(1.0_WP)*max(abs(st%gl),abs(st%gv))+rs)
+      case default; tol=max(this%FC_tol*this%gas%R(this%indV)*st%Tg,10.0_WP*epsilon(1.0_WP)*max(abs(st%glg),abs(st%gv))+rs)
       end select
    end function force_tol
 
@@ -820,7 +830,7 @@ contains
       done=.true.
    end subroutine complete_condensation
 
-   !> Seed the opposite phase in a metastable near-pure cell (tex Nucleation): superheated liquid (p_vsat(p_l,T_l)>p_l-p_j,
+   !> Seed the opposite phase in a metastable near-pure cell (tex: app_nucleation): superheated liquid (p_vsat(p_l,T_l)>p_l-p_j,
    !> p_l<p_cav) gets vapor at (p_vsat,T_l); supersaturated gas (T_g<T_sat(p_g+p_j,p_v)-Tctol) gets liquid at (p_g+p_j,T_g).
    !> Each seed occupies its own volume and is limited by eq. nuc_cap. Conserves mass and Q(3)+Q(4)+p_j*VF (eq. nuc_cons).
    subroutine nucleate(this,VF,Q,Pjump,seeded)
