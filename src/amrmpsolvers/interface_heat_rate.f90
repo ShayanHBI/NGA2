@@ -212,8 +212,9 @@ contains
    end subroutine get_heat_rate
 
    !> Heat step of the finest level: conduction through the faces of the interfacial cells and the interphase exchange at R_T (sec. Heat step of lr_coupling)
-   !> optional heat = heat given by the liquid per unit volume; stats = [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V]
-   subroutine apply_heat_step(fs,dt,time,R_T,heat,stats)
+   !> optional heat = heat given by the liquid per unit volume; stats = [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V, failed cells]
+   !> coupled: the interfacial cells take the coupled step of the finite max-ent class, the face conduction inside the cell (coupled_faces.tex)
+   subroutine apply_heat_step(fs,dt,time,R_T,heat,stats,coupled)
       use amrmpcompstag_class, only: amrmpcompstag,VFlo,VFhi
       use amrdata_class,       only: amrdata
       use heat_rate_tools,     only: lr_kface,lr_exchange,lr_face_frac
@@ -221,27 +222,32 @@ contains
       use parallel,            only: MPI_REAL_WP
       use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
       use messager,            only: die
+      use relax_igmix_max_ent_finite_class, only: relax_igmix_max_ent_finite
       implicit none
       class(amrmpcompstag), intent(inout) :: fs
       real(WP), intent(in) :: dt,time
       type(amrdata), intent(inout) :: R_T
       type(amrdata), intent(inout), optional :: heat
-      real(WP), dimension(3), intent(out), optional :: stats
-      integer :: lvl,i,j,k,d,s,kk,kp,dim,nsg,nf,m,ierr
+      real(WP), dimension(4), intent(out), optional :: stats
+      logical, intent(in), optional :: coupled
+      integer :: lvl,i,j,k,d,s,kk,kp,dim,nsg,nf,m,ierr,nqc,ierc
+      logical :: cpl
       integer, dimension(3) :: dlo,dhi,ic,cn
       integer, dimension(3,6) :: nbc
       integer, dimension(2,6) :: role
       logical, dimension(3) :: per,act
       logical, dimension(6) :: nbE
-      real(WP) :: dx,Q,vol,Tj,Hh,Gh,HI,x
-      real(WP), dimension(3) :: xlo,st
-      real(WP), dimension(2) :: C,T,a,b,sH,sHT,dEI,Tn,Ab,bt
+      real(WP) :: dx,Q,vol,Tj,Hh,Gh,HI,x,VFc,Pj,Kc,Tlm,Tgm,dUT,E0
+      real(WP), dimension(3) :: xlo
+      real(WP), dimension(4) :: st
+      real(WP), dimension(2) :: C,T,a,b,sH,sHT,dEI,Tn,Ab,bt,beta,Srec,TB
       real(WP), dimension(2,6) :: Hf,Gf
-      real(WP), dimension(:), allocatable :: y
-      type(amrex_multifab) :: Wk,Tp,dE
+      real(WP), dimension(:), allocatable :: y,qc
+      class(relax_igmix_max_ent_finite), pointer :: rlx
+      type(amrex_multifab) :: Wk,Tp,dE,CQ
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pTL,pTG,pRHOL,pRHOG,pDiffL,pDiffG,pYg,pQ,pRT,pWk,pTp,pdE,pHQ
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pTL,pTG,pRHOL,pRHOG,pDiffL,pDiffG,pYg,pQ,pRT,pWk,pTp,pdE,pHQ,pCQ,pCurv,pU,pV,pW
       ! Finest level only, as get_heat_rate
       lvl=fs%amr%maxlvl
       dx=fs%amr%dx(lvl)
@@ -256,10 +262,28 @@ contains
       if ((act(2).and.abs(fs%amr%dy(lvl)-dx).gt.1.0e-12_WP*dx).or.(act(3).and.abs(fs%amr%dz(lvl)-dx).gt.1.0e-12_WP*dx)) call die('[apply_heat_step] requires cubic cells')
       if (fs%liq%ns.ne.1) call die('[apply_heat_step] requires a single-species liquid')
       allocate(y(nsg))
-      call fs%amr%mfab_build(lvl=lvl,mfab=Wk,ncomp=8,nover=1)
+      cpl=.false.
+      if (present(coupled)) cpl=coupled
+      nqc=fs%nQ+3
+      nullify(rlx)
+      if (cpl) then
+         allocate(qc(nqc))
+         select type (r=>fs%relax)
+         class is (relax_igmix_max_ent_finite)
+            rlx=>r
+         class default
+            call die('[apply_heat_step] coupled requires a relax_igmix_max_ent_finite relaxation model')
+         end select
+      end if
+      call fs%amr%mfab_build(lvl=lvl,mfab=Wk,ncomp=merge(10,8,cpl),nover=1)
       call fs%amr%mfab_build(lvl=lvl,mfab=Tp,ncomp=2,nover=1)
       call fs%amr%mfab_build(lvl=lvl,mfab=dE,ncomp=3,nover=0)
       call Wk%setval(0.0_WP); call Tp%setval(0.0_WP); call dE%setval(0.0_WP)
+      if (cpl) then
+         ! Stored end state of the interfacial cells (VF, qc, kinetic energy, updated flag)
+         call fs%amr%mfab_build(lvl=lvl,mfab=CQ,ncomp=nqc+3,nover=0)
+         call CQ%setval(0.0_WP)
+      end if
       st=0.0_WP
       ! Phase heat capacities, conductivities and temperatures of the valid cells, with ghosts from the neighbouring boxes
       cell_state: block
@@ -294,6 +318,7 @@ contains
       end block cell_state
       ! Lower bound of the receiver weight of each interfacial cell, from the faces it owns and its exchange
       weights: block
+         if (cpl) exit weights
          call fs%amr%mfiter_build(lvl,mfi)
          do while (mfi%next())
             pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
@@ -329,6 +354,39 @@ contains
          call fs%amr%mfiter_destroy(mfi)
          call Wk%fill_boundary(fs%amr%geom(lvl))
       end block weights
+      ! Coupled: weight beta of the start temperature in the end temperature of each interfacial cell (tex: cf_beta, from its own faces) and the
+      ! sum of the uncapped conductances it receives, columns 7:8 and 9:10
+      weights_coupled: block
+         if (.not.cpl) exit weights_coupled
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+            pWk=>Wk%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pCurv=>fs%curv%dataptr(mfi)
+            pU=>fs%U%mf(lvl)%dataptr(mfi); pV=>fs%V%mf(lvl)%dataptr(mfi); pW=>fs%W%mf(lvl)%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.interfacial(i,j,k)) cycle
+               ic=[i,j,k]
+               C=pWk(i,j,k,1:2)
+               if (max(C(1),C(2)).le.0.0_WP) cycle
+               call gather_faces(ic,C)
+               sH=0.0_WP; Srec=0.0_WP
+               do m=1,nf
+                  do kk=1,2
+                     if (role(kk,m).eq.1.or.role(kk,m).eq.3) sH(kk)=sH(kk)+Hf(kk,m)
+                     if (role(kk,m).eq.2) Srec(kk)=Srec(kk)+Hf(kk,m)
+                  end do
+               end do
+               call cell_qc(i,j,k,VFc,qc,Pj,Kc)
+               call rlx%coupled_face_beta(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,dt=dt,beta=beta,ierr=ierc)
+               if (ierc.ne.0) beta=0.0_WP
+               pWk(i,j,k,7:8)=max(beta,0.0_WP)
+               pWk(i,j,k,9:10)=Srec
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+         call Wk%fill_boundary(fs%amr%geom(lvl))
+      end block weights_coupled
       ! Pass 1: interfacial cells, conduction implicit through the faces to pure cells, then the exchange
       ! Step A: interfacial cells, owned faces implicit (neighbour at its start temperature), then the exchange
       pass_interfacial: block
@@ -337,6 +395,10 @@ contains
             pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
             pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi)
             if (present(heat)) pHQ=>heat%mf(lvl)%dataptr(mfi)
+            if (cpl) then
+               pQ=>fs%Q%mf(lvl)%dataptr(mfi); pCurv=>fs%curv%dataptr(mfi); pCQ=>CQ%dataptr(mfi)
+               pU=>fs%U%mf(lvl)%dataptr(mfi); pV=>fs%V%mf(lvl)%dataptr(mfi); pW=>fs%W%mf(lvl)%dataptr(mfi)
+            end if
             bx=mfi%tilebox()
             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
                if (present(heat)) pHQ(i,j,k,1)=0.0_WP
@@ -355,13 +417,45 @@ contains
                      if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
                      Gh=Hf(kk,m)
                      if (role(kk,m).eq.1) then
-                        Gh=min(Hf(kk,m),pWk(nbc(1,m),nbc(2,m),nbc(3,m),6+kk)*pWk(nbc(1,m),nbc(2,m),nbc(3,m),kk)/(2.0_WP*real(dim,WP)))
+                        if (cpl) then
+                           Gh=Hf(kk,m)*rec_cap(nbc(:,m),kk)
+                        else
+                           Gh=min(Hf(kk,m),pWk(nbc(1,m),nbc(2,m),nbc(3,m),6+kk)*pWk(nbc(1,m),nbc(2,m),nbc(3,m),kk)/(2.0_WP*real(dim,WP)))
+                        end if
                      end if
                      Gf(kk,m)=Gh
                      Tj=pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)
                      sH(kk)=sH(kk)+Gh; sHT(kk)=sHT(kk)+Gh*Tj
                   end do
                end do
+               ! Coupled: the exchange and the owned faces inside the cell step; on failure the start state and the explicit face heats
+               if (cpl) then
+                  TB=T
+                  do kk=1,2
+                     if (sH(kk).gt.0.0_WP) TB(kk)=sHT(kk)/sH(kk)
+                  end do
+                  call cell_qc(i,j,k,VFc,qc,Pj,Kc)
+                  call rlx%coupled_face_step(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,TBl=TB(1),TBg=TB(2),dt=dt,Tlm=Tlm,Tgm=Tgm,dUT=dUT,ierr=ierc)
+                  if (ierc.eq.0) then
+                     pTp(i,j,k,1:2)=[Tlm,Tgm]
+                     pdE(i,j,k,1:2)=0.0_WP
+                     pdE(i,j,k,3)=dUT
+                     st(2)=st(2)+dUT*vol
+                     pCQ(i,j,k,1)=VFc; pCQ(i,j,k,2:nqc+1)=qc; pCQ(i,j,k,nqc+2)=Kc; pCQ(i,j,k,nqc+3)=1.0_WP
+                  else
+                     dEI=0.0_WP
+                     do m=1,nf
+                        do kk=1,2
+                           if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
+                           dEI(kk)=dEI(kk)+Gf(kk,m)*(pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)-T(kk))
+                        end do
+                     end do
+                     pdE(i,j,k,1:2)=dEI
+                     pdE(i,j,k,3)=0.0_WP
+                     st(4)=st(4)+1.0_WP
+                  end if
+                  cycle
+               end if
                ! Heat capacities with the implicit face terms and the right-hand sides; exchange in closed form
                Q=0.0_WP; Tn=T
                do kk=1,2
@@ -406,7 +500,11 @@ contains
                do m=1,nf
                   do kk=1,2
                      if (role(kk,m).ne.2) cycle
-                     Gh=min(Hf(kk,m),pWk(i,j,k,6+kk)*C(kk)/(2.0_WP*real(dim,WP)))
+                     if (cpl) then
+                        Gh=Hf(kk,m)*rec_cap(ic,kk)
+                     else
+                        Gh=min(Hf(kk,m),pWk(i,j,k,6+kk)*C(kk)/(2.0_WP*real(dim,WP)))
+                     end if
                      pdE(i,j,k,kk)=pdE(i,j,k,kk)+Gh*(pTp(nbc(1,m),nbc(2,m),nbc(3,m),kk)-pWk(i,j,k,4+kk))
                   end do
                end do
@@ -437,6 +535,8 @@ contains
                      end do
                   end do
                end if
+               ! Coupled interfacial cells are written back after the pass, with the classification of the start state held
+               if (cpl.and.interfacial(i,j,k)) cycle
                ! Energy transfers of the phases, and the conservation residual
                pQ(i,j,k,3)=pQ(i,j,k,3)+pdE(i,j,k,1)
                pQ(i,j,k,4)=pQ(i,j,k,4)+pdE(i,j,k,2)
@@ -451,13 +551,68 @@ contains
          end do
          call fs%amr%mfiter_destroy(mfi)
       end block pass_pure
-      call MPI_ALLREDUCE(MPI_IN_PLACE,st,3,MPI_REAL_WP,MPI_SUM,fs%amr%comm,ierr)
+      ! Coupled: interfacial cells take the stored end state (tex: cf_cl_update) and the heats received through their faces
+      write_back: block
+         if (.not.cpl) exit write_back
+         call fs%amr%mfiter_build(lvl,mfi)
+         do while (mfi%next())
+            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pdE=>dE%dataptr(mfi); pCQ=>CQ%dataptr(mfi)
+            bx=mfi%tilebox()
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.interfacial(i,j,k)) cycle
+               E0=pQ(i,j,k,3)+pQ(i,j,k,4)
+               if (pCQ(i,j,k,nqc+3).gt.0.0_WP) then
+                  ! The layout of apply_relax_splitremix: masses and species, the kinetic energy to the phases by their new mass shares
+                  qc=pCQ(i,j,k,2:nqc+1)
+                  pVF(i,j,k,1)=pCQ(i,j,k,1)
+                  pQ(i,j,k,1:2)=qc(1:2)
+                  pQ(i,j,k,5:fs%nQ)=qc(8:)
+                  pQ(i,j,k,3:4)=qc(3:4)+max(qc(1:2),0.0_WP)/max(sum(max(qc(1:2),0.0_WP)),fs%rho_floor)*pCQ(i,j,k,nqc+2)
+               end if
+               pQ(i,j,k,3)=pQ(i,j,k,3)+pdE(i,j,k,1)
+               pQ(i,j,k,4)=pQ(i,j,k,4)+pdE(i,j,k,2)
+               st(3)=st(3)+(pQ(i,j,k,3)+pQ(i,j,k,4)-E0)*vol
+            end do; end do; end do
+         end do
+         call fs%amr%mfiter_destroy(mfi)
+      end block write_back
+      call MPI_ALLREDUCE(MPI_IN_PLACE,st,4,MPI_REAL_WP,MPI_SUM,fs%amr%comm,ierr)
       if (present(stats)) stats=st
       call amrex_multifab_destroy(Wk); call amrex_multifab_destroy(Tp); call amrex_multifab_destroy(dE)
       ! Restrict and fill, as the relaxation
+      if (cpl) then
+         call amrex_multifab_destroy(CQ)
+         call fs%VF%average_down(); call fs%fill(lvl=fs%amr%maxlvl,time=time)
+      end if
       call fs%restrict_Q(time)
 
    contains
+
+      !> Receiver cap of phase kk of the interfacial cell cr (tex: cf_Hrec): the received conductances scale by min(1,beta*C/sum) of the receiver
+      real(WP) function rec_cap(cr,kk)
+         integer, dimension(3), intent(in) :: cr
+         integer, intent(in) :: kk
+         rec_cap=1.0_WP
+         if (pWk(cr(1),cr(2),cr(3),8+kk).gt.0.0_WP) rec_cap=min(1.0_WP,pWk(cr(1),cr(2),cr(3),6+kk)*pWk(cr(1),cr(2),cr(3),kk)/pWk(cr(1),cr(2),cr(3),8+kk))
+      end function rec_cap
+
+      !> State of cell (i,j,k) in the layout of the relaxation (amrmpcomp): kinetic energy removed from the phase energies, species at 8:, curvature jump
+      subroutine cell_qc(i,j,k,VFc_,qc_,Pj_,Kc_)
+         integer, intent(in) :: i,j,k
+         real(WP), intent(out) :: VFc_,Pj_,Kc_
+         real(WP), dimension(:), intent(out) :: qc_
+         real(WP), dimension(2) :: mk
+         mk=max(pQ(i,j,k,1:2),0.0_WP)
+         Kc_=0.25_WP*(max(0.5_WP*sum(pQ(i-1:i,j,k,1:2)),fs%rho_floor)*pU(i,j,k,1)**2+max(0.5_WP*sum(pQ(i:i+1,j,k,1:2)),fs%rho_floor)*pU(i+1,j,k,1)**2 &
+         &           +max(0.5_WP*sum(pQ(i,j-1:j,k,1:2)),fs%rho_floor)*pV(i,j,k,1)**2+max(0.5_WP*sum(pQ(i,j:j+1,k,1:2)),fs%rho_floor)*pV(i,j+1,k,1)**2 &
+         &           +max(0.5_WP*sum(pQ(i,j,k-1:k,1:2)),fs%rho_floor)*pW(i,j,k,1)**2+max(0.5_WP*sum(pQ(i,j,k:k+1,1:2)),fs%rho_floor)*pW(i,j,k+1,1)**2)
+         qc_=0.0_WP
+         qc_(1:2)=pQ(i,j,k,1:2)
+         qc_(3:4)=pQ(i,j,k,3:4)-mk/max(sum(mk),fs%rho_floor)*Kc_
+         qc_(8:)=pQ(i,j,k,5:fs%nQ)
+         VFc_=pVF(i,j,k,1)
+         Pj_=fs%sigma*pCurv(i,j,k,1)
+      end subroutine cell_qc
 
       !> Interfacial cell: volume fraction inside the VF band
       logical function interfacial(i,j,k)

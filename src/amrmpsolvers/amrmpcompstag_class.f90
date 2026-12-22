@@ -3738,7 +3738,7 @@ end subroutine get_cell_velocity
          integer, parameter :: kmax=16
          ! Howarth C(c) at Pr=0.7 for strain ratios c=0,0.25,..,1 (h=C*k*sqrt(D_s/nu)); Blasius f'(eta) in blasius_fp (Falkner-Skan scaling)
          real(WP), dimension(5), parameter :: Ctab=[0.49587_WP,0.47960_WP,0.47330_WP,0.47101_WP,0.47049_WP]
-         ! Interface-to-outer liquid strain phi(K) of the two-fluid counterflow, K=sqrt(mu_l/mu_g)*(rho_g/rho_l)^(1/4) (local_rates.tex)
+         ! Interface-to-outer liquid strain phi(K) of the two-fluid counterflow, K=sqrt(mu_l/mu_g)*(rho_g/rho_l)^(1/4) (relaxation_framework/refs/old_film_closure/rate_closure.tex)
          real(WP), dimension(5), parameter :: Ktab=[0.3_WP,0.66_WP,1.25_WP,3.3_WP,10.0_WP],phitab=[2.9323_WP,1.9897_WP,1.5582_WP,1.2241_WP,1.0760_WP]
          integer, dimension(3) :: c0,c1,c2,cl,ci
          integer, dimension(3,2) :: cgs

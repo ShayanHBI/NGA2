@@ -33,8 +33,9 @@ module simulation
    type(amrdata) :: HR     !< Local heat rate diagnostics per cell [Sigma,d_l,d_g,1/ell,d_eff,U_s,a,nfit,fallback,h], only with a local heat rate
    type(amrdata) :: HQ     !< Heat given by the liquid per unit volume in the heat step, only with the implicit heat step
    logical :: heat_implicit=.false.  !< Heat step: conduction through the interfacial-cell faces and the thermal exchange implicit in the cell, with the relaxation mechanical only
-   real(WP), dimension(3) :: hs=0.0_WP   !< Heat step sums [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V]
-   real(WP), target :: hs_n=0.0_WP,hs_QV=0.0_WP,hs_res=0.0_WP,hs_rel=0.0_WP
+   logical :: heat_coupled=.false.  !< Heat step coupled: the interfacial cells take the coupled step with the face conduction inside the cell (implies the implicit heat step setup)
+   real(WP), dimension(4) :: hs=0.0_WP   !< Heat step sums [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V, failed cells]
+   real(WP), target :: hs_n=0.0_WP,hs_QV=0.0_WP,hs_res=0.0_WP,hs_rel=0.0_WP,hs_fail=0.0_WP
    type(monitor) :: hsfile
    integer :: heat_rate=0  !< Heat rate: 0 fixed (R_T/tau_T from the inputs and the film model), HR_RESOLVED or HR_MODELED (local, from the interface geometry), HR_INST (R_T=huge)
    integer, parameter :: HR_INST=-1
@@ -654,6 +655,7 @@ contains
          use string, only: itoa
          character(len=str_medium) :: dom,fname,tag
          real(WP) :: L_dom,cpd_r
+         character(len=str_medium) :: hstep
          call param_read('Dimension',ndim,default=2)
          if (ndim.ne.2.and.ndim.ne.3) call die('Dimension must be 2 or 3')
          call param_read('Base nx',amr%nx)
@@ -701,6 +703,14 @@ contains
             case ('resolved'); tag='res'
             case ('modeled'); tag='mod'
             case default; call die('Dimension 3 requires Heat rate inst, resolved or modeled')
+            end select
+            ! Heat step label: off, imp (implicit) or cf (coupled)
+            call param_read('Heat step',hstep,default='off')
+            select case (trim(hstep))
+            case ('off');      tag=trim(tag)//'_off'
+            case ('implicit'); tag=trim(tag)//'_imp'
+            case ('coupled');  tag=trim(tag)//'_cf'
+            case default; call die('Heat step must be off, implicit or coupled')
             end select
             case_name='Re'//trim(itoa(nint(Reynolds)))//'_cpd'//trim(itoa(nint(cpd_r)))//'_'//trim(tag)
             if (iso) case_name=trim(case_name)//'_iso'
@@ -905,16 +915,17 @@ contains
             end select
             if (heat_rate.ne.0.and.fs%film_model.ne.film_off) call die('Heat rate resolved/modeled requires Film model off')
             if (heat_rate.gt.0.and..not.fs%calculate_curv) call die('Heat rate resolved/modeled requires the surface density (calculate_curv)')
-            ! Heat step: off (default) or implicit
+            ! Heat step: off (default), implicit or coupled
             call param_read('Heat step',heat,default='off')
             select case (trim(heat))
             case ('off');      heat_implicit=.false.
             case ('implicit'); heat_implicit=.true.
-            case default; call die('Heat step must be off or implicit')
+            case ('coupled');  heat_implicit=.true.; heat_coupled=.true.
+            case default; call die('Heat step must be off, implicit or coupled')
             end select
-            if (heat_implicit.and.heat_rate.eq.0) call die('Heat step implicit requires Heat rate inst, resolved or modeled')
-            if (heat_rate.eq.HR_INST.and..not.heat_implicit) call die('Heat rate inst requires Heat step implicit')
-            if (ndim.eq.3.and..not.heat_implicit) call die('Dimension 3 requires Heat step implicit')
+            if (heat_implicit.and.heat_rate.eq.0) call die('Heat step implicit or coupled requires Heat rate inst, resolved or modeled')
+            if (heat_rate.eq.HR_INST.and..not.heat_implicit) call die('Heat rate inst requires Heat step implicit or coupled')
+            if (ndim.eq.3.and..not.heat_implicit) call die('Dimension 3 requires Heat step implicit or coupled')
             if (ndim.eq.3.and.dump_cells) call die('Interfacial cell dump is 2D only')
          end block heat_rate_mode
          ! Edge viscosity of the shear stresses
@@ -946,6 +957,10 @@ contains
             relax_model%R_T=0.0_WP; relax_model%R_C=0.0_WP; relax_model%tau_T=-1.0_WP; relax_model%tauC=-1.0_WP
             tauC_is_dt=.false.; tauT_is_dt=.false.
             call log('[Heat step] implicit: the relaxation is mechanical only (R_T=R_C=0, tau keys ignored), R_T goes to the heat step')
+            if (heat_coupled) then
+               fs%relax_whole_cell=.true.
+               call log('[Heat step] coupled: the interfacial cells take the exchange and the face conduction in one step, relax_whole_cell')
+            end if
          end block implicit_heat_step
          fs%user_init=>drop_init
          fs%user_bc=>inlet_state
@@ -1287,6 +1302,7 @@ contains
             call hsfile%add_column(hs_QV,'Sum Q V')
             call hsfile%add_column(hs_res,'Residual')
             call hsfile%add_column(hs_rel,'Relative residual')
+            if (heat_coupled) call hsfile%add_column(hs_fail,'Failed cells')
             if (.not.app) call hsfile%write()
          end if
       end block create_monitors
@@ -1396,7 +1412,7 @@ contains
                end if
                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
                call set_heat_rate()
-               call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs)
+               call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled)
                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
                call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
             else
@@ -1424,7 +1440,7 @@ contains
 
          ! Heat step monitor of the end-of-step sub-iteration
          if (heat_implicit) then
-            hs_n=hs(1); hs_QV=hs(2); hs_res=hs(3); hs_rel=hs(3)/max(abs(hs(2)),tiny(1.0_WP))
+            hs_n=hs(1); hs_QV=hs(2); hs_res=hs(3); hs_rel=hs(3)/max(abs(hs(2)),tiny(1.0_WP)); hs_fail=hs(4)
             call hsfile%write()
          end if
 
