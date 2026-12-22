@@ -3,7 +3,7 @@ module simulation
    use precision,              only: WP
    use string,                 only: str_medium
    use amrgrid_class,          only: amrgrid
-   use amrmpcompstag_class,    only: amrmpcompstag
+   use amrmpcomp_class,        only: amrmpcomp
    use amrviz_class,           only: amrviz
    use amrdata_class,          only: amrdata
    use timetracker_class,      only: timetracker
@@ -24,7 +24,7 @@ module simulation
 
    !> Timetracker and staggered compressible multiphase solver
    type(timetracker) :: time
-   type(amrmpcompstag), target :: fs
+   type(amrmpcomp), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach,Tmix,Rmix
    type(amrdata) :: R_T    !< Thermal rate per cell [W m^-3 K^-1]
    type(amrdata) :: tau_T  !< Thermal relaxation time per cell [s]
@@ -360,8 +360,8 @@ contains
       use amrex_amr_module,    only: amrex_boxarray,amrex_distromap,amrex_mfiter,amrex_box
       use amrex_amr_module,    only: amrex_mfiter_build,amrex_mfiter_destroy
       use mms_geom,            only: initialize_volume_moments
-      use amrmpcompstag_class, only: VFlo
-      class(amrmpcompstag), intent(inout) :: solver
+      use amrmpcomp_class, only: VFlo
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(amrex_boxarray), intent(in) :: ba
@@ -463,7 +463,7 @@ contains
    !> Inflow boundary at x-lo: free-stream gas velocity, density and total energy
    subroutine inlet_state(solver,lvl,time,face,bx,comp,p)
       use amrex_amr_module, only: amrex_box
-      class(amrmpcompstag), intent(inout) :: solver
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       integer, intent(in) :: face
@@ -503,7 +503,7 @@ contains
       use iso_c_binding,    only: c_ptr,c_char
       use amrex_amr_module, only: amrex_mfiter,amrex_box,amrex_tagboxarray
       use amrgrid_class,    only: SETtag
-      class(amrmpcompstag), intent(inout) :: solver
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(c_ptr), intent(in) :: tags_ptr
@@ -879,7 +879,7 @@ contains
       ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module, only: amrex_bc_ext_dir,amrex_bc_foextrap,amrex_bc_reflect_even,amrex_bc_reflect_odd
-         use amrmpcompstag_class, only: BC_GAS,BC_REFLECT,film_off,film_bl,film_strain,film_hybrid,visc_edge_arithmetic,visc_edge_harmonic
+         use amrmpcomp_class, only: BC_GAS,BC_REFLECT,film_off,film_bl,film_strain,film_hybrid,visc_edge_arithmetic,visc_edge_harmonic
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
          character(len=str_medium) :: film,visc_edge
          ! Assign materials
@@ -1056,7 +1056,7 @@ contains
 
       ! Initialize regridding
       init_regridding: block
-         use amrmpcompstag_class, only: film_off
+         use amrmpcomp_class, only: film_off
          ! KnapSack load balancing
          amr%lb_strat=1
          ! Create regridding event
@@ -1329,7 +1329,7 @@ contains
 
       ! Interfacial-cell dump of the initial field, relaxed once with the first-step dt
       initial_dump: block
-         use amrmpcompstag_class, only: film_off
+         use amrmpcomp_class, only: film_off
          if (dump_cells) then
             call diag_before()
             if (fs%film_model.ne.film_off) then; call R_T%setval(val=0.0_WP); call tau_T%setval(val=0.0_WP); end if
@@ -1348,7 +1348,7 @@ contains
 
    !> Perform an NGA2 simulation
    subroutine simulation_run
-      use amrmpcompstag_class, only: film_off
+      use amrmpcomp_class, only: film_off
       use interface_heat_rate, only: apply_heat_step
       implicit none
 
@@ -1548,7 +1548,7 @@ contains
       use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
       use parallel,            only: MPI_REAL_WP
       use mathtools,           only: Pi
-      use amrmpcompstag_class, only: VFlo,VFhi,film_off
+      use amrmpcomp_class, only: VFlo,VFhi,film_off
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pC,pQ,pSD,pPLIC,pCL,pCG,pR,pU,pV,pVF,pPL,pFD,pHQ
@@ -1685,7 +1685,7 @@ contains
       use amrex_interface,  only: amrmask_make_fine
       use mpi_f08,          only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
       use parallel,         only: MPI_REAL_WP
-      use amrmpcompstag_class, only: VFlo
+      use amrmpcomp_class, only: VFlo
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       type(amrex_imultifab) :: mask

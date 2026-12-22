@@ -3,7 +3,7 @@ module simulation
    use precision,              only: WP
    use string,                 only: str_medium
    use amrgrid_class,          only: amrgrid
-   use amrmpcompstag_class,    only: amrmpcompstag
+   use amrmpcomp_class,        only: amrmpcomp
    use amrviz_class,           only: amrviz
    use amrdata_class,          only: amrdata
    use timetracker_class,      only: timetracker
@@ -23,7 +23,7 @@ module simulation
 
    !> Timetracker and staggered compressible multiphase solver
    type(timetracker) :: time
-   type(amrmpcompstag), target :: fs
+   type(amrmpcomp), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
 
    !> Previous sub-iterate, for the convergence monitor
@@ -153,8 +153,8 @@ contains
       use amrex_amr_module,    only: amrex_boxarray,amrex_distromap,amrex_mfiter,amrex_box
       use amrex_amr_module,    only: amrex_mfiter_build,amrex_mfiter_destroy
       use mms_geom,            only: initialize_volume_moments
-      use amrmpcompstag_class, only: VFlo
-      class(amrmpcompstag), intent(inout) :: solver
+      use amrmpcomp_class, only: VFlo
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(amrex_boxarray), intent(in) :: ba
@@ -204,7 +204,7 @@ contains
       use amrex_amr_module, only: amrex_mfiter,amrex_box,amrex_tagboxarray
       use amrgrid_class,    only: SETtag
       use amrtag,           only: lap_error,grd_error
-      class(amrmpcompstag), intent(inout) :: solver
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(c_ptr), intent(in) :: tags_ptr
@@ -263,7 +263,7 @@ contains
 
       ! Determine case name from relaxation type
       call param_read('Relaxation type',relaxation_type)
-      case_name='dodecane_stag_relax_'//trim(relaxation_type)
+      case_name='dodecane_relax_'//trim(relaxation_type)
 
       ! Initialize AMR grid: tube along x; a single-cell y or z direction is one finest cell thick
       create_amrgrid: block
@@ -370,7 +370,7 @@ contains
       ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module,     only: amrex_bc_foextrap
-         use amrmpcompstag_class,  only: BC_LIQ,BC_GAS
+         use amrmpcomp_class,      only: BC_LIQ,BC_GAS
          use messager,             only: log
          use string,               only: str_long
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax

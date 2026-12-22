@@ -1,4 +1,4 @@
-!> AMR compressible dodecane liquid-vapor shock tube (Pelanti 2022, Sec. 8.2.2), pure phases on either side
+!> AMR compressible dodecane liquid-vapor shock tube (Pelanti 2022, Sec. 8.2.2) with the staggered solver, pure phases on either side
 module simulation
    use precision,              only: WP
    use string,                 only: str_medium
@@ -12,7 +12,7 @@ module simulation
    use amrio_class,            only: amrio
    use nasg_class,             only: nasg
    use igmix_class,            only: igmix
-   use relax_igmix_nasg_finite_class, only: relax_igmix_nasg_finite
+   use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
    implicit none
    private
 
@@ -21,10 +21,13 @@ module simulation
    !> AMR grid
    type(amrgrid), target :: amr
 
-   !> Timetracker and compressible multiphase solver
+   !> Timetracker and staggered compressible multiphase solver
    type(timetracker) :: time
    type(amrmpcomp), target :: fs
-   type(amrdata) :: dQdt,Umag,Mach
+   type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
+
+   !> Previous sub-iterate, for the convergence monitor
+   type(amrdata) :: Qprev,rhoUprev
 
    !> Visualization
    type(event) :: viz_evt
@@ -42,29 +45,34 @@ module simulation
    integer  :: restart_step
 
    !> Simulation monitoring
-   type(monitor) :: mfile,consfile,cflfile,gridfile,tfile,rescfile
-   !> Relaxation-model census (relax_model%acc reduced across ranks for the rescue monitor)
-   real(WP) :: quad_n=0.0_WP,swap_n=0.0_WP,flr_n=0.0_WP,flr_e=0.0_WP,stuck_n=0.0_WP
+   type(monitor) :: mfile,consfile,cflfile,gridfile,tfile,cvgfile
+
+   !> Sub-iteration convergence: max over components of |X^{k+1}-X^k|/|X^{k+1}| (L-infinity)
+   real(WP) :: cvgQ,cvgU
+
+   !> Mixture total energy, the sum of the phasic total energies
+   real(WP) :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP
 
    !> Materials
    type(nasg),  target :: liquid
    type(igmix), target :: gas
 
    !> Relaxation model
-   type(relax_igmix_nasg_finite), target :: relax_model
+   type(relax_igmix_nasg_max_ent_finite), target :: relax_model
    character(len=str_medium) :: relaxation_type,case_name
-   integer :: nsteps_diag                            !< diag run: bounded number of steps (-1 = unlimited)
 
    !> Flow parameters
    real(WP) :: pL0,rhoL0,eL0          !< Left liquid pressure, density and specific internal energy
    real(WP) :: pV0,rhoV0,eV0          !< Right vapor pressure, density and specific internal energy
    real(WP) :: x0                     !< Initial discontinuity location
+   real(WP) :: wramp                  !< Width in cells of the liquid pressure ramp toward x0 along the left isentrope (0: sharp)
 
    !> Transport properties (constant) and subgrid models
    real(WP) :: muL,muG                !< Dynamic viscosities
    real(WP) :: kL,kG                  !< Thermal conductivities
    real(WP) :: Cartif                 !< Artificial bulk viscosity coefficient (0: off)
    real(WP) :: Cvisc                  !< Artificial shear-to-bulk viscosity ratio
+   real(WP) :: max_visc_cfl           !< Viscous CFL clipping of the artificial viscosity
    logical  :: use_vreman             !< Vreman SGS model
 
    !> Relaxation is skipped before this time
@@ -75,63 +83,7 @@ module simulation
    real(WP) :: P_tag=huge(1.0_WP)
    real(WP) :: Ducros_tag=huge(1.0_WP)
 
-   !> debug: line probe along x (j=k=0)
-   integer  :: probe_ilo,probe_ihi,probe_stride ! debug
-   real(WP) :: probe_t0 ! debug
-
 contains
-
-
-   !> debug: one CSV row per cell i in [probe_ilo,probe_ihi] (j=k=0) at a pipeline stage, every probe_stride steps from probe_t0
-   subroutine probe_line(label)
-      use amrex_amr_module, only: amrex_mfiter,amrex_box
-      implicit none
-      character(len=*), intent(in) :: label
-      integer :: lvl,i
-      type(amrex_mfiter) :: mfi
-      type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pQ,pU,pSub,pPLs,pPGs
-      real(WP) :: VFc,RHOL,RHOG,PL,PG,TL,TG,Yv
-      integer, save :: iunit
-      logical, save :: opened=.false.
-      character(len=32) :: fname
-      if (probe_ihi.lt.probe_ilo.or.time%t.lt.probe_t0) return
-      if (mod(time%n,probe_stride).ne.0) return
-      if (.not.opened) then
-         opened=.true.
-         write(fname,'("probe_r",i0,".csv")') amr%rank
-         open(newunit=iunit,file=trim(fname),status='replace',action='write')
-         write(iunit,'(a)') 'label,n,t,i,VF,Q1,Q2,Q3,Q4,Q5,Q8,Uface_lo,Uface_hi,Ucell,RHOL,RHOG,PL,PG,TL,TG,subVF_lo,subVF_hi,PLs,PGs'
-      end if
-      lvl=amr%maxlvl
-      call amr%mfiter_build(lvl,mfi)
-      do while (mfi%next())
-         pVF=>fs%VF%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pU=>fs%U%mf(lvl)%dataptr(mfi)
-         pSub=>fs%subVF%dataptr(mfi); pPLs=>fs%PL%mf(lvl)%dataptr(mfi); pPGs=>fs%PG%mf(lvl)%dataptr(mfi)
-         bx=mfi%tilebox()
-         if (bx%lo(2).gt.0.or.bx%hi(2).lt.0.or.bx%lo(3).gt.0.or.bx%hi(3).lt.0) cycle
-         do i=max(probe_ilo,bx%lo(1)),min(probe_ihi,bx%hi(1))
-            VFc=pVF(i,0,0,1)
-            RHOL=0.0_WP; RHOG=0.0_WP; PL=0.0_WP; PG=0.0_WP; TL=0.0_WP; TG=0.0_WP
-            if (VFc.gt.0.0_WP.and.pQ(i,0,0,1).gt.0.0_WP) then
-               RHOL=pQ(i,0,0,1)/VFc
-               PL=fs%liq%get_p_from_rho_e(rho=RHOL,e=pQ(i,0,0,3)/pQ(i,0,0,1),y=[1.0_WP])
-               TL=fs%liq%get_T_from_rho_e(rho=RHOL,e=pQ(i,0,0,3)/pQ(i,0,0,1),y=[1.0_WP])
-            end if
-            if (VFc.lt.1.0_WP.and.pQ(i,0,0,2).gt.0.0_WP) then
-               RHOG=pQ(i,0,0,2)/(1.0_WP-VFc)
-               Yv=max(0.0_WP,min(pQ(i,0,0,8)/pQ(i,0,0,2),1.0_WP))
-               PG=fs%gas%get_p_from_rho_e(rho=RHOG,e=pQ(i,0,0,4)/pQ(i,0,0,2),y=[Yv,1.0_WP-Yv])
-               TG=fs%gas%get_T_from_rho_e(rho=RHOG,e=pQ(i,0,0,4)/pQ(i,0,0,2),y=[Yv,1.0_WP-Yv])
-            end if
-            write(iunit,'(a,",",i0,",",es16.8,",",i0,20(",",es16.8))') trim(label),time%n,time%t,i,VFc,pQ(i,0,0,1),pQ(i,0,0,2), &
-            &  pQ(i,0,0,3),pQ(i,0,0,4),pQ(i,0,0,5),pQ(i,0,0,8),pU(i,0,0,1),pU(i+1,0,0,1),pQ(i,0,0,5)/max(pQ(i,0,0,1)+pQ(i,0,0,2),tiny(1.0_WP)), &
-            &  RHOL,RHOG,PL,PG,TL,TG,pSub(i,0,0,1),pSub(i,0,0,2),pPLs(i,0,0,1),pPGs(i,0,0,1)
-         end do
-      end do
-      call amr%mfiter_destroy(mfi)
-      flush(iunit)
-   end subroutine probe_line
 
    !> Compute viscosities and heat diffusivities: constant phasic values, harmonic VF blend for viscosity
    subroutine get_viscosities()
@@ -149,7 +101,7 @@ contains
             pBeta=>fs%beta%mf(lvl)%dataptr(mfi)
             pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi)
             pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
-            bx=mfi%growntilebox(fs%nover)
+            bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng))
             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
                pVisc(i,j,k,1)=1.0_WP/(pVF(i,j,k,1)/max(muL,myeps)+(1.0_WP-pVF(i,j,k,1))/max(muG,myeps))
                pBeta(i,j,k,1)=0.0_WP
@@ -169,12 +121,39 @@ contains
       G=x0-xyz(1)
    end function planar_levelset
 
-   !> User init callback: liquid left of x0, pure vapor right of it, at rest; VF and barycenters from the planar levelset
+   !> Liquid density and specific internal energy at x: the left state, or with a ramp the left-state isentrope at the tanh pressure
+   subroutine liquid_ramp_state(x,dx,rho,e)
+      real(WP), intent(in) :: x,dx
+      real(WP), intent(out) :: rho,e
+      real(WP) :: p,T0,s0,Ta,Tb,Tm
+      integer :: it
+      if (wramp.le.0.0_WP) then
+         rho=rhoL0; e=eL0
+         return
+      end if
+      p=pV0+(pL0-pV0)*0.5_WP*(1.0_WP-tanh((x-x0)/(wramp*dx)))
+      T0=liquid%get_T_from_p_rho(p=pL0,rho=rhoL0,y=[1.0_WP])
+      s0=liquid%get_s_from_p_T(p=pL0,T=T0,y=[1.0_WP])
+      ! Bisection in ln(T) for s(p,T)=s0 (s increases with T at fixed p)
+      Ta=1.0e-2_WP*T0; Tb=1.0e2_WP*T0
+      do it=1,100
+         Tm=sqrt(Ta*Tb)
+         if (liquid%get_s_from_p_T(p=p,T=Tm,y=[1.0_WP]).gt.s0) then
+            Tb=Tm
+         else
+            Ta=Tm
+         end if
+      end do
+      rho=liquid%get_rho_from_p_T(p=p,T=sqrt(Ta*Tb),y=[1.0_WP])
+      e=liquid%get_e_from_p_rho(p=p,rho=rho,y=[1.0_WP])
+   end subroutine liquid_ramp_state
+
+   !> User init callback: liquid left of x0, pure vapor right of it, at rest (internal energies; total energies set after init)
    subroutine shocktube_init(solver,lvl,time,ba,dm)
-      use amrex_amr_module, only: amrex_boxarray,amrex_distromap,amrex_mfiter,amrex_box
-      use amrex_amr_module, only: amrex_mfiter_build,amrex_mfiter_destroy
-      use mms_geom,         only: initialize_volume_moments
-      use amrmpcomp_class,  only: VFlo
+      use amrex_amr_module,    only: amrex_boxarray,amrex_distromap,amrex_mfiter,amrex_box
+      use amrex_amr_module,    only: amrex_mfiter_build,amrex_mfiter_destroy
+      use mms_geom,            only: initialize_volume_moments
+      use amrmpcomp_class, only: VFlo
       class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
@@ -184,7 +163,7 @@ contains
       type(amrex_box) :: bx
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pVF,pCL,pCG
       real(WP), dimension(3) :: BL,BG
-      real(WP) :: dx,dy,dz,myVF
+      real(WP) :: dx,dy,dz,myVF,rhoL,eL
       integer :: i,j,k
       integer, parameter :: nref=3
       dx=solver%amr%dx(lvl); dy=solver%amr%dy(lvl); dz=solver%amr%dz(lvl)
@@ -206,13 +185,14 @@ contains
                pCL(i,j,k,:)=BL
                pCG(i,j,k,:)=BG
             end if
-            ! Each phase at its own initial state, weighted by its volume fraction
+            ! Each phase at its own initial state, weighted by its volume fraction; the gas is pure vapor
+            call liquid_ramp_state(x=solver%amr%xlo+(real(i,WP)+0.5_WP)*dx,dx=dx,rho=rhoL,e=eL)
             pQ(i,j,k,:)=0.0_WP
-            pQ(i,j,k,1)=myVF*rhoL0
-            pQ(i,j,k,3)=myVF*rhoL0*eL0
+            pQ(i,j,k,1)=myVF*rhoL
+            pQ(i,j,k,3)=myVF*rhoL*eL
             pQ(i,j,k,2)=(1.0_WP-myVF)*rhoV0
             pQ(i,j,k,4)=(1.0_WP-myVF)*rhoV0*eV0
-            pQ(i,j,k,8)=(1.0_WP-myVF)*rhoV0
+            pQ(i,j,k,solver%Yg_lo)=(1.0_WP-myVF)*rhoV0
          end do; end do; end do
       end do
       call amrex_mfiter_destroy(mfi)
@@ -232,10 +212,10 @@ contains
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       character(kind=c_char), dimension(:,:,:,:), contiguous, pointer :: tagarr
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pPL,pVF,pUVW,pC
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pPL,pVF,pU,pV,pW,pC
       real(WP) :: dxi,dyi,dzi,delta
       real(WP) :: rho_cc,rho_xp,rho_xm,rho_yp,rho_ym,rho_zp,rho_zm
-      real(WP) :: divu,vortx,vorty,vortz,vort,Ducros,Deps
+      real(WP) :: divu,Ducros,Deps
       integer :: i,j,k
       real(WP), parameter :: Reps=1.0e-2_WP
       real(WP), parameter :: Peps=1.0e-2_WP
@@ -246,11 +226,13 @@ contains
       call solver%amr%mfiter_build(lvl,mfi)
       do while (mfi%next())
          tagarr=>tags%dataPtr(mfi)
-         pQ  =>solver%Q%mf(lvl)%dataptr(mfi)
-         pPL =>solver%PL%mf(lvl)%dataptr(mfi)
-         pVF =>solver%VF%mf(lvl)%dataptr(mfi)
-         pUVW=>solver%UVW%mf(lvl)%dataptr(mfi)
-         pC  =>solver%C%mf(lvl)%dataptr(mfi)
+         pQ =>solver%Q%mf(lvl)%dataptr(mfi)
+         pPL=>solver%PL%mf(lvl)%dataptr(mfi)
+         pVF=>solver%VF%mf(lvl)%dataptr(mfi)
+         pU =>solver%U%mf(lvl)%dataptr(mfi)
+         pV =>solver%V%mf(lvl)%dataptr(mfi)
+         pW =>solver%W%mf(lvl)%dataptr(mfi)
+         pC =>solver%C%mf(lvl)%dataptr(mfi)
          bx=mfi%tilebox()
          do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
             ! Mixture density laplacian error
@@ -263,14 +245,10 @@ contains
             if (pVF(i,j,k,1).gt.0.0_WP) then
                if (grd_error(pPL(i,j,k,1),pPL(i-1,j,k,1),pPL(i+1,j,k,1),pPL(i,j-1,k,1),pPL(i,j+1,k,1),pPL(i,j,k-1,1),pPL(i,j,k+1,1),Peps).gt.P_tag) tagarr(i,j,k,1)=SETtag
             end if
-            ! Ducros compression switch
-            divu =0.5_WP*dxi*(pUVW(i+1,j,k,1)-pUVW(i-1,j,k,1))+0.5_WP*dyi*(pUVW(i,j+1,k,2)-pUVW(i,j-1,k,2))+0.5_WP*dzi*(pUVW(i,j,k+1,3)-pUVW(i,j,k-1,3))
-            vortx=0.5_WP*dyi*(pUVW(i,j+1,k,3)-pUVW(i,j-1,k,3))-0.5_WP*dzi*(pUVW(i,j,k+1,2)-pUVW(i,j,k-1,2))
-            vorty=0.5_WP*dzi*(pUVW(i,j,k+1,1)-pUVW(i,j,k-1,1))-0.5_WP*dxi*(pUVW(i+1,j,k,3)-pUVW(i-1,j,k,3))
-            vortz=0.5_WP*dxi*(pUVW(i+1,j,k,2)-pUVW(i-1,j,k,2))-0.5_WP*dyi*(pUVW(i,j+1,k,1)-pUVW(i,j-1,k,1))
-            vort=sqrt(vortx**2+vorty**2+vortz**2)
+            ! Ducros compression switch from the face velocity divergence (no vorticity in 1D)
+            divu=dxi*(pU(i+1,j,k,1)-pU(i,j,k,1))+dyi*(pV(i,j+1,k,1)-pV(i,j,k,1))+dzi*(pW(i,j,k+1,1)-pW(i,j,k,1))
             Deps=(Cduc*pC(i,j,k,1)/delta)**2
-            Ducros=divu**2/max(divu**2+vort**2+Deps,tiny(1.0_WP))
+            Ducros=divu**2/max(divu**2+Deps,tiny(1.0_WP))
             if (divu.lt.0.0_WP.and.Ducros.gt.Ducros_tag) tagarr(i,j,k,1)=SETtag
          end do; end do; end do
       end do
@@ -279,7 +257,8 @@ contains
 
    !> Initialization of problem solver
    subroutine simulation_init
-      use param, only: param_read
+      use param,    only: param_read
+      use messager, only: die
       implicit none
 
       ! Determine case name from relaxation type
@@ -318,7 +297,7 @@ contains
          real(WP) :: GammaL,PinfL,bL,CvL,qL,qpL
          real(WP) :: GammaV,CvV,qV,qpV
          real(WP) :: GammaA,CvA
-         ! Liquid liquid (NASG)
+         ! Liquid (NASG)
          call param_read('Liquid gamma',GammaL)
          call param_read('Liquid pinf',PinfL)
          call param_read('Liquid covolume',bL)
@@ -335,12 +314,15 @@ contains
          call param_read('Air cv',CvA)
          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='dodecane')
+         ! Max-ent pTg requires the unclamped NASG liquid
+         liquid%brhomax=1.0_WP
          ! Initial states: liquid on the left, pure vapor on the right
          call param_read('Left pressure',pL0)
          call param_read('Left density',rhoL0)
          call param_read('Right pressure',pV0)
          call param_read('Right density',rhoV0)
          call param_read('Interface location',x0)
+         call param_read('Interface ramp width',wramp,default=0.0_WP)
          eL0=liquid%get_e_from_p_rho(p=pL0,rho=rhoL0,y=[1.0_WP])
          eV0=gas%get_e_from_p_rho(p=pV0,rho=rhoV0,y=[1.0_WP,0.0_WP])
          ! Transport properties and subgrid models
@@ -350,11 +332,12 @@ contains
          call param_read('Gas thermal conductivity',kG,default=0.0_WP)
          call param_read('Artificial bulk viscosity coefficient',Cartif,default=0.0_WP)
          call param_read('Artificial viscosity coefficient',Cvisc,default=0.0_WP)
+         call param_read('Max viscous CFL',max_visc_cfl,default=0.5_WP)
          call param_read('Use Vreman',use_vreman,default=.false.)
          ! Log
          write(message,'("[Left liquid] p=",es12.5," rho=",es12.5," T=",es12.5," c=",es12.5)') pL0,rhoL0,liquid%get_T_from_p_rho(p=pL0,rho=rhoL0,y=[1.0_WP]),liquid%get_c_from_p_rho(p=pL0,rho=rhoL0,y=[1.0_WP]); call log(message)
          write(message,'("[Right vapor] p=",es12.5," rho=",es12.5," T=",es12.5," c=",es12.5)') pV0,rhoV0,gas%get_T_from_p_rho(p=pV0,rho=rhoV0,y=[1.0_WP,0.0_WP]),gas%get_c_from_p_rho(p=pV0,rho=rhoV0,y=[1.0_WP,0.0_WP]); call log(message)
-         write(message,'("[Discontinuity] x0=",es12.5)') x0; call log(message)
+         write(message,'("[Discontinuity] x0=",es12.5," ramp width (cells)=",es12.5)') x0,wramp; call log(message)
          call liquid%print(); call gas%print()
       end block init_eos_and_flow
 
@@ -374,46 +357,49 @@ contains
          call param_read('Max dt',time%dtmax)
          time%dt=time%dtmax
          call param_read('Max CFL',time%cflmax)
+         ! Iterative midpoint sub-iterations
+         call param_read('Subiterations',time%itmax,default=3)
+         if (time%itmax.lt.1) call die('Require at least one sub-iteration')
          if (restarted) then
             call io%get_scalar('dt',time%dt)
             time%t=restart_time
             time%n=restart_step
-            call param_read('Max steps',nsteps_diag,default=-1)
-            if (nsteps_diag.gt.0) time%nmax=restart_step+nsteps_diag   ! diag run: bounded step count
          end if
       end block initialize_timetracker
 
-      ! Initialize compressible multiphase solver
+      ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module,     only: amrex_bc_foextrap
          use amrmpcomp_class,      only: BC_LIQ,BC_GAS
-         use amrdata_class,        only: interp_face_lin
-         use messager,             only: log,die
+         use messager,             only: log
          use string,               only: str_long
-         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax,PThybrid,dbg_ilo,dbg_ihi,dbg_jlo,dbg_jhi,dbg_klo,dbg_khi
+         use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
          character(len=str_long) :: message
          real(WP) :: sigma,psat0,Tsat0
          logical :: conv
          integer :: it
-         ! Assign materials and create flow solver
-         fs%liq=>liquid; fs%gas=>gas; call fs%initialize(amr=amr,name=trim(case_name))
+         ! Assign materials
+         fs%liq=>liquid; fs%gas=>gas
+         ! Band momentum flux: CTU below the staggered phase fraction CTU alpha, MC elsewhere
+         call param_read('CTU alpha',fs%alpha_ctu,default=0.5_WP)
+         ! Relaxation and build_plic keep the transported VF
+         fs%reset_vf=.false.
+         ! Create flow solver
+         call fs%initialize(amr=amr,name=trim(case_name))
          ! Surface tension coefficient
          call param_read('Surface tension',sigma,default=0.0_WP)
          fs%sigma=sigma
-         ! Use face-linear interp if a direction is a single cell (divfree requires ratio=2 in all dirs)
-         if (amr%ny.eq.1.or.amr%nz.eq.1) fs%interp_vel=interp_face_lin
          ! Initialize relaxation model: species 1=vapor (transported), 2=air (carrier)
          call relax_model%initialize(liq=liquid,gas=gas,indV=1,indA=2)
          select case (trim(relaxation_type))
-         case ('p');        relax_model%model=Prelax
-         case ('pT');       relax_model%model=PTrelax
-         case ('pTg');      relax_model%model=PTgrelax
-         case ('pThybrid'); relax_model%model=PThybrid
-         case default; call die('[simulation_init] Relaxation type must be p, pT, pThybrid, or pTg')
+         case ('p');   relax_model%model=Prelax
+         case ('pT');  relax_model%model=PTrelax
+         case ('pTg'); relax_model%model=PTgrelax
+         case default; call die('[simulation_init] Relaxation type must be p, pT, or pTg')
          end select
          ! Relaxation start time (0: relax from the first step)
          call param_read('Relaxation start time',relax_t0,default=0.0_WP)
-         ! Finite relaxation rates (Pelanti 2022: lambda=mu, theta=vartheta, nu); omitted = instantaneous
+         ! Finite relaxation rates; omitted = instantaneous
          call param_read('Mechanical relaxation rate',relax_model%R_M,default=huge(1.0_WP))
          call param_read('Thermal relaxation rate',relax_model%R_T,default=huge(1.0_WP))
          call param_read('Chemical relaxation rate',relax_model%R_C,default=huge(1.0_WP))
@@ -429,30 +415,9 @@ contains
          call relax_model%get_Tsat(pV0,pV0,liquid%get_T_from_p_rho(p=pL0,rho=rhoL0,y=[1.0_WP]),Tsat0,conv,it)
          write(message,'("[Saturation] psat(TL0)=",es12.5," Tsat(pV0)=",es12.5," p_cav=",es12.5)') psat0,Tsat0,relax_model%p_cav
          call log(message)
-         relax_model%RHOGmin=0.0_WP
          relax_model%vol=amr%cell_vol(amr%maxlvl)
-         fs%merge_sick=100.0_WP
-         ! Floors in SI
-         fs%Pmin_liq=-0.98_WP*liquid%pinf
-         fs%Tmin_liq=250.0_WP
-         fs%Pmin_gas=1.0e-4_WP
-         fs%Tmin_gas=250.0_WP
-         relax_model%Pmin_liq=fs%Pmin_liq; relax_model%Tmin_liq=fs%Tmin_liq
-         relax_model%Pmin_gas=fs%Pmin_gas; relax_model%Tmin_gas=fs%Tmin_gas
          ! Set relaxation model for the flow solver
          fs%relax=>relax_model
-         ! debug trace box: inclusive index range the relax prints trace (empty by default)
-         call param_read('Debug ilo',dbg_ilo,default=100000000)
-         call param_read('Debug ihi',dbg_ihi,default=-100000000)
-         call param_read('Debug jlo',dbg_jlo,default=100000000)
-         call param_read('Debug jhi',dbg_jhi,default=-100000000)
-         call param_read('Debug klo',dbg_klo,default=100000000)
-         call param_read('Debug khi',dbg_khi,default=-100000000)
-         ! debug: line probe (off unless Probe ihi>=Probe ilo)
-         call param_read('Probe ilo',probe_ilo,default=1) ! debug
-         call param_read('Probe ihi',probe_ihi,default=0) ! debug
-         call param_read('Probe start time',probe_t0,default=0.0_WP) ! debug
-         call param_read('Probe stride',probe_stride,default=1) ! debug
          ! Set initial conditions
          fs%user_init=>shocktube_init
          ! Transmissive (foextrap) ends in x: liquid on the left, vapor on the right
@@ -466,9 +431,14 @@ contains
       ! Initialize workspaces
       create_workspace: block
          use amrdata_class, only: interp_none
-         call dQdt%initialize(amr,name='dQdt',ncomp=fs%nQ,ng=0,interp=interp_none); call dQdt%register()
-         call Umag%initialize(amr,name='Umag',ncomp=1    ,ng=0,interp=interp_none); call Umag%register()
-         call Mach%initialize(amr,name='Mach',ncomp=1    ,ng=0,interp=interp_none); call Mach%register()
+         call dQdt%initialize   (amr,name='dQdt'   ,ncomp=fs%nQ,ng=0,interp=interp_none); call dQdt%register()
+         call drhoUdt%initialize(amr,name='drhoUdt',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call drhoUdt%register()
+         call drhoVdt%initialize(amr,name='drhoVdt',ncomp=1,ng=0,nodal=[.false.,.true. ,.false.],interp=interp_none); call drhoVdt%register()
+         call drhoWdt%initialize(amr,name='drhoWdt',ncomp=1,ng=0,nodal=[.false.,.false.,.true. ],interp=interp_none); call drhoWdt%register()
+         call Qprev%initialize   (amr,name='Qprev'   ,ncomp=fs%nQ,ng=0,interp=interp_none); call Qprev%register()
+         call rhoUprev%initialize(amr,name='rhoUprev',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call rhoUprev%register()
+         call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
+         call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
       end block create_workspace
 
       ! Initialize regridding
@@ -483,17 +453,18 @@ contains
          if (restarted) then
             call amr%init_from_checkpoint(dirname=trim(restart_dir),time=time%t)
             call fs%restore_checkpoint(io=io,dirname=trim(restart_dir),time=time%t)
-         else
-            call amr%init_from_scratch(time=time%t)
             call fs%build_plic(time%t)
-            call fs%build_subVF()
-            call fs%get_primitive(Q=fs%Q)
-            call fs%get_face_velocity()
-            call fs%average_down_velocity(); call fs%fill_velocity(time=time%t)
+         else
+            ! Fresh start: post_regrid builds momentum from the (zero) face velocity and the primitive variables
+            call amr%init_from_scratch(time=time%t)
+            ! Phasic total energies from the internal contents written by user_init and the initial kinetic energy
+            call fs%get_total_energy(time=time%t)
+            call fs%build_plic(time%t)
          end if
          call get_viscosities()
-         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc)
+         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl)
          if (use_vreman) call fs%add_vreman(dt=time%dt)
+         call fs%get_cell_velocity()
          call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
       end block init_regridding
@@ -514,6 +485,7 @@ contains
          call viz%add_scalar(fs%RHOG,1,'RHOG')
          call viz%add_scalar(fs%PL,1,'PL')
          call viz%add_scalar(fs%PG,1,'PG')
+         call viz%add_scalar(fs%P,1,'P')
          call viz%add_scalar(fs%TL,1,'TL')
          call viz%add_scalar(fs%TG,1,'TG')
          call viz%add_scalar(fs%UVW,1,'U')
@@ -522,6 +494,7 @@ contains
          call viz%add_scalar(Umag,1,'Umag')
          call viz%add_scalar(Mach,1,'Mach')
          call viz%add_scalar(fs%Yg,1,'Yv')
+         call viz%add_scalar(fs%beta,1,'beta')
          call viz%add_surfmesh(fs%smesh,'plic')
          viz_evt=event(time=time,name='Visualization output')
          call param_read('Output period',viz_evt%tper)
@@ -530,7 +503,7 @@ contains
 
       ! Create monitors
       create_monitors: block
-         call fs%get_info()
+         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); Etot0=Etot; dEtot=0.0_WP
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          ! Create simulation monitor
          mfile=monitor(amRoot=amr%amRoot,name='simulation')
@@ -552,6 +525,8 @@ contains
          call mfile%add_column(fs%TGmin,'TGmin')
          call mfile%add_column(fs%TGmax,'TGmax')
          call mfile%add_column(fs%dPmax,'dPmax')
+         call mfile%add_column(fs%Ygmin(1),'Yvmin')
+         call mfile%add_column(fs%Ygmax(1),'Yvmax')
          call mfile%write()
          ! Create CFL monitor
          cflfile=monitor(amRoot=amr%amRoot,name='cfl')
@@ -561,6 +536,7 @@ contains
          call cflfile%add_column(fs%CFLc_x,'CFLc_x')
          call cflfile%add_column(fs%CFLa_x,'CFLa_x')
          call cflfile%add_column(fs%CFLv_x,'CFLv_x')
+         call cflfile%add_column(fs%CFLp  ,'CFLp'  )
          call cflfile%add_column(fs%CFLst ,'CFLst' )
          call cflfile%write()
          ! Create conservation monitor
@@ -570,10 +546,15 @@ contains
          call consfile%add_column(fs%VFint,'VFint')
          call consfile%add_column(fs%Qint(1),'Liquid Mass')
          call consfile%add_column(fs%Qint(2),'Gas Mass')
-         call consfile%add_column(fs%Qint(3),'Liquid IntEnergy')
-         call consfile%add_column(fs%Qint(4),'Gas IntEnergy')
-         call consfile%add_column(fs%Qint(5),'U Momentum')
+         call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
+         call consfile%add_column(fs%Qint(3),'Liquid TotEnergy')
+         call consfile%add_column(fs%Qint(4),'Gas TotEnergy')
+         call consfile%add_column(Etot,'Total energy')
+         call consfile%add_column(dEtot,'Energy drift')
+         call consfile%add_column(fs%rhoUint,'U Momentum')
          call consfile%add_column(fs%rhoKint,'Kinetic energy')
+         call consfile%add_column(fs%nvf_guard,'VF guard cells')
+         call consfile%add_column(fs%nsliver,'Sliver cells')
          call consfile%write()
          ! Create grid monitor
          gridfile=monitor(amRoot=amr%amRoot,name='grid')
@@ -590,27 +571,19 @@ contains
          call tfile%add_column(time%n,'Timestep')
          call tfile%add_column(time%t,'Time')
          call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
-         call tfile%add_column(fs%wtmax_plic,'plic_max')
+         call tfile%add_column(fs%wtmax_slflux,'slflux_max')
+         call tfile%add_column(fs%wtmax_prim,'prim_max')
          call tfile%add_column(fs%wtmax_relax,'relax_max')
          call tfile%add_column(fs%wtmax_visc,'visc_max')
-         call tfile%add_column(fs%nmixed_max,'mixed_max')
          call tfile%write()
-         ! Create rescue-census monitor (cumulative counters/amounts per mechanism)
-         rescfile=monitor(amRoot=amr%amRoot,name='rescue')
-         call rescfile%add_column(time%n,'Timestep')
-         call rescfile%add_column(time%t,'Time')
-         call rescfile%add_column(fs%resc_nl,'LiqResc n')
-         call rescfile%add_column(fs%resc_ml,'LiqResc dm')
-         call rescfile%add_column(fs%resc_el,'LiqResc dE')
-         call rescfile%add_column(fs%resc_ng,'GasResc n')
-         call rescfile%add_column(fs%resc_mg,'GasResc dm')
-         call rescfile%add_column(fs%resc_eg,'GasResc dE')
-         call rescfile%add_column(quad_n,'Quad n')
-         call rescfile%add_column(swap_n,'Swap n')
-         call rescfile%add_column(flr_n,'Floor n')
-         call rescfile%add_column(flr_e,'Floor dE')
-         call rescfile%add_column(stuck_n,'Stuck n')
-         call rescfile%write()
+         ! Create sub-iteration convergence monitor
+         cvgQ=0.0_WP; cvgU=0.0_WP
+         cvgfile=monitor(amRoot=amr%amRoot,name='convergence')
+         call cvgfile%add_column(time%n,'Timestep number')
+         call cvgfile%add_column(time%it,'Iteration')
+         call cvgfile%add_column(time%t,'Time')
+         call cvgfile%add_column(cvgQ,'dQ/Q')
+         call cvgfile%add_column(cvgU,'drhoU/rhoU')
       end block create_monitors
 
    end subroutine simulation_init
@@ -626,49 +599,59 @@ contains
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          call time%adjust_dt()
          call time%increment()
-         fs%relax_diag_step=time%n
 
          ! Remember old state
          call fs%store_old()
-         call probe_line('A0_start') ! debug
 
-         ! ======================= RK2 Stage 1: Q*=Q[n]+dt/2*dQdt(t,Q[n]) =======================
-         call fs%get_dQdt(dQdt=dQdt,dt=0.5_WP*time%dt,time=time%tmid)
-         call fs%Q%lincomb(a=1.0_WP,src1=fs%Qold,b=0.5_WP*time%dt,src2=dQdt)
-         call fs%Q%average_down(); call fs%Q%fill(time=time%tmid)
-         call probe_line('S1a_transport') ! debug
-         call fs%build_plic(time=time%t)
-         call probe_line('S1b_plic') ! debug
-         if (time%t.ge.relax_t0) call fs%apply_relax(dt=0.5_WP*time%dt,time=time%tmid)
-         call probe_line('S1c_relax') ! debug
-         call fs%get_primitive(Q=fs%Q)
-         call fs%build_subVF()
-         call fs%get_face_velocity(); call fs%average_down_velocity()
-         call fs%add_phasic_pressure(scale=0.5_WP*time%dt)
-         call fs%add_surface_tension(scale=0.5_WP*time%dt)
-         call fs%Q%average_down(); call fs%Q%fill(time=time%tmid)
-         call fs%average_down_velocity(); call fs%fill_velocity(time=time%tmid)
-         call fs%get_primitive(Q=fs%Q)
-         call probe_line('S1d_end') ! debug
-         ! ======================= RK2 Stage 2: Q[n+1]=Q[n]+dt*dQdt(t,Q*) =======================
-         call fs%get_dQdt(dQdt=dQdt,dt=time%dt,time=time%t)
-         call fs%Q%lincomb(a=1.0_WP,src1=fs%Qold,b=time%dt,src2=dQdt)
-         call fs%Q%average_down(); call fs%Q%fill(time=time%t)
-         call probe_line('S2a_transport') ! debug
-         call fs%build_plic(time=time%t)
-         call probe_line('S2b_plic') ! debug
-         if (time%t.ge.relax_t0) call fs%apply_relax(dt=time%dt,time=time%t)
-         call probe_line('S2c_relax') ! debug
-         call fs%get_primitive(Q=fs%Q)
-         call fs%build_subVF()
-         call fs%get_face_velocity(); call fs%average_down_velocity()
-         call fs%add_phasic_pressure(scale=time%dt)
-         call fs%add_surface_tension(scale=time%dt)
-         call fs%Q%average_down(); call fs%Q%fill(time=time%t)
-         call fs%average_down_velocity(); call fs%fill_velocity(time=time%t)
-         call fs%get_primitive(Q=fs%Q)
-         call probe_line('S2d_end') ! debug
-         ! ======================================================================================
+         ! Transport coefficients from the start-of-step state
+         call get_viscosities()
+         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc,max_cfl=max_visc_cfl)
+         if (use_vreman) call fs%add_vreman(dt=time%dt)
+
+         ! ======================= Iterative midpoint sub-iterations =======================
+         do while (time%it.le.time%itmax)
+
+            ! Midpoint state
+            call fs%prepare_midpoint()
+
+            ! Surface tension pressure jump on the finest-level faces
+            if (fs%sigma.gt.0.0_WP) call fs%add_surface_tension_jump()
+
+            ! RHS at the midpoint: semi-Lagrangian band transport from the old state and bulk fluxes
+            call fs%get_dQdt(dQdt=dQdt,drhoUdt=drhoUdt,drhoVdt=drhoVdt,drhoWdt=drhoWdt,dt=time%dt,time=time%t)
+
+            ! Update conserved variables from the old state
+            call Qprev%copy(src=fs%Q); call rhoUprev%copy(src=fs%rhoU)
+            call fs%Q%lincomb   (a=1.0_WP,src1=fs%Qold   ,b=time%dt,src2=dQdt)
+            call fs%rhoU%lincomb(a=1.0_WP,src1=fs%rhoUold,b=time%dt,src2=drhoUdt)
+            call fs%rhoV%lincomb(a=1.0_WP,src1=fs%rhoVold,b=time%dt,src2=drhoVdt)
+            call fs%rhoW%lincomb(a=1.0_WP,src1=fs%rhoWold,b=time%dt,src2=drhoWdt)
+            call fs%Q%average_down(); call fs%Q%fill(time=time%t)
+
+            ! Phasic total energies of the new iterate: transported internal energy, phasic work, and kinetic energy
+            call fs%get_energy(dt=time%dt,time=time%t)
+
+            ! Rebuild PLIC of the new iterate (the band sweep only uses the old PLIC)
+            call fs%build_plic(time=time%t)
+
+            ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
+            if (time%t.ge.relax_t0) call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+
+            ! Get primitive variables of the new iterate
+            call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+
+            ! Monitor convergence of the sub-iterations
+            call get_convergence()
+            call cvgfile%write()
+
+            ! Increment sub-iteration counter
+            time%it=time%it+1
+
+         end do
+         ! =================================================================================
+
+         ! Stop on nonfinite or negative state
+         call check_state()
 
          ! Regrid if event triggers
          if (regrid_evt%occurs()) then
@@ -676,17 +659,13 @@ contains
             call gridfile%write()
          end if
 
-         ! Compute viscosities and subgrid models
-         call get_viscosities()
-         if (Cartif.gt.0.0_WP) call fs%add_viscartif(dt=time%dt,Cartif=Cartif,Cvisc=Cvisc)
-         if (use_vreman) call fs%add_vreman(dt=time%dt)
-
-         ! Compute Umag and Mach number
-         call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
-         call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
-
          ! Visualization output
-         if (viz_evt%occurs()) call viz%write(time=time%t)
+         if (viz_evt%occurs()) then
+            call fs%get_cell_velocity()
+            call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
+            call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
+            call viz%write(time=time%t)
+         end if
 
          ! Checkpoint save
          if (save_evt%occurs()) then
@@ -697,21 +676,11 @@ contains
          end if
 
          ! Perform and output monitoring
-         call fs%get_info()
-         relax_census: block
-            use mpi_f08,  only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
-            use parallel, only: MPI_REAL_WP
-            real(WP), dimension(5) :: tmp
-            integer :: ierr
-            tmp=relax_model%acc
-            call MPI_ALLREDUCE(MPI_IN_PLACE,tmp,5,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
-            quad_n=tmp(1); swap_n=tmp(2); flr_n=tmp(3); flr_e=tmp(4); stuck_n=tmp(5)
-         end block relax_census
+         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); dEtot=(Etot-Etot0)/Etot0
          call mfile%write()
          call consfile%write()
          call cflfile%write()
          call tfile%write()
-         call rescfile%write()
 
       end do
 
@@ -723,6 +692,48 @@ contains
 
    end subroutine simulation_run
 
+   !> Change between two sub-iterates (level 0, L-infinity), relative to the new iterate
+   subroutine get_convergence()
+      implicit none
+      integer :: n
+      real(WP) :: ref
+      call Qprev%lincomb(a=1.0_WP,src1=fs%Q,b=-1.0_WP,src2=Qprev)
+      call rhoUprev%lincomb(a=1.0_WP,src1=fs%rhoU,b=-1.0_WP,src2=rhoUprev)
+      cvgQ=0.0_WP
+      do n=1,fs%nQ
+         ref=fs%Q%norm0(lvl=0,comp=n)
+         if (ref.gt.0.0_WP) cvgQ=max(cvgQ,Qprev%norm0(lvl=0,comp=n)/ref)
+      end do
+      ref=fs%rhoU%norm0(lvl=0)
+      cvgU=0.0_WP; if (ref.gt.0.0_WP) cvgU=rhoUprev%norm0(lvl=0)/ref
+   end subroutine get_convergence
+
+   !> Stop if any cell has a nonfinite state or negative phasic mass
+   subroutine check_state()
+      use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
+      use amrex_amr_module, only: amrex_mfiter,amrex_box
+      use mpi_f08,  only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_INTEGER,MPI_MAX
+      use messager, only: die
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), contiguous, pointer :: pQ(:,:,:,:),pP(:,:,:,:)
+      integer :: bad,ierr,i,j,k,lvl
+      bad=0
+      do lvl=0,amr%clvl()
+         call amr%mfiter_build(lvl,mfi)
+         do while(mfi%next())
+            bx=mfi%tilebox(); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pP=>fs%P%mf(lvl)%dataptr(mfi)
+            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+               if (.not.all(ieee_is_finite(pQ(i,j,k,:))).or..not.ieee_is_finite(pP(i,j,k,1))) bad=1
+               if (min(pQ(i,j,k,1),pQ(i,j,k,2)).lt.0.0_WP) bad=1
+            end do; end do; end do
+         end do
+         call amr%mfiter_destroy(mfi)
+      end do
+      call MPI_ALLREDUCE(MPI_IN_PLACE,bad,1,MPI_INTEGER,MPI_MAX,amr%comm,ierr)
+      if (bad.ne.0) call die('Nonfinite state or negative phasic mass: reduce dt/CFL')
+   end subroutine check_state
+
    !> Finalize the NGA2 simulation
    subroutine simulation_final
       implicit none
@@ -730,7 +741,8 @@ contains
       call amr%finalize()
       call regrid_evt%finalize()
       call fs%finalize()
-      call dQdt%finalize()
+      call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
+      call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize()
       call Mach%finalize()
       call liquid%finalize()
@@ -744,7 +756,7 @@ contains
       call consfile%finalize()
       call gridfile%finalize()
       call tfile%finalize()
-      call rescfile%finalize()
+      call cvgfile%finalize()
    end subroutine simulation_final
 
 end module simulation

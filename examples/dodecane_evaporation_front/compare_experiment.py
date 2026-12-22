@@ -21,7 +21,7 @@ pel = np.loadtxt(DATA/"pelanti2022_fig7.csv")
 
 T_runs, U_mass, U_jump, p_a = [], [], [], []
 for d in sorted((HERE/"runs").glob("T[0-9][0-9][0-9]")):
-    res, _ = analyse(d/"amrviz"/"dodecane_stag_relax_pTg")
+    res, _ = analyse(d/"amrviz"/"dodecane_relax_pTg")
     T_runs.append(float(d.name[1:])); U_mass.append(-res["Umass"]); U_jump.append(-res["Ujump"]); p_a.append(res["pa"]/1.0e5)
     print(f"{d.name}: mdot={res['mdot']:.1f} U={res['Umass']:.4f} (jump {res['Ujump']:.4f}) p_b={res['pb']:.4e} p_a={res['pa']:.4e} u_b={res['ub']:.3f}")
 
@@ -50,7 +50,7 @@ a.legend(frameon=False, fontsize=7, loc="upper left")
 
 a = ax[2]
 for case, col, mk, lab in [("T523_n1400", YELLOW, "^", "dx = 1 mm"), ("T523", AQUA, "s", "dx = 0.5 mm"), ("T523_n5600", BLUE, "o", "dx = 0.25 mm")]:
-    p = HERE/"runs"/case/"amrviz"/"dodecane_stag_relax_pTg"
+    p = HERE/"runs"/case/"amrviz"/"dodecane_relax_pTg"
     if not p.exists(): continue
     _, rows = analyse(p)
     t = np.array([r["t"] for r in rows]); mg = np.array([r["mg"] for r in rows])

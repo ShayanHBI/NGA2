@@ -145,25 +145,28 @@ fs%relax=>relax_model          ! class(thermorelax), pointer
 
 ### Conserved Variable Layout
 
-`nQ = 7 + (liq%ns−1) + (gas%ns−1)`. Of each phase's `ns` species, the first `ns−1` are transported; species `ns` is the carrier, reconstructed as `1 − Σ`.
+Staggered solver: phasic mass, total energy and species are cell-centered in `Q`; the mixture momentum lives on faces in `fs%rhoU`, `fs%rhoV`, `fs%rhoW`. `nQ = 4 + (liq%ns−1) + (gas%ns−1)`. Of each phase's `ns` species, the first `ns−1` are transported; species `ns` is the carrier, reconstructed as `1 − Σ`.
 
 | Q index | Quantity |
 |---|---|
 | 1 | `VF·ρL` |
 | 2 | `(1−VF)·ρG` |
-| 3 | `VF·ρL·eL` |
-| 4 | `(1−VF)·ρG·eG` |
-| 5–7 | `ρu`, `ρv`, `ρw` |
-| `Yl_lo:Yl_hi` = 8 : 6+liq%ns | liquid partial densities |
-| `Yg_lo:Yg_hi` = 7+liq%ns : 5+liq%ns+gas%ns | `(1−VF)·ρG·Ys` gas partial densities |
+| 3 | `VF·ρL·EL` (total energy) |
+| 4 | `(1−VF)·ρG·EG` (total energy) |
+| `Yl_lo:Yl_hi` = 5 : 3+liq%ns | liquid partial densities |
+| `Yg_lo:Yg_hi` = 4+liq%ns : 2+liq%ns+gas%ns | `(1−VF)·ρG·Ys` gas partial densities |
 
-For a pure liquid and vapor+air gas (vapor=1, air=2): nQ=8, Q(8) = `(1−VF)·ρG·Yv`. Primitive fields `fs%Yl`, `fs%Yg` (amrdata, ncomp=ns−1) exist only when ns>1.
+For a pure liquid and vapor+air gas (vapor=1, air=2): nQ=5, Q(5) = `(1−VF)·ρG·Yv`. Primitive fields `fs%Yl`, `fs%Yg` (amrdata, ncomp=ns−1) exist only when ns>1.
+
+The relaxation models see a different layout (`apply_relax_splitremix` converts): 1–4 with internal energies, 5–7 unused, species from 8 (solver `Q(q)` is relaxation `Q(q+3)`).
 
 ---
 
 ## Reference Case: `examples/amrcomp_impact/`
 
-Shock–droplet impact with NASG water and vapor+air `igmix` gas, `relax_igmix_nasg` relaxation applied through `fs%apply_relax_splitremix` (the `relax_igmix_nasg_finite` lines are kept commented out in `simulation.f90`). `Relaxation type` (p, pT, pThybrid, pTg) selects `relax_model%model`; `Merge Q` switches `merge_Q`. Only `src/simulation.f90` is in its `Make.package`. It sets `water%brhomax=1e10` (unclamped NASG); the max-ent classes are not wired in yet. In `apply_relax_splitremix`, a cell goes to the regular (whole-cell) branch only if pure, inside the VF band, or with a non-positive mass Q(1:2); a near-pure cell that the pTg call does not seed is relaxed in the VF=0.5 reactor.
+Shock–droplet impact with NASG water and vapor+air `igmix` gas, `relax_igmix_nasg_max_ent_finite` relaxation applied through `fs%apply_relax_splitremix`. `Relaxation type` (p, pT, pTg) selects `relax_model%model`. Inputs are `input_cpd50`, `input_cpd100`, `input_cpd100M`. Only `src/simulation.f90` is in its `Make.package`. It sets `water%brhomax=1e10` (unclamped NASG). In `apply_relax_splitremix`, a cell relaxes whole only if pure, inside the VF band, or with a non-positive mass Q(1:2); other mixed cells go through the VF=0.5 reactor and are remixed.
+
+The former collocated solver was removed on 2026-12-22 (last in commit dbd82046). `amr_shocktube`, `amrcomp_drop`, `amrpd_impact`, `cavitation` and `amrcomp_venturi` still use its interface and do not build until adapted; never delete an example the user did not create.
 
 ---
 
@@ -210,7 +213,7 @@ These link `src/libraries/{precision,material_class,thermorelax_class}.f90` and 
 
 ## Context Budget
 
-- **Find before reading**: `grep -n` the routine/label, then read 40–80 lines around it. Never read a file >30 KB whole (e.g. `amrmpcompstag_class.f90`, `relax_igmix_sg_class.f90`, `relaxation_ent_max.tex`, a case `simulation.f90`).
+- **Find before reading**: `grep -n` the routine/label, then read 40–80 lines around it. Never read a file >30 KB whole (e.g. `amrmpcomp_class.f90`, `relax_igmix_sg_class.f90`, `relaxation_ent_max.tex`, a case `simulation.f90`).
 - **Read each region once per session**; no re-reads after Edit.
 - **Builds, runs, diffs, Python dumps**: redirect to a scratch file and show only `tail`/`grep` of it (≤50 lines per call).
 - **Handoff docs**: read only the START HERE file/block; keep it ≤10 KB, with history in a separate `*_history.md` read only by section on demand.

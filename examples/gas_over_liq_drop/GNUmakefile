@@ -45,10 +45,10 @@ all: $(executable)
 # NGA compilation rules
 include $(NGA_HOME)/tools/GNUMake/Make.rules
 
-$(objBuildDir)/amrmpcompstag_class.o: $(NGA_HOME)/src/amrmpsolvers/amrmpcompstag_class.f90
+$(objBuildDir)/amrmpcomp_class.o: $(NGA_HOME)/src/amrmpsolvers/amrmpcomp_class.f90
 	@mkdir -p $(objBuildDir)
-	sed -e 's/this%gas_y(pQ,/gas_y(this,pQ,/g' -e 's/this%liq_y(pQ,/liq_y(this,pQ,/g' $< > $(objBuildDir)/amrmpcompstag_class.f90
-	$(SILENT) $(F90CACHE) $(F90) $(F90FLAGS) $(fincludes) -c $(objBuildDir)/amrmpcompstag_class.f90 -o $@
+	sed -e 's/this%gas_y(pQ,/gas_y(this,pQ,/g' -e 's/this%liq_y(pQ,/liq_y(this,pQ,/g' $< > $(objBuildDir)/amrmpcomp_class.f90
+	$(SILENT) $(F90CACHE) $(F90) $(F90FLAGS) $(fincludes) -c $(objBuildDir)/amrmpcomp_class.f90 -o $@
 
 .PHONY: check-inversion
 check-inversion: $(executable)

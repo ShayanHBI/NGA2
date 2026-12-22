@@ -3,7 +3,7 @@ module simulation
    use precision,              only: WP
    use string,                 only: str_medium
    use amrgrid_class,          only: amrgrid
-   use amrmpcompstag_class,    only: amrmpcompstag
+   use amrmpcomp_class,        only: amrmpcomp
    use amrviz_class,           only: amrviz
    use amrdata_class,          only: amrdata
    use timetracker_class,      only: timetracker
@@ -23,7 +23,7 @@ module simulation
 
    !> Timetracker and staggered compressible multiphase solver
    type(timetracker) :: time
-   type(amrmpcompstag), target :: fs
+   type(amrmpcomp), target :: fs
    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
    type(amrdata) :: R_C    !< Chemical relaxation rate per cell
 
@@ -194,8 +194,8 @@ contains
       use amrex_amr_module,    only: amrex_boxarray,amrex_distromap,amrex_mfiter,amrex_box
       use amrex_amr_module,    only: amrex_mfiter_build,amrex_mfiter_destroy
       use mms_geom,            only: initialize_volume_moments
-      use amrmpcompstag_class, only: VFlo,VFhi
-      class(amrmpcompstag), intent(inout) :: solver
+      use amrmpcomp_class, only: VFlo,VFhi
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(amrex_boxarray), intent(in) :: ba
@@ -285,7 +285,7 @@ contains
    !> BC routine: x-HIGH is an inflow with pre-shock state in the wall frame; boundary momentum comes from apply_momentum_bc
    subroutine shock_dirichlet(solver,lvl,time,face,bx,comp,p)
       use amrex_amr_module, only: amrex_box
-      class(amrmpcompstag), intent(inout) :: solver
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       integer, intent(in) :: face
@@ -320,7 +320,7 @@ contains
       use amrex_amr_module, only: amrex_mfiter,amrex_box,amrex_tagboxarray
       use amrgrid_class,    only: SETtag
       use amrtag,           only: lap_error,grd_error
-      class(amrmpcompstag), intent(inout) :: solver
+      class(amrmpcomp), intent(inout) :: solver
       integer, intent(in) :: lvl
       real(WP), intent(in) :: time
       type(c_ptr), intent(in) :: tags_ptr
@@ -629,7 +629,7 @@ contains
       ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module,     only: amrex_bc_ext_dir,amrex_bc_foextrap,amrex_bc_reflect_even,amrex_bc_reflect_odd
-         use amrmpcompstag_class,  only: BC_GAS,BC_REFLECT
+         use amrmpcomp_class,      only: BC_GAS,BC_REFLECT
          use relax_igmix_sg_class, only: Prelax,PTrelax,PTgrelax
          ! Assign materials
          fs%liq=>water; fs%gas=>gas

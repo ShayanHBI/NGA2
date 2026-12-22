@@ -17,14 +17,14 @@ contains
 
    !> Thermal rate R_T of the finest level and optional diagnostics [Sigma,d_l,d_g,1/ell,d_eff,U_s,a,nfit,fallback,h]
    subroutine get_heat_rate(fs,R_T,model,mu_g,diag)
-      use amrmpcompstag_class, only: amrmpcompstag,VFlo
+      use amrmpcomp_class, only: amrmpcomp,VFlo
       use amrdata_class,       only: amrdata
       use heat_rate_tools,     only: lr_fit,lr_rate,lr_deff,lr_inv_ell,lr_L
       use amrex_amr_module,    only: amrex_multifab,amrex_multifab_destroy,amrex_mfiter,amrex_box,amrex_reflect_even=>amrex_bc_reflect_even,amrex_reflect_odd=>amrex_bc_reflect_odd
       use amrvof_class,        only: BC_REFLECT
       use messager,            only: die
       implicit none
-      class(amrmpcompstag), intent(inout) :: fs
+      class(amrmpcomp), intent(inout) :: fs
       type(amrdata), intent(inout) :: R_T
       integer, intent(in) :: model
       real(WP), intent(in) :: mu_g
@@ -215,7 +215,7 @@ contains
    !> optional heat = heat given by the liquid per unit volume; stats = [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V, failed cells]
    !> coupled: the interfacial cells take the coupled step of the finite max-ent class, the face conduction inside the cell (coupled_faces.tex)
    subroutine apply_heat_step(fs,dt,time,R_T,heat,stats,coupled)
-      use amrmpcompstag_class, only: amrmpcompstag,VFlo,VFhi
+      use amrmpcomp_class, only: amrmpcomp,VFlo,VFhi
       use amrdata_class,       only: amrdata
       use heat_rate_tools,     only: lr_kface,lr_exchange,lr_face_frac
       use amrex_amr_module,    only: amrex_multifab,amrex_multifab_destroy,amrex_mfiter,amrex_box
@@ -224,7 +224,7 @@ contains
       use messager,            only: die
       use relax_igmix_max_ent_finite_class, only: relax_igmix_max_ent_finite
       implicit none
-      class(amrmpcompstag), intent(inout) :: fs
+      class(amrmpcomp), intent(inout) :: fs
       real(WP), intent(in) :: dt,time
       type(amrdata), intent(inout) :: R_T
       type(amrdata), intent(inout), optional :: heat
@@ -596,7 +596,7 @@ contains
          if (pWk(cr(1),cr(2),cr(3),8+kk).gt.0.0_WP) rec_cap=min(1.0_WP,pWk(cr(1),cr(2),cr(3),6+kk)*pWk(cr(1),cr(2),cr(3),kk)/pWk(cr(1),cr(2),cr(3),8+kk))
       end function rec_cap
 
-      !> State of cell (i,j,k) in the layout of the relaxation (amrmpcomp): kinetic energy removed from the phase energies, species at 8:, curvature jump
+      !> State of cell (i,j,k) in the layout of the relaxation: kinetic energy removed from the phase energies, species at 8:, curvature jump
       subroutine cell_qc(i,j,k,VFc_,qc_,Pj_,Kc_)
          integer, intent(in) :: i,j,k
          real(WP), intent(out) :: VFc_,Pj_,Kc_

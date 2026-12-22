@@ -1,7 +1,8 @@
-"""Water cavitation tube: NGA2 final-time profiles against Pelanti (2022) Fig. 4, whose curves are extracted
-from the vector paths of the paper's page 13 (pdftocairo -svg).
-Usage: python3 plot_pelanti_compare.py --p | --pT | --pTg [--case amrviz dir] [--paper pdf]
-Reads amrviz/cavtube_relax_<type> by default and writes cav_tube_<type>.pdf"""
+"""Water cavitation tube, staggered solver: NGA2 final-time profiles against Pelanti (2022) Fig. 4 (p, u, alpha_v, Y_v)
+and Fig. 5 (T, g_l, g_v), extracted from the vector paths of the paper's pages 13 and 14 (pdftocairo -svg).
+Usage: python3 plot_pelanti_compare.py --pTg [--case amrviz dir] [--x0 5.12] [--paper pdf]
+Reads amrviz/cavtube_relax_<type> by default and writes cav_tube_<type>_fig4.pdf and _fig5.pdf;
+x is shifted so that the expansion location --x0 (default: domain center) sits at Pelanti's x=0.5"""
 import argparse
 import re
 import subprocess
@@ -15,159 +16,157 @@ from matplotlib.ticker import FuncFormatter
 import yt
 
 HERE = Path(__file__).resolve().parent
-ap = argparse.ArgumentParser(description="NGA2 water cavitation tube against Pelanti (2022) Fig. 4")
+ap = argparse.ArgumentParser(description="NGA2 water cavitation tube against Pelanti (2022) Figs. 4 and 5")
 mode = ap.add_mutually_exclusive_group(required=True)
-for r in ["p", "pT", "pTg"]:
-    mode.add_argument(f"--{r}", dest="ref", action="store_const", const=r, help=f"{r}-relax run")
+for r in ["p", "pTf", "pT", "pTgf", "pTg"]:
+    mode.add_argument(f"--{r}", dest="ref", action="store_const", const=r, help=f"compare with Pelanti's {r} curve")
 ap.add_argument("--case", type=Path, default=None, help="amrviz case dir (default: amrviz/cavtube_relax_<type>)")
+ap.add_argument("--x0", type=float, default=None, help="expansion location of the NGA2 run (default: domain center)")
+ap.add_argument("--out", type=str, default=None, help="output basename (default cav_tube_<type>)")
 ap.add_argument("--paper", type=Path, default=Path.home()/"Zotero/storage/RNRA9IMX/Pelanti - 2022 - Arbitrary-rate relaxation techniques for the numer.pdf")
 args = ap.parse_args()
 REF = args.ref
-CASE = args.case if args.case is not None else HERE/"amrviz"/f"cavtube_relax_{REF}"
+RUN = {"pTf": "pT", "pTgf": "pTg"}.get(REF, REF)
+CASE = args.case if args.case is not None else HERE/"amrviz"/f"cavtube_relax_{RUN}"
 if not any(CASE.glob("plt.nga2.cell.*")): ap.error(f"no plotfiles in {CASE}")
-PDF = args.paper
-OUT = str(HERE/f"cav_tube_{REF}")
+OUT = str(HERE/(args.out if args.out else f"cav_tube_{REF}"))
 
-AXES_LABEL_FONTSIZE = 15
-NUMBER_FONTSIZE     = 12
-LEGEND_FONTSIZE     = 12
-TITLE_FONTSIZE      = 15
 plt.rcParams.update({
-    "text.usetex":         True,
-    "font.family":         "serif",
-    "font.size":           12.0,
-    "axes.labelsize":      AXES_LABEL_FONTSIZE,
-    "xtick.labelsize":     NUMBER_FONTSIZE,
-    "ytick.labelsize":     NUMBER_FONTSIZE,
-    "axes.linewidth":      1.3,
-    "xtick.major.width":   1.2,
-    "ytick.major.width":   1.2,
-    "xtick.minor.width":   0.9,
-    "ytick.minor.width":   0.9,
-    "xtick.major.size":    4.5,
-    "ytick.major.size":    4.5,
-    "xtick.minor.size":    2.6,
-    "ytick.minor.size":    2.6,
-    "xtick.direction":     "in",
-    "ytick.direction":     "in",
+    "text.usetex": True, "font.family": "serif", "font.size": 12.0, "axes.labelsize": 15,
+    "xtick.labelsize": 12, "ytick.labelsize": 12, "axes.linewidth": 1.3,
+    "xtick.major.width": 1.2, "ytick.major.width": 1.2, "xtick.minor.width": 0.9, "ytick.minor.width": 0.9,
+    "xtick.major.size": 4.5, "ytick.major.size": 4.5, "xtick.minor.size": 2.6, "ytick.minor.size": 2.6,
+    "xtick.direction": "in", "ytick.direction": "in",
     "text.latex.preamble": r"\usepackage{amsmath}\usepackage{bm}",
 })
+PEL = dict(color="black", ls="-", lw=2.2)
+NGA = dict(color="#0000FF", ls="--", lw=2.2)
 
 
 def tick_formatter(value, _):
     if abs(value-round(value)) < 1.0e-8:
         return rf"${int(round(value))}$"
-    text = f"{value:.2f}".rstrip("0").rstrip(".")
-    return rf"${text}$"
+    return rf"${f'{value:.2f}'.rstrip('0').rstrip('.')}$"
 
 
-def exact_markers(seg, scale, ylim, n=40):
-    # Uniform-x marker positions, keeping every third (and the last) marker inside flat runs
-    s = seg[np.argsort(seg[:, 0])]; xm = np.linspace(s[0, 0], s[-1, 0], n); ym = np.interp(xm, s[:, 0], s[:, 1])
-    f = np.log10 if scale == "log" else (lambda v: v)
-    dy = np.abs(np.diff(f(np.maximum(ym, ylim[0]))))/(f(ylim[1])-f(ylim[0]))
-    flat = np.r_[True, dy < 5.0e-3] & np.r_[dy < 5.0e-3, True]
-    keep = ~flat
-    for run in np.split(np.arange(n), np.flatnonzero(np.diff(flat.astype(int)))+1):
-        if flat[run[0]]: keep[run[::3]] = True; keep[run[-1]] = True
-    return xm[keep], ym[keep]
+# ---------------- Pelanti (2022): curve colours (rgb %) and dash style per relaxation level ----------------
+STYLE = {"p": ((69.8, 0.0, 69.8), False), "pTf": ((0.0, 90.2, 50.2), True), "pT": ((0.0, 60.0, 0.0), False),
+         "pTgf": ((0.0, 69.8, 100.0), True), "pTg": ((0.0, 0.0, 100.0), False)}
+# Fig. 5 draws pTg(f) T solid; its g_v and every level's g_v are dashed, g_l solid
+STYLE5 = {"pT": (0.0, 60.0, 0.0), "pTgf": (0.0, 69.8, 100.0), "pTg": (0.0, 0.0, 100.0)}
+# Panel frames (page coordinates x0, x1, y_top, y_bottom) and y maps, calibrated on tick marks / frame edges
+FIG4 = {"p":  (129.35, 290.00, 65.87, 192.63, lambda y: (192.63-y)/24.146*2.0e4),
+        "u":  (309.65, 470.30, 65.87, 192.63, lambda y: 2.0-(y-68.87)/15.091*0.5),
+        "a2": (134.03, 294.68, 365.21, 489.06, lambda y: (489.06-y)/17.697*0.05),
+        "Y2": (310.37, 471.02, 364.70, 489.06, lambda y: (489.06-y)/19.137*0.2e-4)}
+FIG5 = {"T": (135.09, 295.75, 65.91, 192.66, lambda y: 353.01-(y-65.91)/(192.66-65.91)*0.08),
+        "g": (319.00, 479.65, 65.91, 192.66, lambda y: -3.55e6-(y-65.91)/(192.66-65.91)*0.35e6)}
 
 
-# ---------------- Pelanti (2022) Fig. 4: p-relax (violet), pT (dark green), pTg (blue), exact p-/pT-relaxed (black solid/dashed) ----------------
-VIOLET = (69.8, 0.0, 69.8)
-DGREEN = (0.0, 60.0, 0.0)
-BLUE = (0.0, 0.0, 100.0)
-BLACK = (12.7, 12.7, 12.7)
-# Panel frames on page 13 (page coordinates) and y-value maps calibrated on each panel's tick marks;
-# row 1 (p, u) holds all relaxation levels, row 2 (pX, uX) the exact solutions, row 3 alpha_2 and Y_2
-FRAMES = {"p":  (129.35, 290.00, 65.87, 192.63, lambda y: (192.63-y)/24.146*2.0e4),
-          "u":  (309.65, 470.30, 65.87, 192.63, lambda y: 2.0-(y-68.87)/15.091*0.5),
-          "pX": (129.35, 290.00, 214.09, 340.84, lambda y: (340.84-y)/24.146*2.0e4),
-          "uX": (309.65, 470.30, 214.09, 340.84, lambda y: 2.0-(y-217.09)/15.091*0.5),
-          "a2": (134.03, 294.68, 365.21, 489.06, lambda y: (489.06-y)/17.697*0.05),
-          "Y2": (310.37, 471.02, 364.70, 489.06, lambda y: (489.06-y)/19.137*0.2e-4)}
-
-
-def pelanti_curves(pdf, colour, dashed_wanted=False):
+def svg_paths(pdf, page):
     with tempfile.TemporaryDirectory() as tmp:
-        svg = Path(tmp)/"p13.svg"
-        subprocess.run(["pdftocairo", "-svg", "-f", "13", "-l", "13", str(pdf), str(svg)], check=True)
+        svg = Path(tmp)/"p.svg"
+        subprocess.run(["pdftocairo", "-svg", "-f", str(page), "-l", str(page), str(pdf), str(svg)], check=True)
         text = svg.read_text()
-    curves = {k: [] for k in FRAMES}
+    out = []
     for m in re.finditer(r"<path ([^>]*)/>", text):
         a = m.group(1)
         st = re.search(r'stroke="rgb\(([^)]*)\)"', a); d = re.search(r' d="([^"]*)"', a)
         if not st or not d: continue
-        if tuple(round(float(c.strip(" %")), 1) for c in st.group(1).split(",")) != colour: continue
-        if ("stroke-dasharray" in a) != dashed_wanted: continue
-        # Black also draws frames and ticks: keep only long paths
-        if colour == BLACK and d.group(1).count("L") < 50: continue
+        col = tuple(round(float(c.strip(" %")), 1) for c in st.group(1).split(","))
         T = [float(v) for v in re.search(r'transform="matrix\(([^)]*)\)"', a).group(1).split(",")]
         pts = np.array([(T[0]*float(x)+T[2]*float(y)+T[4], T[1]*float(x)+T[3]*float(y)+T[5])
                         for x, y in re.findall(r"(-?[\d.]+)\s+(-?[\d.]+)", d.group(1))])
-        for k, (x0, x1, y0, y1, fy) in FRAMES.items():
+        out.append((col, "stroke-dasharray" in a, pts))
+    return out
+
+
+def curves(paths, frames, colour, dashed):
+    res = {k: [] for k in frames}
+    for col, dash, pts in paths:
+        if col != colour or dash != dashed or len(pts) < 4: continue
+        for k, (x0, x1, y0, y1, fy) in frames.items():
             inside = (pts[:, 0] >= x0-0.5) & (pts[:, 0] <= x1+0.5) & (pts[:, 1] >= y0-0.5) & (pts[:, 1] <= y1+0.5)
             if inside.mean() < 0.9: continue
             xs = (pts[:, 0]-x0)/(x1-x0)
             # Legend samples: short strokes in a panel corner
             if np.ptp(xs) < 0.15: continue
-            curves[k].append(np.c_[xs, fy(pts[:, 1])])
-    # Dashed curves come as many short strokes: join them in x order; exact solutions live in row 2 for p and u
-    for k in curves:
-        if len(curves[k]) > 1:
-            allp = np.vstack(curves[k]); curves[k] = [allp[np.argsort(allp[:, 0])]]
-    for k in ["p", "u"]:
-        if not curves[k]: curves[k] = curves[k+"X"]
-    return curves
+            res[k].append(np.c_[xs, fy(pts[:, 1])])
+    # Dashed curves come as many short strokes: join them in x order
+    for k in res:
+        if len(res[k]) > 1:
+            allp = np.vstack(res[k]); res[k] = [allp[np.argsort(allp[:, 0])]]
+    return res
 
 
-# ---------------- NGA2 final plotfile ----------------
-def nga2_profiles(case):
+# ---------------- NGA2 final plotfile, x shifted to Pelanti's frame and cut to [0,1] ----------------
+def nga2_profiles(case, x0):
     yt.set_log_level(40)
     f = sorted(Path(case).glob("plt.nga2.cell.*"), key=lambda p: int(p.name.split(".")[-1]))[-1]
-    ds = yt.load(str(f)); n = int(ds.domain_dimensions[0])
-    cg = ds.covering_grid(level=0, left_edge=ds.domain_left_edge, dims=ds.domain_dimensions)
-    d = {k: np.array(cg["boxlib", k])[:, 0, 0] for k in ["VF", "RHOL", "RHOG", "PL", "PG", "U", "Yv"]}
+    ds = yt.load(str(f))
+    lvl = ds.index.max_level
+    dims = ds.domain_dimensions*ds.refine_by**lvl; dims[1:] = 1
+    cg = ds.covering_grid(level=lvl, left_edge=ds.domain_left_edge, dims=dims)
+    d = {k: np.array(cg["boxlib", k])[:, 0, 0] for k in ["VF", "RHOL", "RHOG", "P", "TL", "TG", "U", "Yv", "GL", "GG"]}
     le, re_ = ds.domain_left_edge.to_value(), ds.domain_right_edge.to_value()
-    x = le[0]+(np.arange(n)+0.5)*(re_[0]-le[0])/n
+    n = dims[0]
+    if x0 is None: x0 = 0.5*(le[0]+re_[0])
+    x = le[0]+(np.arange(n)+0.5)*(re_[0]-le[0])/n-(x0-0.5)
     VF = d["VF"]; aV = 1.0-VF
     rho = VF*d["RHOL"]+aV*d["RHOG"]
-    q = {"p": VF*d["PL"]+aV*d["PG"], "u": d["U"], "a2": aV, "Y2": aV*d["RHOG"]*d["Yv"]/rho}
-    return x, q, float(ds.current_time)
+    q = {"p": d["P"], "u": d["U"], "a2": aV, "Y2": aV*d["RHOG"]*d["Yv"]/rho,
+         "T": np.where(VF >= 0.5, d["TL"], d["TG"]),
+         "gl": np.where(VF > 0.0, d["GL"], np.nan), "gv": np.where(VF < 1.0, d["GG"], np.nan)}
+    keep = (x >= 0.0) & (x <= 1.0)
+    return x[keep], {k: v[keep] for k, v in q.items()}, float(ds.current_time)
 
 
-ref_colour = {"p": VIOLET, "pT": DGREEN, "pTg": BLUE}[REF]
-ref = pelanti_curves(PDF, ref_colour)
-# Exact solutions: p-relaxed (5-eq., solid black) and pT-relaxed (4-eq., dashed black)
-exact = {"p": (pelanti_curves(PDF, BLACK), "Exact 5-eq."), "pT": (pelanti_curves(PDF, BLACK, dashed_wanted=True), "Exact 4-eq.")}.get(REF)
-x, q, t = nga2_profiles(CASE)
-
-# Log scale for alpha_v and Y_v: Pelanti's 1e-2/1e-4 levels and NGA2's pure-vapor cavity both stay visible
-panels = [("p",  r"$p\;\left(\mathrm{Pa}\right)$", "linear", (0.0, 1.05e5)),
-          ("u",  r"$u\;\left(\mathrm{m\,s^{-1}}\right)$", "linear", (-2.1, 2.1)),
-          ("a2", r"$\alpha_v$", "log", (1.0e-3, 1.5)),
-          ("Y2", r"$Y_v$", "log", (1.0e-7, 1.5))]
-fig, axes = plt.subplots(2, 2, figsize=(9.0, 7.0), sharex=True)
-for ax, (k, ylabel, scale, ylim) in zip(axes.ravel(), panels):
-    if exact is not None:
-        for i, seg in enumerate(exact[0][k]):
-            # Exact solution as filled circles at uniform x so it stays visible under coinciding curves
-            ax.plot(*exact_markers(seg, scale, ylim), "o", color="tab:blue", ms=5, mew=0, zorder=5, label=exact[1] if i == 0 else None)
-    for i, seg in enumerate(ref[k]):
-        ax.plot(seg[:, 0], seg[:, 1], "--", color="tab:red", lw=2.6, label="Pelanti" if i == 0 else None)
-    ax.plot(x, q[k], "-", color="black", lw=2.2, label="NGA2")
-    # Keep Pelanti's range but show NGA2 values beyond it (log axes keep their positive lower limit)
+def finish(ax, ylabel, scale="linear"):
     ax.set_yscale(scale)
-    ax.set_ylim(ylim[0] if scale == "log" else min(ylim[0], np.nanmin(q[k])), max(ylim[1], 1.05*np.nanmax(q[k])))
     ax.set_xlim(0.0, 1.0)
     ax.set_ylabel(ylabel)
     ax.tick_params(which="both", top=True, right=True, pad=2.5)
     ax.xaxis.set_major_formatter(FuncFormatter(tick_formatter))
-for ax in axes[-1]:
-    ax.set_xlabel(r"$x\;\left(\mathrm{m}\right)$", labelpad=2.5)
-axes[0, 1].legend(fontsize=LEGEND_FONTSIZE, frameon=False, loc="upper left")
-fig.suptitle(rf"Water cavitation tube, ${REF}$ relaxation, $t={t*1.0e3:.2f}\,\mathrm{{ms}}$", fontsize=TITLE_FONTSIZE)
+
+
+x, q, t = nga2_profiles(CASE, args.x0)
+tlabel = rf"$t={t*1.0e3:.2f}\,\mathrm{{ms}}$"
+
+# Fig. 4: p, u, alpha_v, Y_v (log axes keep Pelanti's 1e-2/1e-4 levels and NGA2's pure-vapor cells visible)
+p13 = svg_paths(args.paper, 13)
+ref4 = curves(p13, FIG4, *STYLE[REF])
+panels = [("p", r"$p\;\left(\mathrm{Pa}\right)$", "linear"), ("u", r"$u\;\left(\mathrm{m\,s^{-1}}\right)$", "linear"),
+          ("a2", r"$\alpha_v$", "linear"), ("Y2", r"$Y_v$", "linear")]
+fig, axes = plt.subplots(2, 2, figsize=(9.0, 7.0), sharex=True)
+for ax, (k, ylabel, scale) in zip(axes.ravel(), panels):
+    for i, seg in enumerate(ref4[k]):
+        ax.plot(seg[:, 0], seg[:, 1], **PEL, label="Pelanti" if i == 0 else None)
+    ax.plot(x, np.where(q[k] > 0, q[k], np.nan) if scale == "log" else q[k], **NGA, label="NGA2")
+    finish(ax, ylabel, scale)
+    if scale == "log": ax.set_ylim(1.0e-7, 1.5)
+for ax in axes[-1]: ax.set_xlabel(r"$x\;\left(\mathrm{m}\right)$", labelpad=2.5)
+axes[0, 1].legend(fontsize=12, frameon=False, loc="upper left")
+fig.suptitle(rf"Water cavitation tube, ${REF}$ relaxation, {tlabel}", fontsize=15)
 fig.tight_layout(rect=(0, 0, 1, 0.96))
-fig.savefig(OUT+".pdf")
-print(f"wrote {OUT}.pdf (t={t*1e3:.3f} ms), Pelanti segments:", {k: len(v) for k, v in ref.items()},
-      "exact:", {k: len(v) for k, v in exact[0].items()} if exact is not None else None)
+fig.savefig(OUT+"_fig4.pdf")
+print(f"wrote {OUT}_fig4.pdf (t={t*1e3:.3f} ms), Pelanti segments:", {k: len(v) for k, v in ref4.items()})
+
+# Fig. 5: T, g_l, g_v (temperature-equilibrium levels only)
+if REF in STYLE5:
+    p14 = svg_paths(args.paper, 14)
+    T5 = curves(p14, {"T": FIG5["T"]}, STYLE5[REF], False)["T"]
+    gl5 = curves(p14, {"g": FIG5["g"]}, STYLE5[REF], False)["g"]
+    gv5 = curves(p14, {"g": FIG5["g"]}, STYLE5[REF], True)["g"]
+    fig, axes = plt.subplots(1, 3, figsize=(13.0, 4.0), sharex=True)
+    for ax, ref, k, ylabel in zip(axes, [T5, gl5, gv5], ["T", "gl", "gv"],
+                                  [r"$T\;\left(\mathrm{K}\right)$", r"$g_l\;\left(\mathrm{J\,kg^{-1}}\right)$", r"$g_v\;\left(\mathrm{J\,kg^{-1}}\right)$"]):
+        for i, seg in enumerate(ref):
+            ax.plot(seg[:, 0], seg[:, 1], **PEL, label="Pelanti" if i == 0 else None)
+        ax.plot(x, q[k], **NGA, label="NGA2")
+        finish(ax, ylabel)
+        ax.set_xlabel(r"$x\;\left(\mathrm{m}\right)$", labelpad=2.5)
+    axes[0].legend(fontsize=12, frameon=False, loc="lower left")
+    fig.suptitle(rf"Water cavitation tube, ${REF}$ relaxation, {tlabel}", fontsize=15)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(OUT+"_fig5.pdf")
+    print(f"wrote {OUT}_fig5.pdf, Pelanti segments: T {len(T5)} g_l {len(gl5)} g_v {len(gv5)}")

@@ -1,24 +1,26 @@
-# Staggered solver port (`amrmpcompstag`) — handoff
+# Staggered solver port (`amrmpcomp`) — handoff
+
+Renamed 2026-12-22: the staggered solver is now `amrmpcomp` (was `amrmpcompstag`; the collocated `amrmpcomp` is removed) and the examples lost their `_stag` suffix (`counterflow_stag` is now `amrcomp_counterflow`). Existing outputs were renamed the same way (no `_stag_`).
 
 Started 2026-11-12. Read this first in a new chat; it covers everything since the request to port Chase's staggered solver.
 §10–§12 were added later on 2026-11-12 (pressure wiggles and IC ramp, pTg diagnosis, evaporation-front validation).
 §13 (2026-11-13): validation scope and the ordered task list. **Resume from "RESUME HERE" at the end of §13.**
 §14 (2026-11-14): dodecane shock tube pTg against Pelanti 2022 / Saurel 2008 / Sirianni & Re 2026 (EOS fix, noise, p_cav, mesh study).
-§15 (2026-11-15/16): water cavitation tube `examples/cav_tube_stag`; pure-liquid noise = solver acoustics; 1 m tube to 3 ms with wall band + non-reflecting ends. **For cav_tube_stag, resume from "RESUME HERE (end of 2026-11-16 session)" in §15.**
+§15 (2026-11-15/16): water cavitation tube `examples/cav_tube`; pure-liquid noise = solver acoustics; 1 m tube to 3 ms with wall band + non-reflecting ends. **For cav_tube, resume from "RESUME HERE (end of 2026-11-16 session)" in §15.**
 
 
 > **History:** every earlier section (numbering unchanged) is in `staggered_port_history.md`, a verbatim copy of this file as of 2026-12-12. Read it by section (grep the heading) only when a block below cites it.
 
-## 15. Water cavitation tube `examples/cav_tube_stag` (2026-11-14/15)
+## 15. Water cavitation tube `examples/cav_tube` (2026-11-14/15)
 
 ### RESUME HERE (end of 2026-11-16 session) — start the new chat from this block
 **State.** The 1 m tube (Pelanti geometry) runs to 3 ms with pTg. Done: `input_small` crash diagnosed, wall liquid band and
 non-reflecting ends added (case only, no `src/` change), 3 ms run, Fig. 4 comparison, vapor budget.
 
-**Inputs in `examples/cav_tube_stag/`.**
+**Inputs in `examples/cav_tube/`.**
 - `input` (user's working copy) = 1 m, 5000 cells (dx 0.2 mm), x0 0.5, Max time 3e-3, output 1e-4, checkpoint 1e-3, pTg, whole-cell,
   seed normals, p_cav 1e30, Tstol 0, Tctol 0, Max dt 6e-8, `Wall liquid fold : .true.`, `Wall liquid band : 15`,
-  `Non-reflecting ends : .true.`, `Run label` empty → output `amrviz/cavtube_stag_relax_pTg` (the 3 ms run below).
+  `Non-reflecting ends : .true.`, `Run label` empty → output `amrviz/cavtube_relax_pTg` (the 3 ms run below).
 - `input_small` = same physics, label `small`; also has the fold/band/non-reflecting keys on (user not yet asked whether to keep).
 - `input_base`, `input_amr`, `input_pcav0` unchanged (10.24 m / old variants).
 
@@ -48,13 +50,13 @@ initial liquid, ρ0c0 = 1.57e6). `get_end_pressure` = mean P of the end cells on
 | fold on (band 15) | runs; interior P = p_sat, U 1.967; band rings −9..97 kPa, U 1.97–2.03; band-edge 1−VF 1e-2 at 1.4e-4 (≈2 µm, predicted 0.033 m/s·76 µs = 2.5 µm) |
 | fold + non-reflecting | runs; band P = 48.3 kPa flat, U 1.967; band-edge 1−VF 2e-5; folded mass 3.8e-16 kg |
 
-Viz copied to `amrviz/cavtube_stag_relax_pTg_{foldoff,foldon,nrends}` (each with `input_used`).
+Viz copied to `amrviz/cavtube_relax_pTg_{foldoff,foldon,nrends}` (each with `input_used`).
 
 **3 ms run (user, `input`, 8 ranks).** dt 6e-8 throughout, 0 unrelaxed cells; ends at 1.967 m/s after 0.319 ms, P 47.2–48.3 kPa;
 `WallFold dm` 3.1e-16 kg at 3 ms, linear. Cavity: 70 cells with α_v > 0.5 (4 exactly pure, hence the low "Gas cells" probe);
 trace vapor elsewhere 0.0024 mm. Centre P 47.3 kPa: the liquid next to the cavity is cooled by evaporation to 352.4 K, p_sat(352.4 K) ≈ 47.2 kPa.
 
-**Fig. 4** (`cav_tube_stag_pTg_nr_fig4.pdf`, also `_fig5`): qualitative only. Ours: waves left at 0.319 ms, p = p_sat everywhere,
+**Fig. 4** (`cav_tube_pTg_nr_fig4.pdf`, also `_fig5`): qualitative only. Ours: waves left at 0.319 ms, p = p_sat everywhere,
 u = ±1.967, sharp cavity at 0.5. Pelanti: waves inside |x−0.5| ≤ 0.33 m, α_v peak ≈ 0.27 spread over ≈ ±0.1 m.
 
 **Why the profiles differ (verified numbers): her initial 1 % vapor, not the solver.** Wood: κ_mix = Σα_kκ_k, ρ_mix ≈ ρ_l, c² = 1/(ρκ).
@@ -96,7 +98,7 @@ pure-liquid head dip (p_cav 0). Recommended no sweep; if wanted, short tube to 3
 3. Open: the head dip (option A below); hypothesis that it alone creates the trace vapor behind the heads (hidden at p_cav 1e30).
 
 **Code state.** Case `simulation.f90` only: `fold_wall_vapor`, `get_fold_census`, `get_end_pressure`, `cavtube_bc`, keys above.
-Earlier: `interp_rhoe` (amrmpcompstag, opt-in), `Velocity ramp width`, viscosities after `amr%regrid`.
+Earlier: `interp_rhoe` (amrmpcomp, opt-in), `Velocity ramp width`, viscosities after `amr%regrid`.
 Scratch (temporary, session 28201e64): `bc_diag/` (instrumented build, `bcdump_00[45]`), `fold_test/{off,on,nr}` (short-tube
 inputs, `prof.py`), `budget/make_budget2.py` (budget PDF), `vapor_budget_1m.py` (`tests/vapor_budget.py` pointed at the 1 m run).
 

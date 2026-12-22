@@ -3,9 +3,12 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter
+import matplotlib
+# Non-interactive backend: the macosx window resizes the figure, giving odd frame heights that libx264 rejects
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
-from matplotlib.ticker import FuncFormatter, MaxNLocator
+from matplotlib.ticker import FuncFormatter, MaxNLocator, ScalarFormatter
 from matplotlib.animation import FuncAnimation
 import pyvista as pv
 import yt
@@ -14,15 +17,19 @@ import yt
 # USER CONFIGURATION -- edit these and just run `python animate_field.py`
 # ============================================================================
 
-INPUT = "pTg_finite"     # case identifier -> reads amrviz/impact_relax_<INPUT> (<type>_inst or <type>_finite)
+# case label -> reads amrviz/impact_<INPUT>: stage letters M, T, C, each followed by its rate
+# if finite, e.g. "MTC" (all instantaneous), "MT1.34e-5" (finite T), "MTC9.4636e3" (finite C)
+INPUT = "MTC"
 
 # Row-by-row comparison: COMPARE = True stacks COMPARE_CASES top to bottom with a
 # shared colorbar (INPUT is then ignored). Frames are paired at common simulation
 # times, so a case still running limits the comparison to the times both have.
 COMPARE = True
 COMPARE_CASES = [
-    ("pTg_inst",   r"Instantaneous MTC"),
-    ("pTg_finite", r"Instantaneous MT, finite C"),
+    ("M",         r"Inst M"),
+    # ("MT",         r"Inst MT"),
+    ("MTCtauC10",   r"MTC, $\tau_C = 10$"),
+    ("MTC",         r"Inst MTC"),
 ]
 
 # Field to animate. One of:
@@ -38,31 +45,43 @@ COMPARE_CASES = [
 #   "P"         mixture pressure    VF*PL  +(1-VF)*PG    (whole domain)
 #   "T"         mixture temperature VF*TL  +(1-VF)*TG    (whole domain)
 #   "schlieren" numerical schlieren of mixture density (gas-phase wave structure only)
-FIELD = "VF"
+FIELD = "Yv"
 
 SHOW_INTERFACE = True   # overlay the interface contour
-INTERFACE_COLOR = "black"
-# INTERFACE_LINEWIDTH = 0.75
-INTERFACE_LINEWIDTH = 0.2
+INTERFACE_COLOR = "white"
 
-START_TIME = 0        # skip frames before this simulation time (animation mode only; ignored for a snapshot)
+# View preset: panel layout, view limits, time window and interface line width together.
+#   layout   "column" stacks the compared cases top to bottom, "row" places them left to right
+#   t_start  skip frames before this simulation time (animation mode only; ignored for a snapshot)
+#   t_end    skip frames after this simulation time, None for no limit (animation mode only)
+#   panel_width  optional panel width in inches (default: the single-column width of the base canvas)
+# Case is non-dimensional -- plotted coordinates and time are used as-is.
+VIEW = "full"
+VIEW_PRESETS = {
+    "approach": dict(layout="row", xlim=(0, 11), ylim=(-1.5, 1.5), t_start=0.0,  t_end=10.0, linewidth=0.75),
+    "impact":   dict(layout="row", xlim=(0, 2),  ylim=(-2.5, 2.5), t_start=10.0, t_end=None, linewidth=0.2),
+    "full":     dict(layout="column", xlim=(0, 11), ylim=(-2.5, 2.5), t_start=0.0,  t_end=11.1, linewidth=0.4, panel_width=4.5),
+}
 
 # Set to a simulation time to render a single PDF of the nearest available
 # frame instead of the full animation. Set to None for the full animation.
-SNAPSHOT_TIME = 11    # e.g. 15.0
+SNAPSHOT_TIME = None   # e.g. 15.0
 
 # Colorbar range. Leave as None to auto-compute: fixed 0-1 for VF/Yv/schlieren,
 # or the global min/max over the unmasked region across all frames otherwise.
 # Override manually if the auto range is not what you want, e.g. VMAX_OVERRIDE = 30.0
-VMIN_OVERRIDE = None
-VMAX_OVERRIDE = None
+# With SEPARATE_CBARS an override is one value for all panels or a per-case list, e.g. [None, 0.01]
+VMIN_OVERRIDE = [0.0,0.0,0.0] #None
+VMAX_OVERRIDE = [0.0,0.006,0.7] #None
 
-# Case is non-dimensional -- plotted coordinates and time are used as-is.
-# VIEW_XLIM = (0, 11)
-# VIEW_YLIM = (-5.5, 5.5)
+# Compare mode: give each case its own color range (auto over that case's frames, fixed ranges ignored) and colorbar
+SEPARATE_CBARS = True
 
-VIEW_XLIM = (0, 2)
-VIEW_YLIM = (-2.5, 2.5)
+# Color range from each frame's own min/max inside the view (fixed ranges ignored); colorbar numbers change per frame
+PER_FRAME_RANGE = False
+
+# Fixed color range from the min/max inside the view of the frame nearest this time (overrides PER_FRAME_RANGE), None to disable
+RANGE_TIME = 10.0
 
 CMAP_OVERRIDE = None    # None -> "jet", except "gray" for schlieren
 
@@ -100,7 +119,23 @@ SMOOTH_CELLS = 0.5
 # ============================================================================
 
 CASES = COMPARE_CASES if COMPARE else [(INPUT, None)]
-NROWS = len(CASES)
+NPANELS = len(CASES)
+
+if VIEW not in VIEW_PRESETS:
+    raise ValueError(f"Unknown VIEW {VIEW!r}; choose one of {sorted(VIEW_PRESETS)}")
+PRESET = VIEW_PRESETS[VIEW]
+LAYOUT = PRESET["layout"]
+VIEW_XLIM = PRESET["xlim"]
+VIEW_YLIM = PRESET["ylim"]
+START_TIME = PRESET["t_start"]
+END_TIME = PRESET["t_end"]
+INTERFACE_LINEWIDTH = PRESET["linewidth"]
+if LAYOUT == "column":
+    NROWS, NCOLS = NPANELS, 1
+elif LAYOUT == "row":
+    NROWS, NCOLS = 1, NPANELS
+else:
+    raise ValueError(f"Unknown layout {LAYOUT!r} in VIEW_PRESETS[{VIEW!r}]; choose 'column' or 'row'")
 
 # VF~0/VF~1 cells carry placeholder thermo values (PL/TL/RHOL where VF~0,
 # PG/TG/RHOG where VF~1); mask them to NaN so they render blank instead of
@@ -134,7 +169,7 @@ INFO = FIELD_INFO[FIELD]
 
 CMAP = CMAP_OVERRIDE or ("gray" if FIELD == "schlieren" else "jet")
 OUTPUT_TAG = "compare_" + "_".join(c for c, _ in CASES) if COMPARE else INPUT
-OUTPUT = f"{FIELD}_plic_{OUTPUT_TAG}.mp4"
+OUTPUT = f"{FIELD}_plic_{OUTPUT_TAG}_{VIEW}.mp4"
 
 # Paper-style figure geometry (inches). Canvas sized to ~9.5 x 7.0 cm --
 # smaller physical size, so fonts/lines are scaled up to stay legible and
@@ -146,6 +181,8 @@ RIGHT_MARGIN_IN  = 0.75
 BOTTOM_MARGIN_IN = 0.62
 TOP_MARGIN_IN    = 0.62 if COMPARE else 0.40   # compare: room for the time label above the row labels
 ROW_GAP_IN       = 0.30
+COL_GAP_IN       = 0.25   # row layout: room for the neighbouring panels' edge x tick numbers
+MIN_TICK_SPACING_IN = 0.3 # closer tick numbers overlap on short panel sides
 CBAR_GAP_IN      = 0.13
 CBAR_WIDTH_IN    = 0.17
 TICK_PAD_PT      = 7.0
@@ -237,7 +274,7 @@ def extract_plic_segments(vtp_path: Path):
 
 def gather_frames(case_input):
     """Sorted list of (t, plt_path, vtp_path) for a case."""
-    amrviz_dir = Path("amrviz") / f"impact_relax_{case_input}"
+    amrviz_dir = Path("amrviz") / f"impact_{case_input}"
     plt_files = sorted(amrviz_dir.glob("plt.nga2.cell.*"), key=frame_number)
     vtp_files = {frame_number(p): p for p in amrviz_dir.glob("plic_*.vtp")}
     frames = [(header_time(p), p, vtp_files[frame_number(p)]) for p in plt_files if frame_number(p) in vtp_files]
@@ -275,11 +312,25 @@ def field_range(steps, field, mask_side):
                 mask = vf > VF_EPS
             else:
                 mask = np.ones_like(vf, dtype=bool)
+            # Only cells inside the plotted view set the range
+            x = np.array(ad["index", "x"])
+            y = np.array(ad["index", "y"])
+            mask &= (x >= VIEW_XLIM[0]) & (x <= VIEW_XLIM[1]) & (y >= VIEW_YLIM[0]) & (y <= VIEW_YLIM[1])
             if not np.any(mask):
                 continue
             vmin = min(vmin, float(data[mask].min()))
             vmax = max(vmax, float(data[mask].max()))
     return vmin, vmax
+
+
+def view_pixels(data, extent):
+    """Pixels of an image with the given extent whose centres lie inside the plotted view."""
+    ny, nx = data.shape
+    xc = extent[0] + (np.arange(nx) + 0.5) * (extent[1] - extent[0]) / nx
+    yc = extent[2] + (np.arange(ny) + 0.5) * (extent[3] - extent[2]) / ny
+    ix = (xc >= VIEW_XLIM[0]) & (xc <= VIEW_XLIM[1])
+    iy = (yc >= VIEW_YLIM[0]) & (yc <= VIEW_YLIM[1])
+    return data[np.ix_(iy, ix)]
 
 
 def gas_smooth(rho, gas, sigma):
@@ -373,71 +424,106 @@ for first in case_frames[0]:
         if abs(times[j] - first[0]) > time_match_tol:
             break
         row.append(frames[j])
-    if len(row) == NROWS:
+    if len(row) == NPANELS:
         steps.append(row)
 if not steps:
     raise SystemExit("No common frame times between " + ", ".join(c for c, _ in CASES))
 if COMPARE:
     print(f"{len(steps)} common frames, t = {steps[0][0][0]:.2f} .. {steps[-1][0][0]:.2f}")
+all_steps = steps
 
 if SNAPSHOT_TIME is not None:
     # START_TIME only matters for trimming the animation loop, so it is skipped here.
     steps = [min(steps, key=lambda row: abs(row[0][0] - SNAPSHOT_TIME))]
-elif START_TIME > 0.0:
-    steps = [row for row in steps if row[0][0] >= START_TIME]
+else:
+    steps = [row for row in steps if row[0][0] >= START_TIME and (END_TIME is None or row[0][0] <= END_TIME)]
+    if not steps:
+        raise SystemExit(f"No frames between t = {START_TIME} and {END_TIME}")
 
 loaded0 = [load_frame(plt_path, vtp_path) for _, plt_path, vtp_path in steps[0]]
 t0 = loaded0[0][0]
 
-if VMIN_OVERRIDE is not None and VMAX_OVERRIDE is not None:
-    VMIN, VMAX = VMIN_OVERRIDE, VMAX_OVERRIDE
-elif INFO["fixed_range"] is not None:
-    VMIN, VMAX = INFO["fixed_range"]
-elif SNAPSHOT_TIME is not None:
-    # Snapshot mode: range the colorbar off the displayed frames
-    # (already masked by load_frame) rather than scanning the whole series.
-    VMIN = min(float(np.nanmin(d)) for _, d, _, _ in loaded0)
-    VMAX = max(float(np.nanmax(d)) for _, d, _, _ in loaded0)
-    if VMIN_OVERRIDE is not None:
-        VMIN = VMIN_OVERRIDE
-    if VMAX_OVERRIDE is not None:
-        VMAX = VMAX_OVERRIDE
+SEPARATE = COMPARE and SEPARATE_CBARS
+
+
+def color_range(ks, loaded):
+    """Color range shared by the panels ks; loaded holds the displayed frames."""
+    pick = lambda v: v[ks[0]] if isinstance(v, (list, tuple)) else v
+    vmin_o, vmax_o = pick(VMIN_OVERRIDE), pick(VMAX_OVERRIDE)
+    if vmin_o is not None and vmax_o is not None:
+        vmin, vmax = vmin_o, vmax_o
+    elif INFO["fixed_range"] is not None and not SEPARATE and not PER_FRAME_RANGE and RANGE_TIME is None:
+        return INFO["fixed_range"]
+    elif SNAPSHOT_TIME is not None or PER_FRAME_RANGE or RANGE_TIME is not None:
+        # Snapshot mode: range the colorbar off the displayed frames
+        # (already masked by load_frame) rather than scanning the whole series.
+        vmin = min(float(np.nanmin(view_pixels(loaded[k][1], loaded[k][3]))) for k in ks)
+        vmax = max(float(np.nanmax(view_pixels(loaded[k][1], loaded[k][3]))) for k in ks)
+    else:
+        vmin, vmax = field_range([[row[k] for k in ks] for row in steps], FIELD, INFO["mask"])
+    vmin, vmax = (vmin if vmin_o is None else vmin_o), (vmax if vmax_o is None else vmax_o)
+    # A uniform field in view: widen the range so the colorbar stays valid
+    if vmax <= vmin:
+        vmax = vmin + (abs(vmin) if vmin != 0.0 else 1.0)
+    return vmin, vmax
+
+
+def frame_ranges(loaded):
+    """One color range per panel: its own with SEPARATE_CBARS, else one shared by all panels."""
+    if SEPARATE:
+        return [color_range([k], loaded) for k in range(NPANELS)]
+    return [color_range(list(range(NPANELS)), loaded)] * NPANELS
+
+
+if RANGE_TIME is not None:
+    range_row = min(all_steps, key=lambda row: abs(row[0][0] - RANGE_TIME))
+    RANGES = frame_ranges([load_frame(plt_path, vtp_path) for _, plt_path, vtp_path in range_row])
+    print(f"Color range from t = {range_row[0][0]:.2f}: " + ", ".join(f"[{lo:.4g}, {hi:.4g}]" for lo, hi in RANGES))
 else:
-    VMIN, VMAX = field_range(steps, FIELD, INFO["mask"])
-    if VMIN_OVERRIDE is not None:
-        VMIN = VMIN_OVERRIDE
-    if VMAX_OVERRIDE is not None:
-        VMAX = VMAX_OVERRIDE
+    RANGES = frame_ranges(loaded0)
 
 x_span = VIEW_XLIM[1] - VIEW_XLIM[0]
 y_span = VIEW_YLIM[1] - VIEW_YLIM[0]
 data_height_over_width = y_span / x_span
-tick_locator = MaxNLocator(nbins=5, steps=[1, 2, 5, 10])
-x_ticks = tick_locator.tick_values(*VIEW_XLIM)
-x_ticks = [t for t in x_ticks if VIEW_XLIM[0] <= t <= VIEW_XLIM[1]]
-y_ticks = tick_locator.tick_values(*VIEW_YLIM)
-y_ticks = [t for t in y_ticks if VIEW_YLIM[0] <= t <= VIEW_YLIM[1]]
 
-PLOT_WIDTH_IN = FIG_WIDTH_IN - LEFT_MARGIN_IN - RIGHT_MARGIN_IN - CBAR_GAP_IN - CBAR_WIDTH_IN
-PANEL_HEIGHT_IN = PLOT_WIDTH_IN * data_height_over_width
+# Panel width is the single-column plot width of the base canvas; a row layout widens the figure instead of shrinking panels
+PANEL_WIDTH_IN = PRESET.get("panel_width") or (FIG_WIDTH_IN - LEFT_MARGIN_IN - RIGHT_MARGIN_IN - CBAR_GAP_IN - CBAR_WIDTH_IN)
+PANEL_HEIGHT_IN = PANEL_WIDTH_IN * data_height_over_width
+
+
+def axis_ticks(lim, length_in):
+    """At most 5 ticks inside lim, thinned to every other one until the numbers are MIN_TICK_SPACING_IN apart."""
+    nbins = max(1, min(5, int(length_in / MIN_TICK_SPACING_IN)))
+    ticks = [t for t in MaxNLocator(nbins=nbins, steps=[1, 2, 5, 10]).tick_values(*lim) if lim[0] <= t <= lim[1]]
+    while len(ticks) > 2 and (ticks[1] - ticks[0]) / (lim[1] - lim[0]) * length_in < MIN_TICK_SPACING_IN:
+        ticks = ticks[::2]
+    return ticks
+
+
+x_ticks = axis_ticks(VIEW_XLIM, PANEL_WIDTH_IN)
+y_ticks = axis_ticks(VIEW_YLIM, PANEL_HEIGHT_IN)
+# Row layout with separate colorbars: each panel's colorbar and its numbers/label sit between it and the next panel
+COL_STEP_IN = PANEL_WIDTH_IN + (CBAR_GAP_IN + CBAR_WIDTH_IN + RIGHT_MARGIN_IN if SEPARATE else COL_GAP_IN)
+PLOT_WIDTH_IN = (NCOLS - 1) * COL_STEP_IN + PANEL_WIDTH_IN
 STACK_HEIGHT_IN = NROWS * PANEL_HEIGHT_IN + (NROWS - 1) * ROW_GAP_IN
+FIG_WIDTH_IN = LEFT_MARGIN_IN + PLOT_WIDTH_IN + CBAR_GAP_IN + CBAR_WIDTH_IN + RIGHT_MARGIN_IN
 FIG_HEIGHT_IN = BOTTOM_MARGIN_IN + STACK_HEIGHT_IN + TOP_MARGIN_IN
 CONTENT_WIDTH_IN = PLOT_WIDTH_IN + CBAR_GAP_IN + CBAR_WIDTH_IN
 LEFT_IN = 0.5 * (FIG_WIDTH_IN - CONTENT_WIDTH_IN)
 
 fig = plt.figure(figsize=(FIG_WIDTH_IN, FIG_HEIGHT_IN))
-# Rows top to bottom
-axes = [
-    add_axes_in_inches(fig, LEFT_IN, BOTTOM_MARGIN_IN + (NROWS - 1 - r) * (PANEL_HEIGHT_IN + ROW_GAP_IN), PLOT_WIDTH_IN, PANEL_HEIGHT_IN)
-    for r in range(NROWS)
-]
-cax = add_axes_in_inches(
-    fig, LEFT_IN + PLOT_WIDTH_IN + CBAR_GAP_IN, BOTTOM_MARGIN_IN, CBAR_WIDTH_IN, STACK_HEIGHT_IN
-)
+# Panel k sits at grid row/column: "column" fills rows top to bottom, "row" fills columns left to right
+grid_pos = [(k, 0) if LAYOUT == "column" else (0, k) for k in range(NPANELS)]
+panel_lb = [(LEFT_IN + c * COL_STEP_IN, BOTTOM_MARGIN_IN + (NROWS - 1 - r) * (PANEL_HEIGHT_IN + ROW_GAP_IN)) for r, c in grid_pos]
+axes = [add_axes_in_inches(fig, left, bottom, PANEL_WIDTH_IN, PANEL_HEIGHT_IN) for left, bottom in panel_lb]
+if SEPARATE:
+    caxes = [add_axes_in_inches(fig, left + PANEL_WIDTH_IN + CBAR_GAP_IN, bottom, CBAR_WIDTH_IN, PANEL_HEIGHT_IN) for left, bottom in panel_lb]
+else:
+    caxes = [add_axes_in_inches(fig, LEFT_IN + PLOT_WIDTH_IN + CBAR_GAP_IN, BOTTOM_MARGIN_IN, CBAR_WIDTH_IN, STACK_HEIGHT_IN)]
 
 images, lines = [], []
-for r, (ax, (_, label), (_, data0, segs0, extent)) in enumerate(zip(axes, CASES, loaded0)):
-    im = ax.imshow(data0, origin="lower", extent=extent, cmap=CMAP, vmin=VMIN, vmax=VMAX, interpolation="none")
+for (r, c), ax, (_, label), (_, data0, segs0, extent), (vmin, vmax) in zip(grid_pos, axes, CASES, loaded0, RANGES):
+    im = ax.imshow(data0, origin="lower", extent=extent, cmap=CMAP, vmin=vmin, vmax=vmax, interpolation="none")
     lc = LineCollection(segs0, colors=INTERFACE_COLOR, linewidths=INTERFACE_LINEWIDTH)
     ax.add_collection(lc)
     images.append(im)
@@ -455,10 +541,17 @@ for r, (ax, (_, label), (_, data0, segs0, extent)) in enumerate(zip(axes, CASES,
 
     # Horizontal tick numbers and axis label on the bottom row only
     if r == NROWS - 1:
-        ax.set_xlabel(r"$x$", labelpad=5.0)
+        # One x label for the whole bottom row, centred under the row (axes-fraction x of the row centre)
+        if c == (NCOLS - 1) // 2:
+            ax.set_xlabel(r"$x$", labelpad=5.0)
+            ax.xaxis.label.set_x((0.5 * PLOT_WIDTH_IN - c * COL_STEP_IN) / PANEL_WIDTH_IN)
     else:
         ax.tick_params(axis="x", labelbottom=False)
-    ax.set_ylabel(r"$y$", labelpad=-5.0)
+    # Vertical tick numbers and axis label on the left column only
+    if c == 0:
+        ax.set_ylabel(r"$y$", labelpad=-5.0)
+    else:
+        ax.tick_params(axis="y", labelleft=False)
     if COMPARE:
         ax.set_title(label, fontsize=ROW_TITLE_FONTSIZE, pad=5.0)
 
@@ -469,11 +562,33 @@ if COMPARE:
 else:
     time_label = axes[0].set_title(time_text(t0), fontsize=TITLE_FONTSIZE, pad=6.0)
 
-cbar = fig.colorbar(images[0], cax=cax, orientation="vertical")
-cbar.set_ticks(np.linspace(VMIN, VMAX, 5))
-cbar.ax.yaxis.set_major_formatter(FuncFormatter(cbar_tick_formatter))
-cbar.ax.tick_params(pad=3.5)
-cbar.set_label(INFO["label"], rotation=90, labelpad=5.0, fontsize=CBAR_LABEL_FONTSIZE)
+def style_cbar(cbar, vmin, vmax):
+    """Ticks, tick numbers and label of a colorbar spanning vmin..vmax."""
+    cbar_label = INFO["label"]
+    if INFO["fixed_range"] is not None and (vmin, vmax) == tuple(INFO["fixed_range"]):
+        cbar.set_ticks(np.linspace(vmin, vmax, 5))
+        cbar.ax.yaxis.set_major_formatter(FuncFormatter(cbar_tick_formatter))
+    else:
+        # Round tick values; a common power of ten goes into the label instead of above the bar (where titles sit)
+        cbar_ticks = MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10], min_n_ticks=4).tick_values(vmin, vmax)
+        cbar_ticks = [t for t in cbar_ticks if vmin <= t <= vmax]
+        cbar.set_ticks(cbar_ticks)
+        cbar_formatter = ScalarFormatter(useMathText=True)
+        cbar_formatter.set_powerlimits((-2, 3))
+        cbar.ax.yaxis.set_major_formatter(cbar_formatter)
+        cbar_formatter.set_locs(cbar_ticks)
+        if cbar_formatter.get_offset():
+            cbar_label = rf"{INFO['label']} [{cbar_formatter.get_offset()}]"
+        cbar.ax.yaxis.offsetText.set_visible(False)
+    cbar.ax.tick_params(pad=3.5)
+    cbar.set_label(cbar_label, rotation=90, labelpad=5.0, fontsize=CBAR_LABEL_FONTSIZE)
+
+
+cbars = []
+for im, cax, (vmin, vmax) in zip(images, caxes, RANGES):
+    cbar = fig.colorbar(im, cax=cax, orientation="vertical")
+    style_cbar(cbar, vmin, vmax)
+    cbars.append(cbar)
 
 
 def update(i):
@@ -481,12 +596,16 @@ def update(i):
     for im, lc, (_, data, segments, _) in zip(images, lines, loaded):
         im.set_data(data)
         lc.set_segments(segments)
+    if PER_FRAME_RANGE and RANGE_TIME is None:
+        for im, cbar, (vmin, vmax) in zip(images, cbars, frame_ranges(loaded)):
+            im.set_clim(vmin, vmax)
+            style_cbar(cbar, vmin, vmax)
     time_label.set_text(time_text(loaded[0][0]))
     return (*images, *lines, time_label)
 
 
 if SNAPSHOT_TIME is not None:
-    snapshot_output = f"{FIELD}_plic_{OUTPUT_TAG}_t{t0:.2f}.pdf"
+    snapshot_output = f"{FIELD}_plic_{OUTPUT_TAG}_{VIEW}_t{t0:.2f}.pdf"
     fig.savefig(snapshot_output)
     print(f"Saved snapshot: {snapshot_output}  (t={t0:.4f})")
 else:
@@ -495,8 +614,8 @@ else:
     dcell0 = (ds0.domain_right_edge - ds0.domain_left_edge).to_value("code_length")[0] / (
         int(ds0.domain_dimensions[0]) * 2**ds0.index.max_level
     )
-    video_dpi = max(ANIMATION_DPI, int(np.ceil(x_span / dcell0 / PLOT_WIDTH_IN)))
-    print(f"Video: {video_dpi} dpi, {int(round(PLOT_WIDTH_IN * video_dpi))} px per panel width for {int(round(x_span / dcell0))} finest cells")
+    video_dpi = max(ANIMATION_DPI, int(np.ceil(x_span / dcell0 / PANEL_WIDTH_IN)))
+    print(f"Video: {video_dpi} dpi, {int(round(PANEL_WIDTH_IN * video_dpi))} px per panel width for {int(round(x_span / dcell0))} finest cells")
     # Whole, even pixel dimensions: otherwise ffmpeg receives frames of a different size than declared (sheared video)
     fig.set_size_inches(2 * int(np.ceil(FIG_WIDTH_IN * video_dpi / 2)) / video_dpi,
                         2 * int(np.ceil(FIG_HEIGHT_IN * video_dpi / 2)) / video_dpi)

@@ -3,7 +3,7 @@
 **Status (2026-11-12): trial, not adopted.** Components verified standalone; in the solver the liquid-ahead state is not
 selected and the front speed misses the experiment by 0.5x–8x. See `src/amrmpsolvers/staggered_port.md` §12.
 
-Derivation of the interface mass flux used by `amrmpcompstag_cj`, following Le Métayer, Massoni & Saurel,
+Derivation of the interface mass flux used by `amrmpcompstag_cj` (removed from the repo on 2026-12-22; last in commit dbd82046), following Le Métayer, Massoni & Saurel,
 *J. Comput. Phys.* 205 (2005) 567–610 (LMS05, Sec. 2–3), with the equation-of-state machinery written for any
 `material`.
 
