@@ -3,8 +3,8 @@
 
 # AMR grid (the case tags the interface cells)
 Dimension : 3
-Base nx   : 32
-Max level : 3
+Base nx   : 16
+Max level : 2
 
 # Regridding parameters
 Regrid nsteps : 50
@@ -22,9 +22,19 @@ Pressure          : 1.589164011222752E+03
 Probe radius 1 : 187.5e-6
 Probe radius 2 : 225e-6
 
-# Relaxation (instantaneous pTg, no cavitation, no condensation seeds in the gas)
-Relaxation type                    : pTg
-VF relaxation band                 : 0.49
+# Relaxation: coupled (heat and mass step of the interfacial cells) or pTg (local, instantaneous)
+Relaxation type : coupled
+
+# Coupled only. Accommodation coefficient: the reference has the interface at saturation, eps -> 2 removes the kinetic resistance
+Accommodation coefficient : 1.999
+Coupled sub-steps         : 1
+
+# pTg only
+VF relaxation band            : 0.49
+Conduction into mixed cells   : .true.
+Interface distance conduction : .true.
+
+# Sliver fraction and nucleation thresholds: no cavitation, no condensation seeds in the gas
 Sliver fraction                    : 1e-2
 Cavitation pressure threshold      : -1e30
 Condensation temperature tolerance : 1e30
@@ -51,8 +61,6 @@ Gas thermal conductivity      : 4.320009424150841E-02
 Gas rhoD                      : 4.6e-5
 Liquid viscosity              : 2.67e-5
 Gas viscosity                 : 1.78e-5
-Conduction into mixed cells   : .true.
-Interface distance conduction : .true.
 Edge viscosity                : harmonic
 
 # Reference solution (water_model.py): outer boundary and initial gas state
@@ -63,16 +71,16 @@ Start time        : 2e-6
 # Momentum transport in the interface band
 CTU alpha : 0.5
 
-# Time integration
-Max dt        : 3e-9
-Max CFL       : 0.65
+# Time integration: Max dt binds and goes with the finest cell squared (conduction CFL 0.42): 16+2 -> 3.5e-8, 24+2 -> 1.55e-8, 32+2 -> 8.7e-9, 32+3 -> 2.2e-9
+# The run stops by itself when the drop is gone (about 2.2e-4)
+Max dt        : 3.9e-8
+Max CFL       : 0.5
 Max time      : 3e-4
 Subiterations : 3
 
 # Output
 Output period     : 1e-5
-Monitor period    : 1e-16
-Checkpoint period : 2e-5
+Checkpoint period : 1e-4
 Run label         :
 
 # Restart

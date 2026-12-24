@@ -32,7 +32,6 @@ module simulation
    character(len=str_medium) :: case_name
 
    !> Monitoring
-   type(event) :: mon_evt
    type(monitor) :: mfile,sfile
 
    !> Materials and relaxation model (mechanical only)
@@ -519,8 +518,6 @@ contains
 
       ! Create monitors
       create_monitors: block
-         mon_evt=event(time=time,name='Monitor output')
-         call param_read('Monitor period',mon_evt%tper)
          call fs%get_info()
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          call get_strain()
@@ -616,12 +613,10 @@ contains
          end if
 
          ! Monitoring
-         if (mon_evt%occurs().or.time%done()) then
-            call fs%get_info()
-            call get_strain()
-            call mfile%write()
-            call sfile%write()
-         end if
+         call fs%get_info()
+         call get_strain()
+         call mfile%write()
+         call sfile%write()
 
       end do
 
@@ -668,7 +663,6 @@ contains
       call gas%finalize()
       call viz%finalize()
       call viz_evt%finalize()
-      call mon_evt%finalize()
       call mfile%finalize()
       call sfile%finalize()
    end subroutine simulation_final

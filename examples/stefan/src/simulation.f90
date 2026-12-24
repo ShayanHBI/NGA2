@@ -1,4 +1,4 @@
-!> One-phase Stefan problem (Welch & Wilson 2000 Sec. 4, staggered solver): vapor layer between a heated wall and saturated liquid
+!> Two-phase Stefan problem (Welch & Wilson 2000 Sec. 4): evaporating saturated liquid behind a vapor layer on a heated wall
 module simulation
    use precision,              only: WP
    use string,                 only: str_medium
@@ -9,6 +9,7 @@ module simulation
    use timetracker_class,      only: timetracker
    use event_class,            only: event
    use monitor_class,          only: monitor
+   use amrio_class,            only: amrio
    use nasg_class,             only: nasg
    use igmix_class,            only: igmix
    use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
@@ -23,15 +24,26 @@ module simulation
    !> Timetracker and staggered compressible multiphase solver
    type(timetracker) :: time
    type(amrmpcomp), target :: fs
-   type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt
+   type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
 
    !> Visualization
    type(event) :: viz_evt
    type(amrviz) :: viz
 
-   !> Simulation monitoring (written every Monitor period)
-   type(event) :: mon_evt
-   type(monitor) :: mfile,consfile,cflfile,sfile
+   ! Restart parameters
+   type(amrio) :: io
+   type(event) :: save_evt
+   character(len=str_medium) :: restart_dir
+   logical  :: restarted
+   real(WP) :: restart_time
+   integer  :: restart_step
+
+   !> Simulation monitoring
+   type(monitor) :: mfile,consfile,cflfile,gridfile,tfile,cvgfile,sfile
+
+   !> Sub-iteration convergence: max over components of |X^{k+1}-X^k|/|X^{k+1}| (L-infinity)
+   real(WP) :: cvgQ,cvgU
+   type(amrdata) :: Qprev,rhoUprev
 
    !> Materials
    type(nasg),  target :: liquid
@@ -39,7 +51,7 @@ module simulation
 
    !> Relaxation model
    type(relax_igmix_nasg_max_ent_finite), target :: relax_model
-   character(len=str_medium) :: relaxation_type,case_name
+   character(len=str_medium) :: case_name
 
    !> Saturation state, wall temperature, and the saturated phase states
    real(WP) :: Tsat,psat,Twall,rhoL0,eL0,rhoV0
@@ -47,19 +59,21 @@ module simulation
    !> Stefan solution: vapor diffusivity, cp, latent heat, lambda; the wall reference is the first cell centre
    real(WP) :: kG,kL,cpV,hlg,alphaV,lambda,xw,t0
 
-   !> Start from pure saturated liquid at t0=0 (Initial vapor thickness 0), and the ramp time of the wall temperature
-   logical  :: from_scratch
-   real(WP) :: theat
-
-   !> Partially non-reflecting outlet (Rudy & Strikwerda 1980, Poinsot & Lele 1992): ghost pressure, rate K, liquid impedance, last outlet velocity
-   logical  :: nr_outlet
-   real(WP) :: Pout,Kout,rhocL,uBold
+   !> Coupled heat and mass step of the interfacial cells: rates of the plane, vapor diffusivity k_g/(cp_v*Le)
+   real(WP) :: Le=1.0_WP
+   type(amrdata) :: R_T   !< Local thermal rate
+   type(amrdata) :: RA    !< Conductances of the plane [Upsilon_l,Upsilon_g,rho_g*D_v/d_v] and Sigma
+   real(WP), dimension(4) :: hs=0.0_WP   !< Heat step sums [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V, failed cells]
+   real(WP), dimension(6) :: ms=0.0_WP   !< Mass step sums [evaporated mass, cells evaporated, condensed, held, mass and vapor residuals]
+   real(WP), target :: ms_acc=0.0_WP,nfail=0.0_WP,nheld=0.0_WP,nevap=0.0_WP,ncond=0.0_WP   !< Evaporated mass and cell counts since the start
+   type(monitor) :: msfile
 
    !> Monitored values: simulated and exact interface position, liquid velocity, interface pressure, wall heat per area, mixed cells
-   real(WP) :: xI,xI_ex,xI_err,uL,uL_ex,PI,Qw,Qw_ex,dEw,nmix
+   real(WP) :: xI,xI_ex,xI_err,uL,uL_ex,PI,Qw_ex,dEw,nmix
+   real(WP), target :: Qw=0.0_WP
 
-   !> Total energy
-   real(WP) :: Etot
+   !> Mixture total energy, the sum of the phasic total energies
+   real(WP), target :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP
 
 contains
 
@@ -96,7 +110,20 @@ contains
       call fs%beta%setval(val=0.0_WP)
       call fs%diffL%setval(val=kL)
       call fs%diffG%setval(val=kG)
+      call fs%rhoDG%setval(val=kG/(cpV*Le))
    end subroutine get_viscosities
+
+   !> Heat and mass step: mechanical relaxation, coupled step of the interfacial cells with resolved distances, mechanical relaxation again
+   subroutine apply_mass_step()
+      use interface_heat_rate, only: get_heat_rate,apply_heat_step,HR_RESOLVED
+      call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+      ! No viscosity in this problem: mu_g only enters the modeled distances
+      call get_heat_rate(fs=fs,R_T=R_T,model=HR_RESOLVED,mu_g=0.0_WP,rates=RA)
+      call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,stats=hs,coupled=.true.,rates=RA,mstats=ms)
+      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+      call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+   end subroutine apply_mass_step
 
    !> User init callback: Stefan solution at t0 (internal energies; total energies set after init), vapor at rest, liquid at u_exact(t0)
    subroutine stefan_init(solver,lvl,time,ba,dm)
@@ -114,10 +141,6 @@ contains
       integer :: i,j,k
       dx=solver%amr%dx(lvl); dy=solver%amr%dy(lvl); dz=solver%amr%dz(lvl)
       xI0=x_exact(t0); uL0=u_exact(t0)
-      ! From scratch: liquid everywhere at rest
-      if (from_scratch) then
-         xI0=solver%amr%xlo; uL0=0.0_WP
-      end if
       call amrex_mfiter_build(mfi,ba,dm,tiling=.false.)
       do while (mfi%next())
          pQ =>solver%Q%mf(lvl)%dataptr(mfi)
@@ -175,13 +198,8 @@ contains
       real(WP) :: rhoB,EB
       integer :: i,j,k
       if (face.ne.2.or.comp.ne.'Q') return
-      ! Saturated liquid at psat, or (non-reflecting outlet) liquid at Tsat and Pout moving at the outlet velocity
-      rhoB=rhoL0; EB=eL0
-      if (.not.from_scratch) EB=EB+0.5_WP*u_exact(max(time,t0))**2
-      if (nr_outlet) then
-         rhoB=liquid%get_rho_from_p_T(p=Pout,T=Tsat,y=[1.0_WP])
-         EB=liquid%get_e_from_p_rho(p=Pout,rho=rhoB,y=[1.0_WP])+0.5_WP*uBold**2
-      end if
+      ! Saturated liquid at psat
+      rhoB=rhoL0; EB=eL0+0.5_WP*u_exact(max(time,t0))**2
       do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
          p(i,j,k,:)=0.0_WP
          p(i,j,k,1)=rhoB
@@ -190,7 +208,7 @@ contains
    end subroutine stefan_bc
 
    !> Hold the first cell's vapor at Twall: shift its gas total energy by the internal energy change at fixed gas density
-   !> (its liquid too, at fixed liquid density, when present; the held temperature ramps over theat)
+   !> (its liquid too, at fixed liquid density, when present)
    subroutine hold_wall_temperature()
       use amrex_amr_module, only: amrex_mfiter,amrex_box
       use mpi_f08,  only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
@@ -198,12 +216,9 @@ contains
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pRHOG,pTG,pRHOL,pTL
-      real(WP) :: yG(2),dE,Th
+      real(WP) :: yG(2),dE
       integer :: lvl,j,k,ierr
       dEw=0.0_WP
-      ! Held temperature: ramp from Tsat to Twall over theat from t0
-      Th=Twall
-      if (theat.gt.0.0_WP) Th=Tsat+(Twall-Tsat)*min(max((time%t-t0)/theat,0.0_WP),1.0_WP)
       lvl=amr%clvl()
       call amr%mfiter_build(lvl,mfi)
       do while (mfi%next())
@@ -212,16 +227,16 @@ contains
          pQ=>fs%Q%mf(lvl)%dataptr(mfi); pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi)
          pRHOL=>fs%RHOL%mf(lvl)%dataptr(mfi); pTL=>fs%TL%mf(lvl)%dataptr(mfi)
          do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2)
-            ! Each phase present is held at Th
+            ! Each phase present is held at Twall
             if (pQ(0,j,k,2).gt.0.0_WP.and.pTG(0,j,k,1).gt.0.0_WP) then
                yG(1)=min(max(pQ(0,j,k,fs%Yg_lo)/pQ(0,j,k,2),0.0_WP),1.0_WP); yG(2)=1.0_WP-yG(1)
-               dE=pQ(0,j,k,2)*(gas%get_e_from_p_T(p=gas%get_p_from_rho_T(rho=pRHOG(0,j,k,1),T=Th,y=yG),T=Th,y=yG) &
+               dE=pQ(0,j,k,2)*(gas%get_e_from_p_T(p=gas%get_p_from_rho_T(rho=pRHOG(0,j,k,1),T=Twall,y=yG),T=Twall,y=yG) &
                &              -gas%get_e_from_p_T(p=gas%get_p_from_rho_T(rho=pRHOG(0,j,k,1),T=pTG(0,j,k,1),y=yG),T=pTG(0,j,k,1),y=yG))
                pQ(0,j,k,4)=pQ(0,j,k,4)+dE
                dEw=dEw+dE*amr%dx(lvl)
             end if
             if (pQ(0,j,k,1).gt.0.0_WP.and.pTL(0,j,k,1).gt.0.0_WP) then
-               dE=pQ(0,j,k,1)*(liquid%get_e_from_p_T(p=liquid%get_p_from_rho_T(rho=pRHOL(0,j,k,1),T=Th,y=[1.0_WP]),T=Th,y=[1.0_WP]) &
+               dE=pQ(0,j,k,1)*(liquid%get_e_from_p_T(p=liquid%get_p_from_rho_T(rho=pRHOL(0,j,k,1),T=Twall,y=[1.0_WP]),T=Twall,y=[1.0_WP]) &
                &              -liquid%get_e_from_p_T(p=liquid%get_p_from_rho_T(rho=pRHOL(0,j,k,1),T=pTL(0,j,k,1),y=[1.0_WP]),T=pTL(0,j,k,1),y=[1.0_WP]))
                pQ(0,j,k,3)=pQ(0,j,k,3)+dE
                dEw=dEw+dE*amr%dx(lvl)
@@ -262,29 +277,6 @@ contains
       call MPI_ALLREDUCE(MPI_IN_PLACE,val,1,MPI_REAL_WP,MPI_MAX,amr%comm,ierr)
    end function probe
 
-   !> x-velocity of the outlet boundary node (y and z: first cell)
-   function outlet_velocity() result(val)
-      use amrex_amr_module, only: amrex_mfiter,amrex_box
-      use mpi_f08,          only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_MAX
-      use parallel,         only: MPI_REAL_WP
-      real(WP) :: val
-      type(amrex_mfiter) :: mfi
-      type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pU
-      integer :: lvl,ierr
-      val=-huge(1.0_WP)
-      lvl=amr%clvl()
-      call amr%mfiter_build(lvl,mfi)
-      do while (mfi%next())
-         bx=mfi%tilebox()
-         if (bx%hi(1).ne.amr%nx-1.or.bx%lo(2).ne.0.or.bx%lo(3).ne.0) cycle
-         pU=>fs%U%mf(lvl)%dataptr(mfi)
-         val=pU(amr%nx,0,0,1)
-      end do
-      call amr%mfiter_destroy(mfi)
-      call MPI_ALLREDUCE(MPI_IN_PLACE,val,1,MPI_REAL_WP,MPI_MAX,amr%comm,ierr)
-   end function outlet_velocity
-
    !> Interface position (gas length), liquid velocity at the last cell, interface-cell pressure, and the exact values
    subroutine get_stefan()
       use amrex_amr_module,    only: amrex_mfiter,amrex_box
@@ -307,6 +299,7 @@ contains
       end do
       call amr%mfiter_destroy(mfi)
       call MPI_ALLREDUCE(MPI_IN_PLACE,nmix,1,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
+      nmix=nmix/real(amr%ny*amr%nz,WP)
       area=(amr%yhi-amr%ylo)*(amr%zhi-amr%zlo)
       xI=(amr%vol-fs%VFint)/area
       xI_ex=x_exact(time%t)
@@ -335,7 +328,7 @@ contains
          if (len_trim(run_label).gt.0) case_name=trim(case_name)//'_'//trim(run_label)
       end block determine_case_name
 
-      ! Initialize AMR grid: wall at x=0; a single-cell y or z direction is one finest cell thick
+      ! Initialize AMR grid: wall at x=0; cubic cells in y and z
       create_amrgrid: block
          real(WP) :: Lx
          amr%name=trim(case_name)
@@ -347,8 +340,8 @@ contains
          call param_read('Domain length',Lx)
          if (amr%maxlvl.ne.0) call die('[simulation_init] Single level only (Max level : 0)')
          amr%xlo=0.0_WP; amr%xhi=Lx
-         amr%ylo=-0.5_WP*Lx/real(amr%nx,WP); amr%yhi=-amr%ylo
-         amr%zlo=-0.5_WP*Lx/real(amr%nx,WP); amr%zhi=-amr%zlo
+         amr%ylo=-0.5_WP*Lx*real(amr%ny,WP)/real(amr%nx,WP); amr%yhi=-amr%ylo
+         amr%zlo=-0.5_WP*Lx*real(amr%nz,WP)/real(amr%nx,WP); amr%zhi=-amr%zlo
          amr%xper=.false.; amr%yper=.true.; amr%zper=.true.
          call amr%initialize()
       end block create_amrgrid
@@ -383,6 +376,18 @@ contains
          call liquid%print(); call gas%print()
       end block init_eos
 
+      ! Handle restart/saves here
+      handle_restart: block
+         ! Initialize IO object
+         call io%initialize(amr=amr,nfiles=1)
+         ! Check if restarting
+         call param_read('Restart from',restart_dir,default='')
+         restarted=(len_trim(restart_dir).gt.0)
+         if (restarted) restart_dir='restart/'//trim(case_name)//'/'//trim(adjustl(restart_dir))
+         ! If restarting, read header
+         if (restarted) call io%read_header(dirname=trim(restart_dir),time=restart_time,step=restart_step)
+      end block handle_restart
+
       ! Initialize time tracker: the run starts at the time t0 of the initial vapor thickness (set below)
       initialize_timetracker: block
          time=timetracker(amRoot=amr%amRoot)
@@ -392,13 +397,18 @@ contains
          call param_read('Max CFL',time%cflmax)
          call param_read('Subiterations',time%itmax,default=3)
          if (time%itmax.lt.1) call die('Require at least one sub-iteration')
+         if (restarted) then
+            call io%get_scalar('dt',time%dt)
+            time%t=restart_time
+            time%n=restart_step
+         end if
       end block initialize_timetracker
 
       ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module,     only: amrex_bc_reflect_even,amrex_bc_reflect_odd,amrex_bc_foextrap,amrex_bc_ext_dir
          use amrmpcomp_class,      only: BC_REFLECT,BC_LIQ
-         use relax_igmix_sg_class, only: PTgrelax
+         use relax_igmix_sg_class, only: Prelax
          ! Assign materials
          fs%liq=>liquid; fs%gas=>gas
          call param_read('CTU alpha',fs%alpha_ctu,default=0.5_WP)
@@ -407,20 +417,24 @@ contains
          call fs%initialize(amr=amr,name=trim(case_name))
          fs%sigma=0.0_WP
          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
-         ! Split-remix: rigid remix (default), VF relaxation band
-         call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
-         ! Phasic conduction into interface cells
-         call param_read('Conduction into mixed cells',fs%conduct_mixed,default=.false.)
-         ! Pure-to-mixed faces: heat flux over the 1D distance from the pure cell centre to the interface
-         call param_read('Interface distance conduction',fs%conduct_dist,default=.false.)
-         ! Relaxation model: species 1=vapor (transported), 2=air (carrier); pTg at instantaneous rates
-         call param_read('Relaxation type',relaxation_type,default='pTg')
-         if (trim(relaxation_type).ne.'pTg') call die('[simulation_init] The Stefan problem needs pTg relaxation')
+         ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
          call relax_model%initialize(liq=liquid,gas=gas,indV=1,indA=2)
-         relax_model%model=PTgrelax
+         ! Mechanical relaxation only: the faces of the interfacial cells and the heat and mass transfer belong to the coupled step
+         if (amr%ny.lt.2) call die('[simulation_init] The coupled step requires Base ny > 1')
+         fs%conduct_band=.true.
+         fs%relax_whole_cell=.true.
+         relax_model%model=Prelax
+         relax_model%R_T=0.0_WP; relax_model%R_C=0.0_WP; relax_model%tau_T=-1.0_WP; relax_model%tauC=-1.0_WP
+         ! The kinetic resistance of the plane scales with (2-eps)/(2*eps): eps -> 2 is the limit of the Stefan solution, interface at Tsat
+         call param_read('Accommodation coefficient',relax_model%accom,default=1.0_WP)
+         if (relax_model%accom.le.0.0_WP.or.relax_model%accom.ge.2.0_WP) call die('[simulation_init] Accommodation coefficient must be in (0,2)')
+         call param_read('Coupled sub-steps',relax_model%N_sub,default=1)
+         if (relax_model%N_sub.lt.1) call die('[simulation_init] Coupled sub-steps must be at least 1')
+         call param_read('Lewis number',Le,default=1.0_WP)
+         if (Le.le.0.0_WP) call die('[simulation_init] Lewis number must be positive')
+         ! Nucleation thresholds: the case must not nucleate
          call param_read('Cavitation pressure threshold',relax_model%p_cav)
          call param_read('Condensation temperature tolerance',relax_model%Tctol)
-         call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
          relax_model%vol=amr%cell_vol(amr%maxlvl)
          fs%relax=>relax_model
          ! Initial conditions
@@ -445,8 +459,7 @@ contains
          call param_read('Saturation temperature',Tsat)
          call param_read('Wall superheat',dTw)
          call param_read('Initial vapor thickness',delta0)
-         call param_read('Wall heating time',theat,default=0.0_WP)
-         from_scratch=(delta0.le.0.0_WP)
+         if (delta0.le.0.0_WP) call die('[simulation_init] Initial vapor thickness must be positive')
          Twall=Tsat+dTw
          call relax_model%get_psat(Tsat,psat,conv)
          if (.not.conv) call die('[simulation_init] No saturation pressure at Tsat')
@@ -465,24 +478,12 @@ contains
          ! Wall reference at the first cell centre; the run starts when the vapor layer is delta0 thick
          xw=0.5_WP*amr%dx(amr%maxlvl)
          t0=(delta0/(2.0_WP*lambda))**2/alphaV
-         time%t=t0
+         if (.not.restarted) time%t=t0
          write(message,'("[Stefan] Tsat=",es12.5," psat=",es12.5," Twall=",es12.5," rhoL=",es12.5," rhoV=",es12.5)') Tsat,psat,Twall,rhoL0,rhoV0; call log(message)
          write(message,'("[Stefan] cpV=",es12.5," hlg=",es12.5," alphaV=",es12.5," St=",es12.5," lambda=",es12.5)') cpV,hlg,alphaV,cpV*dTw/hlg,lambda; call log(message)
          write(message,'("[Stefan] t0=",es12.5," xI(t0)=",es12.5," uL(t0)=",es12.5," xI(tmax)=",es12.5)') t0,x_exact(t0),u_exact(t0),x_exact(time%tmax); call log(message)
          if (x_exact(time%tmax).gt.amr%xhi-amr%dx(amr%maxlvl)) call die('[simulation_init] The interface leaves the domain before Max time')
       end block init_stefan
-
-      ! Outlet: fixed psat, or partially non-reflecting with K=sigma*c/L (Poinsot & Lele 1992, M=0)
-      init_outlet: block
-         real(WP) :: sigma
-         call param_read('Non-reflecting outlet',nr_outlet,default=.false.)
-         call param_read('Outlet relaxation coefficient',sigma,default=0.25_WP)
-         rhocL=rhoL0*liquid%get_c_from_p_rho(p=psat,rho=rhoL0,y=[1.0_WP])
-         Kout=sigma*(rhocL/rhoL0)/(amr%xhi-amr%xlo)
-         Pout=psat
-         uBold=0.0_WP
-         if (.not.from_scratch) uBold=u_exact(t0)
-      end block init_outlet
 
       ! Initialize workspaces
       create_workspace: block
@@ -491,17 +492,53 @@ contains
          call drhoUdt%initialize(amr,name='drhoUdt',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call drhoUdt%register()
          call drhoVdt%initialize(amr,name='drhoVdt',ncomp=1,ng=0,nodal=[.false.,.true. ,.false.],interp=interp_none); call drhoVdt%register()
          call drhoWdt%initialize(amr,name='drhoWdt',ncomp=1,ng=0,nodal=[.false.,.false.,.true. ],interp=interp_none); call drhoWdt%register()
+         call Qprev%initialize   (amr,name='Qprev'   ,ncomp=fs%nQ,ng=0,interp=interp_none); call Qprev%register()
+         call rhoUprev%initialize(amr,name='rhoUprev',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call rhoUprev%register()
+         call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
+         call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
+         call R_T%initialize(amr,name='R_T',ncomp=1,ng=0,interp=interp_none); call R_T%register()
+         call RA%initialize (amr,name='RA' ,ncomp=4,ng=0,interp=interp_none); call RA%register()
       end block create_workspace
 
       ! Initialize grid (single level)
       init_grid: block
          amr%lb_strat=1
-         call amr%init_from_scratch(time=time%t)
-         call fs%get_total_energy(time=time%t)
-         call fs%build_plic(time%t)
+         if (restarted) then
+            ! Restore grid and solver state from checkpoint
+            call amr%init_from_checkpoint(dirname=trim(restart_dir),time=time%t)
+            call fs%restore_checkpoint(io=io,dirname=trim(restart_dir),time=time%t)
+            call fs%build_plic(time%t)
+         else
+            call amr%init_from_scratch(time=time%t)
+            call fs%get_total_energy(time=time%t)
+            call fs%build_plic(time%t)
+         end if
          call get_viscosities()
+         ! Compute Umag and Mach number
          call fs%get_cell_velocity()
+         call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
+         call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
       end block init_grid
+
+      ! Initialize checkpoint save event
+      init_checkpoint: block
+         ! Create checkpoint save event
+         save_evt=event(time=time,name='Checkpoint')
+         call param_read('Checkpoint period',save_evt%tper,default=-1.0_WP)
+         ! Let solver self-register for checkpointing
+         call fs%register_checkpoint(io)
+         ! Add dt to checkpoint save
+         call io%add_scalar(name='dt',value=time%dt)
+         ! Add the initial total energy so the energy drift stays relative to the start across restarts
+         call io%add_scalar(name='Etot0',value=Etot0)
+         ! Add the sums accumulated since the start
+         call io%add_scalar(name='Qw',value=Qw)
+         call io%add_scalar(name='ms_acc',value=ms_acc)
+         call io%add_scalar(name='nfail',value=nfail)
+         call io%add_scalar(name='nheld',value=nheld)
+         call io%add_scalar(name='nevap',value=nevap)
+         call io%add_scalar(name='ncond',value=ncond)
+      end block init_checkpoint
 
       ! Initialize visualization
       create_viz: block
@@ -515,36 +552,65 @@ contains
          call viz%add_scalar(fs%TL,1,'TL')
          call viz%add_scalar(fs%TG,1,'TG')
          call viz%add_scalar(fs%UVW,1,'U')
+         call viz%add_scalar(fs%UVW,2,'V')
+         call viz%add_scalar(fs%UVW,3,'W')
+         call viz%add_scalar(Umag,1,'Umag')
+         call viz%add_scalar(Mach,1,'Mach')
+         call viz%add_scalar(fs%Yg,1,'Yv')
+         call viz%add_surfmesh(fs%smesh,'plic')
          viz_evt=event(time=time,name='Visualization output')
          call param_read('Output period',viz_evt%tper)
-         call viz%write(time=time%t)
+         ! Write initial state (t0 is not a multiple of the output period)
+         if (.not.restarted.or.viz_evt%occurs()) call viz%write(time=time%t)
       end block create_viz
 
       ! Create monitors
       create_monitors: block
-         mon_evt=event(time=time,name='Monitor output')
-         call param_read('Monitor period',mon_evt%tper)
+         logical :: app
          call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
+         ! Reference total energy and sums since the start, restored from the checkpoint on restart
+         Etot0=Etot; Qw=0.0_WP
+         if (restarted) then
+            call io%get_scalar('Etot0',Etot0)
+            call io%get_scalar('Qw',Qw)
+            call io%get_scalar('ms_acc',ms_acc)
+            call io%get_scalar('nfail',nfail)
+            call io%get_scalar('nheld',nheld)
+            call io%get_scalar('nevap',nevap)
+            call io%get_scalar('ncond',ncond)
+         end if
+         dEtot=(Etot-Etot0)/Etot0
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
-         Qw=0.0_WP; call get_stefan()
+         call get_stefan()
          ! Simulation monitor
-         mfile=monitor(amRoot=amr%amRoot,name='simulation_'//trim(case_name))
+         app=restart_monitor(trim(case_name)//'_simulation')
+         mfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_simulation',restart=app)
          call mfile%add_column(time%n,'Timestep number')
          call mfile%add_column(time%t,'Time')
          call mfile%add_column(time%dt,'Timestep size')
          call mfile%add_column(time%cfl,'Maximum CFL')
          call mfile%add_column(fs%Umax,'Umax')
+         call mfile%add_column(fs%Vmax,'Vmax')
+         call mfile%add_column(fs%Wmax,'Wmax')
+         call mfile%add_column(fs%RHOLmin,'rhoLmin')
+         call mfile%add_column(fs%RHOLmax,'rhoLmax')
          call mfile%add_column(fs%PLmin,'PLmin')
          call mfile%add_column(fs%PLmax,'PLmax')
          call mfile%add_column(fs%TLmin,'TLmin')
          call mfile%add_column(fs%TLmax,'TLmax')
+         call mfile%add_column(fs%RHOGmin,'rhoGmin')
+         call mfile%add_column(fs%RHOGmax,'rhoGmax')
          call mfile%add_column(fs%PGmin,'PGmin')
          call mfile%add_column(fs%PGmax,'PGmax')
          call mfile%add_column(fs%TGmin,'TGmin')
          call mfile%add_column(fs%TGmax,'TGmax')
-         call mfile%write()
+         call mfile%add_column(fs%dPmax,'dPmax')
+         call mfile%add_column(fs%Ygmin(1),'Yvmin')
+         call mfile%add_column(fs%Ygmax(1),'Yvmax')
+         if (.not.app) call mfile%write()
          ! Stefan monitor: simulated and exact values
-         sfile=monitor(amRoot=amr%amRoot,name='stefan_'//trim(case_name))
+         app=restart_monitor(trim(case_name)//'_interface')
+         sfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_interface',restart=app)
          call sfile%add_column(time%n,'Timestep number')
          call sfile%add_column(time%t,'Time')
          call sfile%add_column(xI,'xI')
@@ -556,29 +622,93 @@ contains
          call sfile%add_column(Qw,'Wall heat')
          call sfile%add_column(Qw_ex,'Wall heat exact')
          call sfile%add_column(nmix,'Mixed cells')
-         call sfile%add_column(Pout,'P outlet')
-         call sfile%write()
+         if (.not.app) call sfile%write()
          ! CFL monitor
-         cflfile=monitor(amRoot=amr%amRoot,name='cfl_'//trim(case_name))
+         app=restart_monitor(trim(case_name)//'_cfl')
+         cflfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_cfl',restart=app)
          call cflfile%add_column(time%n,'Timestep')
          call cflfile%add_column(time%t,'Time')
          call cflfile%add_column(time%dt,'dt')
          call cflfile%add_column(fs%CFLc_x,'CFLc_x')
+         call cflfile%add_column(fs%CFLc_y,'CFLc_y')
+         call cflfile%add_column(fs%CFLc_z,'CFLc_z')
          call cflfile%add_column(fs%CFLa_x,'CFLa_x')
+         call cflfile%add_column(fs%CFLa_y,'CFLa_y')
+         call cflfile%add_column(fs%CFLa_z,'CFLa_z')
          call cflfile%add_column(fs%CFLv_x,'CFLv_x')
-         call cflfile%write()
+         call cflfile%add_column(fs%CFLv_y,'CFLv_y')
+         call cflfile%add_column(fs%CFLv_z,'CFLv_z')
+         call cflfile%add_column(fs%CFLp  ,'CFLp'  )
+         call cflfile%add_column(fs%CFLst ,'CFLst' )
+         if (.not.app) call cflfile%write()
          ! Conservation monitor
-         consfile=monitor(amRoot=amr%amRoot,name='conservation_'//trim(case_name))
+         app=restart_monitor(trim(case_name)//'_conservation')
+         consfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_conservation',restart=app)
          call consfile%add_column(time%n,'Timestep number')
          call consfile%add_column(time%t,'Time')
          call consfile%add_column(fs%VFint,'VFint')
          call consfile%add_column(fs%Qint(1),'Liquid Mass')
          call consfile%add_column(fs%Qint(2),'Gas Mass')
          call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
+         call consfile%add_column(fs%Qint(3),'Liquid TotEnergy')
+         call consfile%add_column(fs%Qint(4),'Gas TotEnergy')
          call consfile%add_column(Etot,'Total energy')
+         call consfile%add_column(dEtot,'Energy drift')
+         call consfile%add_column(fs%rhoUint,'U Momentum')
+         call consfile%add_column(fs%rhoVint,'V Momentum')
+         call consfile%add_column(fs%rhoWint,'W Momentum')
+         call consfile%add_column(fs%rhoKint,'Kinetic energy')
          call consfile%add_column(fs%nvf_guard,'VF guard cells')
          call consfile%add_column(fs%nsliver,'Sliver cells')
-         call consfile%write()
+         if (.not.app) call consfile%write()
+         ! Grid monitor
+         app=restart_monitor(trim(case_name)//'_grid')
+         gridfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_grid',restart=app)
+         call gridfile%add_column(time%n,'Timestep')
+         call gridfile%add_column(time%t,'Time')
+         call gridfile%add_column(amr%nlevels,'Nlvl')
+         call gridfile%add_column(amr%nboxes,'Nbox')
+         call gridfile%add_column(amr%ncells,'Ncell')
+         call gridfile%add_column(amr%compression,'Compression')
+         call gridfile%add_column(amr%maxRSS,'Maximum RSS')
+         call gridfile%add_column(amr%minRSS,'Minimum RSS')
+         call gridfile%add_column(amr%avgRSS,'Average RSS')
+         if (.not.app) call gridfile%write()
+         ! Timing monitor
+         app=restart_monitor(trim(case_name)//'_timing')
+         tfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_timing',restart=app)
+         call tfile%add_column(time%n,'Timestep')
+         call tfile%add_column(time%t,'Time')
+         call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
+         call tfile%add_column(fs%wtmax_slflux,'slflux_max')
+         call tfile%add_column(fs%wtmax_prim,'prim_max')
+         call tfile%add_column(fs%wtmax_relax,'relax_max')
+         call tfile%add_column(fs%wtmax_visc,'visc_max')
+         if (.not.app) call tfile%write()
+         ! Sub-iteration convergence monitor
+         cvgQ=0.0_WP; cvgU=0.0_WP
+         app=restart_monitor(trim(case_name)//'_convergence')
+         cvgfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_convergence',restart=app)
+         call cvgfile%add_column(time%n,'Timestep number')
+         call cvgfile%add_column(time%it,'Iteration')
+         call cvgfile%add_column(time%t,'Time')
+         call cvgfile%add_column(cvgQ,'dQ/Q')
+         call cvgfile%add_column(cvgU,'drhoU/rhoU')
+         ! Mass step monitor: last sub-iteration of each step, counts accumulated over the steps
+         app=restart_monitor(trim(case_name)//'_massstep')
+         msfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_massstep',restart=app)
+         call msfile%add_column(time%n,'Timestep number')
+         call msfile%add_column(time%t,'Time')
+         call msfile%add_column(ms(1),'Evap mass')
+         call msfile%add_column(ms_acc,'Evap total')
+         call msfile%add_column(nfail,'Failed total')
+         call msfile%add_column(nheld,'Held total')
+         call msfile%add_column(nevap,'Evap cells total')
+         call msfile%add_column(ncond,'Cond cells total')
+         call msfile%add_column(ms(5),'Mass residual')
+         call msfile%add_column(ms(6),'Vapor residual')
+         call msfile%add_column(hs(3),'Energy residual')
+         if (.not.app) call msfile%write()
       end block create_monitors
 
    end subroutine simulation_init
@@ -607,6 +737,7 @@ contains
             call fs%get_dQdt(dQdt=dQdt,drhoUdt=drhoUdt,drhoVdt=drhoVdt,drhoWdt=drhoWdt,dt=time%dt,time=time%t)
 
             ! Update conserved variables from the old state
+            call Qprev%copy(src=fs%Q); call rhoUprev%copy(src=fs%rhoU)
             call fs%Q%lincomb   (a=1.0_WP,src1=fs%Qold   ,b=time%dt,src2=dQdt)
             call fs%rhoU%lincomb(a=1.0_WP,src1=fs%rhoUold,b=time%dt,src2=drhoUdt)
             call fs%rhoV%lincomb(a=1.0_WP,src1=fs%rhoVold,b=time%dt,src2=drhoVdt)
@@ -619,13 +750,17 @@ contains
             ! Rebuild PLIC of the new iterate
             call fs%build_plic(time=time%t)
 
-            ! Relaxation
-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+            ! Mechanical relaxation and the coupled heat and mass step
+            call apply_mass_step()
 
             ! Primitive variables, then the wall temperature of the first cell and the primitive variables again
             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
             call hold_wall_temperature()
             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+
+            ! Monitor convergence of the sub-iterations
+            call get_convergence()
+            call cvgfile%write()
 
             time%it=time%it+1
 
@@ -634,39 +769,63 @@ contains
 
          ! Wall heat of the step: the last sub-iteration's reset is the one kept
          Qw=Qw+dEw
-
-         ! Outlet ghost pressure: incoming characteristic p-rho*c*u relaxed to psat (L1=K*(p-p_inf)); ghost p stands for the boundary p
-         if (nr_outlet) then
-            block
-               real(WP) :: uB
-               uB=outlet_velocity()
-               Pout=Pout+rhocL*(uB-uBold)-Kout*time%dt*(Pout-psat)
-               uBold=uB
-            end block
-         end if
+         ms_acc=ms_acc+ms(1); nfail=nfail+hs(4)
+         nevap=nevap+ms(2); ncond=ncond+ms(3); nheld=nheld+ms(4)
 
          ! Stop on nonfinite or negative state
          call check_state()
 
+         ! Compute Umag and Mach number
+         call fs%get_cell_velocity()
+         call Umag%get_magnitude(srcX=fs%UVW,srcY=fs%UVW,srcZ=fs%UVW,compX=1,compY=2,compZ=3)
+         call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
+
          ! Visualization output
-         if (viz_evt%occurs()) then
-            call fs%get_cell_velocity()
-            call viz%write(time=time%t)
+         if (viz_evt%occurs()) call viz%write(time=time%t)
+
+         ! Checkpoint save
+         if (save_evt%occurs()) then
+            save_checkpoint: block
+               use string, only: rtoa
+               call io%write(dirname='restart/'//trim(case_name)//'/'//trim(adjustl(rtoa(time%t))),time=time%t,step=time%n)
+            end block save_checkpoint
          end if
 
          ! Monitoring
-         if (mon_evt%occurs().or.time%done()) then
-            call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
-            call get_stefan()
-            call mfile%write()
-            call sfile%write()
-            call consfile%write()
-            call cflfile%write()
-         end if
+         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); dEtot=(Etot-Etot0)/Etot0
+         call get_stefan()
+         call mfile%write()
+         call sfile%write()
+         call consfile%write()
+         call cflfile%write()
+         call tfile%write()
+         call msfile%write()
 
       end do
 
+      ! Save the final checkpoint
+      save_final_checkpoint: block
+         use string, only: rtoa
+         call io%write(dirname='restart/'//trim(case_name)//'/'//trim(adjustl(rtoa(time%t))),time=time%t,step=time%n)
+      end block save_final_checkpoint
+
    end subroutine simulation_run
+
+   !> Change between two sub-iterates (level 0, L-infinity), relative to the new iterate
+   subroutine get_convergence()
+      implicit none
+      integer :: n
+      real(WP) :: ref
+      call Qprev%lincomb(a=1.0_WP,src1=fs%Q,b=-1.0_WP,src2=Qprev)
+      call rhoUprev%lincomb(a=1.0_WP,src1=fs%rhoU,b=-1.0_WP,src2=rhoUprev)
+      cvgQ=0.0_WP
+      do n=1,fs%nQ
+         ref=fs%Q%norm0(lvl=0,comp=n)
+         if (ref.gt.0.0_WP) cvgQ=max(cvgQ,Qprev%norm0(lvl=0,comp=n)/ref)
+      end do
+      ref=fs%rhoU%norm0(lvl=0)
+      cvgU=0.0_WP; if (ref.gt.0.0_WP) cvgU=rhoUprev%norm0(lvl=0)/ref
+   end subroutine get_convergence
 
    !> Stop if any cell has a nonfinite state or negative phasic mass
    subroutine check_state()
@@ -694,6 +853,40 @@ contains
       if (bad.ne.0) call die('Nonfinite state or negative phasic mass: reduce dt/CFL')
    end subroutine check_state
 
+   !> On restart, root drops the rows of monitor file name past the restart step; returns true if there is a file to append to
+   function restart_monitor(name) result(append)
+      use string, only: str_long
+      implicit none
+      character(len=*), intent(in) :: name
+      logical :: append
+      character(len=str_long) :: line
+      integer :: ifile,iscr,ios,step
+      append=.false.
+      if (.not.restarted.or..not.amr%amRoot) return
+      inquire(file='monitor/'//trim(name),exist=append)
+      if (.not.append) return
+      ! Copy header lines and rows up to the restart step to a scratch file
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='old',action='read')
+      open(newunit=iscr,form='formatted',status='scratch',action='readwrite')
+      do
+         read(ifile,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         read(line,*,iostat=ios) step
+         if (ios.ne.0.or.step.le.restart_step) write(iscr,'(a)') trim(line)
+      end do
+      close(ifile)
+      ! Write them back over the monitor file
+      rewind(iscr)
+      open(newunit=ifile,file='monitor/'//trim(name),form='formatted',status='replace',action='write')
+      do
+         read(iscr,'(a)',iostat=ios) line
+         if (ios.ne.0) exit
+         write(ifile,'(a)') trim(line)
+      end do
+      close(ifile)
+      close(iscr)
+   end function restart_monitor
+
    !> Finalize the NGA2 simulation
    subroutine simulation_final
       implicit none
@@ -701,15 +894,26 @@ contains
       call amr%finalize()
       call fs%finalize()
       call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
+      call Qprev%finalize(); call rhoUprev%finalize()
+      call Umag%finalize()
+      call Mach%finalize()
+      call R_T%finalize(); call RA%finalize()
       call liquid%finalize()
       call gas%finalize()
       call viz%finalize()
       call viz_evt%finalize()
-      call mon_evt%finalize()
+      ! Finalize checkpoint
+      call save_evt%finalize()
+      call io%finalize()
+      ! Finalize monitoring
       call mfile%finalize()
       call sfile%finalize()
+      call msfile%finalize()
       call cflfile%finalize()
       call consfile%finalize()
+      call gridfile%finalize()
+      call tfile%finalize()
+      call cvgfile%finalize()
    end subroutine simulation_final
 
 end module simulation

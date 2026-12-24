@@ -1,6 +1,5 @@
-!> Drop evaporating in a gas (staggered solver): water drop in air of Pathak & Raessi 2018 Sec. 4.1 / Tanguy et al. 2007
-!> Sec. 4.1 (3D octant), and the drop in its own vapor of Pathak & Raessi Sec. 4.3 (2D quarter); variations come from the input:
-!> dimension, far-field vapor fraction, outer boundary and initial gas from a reference table or the 2D quasi-steady solution
+!> Drop evaporating in air (staggered solver, coupled heat and mass step): 3D octant of a fictitious fast fluid against the transient radial model
+!> of Pathak & Raessi 2018 (reference table); input variants: 2D quarter drop, drop in its own vapor, uniform or quasi-steady start, local pTg relaxation
 module simulation
    use precision,              only: WP
    use string,                 only: str_medium
@@ -46,9 +45,12 @@ module simulation
    real(WP) :: restart_time
    integer  :: restart_step
 
-   !> Simulation monitoring (written every Monitor period)
-   type(event) :: mon_evt
-   type(monitor) :: mfile,consfile,cflfile,dfile,gridfile,tfile
+   !> Simulation monitoring
+   type(monitor) :: mfile,consfile,cflfile,dfile,gridfile,tfile,cvgfile
+
+   !> Sub-iteration convergence: max over components of |X^{k+1}-X^k|/|X^{k+1}| (L-infinity)
+   real(WP) :: cvgQ,cvgU
+   type(amrdata) :: Qprev,rhoUprev
 
    !> Materials
    type(nasg),  target :: liquid
@@ -58,6 +60,15 @@ module simulation
    type(relax_igmix_nasg_max_ent_finite), target :: relax_model
    character(len=str_medium) :: relaxation_type,case_name
 
+   !> Coupled heat and mass step of the interfacial cells: thermal rate, conductances of the plane, and its monitored values
+   !> (step values of apply_heat_step, sums over the steps of the evaporated mass and of the failed, held, evaporated and condensed cells)
+   logical :: coupled_step
+   type(amrdata) :: R_T,RA
+   type(monitor) :: msfile
+   real(WP), dimension(4) :: hs=0.0_WP
+   real(WP), dimension(6) :: ms=0.0_WP
+   real(WP), target :: ms_acc=0.0_WP,nfail=0.0_WP,nheld=0.0_WP,nevap=0.0_WP,ncond=0.0_WP
+
    !> Dimension (2: quarter domain one finest cell thick in z, 3: octant cube)
    integer :: ndim
 
@@ -66,7 +77,8 @@ module simulation
    real(WP) :: Td0,Te,Tsh,Ye,Xrho,pamb,rhoL0,eL0
 
    !> Conductivities, gas species rho*D, drop radius, outer radius, initial liquid mass and volume of the full drop
-   real(WP) :: kG,kL,rhoD,R0,Re,mL0,VL0
+   real(WP) :: kG,kL,rhoD,R0,Re
+   real(WP), target :: mL0,VL0
 
    !> Phasic dynamic viscosities
    real(WP) :: muL,muG
@@ -84,13 +96,14 @@ module simulation
    !> Monitored values: mass- and volume-based (d/d0)^2 and the reference, interface T (real) and Y and the reference,
    !> evaporation rate of the full drop (per unit depth in 2D) and the reference, probes, mixed cells, interface spread
    real(WP) :: d2m,d2v,d2_ref,TI,TI_ref,YI,YI_ref,mdot,mdot_ref,mL,mL_old,t_old,R_old
+   real(WP) :: TI_pl=0.0_WP,YI_pl=0.0_WP   !< Area means of T (real) and Y_v at the interface plane, coupled step
    real(WP) :: rp1,rp2,Tp1,Tp1_ref,Yp1,Yp1_ref,Tp2,Tp2_ref,Yp2,Yp2_ref,nmix,rl_max,rg_min,spread
 
    !> Liquid temperature (real) in the drop-centre cell and the reference
    real(WP) :: Tc,Tc_ref
 
-   !> Total energy
-   real(WP) :: Etot
+   !> Mixture total energy, the sum of the phasic total energies (open outer faces: it also changes through them)
+   real(WP), target :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP
 
    !> Reference solution: times, radii, drop radius, interface T+S and Y, T+S and Y at (r,t)
    real(WP), dimension(:), allocatable :: tab_time,tab_rad,tab_Rdrop,tab_TI,tab_YI
@@ -256,6 +269,18 @@ contains
       call fs%diffG%setval(val=kG)
       call fs%rhoDG%setval(val=rhoD)
    end subroutine get_viscosities
+
+   !> Relaxation of the new iterate: local pTg, or mechanical relaxation, coupled heat and mass step with resolved distances, mechanical relaxation again
+   subroutine apply_relaxation()
+      use interface_heat_rate, only: get_heat_rate,apply_heat_step,HR_RESOLVED
+      call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+      if (.not.coupled_step) return
+      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+      call get_heat_rate(fs=fs,R_T=R_T,model=HR_RESOLVED,mu_g=muG,rates=RA)
+      call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,stats=hs,coupled=.true.,rates=RA,mstats=ms)
+      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+      call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+   end subroutine apply_relaxation
 
    !> User init callback: liquid drop at Td0+S at rest; gas at Te+S with the far-field vapor fraction at rest (uniform),
    !> or own vapor at the 2D quasi-steady temperature of the cell's gas barycenter radius and the radial velocity, or the
@@ -471,7 +496,7 @@ contains
       Rs=sqrt(4.0_WP*fs%VF%get_sum(lvl=0)*amr%dx(0)*amr%dy(0)/acos(-1.0_WP))
    end subroutine get_radius
 
-   !> Drop diagnostics: (d/d0)^2 from the liquid mass and volume, evaporation rate over the monitor period, means of T and Y
+   !> Drop diagnostics: (d/d0)^2 from the liquid mass and volume, evaporation rate over the step, means of T and Y
    !> over interface cells without slivers (sliver<=VF<=1-sliver, relaxed), interface spread (outermost liquid minus innermost
    !> gas cell radius, finest cells), drop-centre liquid T, probes
    subroutine get_drop()
@@ -506,6 +531,7 @@ contains
       call MPI_ALLREDUCE(MPI_IN_PLACE,rg_min,1,MPI_REAL_WP,MPI_MIN,amr%comm,ierr)
       TI=sums(2)/max(sums(1),1.0_WP)-Tsh; YI=sums(3)/max(sums(1),1.0_WP)
       spread=(rl_max-rg_min)/dx
+      if (coupled_step) call get_plane()
       ! (d/d0)^2 from the liquid mass (exact for a constant-density drop) and volume
       call get_liquid(mL,VL)
       d2m=(mL/mL0)**(2.0_WP/real(ndim,WP)); d2v=(VL/VL0)**(2.0_WP/real(ndim,WP))
@@ -518,7 +544,7 @@ contains
          R_ref=R_exact(time%t)
       end if
       d2_ref=(R_ref/R0)**2
-      ! Evaporation rate of the full drop over the monitor period; reference from the table radius at constant density
+      ! Evaporation rate of the full drop over the step; reference from the table radius at constant density
       mdot=0.0_WP; mdot_ref=0.0_WP
       if (time%t.gt.t_old) then
          mdot=-(mL-mL_old)/(time%t-t_old)
@@ -546,6 +572,53 @@ contains
       end subroutine probe_ref
    end subroutine get_drop
 
+   !> Temperature and vapor mass fraction at the interface plane (chemical_rate.tex, eqs. cr_FCm to cr_dif), area means over the interfacial cells
+   subroutine get_plane()
+      use interface_heat_rate, only: get_heat_rate,HR_RESOLVED
+      use amrex_amr_module,    only: amrex_mfiter,amrex_box
+      use amrmpcomp_class,     only: VFlo,VFhi
+      use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
+      use parallel,            only: MPI_REAL_WP
+      type(amrex_mfiter) :: mfi
+      type(amrex_box) :: bx
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pQ,pRHOL,pRHOG,pPL,pPG,pRA
+      real(WP), dimension(fs%nQ+3) :: qc
+      real(WP), dimension(3) :: sums
+      real(WP), dimension(2) :: y
+      real(WP) :: UC,mdotI,Tpl
+      integer :: i,j,k,ierr,lvl
+      TI_pl=0.0_WP; YI_pl=0.0_WP; sums=0.0_WP
+      ! The drop is gone: no finest level
+      if (amr%clvl().lt.amr%maxlvl) return
+      ! Conductances of the plane at the present state
+      call get_heat_rate(fs=fs,R_T=R_T,model=HR_RESOLVED,mu_g=muG,rates=RA)
+      lvl=amr%maxlvl
+      call amr%mfiter_build(lvl,mfi)
+      do while (mfi%next())
+         bx=mfi%tilebox()
+         pVF=>fs%VF%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pRA=>RA%mf(lvl)%dataptr(mfi)
+         pRHOL=>fs%RHOL%mf(lvl)%dataptr(mfi); pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pPL=>fs%PL%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi)
+         do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+            if (pVF(i,j,k,1).lt.VFlo.or.pVF(i,j,k,1).gt.VFhi.or.minval(pQ(i,j,k,1:2)).le.0.0_WP.or.pRA(i,j,k,4).le.0.0_WP) cycle
+            ! State of the cell in the relaxation layout, internal energies
+            y(1)=min(max(pQ(i,j,k,fs%Yg_lo)/pQ(i,j,k,2),0.0_WP),1.0_WP); y(2)=1.0_WP-y(1)
+            qc=0.0_WP
+            qc(1:2)=pQ(i,j,k,1:2)
+            qc(3)=pQ(i,j,k,1)*liquid%get_e_from_p_rho(p=pPL(i,j,k,1),rho=pRHOL(i,j,k,1),y=[1.0_WP])
+            qc(4)=pQ(i,j,k,2)*gas%get_e_from_p_rho(p=pPG(i,j,k,1),rho=pRHOG(i,j,k,1),y=y)
+            qc(8:)=pQ(i,j,k,5:fs%nQ)
+            call relax_model%get_UpsilonC(VF=pVF(i,j,k,1),Q=qc,Pjump=0.0_WP,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierr,mdot=mdotI,TI=Tpl)
+            if (ierr.ne.0.or.Tpl.le.0.0_WP) cycle
+            ! Eq. cr_dif: Y_v at the plane from the mass flux
+            sums(1:3)=sums(1:3)+pRA(i,j,k,4)*[1.0_WP,Tpl,1.0_WP-y(2)*exp(-mdotI/pRA(i,j,k,3))]
+         end do; end do; end do
+      end do
+      call amr%mfiter_destroy(mfi)
+      call MPI_ALLREDUCE(MPI_IN_PLACE,sums,3,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
+      if (sums(1).le.0.0_WP) return
+      TI_pl=sums(2)/sums(1)-Tsh; YI_pl=sums(3)/sums(1)
+   end subroutine get_plane
+
    !> Initialization of problem solver
    subroutine simulation_init
       use param,    only: param_read
@@ -561,6 +634,10 @@ contains
          call param_read('Max level',maxlvl)
          call param_read('Run label',run_label,default='')
          case_name='drp_b'//trim(itoa(nx))//'_l'//trim(itoa(maxlvl))
+         ! Relaxation: local instantaneous pTg, or the coupled heat and mass step
+         call param_read('Relaxation type',relaxation_type,default='pTg')
+         if (trim(relaxation_type).ne.'pTg'.and.trim(relaxation_type).ne.'coupled') call die('[simulation_init] Relaxation type: pTg or coupled')
+         coupled_step=trim(relaxation_type).eq.'coupled'
          if (len_trim(run_label).gt.0) case_name=trim(case_name)//'_'//trim(run_label)
       end block determine_case_name
 
@@ -651,8 +728,9 @@ contains
       ! Initialize staggered compressible multiphase solver
       create_solver: block
          use amrex_amr_module,     only: amrex_bc_reflect_even,amrex_bc_reflect_odd,amrex_bc_foextrap,amrex_bc_ext_dir
-         use amrmpcomp_class,      only: BC_REFLECT,BC_GAS
-         use relax_igmix_sg_class, only: PTgrelax
+         use amrmpcomp_class,      only: BC_REFLECT,BC_GAS,visc_edge_arithmetic,visc_edge_harmonic
+         use relax_igmix_sg_class, only: Prelax,PTgrelax
+         character(len=str_medium) :: visc_edge
          ! Assign materials
          fs%liq=>liquid; fs%gas=>gas
          call param_read('CTU alpha',fs%alpha_ctu,default=0.5_WP)
@@ -661,17 +739,36 @@ contains
          call fs%initialize(amr=amr,name=trim(case_name))
          fs%sigma=0.0_WP
          call param_read('Sliver fraction',fs%sliver_frac,default=fs%sliver_frac)
-         ! Split-remix: rigid remix (default), VF relaxation band
-         call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
-         ! Phasic conduction (and gas species diffusion) into interface cells
-         call param_read('Conduction into mixed cells',fs%conduct_mixed,default=.false.)
-         ! Pure-to-mixed faces: fluxes over the 1D distance from the pure cell centre to the interface
-         call param_read('Interface distance conduction',fs%conduct_dist,default=.false.)
-         ! Relaxation model: species 1=vapor (transported), 2=air (carrier); pTg at instantaneous rates
-         call param_read('Relaxation type',relaxation_type,default='pTg')
-         if (trim(relaxation_type).ne.'pTg') call die('[simulation_init] The evaporating drop needs pTg relaxation')
+         ! Edge viscosity of the shear stresses
+         call param_read('Edge viscosity',visc_edge,default='arithmetic')
+         select case (trim(visc_edge))
+         case ('arithmetic'); fs%visc_edge=visc_edge_arithmetic
+         case ('harmonic');   fs%visc_edge=visc_edge_harmonic
+         case default; call die('[simulation_init] Edge viscosity must be arithmetic or harmonic')
+         end select
+         ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
          call relax_model%initialize(liq=liquid,gas=gas,indV=1,indA=2)
-         relax_model%model=PTgrelax
+         if (coupled_step) then
+            ! Mechanical relaxation only: the faces of the interfacial cells and the heat and mass transfer belong to the coupled step
+            fs%conduct_band=.true.
+            fs%relax_whole_cell=.true.
+            relax_model%model=Prelax
+            relax_model%R_T=0.0_WP; relax_model%R_C=0.0_WP; relax_model%tau_T=-1.0_WP; relax_model%tauC=-1.0_WP
+            ! The kinetic resistance of the plane scales with (2-eps)/(2*eps): eps -> 2 is the interface at saturation of the reference
+            call param_read('Accommodation coefficient',relax_model%accom,default=1.0_WP)
+            if (relax_model%accom.le.0.0_WP.or.relax_model%accom.ge.2.0_WP) call die('[simulation_init] Accommodation coefficient must be in (0,2)')
+            call param_read('Coupled sub-steps',relax_model%N_sub,default=1)
+            if (relax_model%N_sub.lt.1) call die('[simulation_init] Coupled sub-steps must be at least 1')
+         else
+            ! Split-remix: rigid remix (default), VF relaxation band
+            call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+            ! Phasic conduction (and gas species diffusion) into interface cells
+            call param_read('Conduction into mixed cells',fs%conduct_mixed,default=.false.)
+            ! Pure-to-mixed faces: fluxes over the 1D distance from the pure cell centre to the interface
+            call param_read('Interface distance conduction',fs%conduct_dist,default=.false.)
+            ! pTg at instantaneous rates
+            relax_model%model=PTgrelax
+         end if
          call param_read('Cavitation pressure threshold',relax_model%p_cav)
          call param_read('Condensation temperature tolerance',relax_model%Tctol)
          call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
@@ -768,9 +865,15 @@ contains
          call drhoUdt%initialize(amr,name='drhoUdt',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call drhoUdt%register()
          call drhoVdt%initialize(amr,name='drhoVdt',ncomp=1,ng=0,nodal=[.false.,.true. ,.false.],interp=interp_none); call drhoVdt%register()
          call drhoWdt%initialize(amr,name='drhoWdt',ncomp=1,ng=0,nodal=[.false.,.false.,.true. ],interp=interp_none); call drhoWdt%register()
+         call Qprev%initialize   (amr,name='Qprev'   ,ncomp=fs%nQ,ng=0,interp=interp_none); call Qprev%register()
+         call rhoUprev%initialize(amr,name='rhoUprev',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call rhoUprev%register()
          call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
          call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
          call Tmix%initialize(amr,name='Tmix',ncomp=1,ng=0,interp=interp_none); call Tmix%register()
+         if (coupled_step) then
+            call R_T%initialize(amr,name='R_T',ncomp=1,ng=0,interp=interp_none); call R_T%register()
+            call RA%initialize (amr,name='RA' ,ncomp=4,ng=0,interp=interp_none); call RA%register()
+         end if
       end block create_workspace
 
       ! Initialize grid and regridding; (d/d0)^2 is measured against the discrete initial liquid mass and volume
@@ -808,8 +911,25 @@ contains
          call param_read('Checkpoint period',save_evt%tper,default=-1.0_WP)
          call fs%register_checkpoint(io)
          call io%add_scalar(name='dt',value=time%dt)
+         ! Add the initial total energy so the energy drift stays relative to the start across restarts
+         call io%add_scalar(name='Etot0',value=Etot0)
          call io%add_scalar(name='mL0',value=mL0)
          call io%add_scalar(name='VL0',value=VL0)
+         ! Sums of the coupled step since the start
+         if (coupled_step) then
+            if (restarted) then
+               call io%get_scalar('ms_acc',ms_acc)
+               call io%get_scalar('nfail',nfail)
+               call io%get_scalar('nheld',nheld)
+               call io%get_scalar('nevap',nevap)
+               call io%get_scalar('ncond',ncond)
+            end if
+            call io%add_scalar(name='ms_acc',value=ms_acc)
+            call io%add_scalar(name='nfail',value=nfail)
+            call io%add_scalar(name='nheld',value=nheld)
+            call io%add_scalar(name='nevap',value=nevap)
+            call io%add_scalar(name='ncond',value=ncond)
+         end if
       end block init_checkpoint
 
       ! Initialize visualization
@@ -839,9 +959,11 @@ contains
       ! Create monitors
       create_monitors: block
          logical :: app
-         mon_evt=event(time=time,name='Monitor output')
-         call param_read('Monitor period',mon_evt%tper)
          call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
+         ! Reference total energy, restored from the checkpoint on restart
+         Etot0=Etot
+         if (restarted) call io%get_scalar('Etot0',Etot0)
+         dEtot=(Etot-Etot0)/Etot0
          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
          t_old=time%t
          monitor_start: block
@@ -855,8 +977,8 @@ contains
          end if
          call get_drop()
          ! Simulation monitor
-         app=restart_monitor('simulation_'//trim(case_name))
-         mfile=monitor(amRoot=amr%amRoot,name='simulation_'//trim(case_name),restart=app)
+         app=restart_monitor(trim(case_name)//'_simulation')
+         mfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_simulation',restart=app)
          call mfile%add_column(time%n,'Timestep number')
          call mfile%add_column(time%t,'Time')
          call mfile%add_column(time%dt,'Timestep size')
@@ -864,20 +986,25 @@ contains
          call mfile%add_column(fs%Umax,'Umax')
          call mfile%add_column(fs%Vmax,'Vmax')
          call mfile%add_column(fs%Wmax,'Wmax')
+         call mfile%add_column(fs%RHOLmin,'rhoLmin')
+         call mfile%add_column(fs%RHOLmax,'rhoLmax')
          call mfile%add_column(fs%PLmin,'PLmin')
          call mfile%add_column(fs%PLmax,'PLmax')
          call mfile%add_column(fs%TLmin,'TLmin')
          call mfile%add_column(fs%TLmax,'TLmax')
+         call mfile%add_column(fs%RHOGmin,'rhoGmin')
+         call mfile%add_column(fs%RHOGmax,'rhoGmax')
          call mfile%add_column(fs%PGmin,'PGmin')
          call mfile%add_column(fs%PGmax,'PGmax')
          call mfile%add_column(fs%TGmin,'TGmin')
          call mfile%add_column(fs%TGmax,'TGmax')
+         call mfile%add_column(fs%dPmax,'dPmax')
          call mfile%add_column(fs%Ygmin(1),'Yvmin')
          call mfile%add_column(fs%Ygmax(1),'Yvmax')
          if (.not.app) call mfile%write()
          ! Drop monitor: simulated and reference values (real temperatures)
-         app=restart_monitor('drop_'//trim(case_name))
-         dfile=monitor(amRoot=amr%amRoot,name='drop_'//trim(case_name),restart=app)
+         app=restart_monitor(trim(case_name)//'_drop')
+         dfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_drop',restart=app)
          call dfile%add_column(time%n,'Timestep number')
          call dfile%add_column(time%t,'Time')
          call dfile%add_column(d2m,'d2 mass')
@@ -901,10 +1028,14 @@ contains
          call dfile%add_column(Yp2_ref,'Y probe2 ref')
          call dfile%add_column(nmix,'Mixed cells')
          call dfile%add_column(spread,'Spread/dx')
+         if (coupled_step) then
+            call dfile%add_column(TI_pl,'T_I plane')
+            call dfile%add_column(YI_pl,'Y_I plane')
+         end if
          if (.not.app) call dfile%write()
          ! CFL monitor: every direction
-         app=restart_monitor('cfl_'//trim(case_name))
-         cflfile=monitor(amRoot=amr%amRoot,name='cfl_'//trim(case_name),restart=app)
+         app=restart_monitor(trim(case_name)//'_cfl')
+         cflfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_cfl',restart=app)
          call cflfile%add_column(time%n,'Timestep')
          call cflfile%add_column(time%t,'Time')
          call cflfile%add_column(time%dt,'dt')
@@ -917,23 +1048,32 @@ contains
          call cflfile%add_column(fs%CFLv_x,'CFLv_x')
          call cflfile%add_column(fs%CFLv_y,'CFLv_y')
          call cflfile%add_column(fs%CFLv_z,'CFLv_z')
+         call cflfile%add_column(fs%CFLp  ,'CFLp'  )
+         call cflfile%add_column(fs%CFLst ,'CFLst' )
          if (.not.app) call cflfile%write()
          ! Conservation monitor (open outer faces: totals change through them)
-         app=restart_monitor('conservation_'//trim(case_name))
-         consfile=monitor(amRoot=amr%amRoot,name='conservation_'//trim(case_name),restart=app)
+         app=restart_monitor(trim(case_name)//'_conservation')
+         consfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_conservation',restart=app)
          call consfile%add_column(time%n,'Timestep number')
          call consfile%add_column(time%t,'Time')
          call consfile%add_column(fs%VFint,'VFint')
          call consfile%add_column(fs%Qint(1),'Liquid Mass')
          call consfile%add_column(fs%Qint(2),'Gas Mass')
          call consfile%add_column(fs%Qint(fs%Yg_lo),'Vapor Mass')
+         call consfile%add_column(fs%Qint(3),'Liquid TotEnergy')
+         call consfile%add_column(fs%Qint(4),'Gas TotEnergy')
          call consfile%add_column(Etot,'Total energy')
+         call consfile%add_column(dEtot,'Energy drift')
+         call consfile%add_column(fs%rhoUint,'U Momentum')
+         call consfile%add_column(fs%rhoVint,'V Momentum')
+         call consfile%add_column(fs%rhoWint,'W Momentum')
+         call consfile%add_column(fs%rhoKint,'Kinetic energy')
          call consfile%add_column(fs%nvf_guard,'VF guard cells')
          call consfile%add_column(fs%nsliver,'Sliver cells')
          if (.not.app) call consfile%write()
          ! Grid monitor
-         app=restart_monitor('grid_'//trim(case_name))
-         gridfile=monitor(amRoot=amr%amRoot,name='grid_'//trim(case_name),restart=app)
+         app=restart_monitor(trim(case_name)//'_grid')
+         gridfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_grid',restart=app)
          call gridfile%add_column(time%n,'Timestep')
          call gridfile%add_column(time%t,'Time')
          call gridfile%add_column(amr%nlevels,'Nlvl')
@@ -944,9 +1084,9 @@ contains
          call gridfile%add_column(amr%minRSS,'Minimum RSS')
          call gridfile%add_column(amr%avgRSS,'Average RSS')
          if (.not.app) call gridfile%write()
-         ! Timing monitor: wall time spent over each monitor period
-         app=restart_monitor('timing_'//trim(case_name))
-         tfile=monitor(amRoot=amr%amRoot,name='timing_'//trim(case_name),restart=app)
+         ! Timing monitor: wall time spent over each step
+         app=restart_monitor(trim(case_name)//'_timing')
+         tfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_timing',restart=app)
          call tfile%add_column(time%n,'Timestep')
          call tfile%add_column(time%t,'Time')
          call tfile%add_column(fs%wtmax_dQdt,'dQdt_max')
@@ -954,7 +1094,35 @@ contains
          call tfile%add_column(fs%wtmax_prim,'prim_max')
          call tfile%add_column(fs%wtmax_plic,'plic_max')
          call tfile%add_column(fs%wtmax_relax,'relax_max')
+         call tfile%add_column(fs%wtmax_visc,'visc_max')
          if (.not.app) call tfile%write()
+         ! Sub-iteration convergence monitor
+         cvgQ=0.0_WP; cvgU=0.0_WP
+         app=restart_monitor(trim(case_name)//'_convergence')
+         cvgfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_convergence',restart=app)
+         call cvgfile%add_column(time%n,'Timestep number')
+         call cvgfile%add_column(time%it,'Iteration')
+         call cvgfile%add_column(time%t,'Time')
+         call cvgfile%add_column(cvgQ,'dQ/Q')
+         call cvgfile%add_column(cvgU,'drhoU/rhoU')
+         ! Mass step monitor (octant or quarter): last sub-iteration of the step, sums over the steps
+         if (coupled_step) then
+            app=restart_monitor(trim(case_name)//'_massstep')
+            msfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_massstep',restart=app)
+            call msfile%add_column(time%n,'Timestep number')
+            call msfile%add_column(time%t,'Time')
+            call msfile%add_column(ms(1),'Evap mass')
+            call msfile%add_column(ms_acc,'Evap total')
+            call msfile%add_column(nfail,'Failed total')
+            call msfile%add_column(nheld,'Held total')
+            call msfile%add_column(nevap,'Evap cells total')
+            call msfile%add_column(ncond,'Cond cells total')
+            call msfile%add_column(ms(5),'Mass residual')
+            call msfile%add_column(ms(6),'Vapor residual')
+            call msfile%add_column(hs(3),'Energy residual')
+            call msfile%add_column(fs%nrelax_fail,'Unrelaxed cells')
+            if (.not.app) call msfile%write()
+         end if
       end block create_monitors
 
    end subroutine simulation_init
@@ -983,6 +1151,7 @@ contains
             call fs%get_dQdt(dQdt=dQdt,drhoUdt=drhoUdt,drhoVdt=drhoVdt,drhoWdt=drhoWdt,dt=time%dt,time=time%t)
 
             ! Update conserved variables from the old state
+            call Qprev%copy(src=fs%Q); call rhoUprev%copy(src=fs%rhoU)
             call fs%Q%lincomb   (a=1.0_WP,src1=fs%Qold   ,b=time%dt,src2=dQdt)
             call fs%rhoU%lincomb(a=1.0_WP,src1=fs%rhoUold,b=time%dt,src2=drhoUdt)
             call fs%rhoV%lincomb(a=1.0_WP,src1=fs%rhoVold,b=time%dt,src2=drhoVdt)
@@ -996,15 +1165,25 @@ contains
             call fs%build_plic(time=time%t)
 
             ! Relaxation
-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
+            call apply_relaxation()
 
             ! Primitive variables
             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+
+            ! Monitor convergence of the sub-iterations
+            call get_convergence()
+            call cvgfile%write()
 
             time%it=time%it+1
 
          end do
          ! =================================================================================
+
+         ! Sums of the coupled step: the last sub-iteration is the one kept
+         if (coupled_step) then
+            ms_acc=ms_acc+ms(1); nfail=nfail+hs(4)
+            nevap=nevap+ms(2); ncond=ncond+ms(3); nheld=nheld+ms(4)
+         end if
 
          ! 2D drop radius for the quasi-steady outer boundary values of the next step
          if (ndim.eq.2) call get_radius()
@@ -1019,6 +1198,7 @@ contains
          if (regrid_evt%occurs()) then
             call amr%regrid(baselvl=0,time=time%t)
             call get_viscosities()
+            call gridfile%write()
          end if
 
          ! Visualization output
@@ -1036,15 +1216,21 @@ contains
          end if
 
          ! Monitoring
-         if (mon_evt%occurs().or.time%done()) then
-            call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4)
-            call get_drop()
-            call mfile%write()
-            call dfile%write()
-            call consfile%write()
-            call cflfile%write()
-            call gridfile%write()
-            call tfile%write()
+         call fs%get_info(); Etot=fs%Qint(3)+fs%Qint(4); dEtot=(Etot-Etot0)/Etot0
+         call get_drop()
+         call mfile%write()
+         call dfile%write()
+         call consfile%write()
+         call cflfile%write()
+         call tfile%write()
+         if (coupled_step) call msfile%write()
+
+         ! The drop is gone: no interfacial cell is left to refine
+         if (amr%clvl().lt.amr%maxlvl) then
+            ! Last frame, without the drop
+            call fs%get_cell_velocity()
+            call write_viz()
+            exit
          end if
 
       end do
@@ -1056,6 +1242,22 @@ contains
       end block save_final_checkpoint
 
    end subroutine simulation_run
+
+   !> Change between two sub-iterates (level 0, L-infinity), relative to the new iterate
+   subroutine get_convergence()
+      implicit none
+      integer :: n
+      real(WP) :: ref
+      call Qprev%lincomb(a=1.0_WP,src1=fs%Q,b=-1.0_WP,src2=Qprev)
+      call rhoUprev%lincomb(a=1.0_WP,src1=fs%rhoU,b=-1.0_WP,src2=rhoUprev)
+      cvgQ=0.0_WP
+      do n=1,fs%nQ
+         ref=fs%Q%norm0(lvl=0,comp=n)
+         if (ref.gt.0.0_WP) cvgQ=max(cvgQ,Qprev%norm0(lvl=0,comp=n)/ref)
+      end do
+      ref=fs%rhoU%norm0(lvl=0)
+      cvgU=0.0_WP; if (ref.gt.0.0_WP) cvgU=rhoUprev%norm0(lvl=0)/ref
+   end subroutine get_convergence
 
    !> Velocity magnitude, Mach number and VF-averaged mixture temperature (shifted, like TL and TG) from the current state, then write
    subroutine write_viz()
@@ -1148,20 +1350,22 @@ contains
       call regrid_evt%finalize()
       call fs%finalize()
       call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
+      call Qprev%finalize(); call rhoUprev%finalize()
       call Umag%finalize(); call Mach%finalize(); call Tmix%finalize()
+      if (coupled_step) then; call R_T%finalize(); call RA%finalize(); call msfile%finalize(); end if
       call liquid%finalize()
       call gas%finalize()
       call viz%finalize()
       call viz_evt%finalize()
       call save_evt%finalize()
       call io%finalize()
-      call mon_evt%finalize()
       call mfile%finalize()
       call dfile%finalize()
       call cflfile%finalize()
       call consfile%finalize()
       call gridfile%finalize()
       call tfile%finalize()
+      call cvgfile%finalize()
    end subroutine simulation_final
 
 end module simulation

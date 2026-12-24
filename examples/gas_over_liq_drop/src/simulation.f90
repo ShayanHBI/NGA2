@@ -34,6 +34,13 @@ module simulation
    type(amrdata) :: HQ     !< Heat given by the liquid per unit volume in the heat step, only with the implicit heat step
    logical :: heat_implicit=.false.  !< Heat step: conduction through the interfacial-cell faces and the thermal exchange implicit in the cell, with the relaxation mechanical only
    logical :: heat_coupled=.false.  !< Heat step coupled: the interfacial cells take the coupled step with the face conduction inside the cell (implies the implicit heat step setup)
+   logical :: mass_step=.false.   !< Coupled heat step with the chemical transfer on and vapor diffusion through the gas faces of the interfacial cells
+   real(WP) :: Sc=1.0_WP          !< Schmidt number mu_g/(rho_g*D_v), only with the mass step
+   type(amrdata) :: RA            !< Conductances of the plane [Upsilon_l,Upsilon_g,rho_g*D_v/d_v] and Sigma, only with the mass step
+   real(WP), dimension(6) :: ms=0.0_WP   !< Mass step sums [evaporated mass, cells evaporated, condensed, held, mass and vapor residuals]
+   real(WP), dimension(6), target :: ms_mon=0.0_WP
+   real(WP), target :: ms_acc=0.0_WP     !< Mass evaporated since the start of the run
+   type(monitor) :: msfile
    real(WP), dimension(4) :: hs=0.0_WP   !< Heat step sums [interfacial cells, sum Q*V, sum (dE_l+dE_g)*V, failed cells]
    real(WP), target :: hs_n=0.0_WP,hs_QV=0.0_WP,hs_res=0.0_WP,hs_rel=0.0_WP,hs_fail=0.0_WP
    type(monitor) :: hsfile
@@ -204,6 +211,16 @@ contains
       u=uvw(comp)*erf((r-0.5_WP*D)/layer)
    end function layer_velocity3
 
+   !> True if one of the two cells of face dir, centred at xf from the sphere centre, holds liquid: that face starts at rest
+   function face_has_liquid(xf,dir,h) result(wet)
+      real(WP), dimension(3), intent(in) :: xf,h
+      integer, intent(in) :: dir
+      logical :: wet
+      real(WP), dimension(3) :: hw
+      hw=0.5_WP*h; hw(dir)=h(dir)
+      wet=sum(max(abs(xf)-hw,0.0_WP)**2).lt.(0.5_WP*D)**2
+   end function face_has_liquid
+
    !> Gas pressure of the initial potential flow past the sphere at a cell centre, with the velocity taken at max(r,R) on the same ray
    function potential_pressure3(xi,eta,zeta) result(p)
       real(WP), intent(in) :: xi,eta,zeta
@@ -228,7 +245,7 @@ contains
       integer :: lvl,i,j,k
       type(amrex_mfiter) :: mfi
       type(amrex_box) :: bx
-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG,pRhoD
       real(WP) :: mu_gc,Tc
       real(WP), parameter :: Tmax_visc=10.0_WP
       real(WP), parameter :: myeps=1.0e-15_WP
@@ -243,8 +260,9 @@ contains
             pBeta=>fs%beta%mf(lvl)%dataptr(mfi)
             pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi)
             pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
+            pRhoD=>fs%rhoDG%mf(lvl)%dataptr(mfi)
             ! Get tilebox with the ghosts all these fields hold
-            bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng,fs%TG%ng))
+            bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng,fs%rhoDG%ng,fs%TG%ng))
             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
                if (pTG(i,j,k,1).gt.0.0_WP) then
                   ! Gas viscosity from Sutherland, temperature capped at Tmax_visc*Tinf
@@ -254,10 +272,13 @@ contains
                   pVisc(i,j,k,1)=1.0_WP/(pVF(i,j,k,1)/max(mu_l,myeps)+(1.0_WP-pVF(i,j,k,1))/max(mu_gc,myeps)) ! Harmonic averaging
                   ! Phasic heat diffusivities: gas k=cp*mu/Pr (air, carrier species 2), liquid from ratio
                   pDiffG(i,j,k,1)=gas%cp(2)*mu_gc/Pr
+                  ! Vapor diffusivity rho_g*D_v from the Schmidt number
+                  if (mass_step) pRhoD(i,j,k,1)=mu_gc/Sc
                else
                   ! TG=0 marks cells without gas: no gas law, liquid viscosity
                   pVisc(i,j,k,1)=mu_l
                   pDiffG(i,j,k,1)=0.0_WP
+                  if (mass_step) pRhoD(i,j,k,1)=0.0_WP
                end if
                ! Zero bulk viscosity
                pBeta(i,j,k,1)=0.0_WP
@@ -432,6 +453,7 @@ contains
             y_lo=solver%amr%ylo+real(j,WP)*dy
             if (initial_potential.and.ndim.eq.3) then
                pU(i,j,k,1)=layer_velocity3(x_f-x_c,y_lo+0.5_WP*dy-y_c,solver%amr%zlo+(real(k,WP)+0.5_WP)*dz-z_c,1)
+               if (face_has_liquid([x_f-x_c,y_lo+0.5_WP*dy-y_c,solver%amr%zlo+(real(k,WP)+0.5_WP)*dz-z_c],1,[dx,dy,dz])) pU(i,j,k,1)=0.0_WP
             else if (initial_potential) then
                pU(i,j,k,1)=layer_velocity(x_f-x_c,y_lo+0.5_WP*dy-y_c,1)
             else
@@ -445,6 +467,7 @@ contains
             do k=lbound(pV,3),ubound(pV,3); do j=lbound(pV,2),ubound(pV,2); do i=lbound(pV,1),ubound(pV,1)
                if (ndim.eq.3) then
                   pV(i,j,k,1)=layer_velocity3(solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+real(j,WP)*dy-y_c,solver%amr%zlo+(real(k,WP)+0.5_WP)*dz-z_c,2)
+                  if (face_has_liquid([solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+real(j,WP)*dy-y_c,solver%amr%zlo+(real(k,WP)+0.5_WP)*dz-z_c],2,[dx,dy,dz])) pV(i,j,k,1)=0.0_WP
                else
                   pV(i,j,k,1)=layer_velocity(solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+real(j,WP)*dy-y_c,2)
                end if
@@ -453,6 +476,7 @@ contains
             if (ndim.eq.3) then
                do k=lbound(pW,3),ubound(pW,3); do j=lbound(pW,2),ubound(pW,2); do i=lbound(pW,1),ubound(pW,1)
                   pW(i,j,k,1)=layer_velocity3(solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+(real(j,WP)+0.5_WP)*dy-y_c,solver%amr%zlo+real(k,WP)*dz-z_c,3)
+                  if (face_has_liquid([solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+(real(j,WP)+0.5_WP)*dy-y_c,solver%amr%zlo+real(k,WP)*dz-z_c],3,[dx,dy,dz])) pW(i,j,k,1)=0.0_WP
                end do; end do; end do
             end if
          end if
@@ -664,6 +688,7 @@ contains
          if (D.le.0.0_WP) call die('Drop diameter must be positive')
          call param_read('Heat rate',heat_mode,default='fixed')
          call param_read('Reynolds number',Reynolds)
+         call param_read('Mass step',mass_step,default=.false.)
          if (ndim.eq.2) then
             call param_read('Base ny',amr%ny)
             call param_read('Base nz',amr%nz)
@@ -671,6 +696,7 @@ contains
             if (amr%nx.ne.amr%ny) call die('Require square base cells: nx=ny')
             if (mod(amr%nx*2**amr%maxlvl,32).ne.0) call die('Cells per diameter nx*2**maxlvl/32 must be an integer')
             write(case_name,'("gas_over_liq_drop_cpd",i0)') amr%nx*2**amr%maxlvl/32
+            if (mass_step) case_name=trim(case_name)//'_cfm'
             amr%name=trim(case_name)
             amr%xlo=0.0_WP
             amr%xhi=32.0_WP*D
@@ -704,12 +730,12 @@ contains
             case ('modeled'); tag='mod'
             case default; call die('Dimension 3 requires Heat rate inst, resolved or modeled')
             end select
-            ! Heat step label: off, imp (implicit) or cf (coupled)
+            ! Heat step label: off, imp (implicit) or cf (coupled), cfm with the mass step
             call param_read('Heat step',hstep,default='off')
             select case (trim(hstep))
             case ('off');      tag=trim(tag)//'_off'
             case ('implicit'); tag=trim(tag)//'_imp'
-            case ('coupled');  tag=trim(tag)//'_cf'
+            case ('coupled');  tag=trim(tag)//'_cf'; if (mass_step) tag=trim(tag)//'m'
             case default; call die('Heat step must be off, implicit or coupled')
             end select
             case_name='Re'//trim(itoa(nint(Reynolds)))//'_cpd'//trim(itoa(nint(cpd_r)))//'_'//trim(tag)
@@ -823,6 +849,10 @@ contains
          else
             mu_g=rhoG1*Uinf*D/Reynolds
          end if
+         if (mass_step) then
+            call param_read('Schmidt number',Sc)
+            if (Sc.le.0.0_WP) call die('Schmidt number must be positive')
+         end if
          mu_l=visc_ratio*mu_g
          k_g=gas%cp(2)*mu_g/Pr
          k_l=diff_ratio*k_g
@@ -926,6 +956,7 @@ contains
             if (heat_implicit.and.heat_rate.eq.0) call die('Heat step implicit or coupled requires Heat rate inst, resolved or modeled')
             if (heat_rate.eq.HR_INST.and..not.heat_implicit) call die('Heat rate inst requires Heat step implicit or coupled')
             if (ndim.eq.3.and..not.heat_implicit) call die('Dimension 3 requires Heat step implicit or coupled')
+            if (mass_step.and..not.(heat_coupled.and.heat_rate.gt.0)) call die('Mass step requires Heat step coupled and Heat rate resolved or modeled')
             if (ndim.eq.3.and.dump_cells) call die('Interfacial cell dump is 2D only')
          end block heat_rate_mode
          ! Edge viscosity of the shear stresses
@@ -945,6 +976,13 @@ contains
          case ('pTg');      relax_model%model=PTgrelax
          end select
          relax_model%vol=amr%cell_vol(amr%maxlvl)
+         ! Accommodation coefficient of the plane and equal sub-steps of the coupled step with the chemical transfer
+         if (mass_step) then
+            call param_read('Accommodation coefficient',relax_model%accom,default=1.0_WP)
+            if (relax_model%accom.le.0.0_WP.or.relax_model%accom.gt.1.0_WP) call die('Accommodation coefficient must be in (0,1]')
+            call param_read('Coupled sub-steps',relax_model%N_sub,default=1)
+            if (relax_model%N_sub.lt.1) call die('Coupled sub-steps must be at least 1')
+         end if
          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
          fs%relax=>relax_model
          ! Implicit heat step: the interfacial-cell faces belong to the heat step, and the relaxation is mechanical only
@@ -1052,6 +1090,7 @@ contains
          if (dump_cells) then; call FD%initialize(amr,name='FD',ncomp=11,ng=0,interp=interp_none); call FD%register(); end if
          if (heat_implicit) then; call HQ%initialize(amr,name='HQ',ncomp=1,ng=0,interp=interp_none); call HQ%register(); call HQ%setval(val=0.0_WP); end if
          if (heat_rate.gt.0) then; call HR%initialize(amr,name='HR',ncomp=10,ng=0,interp=interp_none); call HR%register(); call HR%setval(val=0.0_WP); end if
+         if (mass_step) then; call RA%initialize(amr,name='RA',ncomp=4,ng=0,interp=interp_none); call RA%register(); call RA%setval(val=0.0_WP); end if
       end block create_workspace
 
       ! Initialize regridding
@@ -1128,7 +1167,7 @@ contains
          call viz%add_scalar(fs%UVW,3,'W')
          call viz%add_scalar(Umag,1,'Umag')
          call viz%add_scalar(Mach,1,'Mach')
-         ! call viz%add_scalar(fs%Yg,1,'Yv')
+         if (mass_step) call viz%add_scalar(fs%Yg,1,'Yv')
          call viz%add_scalar(fs%beta,1,'beta')
          call viz%add_scalar(R_T,1,'R_T')
          call viz%add_scalar(tau_T,1,'tau_T')
@@ -1305,6 +1344,21 @@ contains
             if (heat_coupled) call hsfile%add_column(hs_fail,'Failed cells')
             if (.not.app) call hsfile%write()
          end if
+         ! Create mass step monitor: last sub-iteration of each step
+         if (mass_step) then
+            app=restart_monitor(trim(case_name)//'_massstep')
+            msfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_massstep',restart=app)
+            call msfile%add_column(time%t,'Time')
+            call msfile%add_column(time%n,'Step')
+            call msfile%add_column(ms_mon(1),'Evap mass')
+            call msfile%add_column(ms_acc,'Evap total')
+            call msfile%add_column(ms_mon(2),'Cells evap')
+            call msfile%add_column(ms_mon(3),'Cells cond')
+            call msfile%add_column(ms_mon(4),'Cells held')
+            call msfile%add_column(ms_mon(5),'Mass residual')
+            call msfile%add_column(ms_mon(6),'Vapor residual')
+            if (.not.app) call msfile%write()
+         end if
       end block create_monitors
 
       ! Initialize angular heat-flux diagnostic
@@ -1412,7 +1466,11 @@ contains
                end if
                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
                call set_heat_rate()
-               call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled)
+               if (mass_step) then
+                  call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled,rates=RA,mstats=ms)
+               else
+                  call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled)
+               end if
                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
                call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
             else
@@ -1442,6 +1500,10 @@ contains
          if (heat_implicit) then
             hs_n=hs(1); hs_QV=hs(2); hs_res=hs(3); hs_rel=hs(3)/max(abs(hs(2)),tiny(1.0_WP)); hs_fail=hs(4)
             call hsfile%write()
+         end if
+         if (mass_step) then
+            ms_mon=ms; ms_acc=ms_acc+ms(1)
+            call msfile%write()
          end if
 
          ! Stop on nonfinite or negative state
@@ -1538,7 +1600,11 @@ contains
          return
       end if
       call HR%setval(val=0.0_WP)
-      call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR)
+      if (mass_step) then
+         call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR,rates=RA)
+      else
+         call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR)
+      end if
       call tau_T%setval(val=0.0_WP)
    end subroutine set_heat_rate
 
@@ -1911,6 +1977,7 @@ contains
       call R_T%finalize(); call tau_T%finalize(); call R_C%finalize()
       if (heat_rate.gt.0) call HR%finalize()
       if (heat_implicit) call HQ%finalize()
+      if (mass_step) call RA%finalize()
       ! Finalize materials
       call water%finalize()
       call gas%finalize()
