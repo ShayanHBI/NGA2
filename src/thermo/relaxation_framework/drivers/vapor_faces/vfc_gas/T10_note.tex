@@ -1,0 +1,75 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.6cm,top=1.0cm,bottom=0.9cm]{geometry}\usepackage{amsmath,amssymb,enumitem,booktabs}
+\setlength{\parindent}{0pt}\setlength{\parskip}{2.2pt}\pagestyle{empty}\setlist{nosep,leftmargin=1.3em}
+\newcommand{\D}{\Delta t}\newcommand{\Hr}{\mathcal{H}^{\mathrm{rec}}_v}\newcommand{\Hf}{\mathcal{H}_{v,f}}\newcommand{\Fz}{\hat F_{C,I}^{\,0}}\newcommand{\lab}[1]{\emph{[#1]}}
+\AtBeginDocument{\abovedisplayskip=2.5pt \belowdisplayskip=2.5pt \abovedisplayshortskip=1.5pt \belowdisplayshortskip=1.5pt}
+\begin{document}\footnotesize
+{\small\textbf{T10 (session 20): receiver cap with $C$ on, and boiling with air.} Proposal; no framework tex or code changed. Names in typewriter are tex labels.}
+
+\textbf{A. Receiver cap.} A receiver $r$ adds $\sum_f\Hf(Y_{v,o(f)}'-Y_v^0)$ after its own step; $o(f)$ is the owner of face $f$, and $\Hr=\sum_{f\in\mathrm{rec}_g(r)}\Hf$. The owners can end anywhere in $0\le Y_v'\le1$, so
+$r$ keeps $m_v,m_a\ge0$ for all owners if and only if its own step ends with
+\begin{equation}
+m_v'\ge Y_v^0\,\Hr,\qquad m_a'\ge(1-Y_v^0)\,\Hr .\tag{1}
+\end{equation}
+\textbf{A1. No condensation in $r$: \texttt{vf\_Hrec} stays as it is.} By \texttt{vfc\_comp}, for $m_g'\ge m_g^0$ each mass keeps at least the part $1/(1+x_3)$ of its start value in one implicit step, and at least $e^{-x_3}$ in any
+number of sub-steps or in a step split by a complete evaporation. $1/(1+x_3)$ would not be safe there: two halves give $1/(1+x_3/2)^2$. So $\beta_v=e^{-x_3}$ also holds with $C$ on. \lab{derived}
+
+\textbf{A2. Condensing receiver.} The present cap fails for both masses: the vapor condenses, and the smaller gas mass also exchanges more of its air through its own faces. Two changes:
+\begin{itemize}
+\item \emph{Cap.} Let $\Fz=\hat F_C+\frac{r_{CT}}{r_C}(T_l-T_g)$ at the start, the force at the plane at zero mass flux (right side of \texttt{vfc\_root}). Condensation stops where it vanishes, not where $\hat F_C$ does. At fixed
+temperatures and gas volume the vapor cannot fall below the part $e^{\Fz/(R_vT_g)}$ by condensation, so \lab{derived}
+\begin{equation}
+\Hr\le\beta_v\,m_g^0\,\min\bigl(1,\;e^{\Fz/(R_vT_g)}\bigr).\tag{2}
+\end{equation}
+\item \emph{Bound on $m_g'$.} Cooling during the step can still condense more. In \texttt{vfc\_comp} $m_v'$ and $m_a'$ do not decrease with $m_g'$, so (1) is a lower bound $m_g'\ge m_{g,\min}'$, with $m_{g,\min}'\le m_g^0$ by (2). If
+\texttt{vfc\_root} still condenses at $m_{g,\min}'$ (one evaluation), the step ends there: $m_g'=m_{g,\min}'$, all other equations unchanged. This is exactly the step with a smaller $\Upsilon_C\ge0$ in $r$, so conservation and
+the second law hold as before. No face transfer is changed. In sub-steps, $\Hr$ in (1) is multiplied by $e^{r_{B_v}t_{\mathrm{left}}/m_g'}$, with $t_{\mathrm{left}}$ the time left after the sub-step. \lab{derived}
+\end{itemize}
+\textbf{A3. When a phase of $r$ vanishes} \lab{derived}. \emph{Gas:} a cell in the range of complete condensation, $V_g^0/V\le(p_l^0-p_j)/K_{s,l}$ (\texttt{vfc\_condlim}), receives no vapor faces ($\Hr=0$); its own faces stay open. If the gas would vanish outside
+this range, the bound on $m_g'$ keeps it. \emph{Liquid:} A1 covers it; $r$ receives as a pure gas cell.
+
+\textbf{A4. Measured} (two-cell states, $m/m_g^0$ of the receiver for the worst owners; a negative value is the failure):\\[2pt]
+\begin{tabular}{@{}lccc@{}}\toprule
+smallest of $m_v$, $m_a$ after receiving & present cap & (2) only & (2) and bound on $m_g'$\\\midrule
+strong condensation, no own vapor faces & $-0.552$ & $-0.010$ & $0.000$\\
+near equilibrium, liquid cooled through its faces & $-0.013$ & $-0.013$ & $0.000$\\
+$p_j>0$, 2 bar, 8 sub-steps & $-0.415$ & $0.011$ & $0.012$\\\bottomrule
+\end{tabular}\\[2pt]
+\emph{Cost:} condensation in $r$ is delayed where the cap binds. Two cells, cooled receiver, vapor supplied through the owner, mass condensed after 20 time units: small-step reference $0.9625\,m_g^0$; with (2) and the bound $0.962$,
+$0.951$, $0.817$ for $\D=0.25$, 1, 2; with the present cap $0.962$, $0.960$, $0.933$. In that run the present cap gave no negative mass, because the owner returns vapor; it has no guarantee.
+
+\textbf{A5. Alternatives.} \emph{Receivers first:} the step of $r$ needs the caps of the faces it owns, hence the step of \emph{their} receivers, a chain of cells across processors. \emph{Limiting the owner's transfer after its solve:} the
+owner's end state no longer satisfies its equations, and it is flux clipping. \emph{(2) alone:} simpler, but no guarantee (row 2).
+
+\textbf{A6. Separate finding: $T_g$ of the receiver.} The vapor cap does not bound it. If pure vapor at $T_r$ is fully exchanged for air of a hotter owner, $T_g>0$ requires $\tfrac12(T_r+T_o)<\frac{c_{v,v}}{c_{p,v}-c_{p,a}}\,T_r=2.4\,T_r$ (our EOS pair),
+since $h^B$ is taken at the mean temperature. At $T_r=300$~K this fails for $T_o\gtrsim1130$~K. Vapor flowing \emph{into} $r$ is always safe. \lab{derived, heat faces not included} Proposed: add it to the open item on the receiver lag.
+
+\vspace{1pt}\hrule\vspace{2pt}
+\textbf{B. $\Upsilon_C$ for any $p_v^{\mathrm e}$.} \texttt{cr\_dif} takes $p_v^{\mathrm e}$ at $T_g$. It is therefore undefined not only in boiling, but for any gas hotter than about 365~K at 1~bar, even over liquid at 300~K. The kinetic
+conductance alone does not join it continuously. \emph{Proposal:} evaluate the plane model once at the start state, with $p_v^{\mathrm e}$ at the plane temperature and the diffusion with the Stefan flow. The evaporated mass flux $\dot m_I$ is the only unknown:
+\begin{gather}
+\hat F_{C,I}=\Fz-\frac{T_l(\bar s_v-s_l)^2}{\Upsilon_l+\Upsilon_g}\,\dot m_I,\qquad T_I=T_g+\frac{\hat F_{C,I}-\hat F_C}{\bar s_v-s_l},\qquad 1-Y_v^I=(1-Y_v)\,e^{-\dot m_Id_g/(\rho_gD_v)},\tag{3}\\
+\dot m_I=\frac{2\varepsilon}{2-\varepsilon}\,\frac{1}{\sqrt{2\pi R_vT_g}}\Bigl[\,p_v\,e^{\hat F_{C,I}/(R_vT_I)}-x_v(Y_v^I)\,p_g\Bigr],\qquad \Upsilon_C=\frac{\dot m_I}{\hat F_{C,I}} .\tag{4}
+\end{gather}
+The first two equations are \texttt{cr\_plane\_energy}, \texttt{cr\_FCI} and \texttt{cr\_laws}; the third is steady diffusion with no air flux at the plane; $d_g$ becomes $d_{v,\mathrm{eff}}$ for the modeled flux. The bracket falls and the left side of (4)
+rises with $\dot m_I$, so for a positive latent heat there is one root, between 0 and the flux at which $\hat F_{C,I}=0$. \lab{derived}
+\begin{itemize}
+\item \emph{Properties} \lab{derived}: $\Upsilon_C\ge0$ at every state; no switch at $p_v^{\mathrm e}=p_g$; the start rate of the block \texttt{cr\_block} equals $\dot m_I$ (checked to $10^{-15}$).
+\item \emph{Pure vapor:} $Y_v^I=1$, so only the kinetic resistance is left, reached continuously as $Y_v\to1$. \emph{Small force:} \texttt{cr\_series} with \texttt{cr\_dif} divided by $1-Y_v$, the Stefan factor.
+\end{itemize}
+\begin{tabular}{@{}lcccccc@{}}\toprule
+$\dot m_I$ in kg/(m$^2$s), 1~bar, $d_l=d_g=0.1$ mm, $\varepsilon=1$ & $x_v^{\mathrm e}$ at $T_g$ & (3)--(4) & nonlinear plane & present & $Y_v^{\mathrm e}\le1$ & kinetic only\\\midrule
+$T_l=300$, $T_g=340$ K, $Y_v=0.01$ & 0.35 & 0.0051 & 0.0053 & 0.0152 & 0.0152 & 0.0452\\
+$T_l=330$, $T_g=400$ K, $Y_v=0.01$ & 3.3 & 0.0255 & 0.0290 & undefined & 0.0600 & 0.1167\\
+$T_l=380$, $T_g=375$ K, $Y_v=0.99$ & 1.27 & 0.0364 & 0.0374 & undefined & 0.0044 & 0.0365\\
+$T_l=T_g=375$ K, $Y_v=0.5$, heat conductances $\times10^3$ (boiling) & 1.27 & 14.4 & 15.0 & undefined & 0.15 & 40.9\\
+$T_l=350$, $T_g=900$ K, $Y_v=0.01$ & 8700 & 0.025 & 0.095 & undefined & 0.021 & 0.104\\\bottomrule
+\end{tabular}\\[2pt]
+``Nonlinear plane'': $p_{v,\mathrm{sat}}(T_I)$, kinetics and latent heat at $T_I$. ``$Y_v^{\mathrm e}\le1$'': \texttt{cr\_dif} with $Y_v^{\mathrm e}=1$ above boiling, no Stefan flow; it closes the interface as $Y_v\to1$. The last row is a limit of the block
+itself, which is first order in $T_g-T_l$: for $T_l=350$~K the flux is 41\,\% low at $T_g=600$~K and 73\,\% low at 900~K. (3)--(4) do not cure this. \lab{measured}
+
+\vspace{1pt}\hrule\vspace{2pt}
+\textbf{Recommendation.} \textbf{A:} keep \texttt{vf\_Hrec}, add the factor of (2), the bound on $m_g'$ and the rule of A3. \textbf{B:} replace \texttt{cr\_series} to \texttt{cr\_kin} by (3)--(4); this also covers the Stefan flow and the
+plane-temperature secants of \texttt{sec\_cr\_open}, items 4 and 6. \textbf{Before the tex edit of B:} rerun the slab and layer tests (\texttt{cr1}--\texttt{cr3}), because their tables were made with the present $\Upsilon_C$.
+\textbf{New symbols:} $\Hr$, $m_{g,\min}'$, $\Fz$. \textbf{Scripts:} \texttt{capC.py}, \texttt{seq.py}, \texttt{ups.py}, \texttt{film.py}.
+\end{document}

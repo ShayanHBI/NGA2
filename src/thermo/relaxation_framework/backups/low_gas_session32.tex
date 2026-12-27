@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,bm,booktabs}\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\lab}[1]{\textsf{\small[#1]}}
+\newcommand{\Ms}{\dot{M}}\newcommand{\Mc}{\dot{M}^{\mathrm{c}}}\newcommand{\Yb}{\overline{Y}}\newcommand{\Tb}{\overline{T}}
+\begin{document}
+{\Large\bfseries Cells with little gas in the corrected convection: derivation}\\[2pt]
+{\small 2026-12-24. Continues \texttt{modeled\_face\_flux.pdf} (N) and \texttt{missing\_flow.pdf}. No solver code in the repository and no text of the main document is changed. Labels: derived, verified (with the script), measured, assumption, open.}
+
+\section{The problem}
+The corrected flux of a face is $\Mc_fY^{\mathrm{c}}_f$ with $\Mc_f$ of \texttt{missing\_flow.pdf} and $Y^{\mathrm{c}}_f$ of N, eq.~(8), proportional to the value of the cell $U$ upwind of $f$. With the start value of $U$, a cell gives away $\Delta t\sum_{\mathrm{out}}\Mc_f$ of gas with its start composition. If it holds less than that, its vapor mass can become negative. Let
+\begin{equation}
+\nu_i=\frac{\Delta t\sum_{f\ \mathrm{out}}\Mc_f}{m_i^0}
+\end{equation}
+with $m_i^0$ the gas mass at the start of the step. On the stored drops at 10 cells per diameter, with the model flow and the time step of the runs, $\nu>1$ in $1$ to $2\,\%$ of the interfacial cells. They hold at most $0.07\,\%$ of the plane area, none of them feeds another one, and the largest $\nu$ is $3\times10^4$. With a time step ten times larger they are up to $14\,\%$ of the cells with $4$ to $6\,\%$ of the area, in chains of up to 3. \lab{measured: \texttt{lowgas/count.py}, 15 checkpoints} Sub-steps are therefore no solution, and neither is a limit on the flux, which would break the continuity of $\Mc$.
+
+\section{Where the correction enters}
+The flow step of the solver is not changed. It gives the gas mass $m_i$, the vapor mass $(mY)_i^*$ and the gas energy $E_i^*$ of each cell, and the fluxes it used: on each face the gas mass $\Ms_f$, the vapor $(\Ms Y)_f$, the internal energy $(\Ms e)_f$ and the gas volume $\dot V_f$. The correction is a separate step after it, before the heat and vapor step. (It cannot be put into the fluxes: in cells with very little gas the solver resets the gas energy after the transport.) For the faces with a modeled value, first take back the convected amounts of the solver,
+\begin{equation}\label{N}
+N^{Y}_i=(mY)^*_i+\Delta t\sum_f\pm(\Ms Y)_f,\qquad
+N^{E}_i=E^*_i+\Delta t\sum_f\pm\bigl[(\Ms e)_f+p\,\dot V_f\bigr],
+\end{equation}
+with $+$ for a flux that leaves the cell. The enthalpy $(\Ms h)_f=(\Ms e)_f+p\dot V_f$ is used because the pressure work of the solver belongs to its own fluxes. $N^Y_i$ is the vapor the cell held at the start, plus the fluxes of its other faces. By N, eq.~(2),
+\begin{equation}\label{cont}
+m_i=m_i^0-\Delta t\sum_f\pm\Ms_f=m_i^0-\Delta t\sum_f\pm\Mc_f .
+\end{equation}
+\lab{derived}
+
+\section{Donor value}
+\textbf{Rule.} Write the face value as $Y^{\mathrm{c}}_f=r_f\,\Yb_U+(1-r_f)\,Y_{I}$ with $r_f=\langle\Theta\rangle_f/\langle\Theta\rangle_U\ge0$ and $\Yb_U$ the \emph{donor value} of the upwind cell. A cell that gives no more gas than it holds, at the start and at the end of the step,
+\begin{equation}\label{amp}
+\Delta t\sum_{\mathrm{out}}\Mc_f\,\max(1,r_f)\le\min(m_i^0,m_i),
+\end{equation}
+has its start value $Y_i^0$ as donor value. In any other cell the donor value is the value \emph{at the end of the step}. The vapor balance of the cell gives it in closed form,
+\begin{equation}\label{Yb}
+\boxed{\;\Yb_i=\frac{N^Y_i+\Delta t\sum_{\mathrm{in}}\Mc_f\,Y^{\mathrm{c}}_f-\Delta t\sum_{\mathrm{out}}\Mc_f\,(1-r_f)\,Y_I}{m_i+\Delta t\sum_{\mathrm{out}}\Mc_f\,r_f}\;}
+\end{equation}
+For $m_i^0\to0$ it is the composition of the gas that flows in: the cell only passes the gas on. There is no limiter, no constant and no sub-step. The end mass in \eqref{amp} matters for a cell that is nearly emptied: with $r_f<1$ and its start value it would keep vapor without gas. \lab{derived; found in the test below}
+
+\textbf{Update.} All cells, with one value per face,
+\begin{equation}\label{up}
+(mY)_i=N^Y_i-\Delta t\sum_f\pm\Mc_f\,Y^{\mathrm{c}}_f .
+\end{equation}
+
+\textbf{Temperature.} With constant specific heats of the species, $e=\sum_sY_s(e^\circ_s+c_{v,s}T)$, $h=\sum_sY_s(h^\circ_s+c_{p,s}T)$ and $T^{\mathrm{c}}_f=r^T_f\,\Tb_U+(1-r^T_f)T_I$, the energy balance is linear in $\Tb_i$ once \eqref{Yb} is known:
+\begin{equation}\label{Tb}
+m_i\,e(\Tb_i,\Yb_i)+\Delta t\sum_{\mathrm{out}}\Mc_f\,h(T^{\mathrm{c}}_f,Y^{\mathrm{c}}_f)=N^E_i+\Delta t\sum_{\mathrm{in}}\Mc_f\,h(T^{\mathrm{c}}_f,Y^{\mathrm{c}}_f),
+\end{equation}
+with the coefficient $m_ic_v(\Yb_i)+\Delta t\sum_{\mathrm{out}}\Mc_fr^T_f\,c_p(Y^{\mathrm{c}}_f)>0$ of $\Tb_i$. A cell takes the end value for $Y$ and $T$ together. \lab{derived}
+
+\section{Properties}
+\textbf{Conservation} holds for any donor value, since \eqref{up} has one value per face.
+
+\textbf{Uniform gas.} If the gas has the value of the plane, $Y=Y_I$, every face value equals it and \eqref{cont} gives $\Yb_i=Y$. For $T=T_I$ the same follows with \eqref{N}: the solver's own step keeps a uniform temperature, and the two enthalpy sums cancel by \eqref{cont}. A uniform gas with $Y\ne Y_I$ does not stay uniform. The face values assume a layer next to the plane, and the rest is $(Y-Y_I)\bigl[\sum_{\mathrm{out}}\Mc_f(1-r_f)-\sum_{\mathrm{in}}\Mc_f(1-r_f)\bigr]$. In a cell that only passes gas on, this is not small if the ratios of its inflow and outflow faces differ, and the value can leave the range of its neighbours; the sign of $Y-Y_I$ is kept. \lab{derived; the size on the drops is to be measured in the prototype}
+
+\textbf{Sign.} Let $y=Y-Y_I$ with one $Y_I$, $G_f=\Mc_fr_f\ge0$ and $N_i=N_i^Y-Y_I(m_i+\Delta t\sum_f\pm\Mc_f)$. For $y^0\ge0$ a cell with the start value ends at $m_iy_i\ge(m_i^0-\Delta t\sum_{\mathrm{out}}G_f)\,y_i^0\ge0$. In the other cells $y_i=\bar y_i$, a sum of terms $\ge0$ over a positive number. No value crosses that of the plane, for any $\nu$. The same holds for $y^0\le0$. \lab{derived}
+
+\textbf{Cells in a chain.} If a cell with the end value feeds another one, \eqref{Yb} is a linear system. It is solved by repeated evaluation starting from $\bar y=0$ in these cells. All its coefficients are $\ge0$, so the values never decrease from one pass to the next. After $K$ passes \eqref{up} gives
+\begin{equation}\label{K}
+m_iy_i=m_i\,\bar y^{(K)}_i+\Delta t\sum_{\mathrm{in}}G_f\bigl(\bar y^{(K)}_U-\bar y^{(K-1)}_U\bigr)\ge0 ,
+\end{equation}
+so the sign is kept for any $K$, and the result is exact when $K$ reaches the number of cells in the chain. On the drops this is one pass. \lab{derived}
+
+\textbf{Upper bound.} With $r_f=1$, $\bar y_i$ is a mean of $y_i^0$ and the inflowing values with weights that sum to one by \eqref{cont}. With $r_f\ne1$ the sum is $(m^0_i+\Delta t\sum_{\mathrm{in}}G_f)/(m_i+\Delta t\sum_{\mathrm{out}}G_f)$, which can exceed one, as already stated in N, Section 6. \lab{derived}
+
+\section{Exchange with the plane}\label{ex}
+The heat and vapor step that follows acts on the mass $m_i$ in the cell. The gas that passed through during $\Delta t$ is $\nu_i$ times larger, so the exchange of such a cell saturates at about $1/\nu_i$ of what the passing gas could give. An unsplit treatment follows from \eqref{Yb}: keep $\Delta t\sum_{\mathrm{out}}G_f$ in the balance of the exchange step. If the exchange changes the cell from $y_i$ to $y_i'$, the gas that left it has changed as well,
+\begin{equation}\label{cap}
+\Bigl(m_i+\Delta t\sum_{\mathrm{out}}G_f\Bigr)(y_i'-y_i)=\text{exchange at }y_i',\qquad
+\text{the receiver of }f\text{ gets }\ \Delta t\,G_f\,(y'_i-y_i).
+\end{equation}
+The cell takes part in the exchange with the capacity of all the gas that passes through it. \lab{derived} The cells concerned hold at most $0.07\,\%$ of the plane area on the drops.
+
+\section{Verification}
+Script: \texttt{drivers/gas\_supply/lowgas/lowgas.py}, numbers in \texttt{results.txt} and \texttt{rule2.log} there.
+
+\textbf{Random networks}, $10^4$ with 50 cells, masses over 12 decades and empty cells included, chains and closed loops. Vapor is conserved to $10^{-13}$. No value is negative for any number of passes. With $r_f=1$ no value exceeds the start and inflow values. Chains of $L$ cells are exact after $L$ passes (up to $L=49$). With the start value in every cell, $99.9\,\%$ of the networks have negative values. With $m_i^0$ alone in \eqref{amp}, up to $90\,\%$ of the vapor of a cell can stay in it when all its gas has left; with \eqref{amp} nothing stays ($10^{-14}$). Closed loops of such cells converge very slowly and would need a direct solution; none occurs on the drops. \lab{verified}
+
+\textbf{Two dimensions}, 768 geometries (24 plane positions), marched in time with a separate exchange step, against the steady coupled solution. CFL is the number of cells the gas moves per step, $0.035$ in the drop runs. Error of the plane flux:
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+CFL & 0.035 & 0.1 & 0.35\\
+\midrule
+cells with the end value, share of the plane & 0 & 0.00\,\% & 2.3\,\%\\
+rule \eqref{Yb}, exchange step unchanged: rms / largest & 0 / 0 & 0.000 / 0.009\,\% & 0.31 / 1.6\,\%\\
+rule \eqref{Yb} with \eqref{cap} & 0 / 0 & 0 / 0 & 0.000 / 0.000\,\%\\
+start value everywhere: geometries with growing solutions & 0 & 0 & 49\\
+\bottomrule
+\end{tabular}
+\end{center}
+The error of the unchanged exchange step comes from the cells with the end value alone ($-7.7\,\%$ of their own flux on average at CFL $0.35$), as Section~\ref{ex} states. \lab{verified; computed with $m_i^0$ in \eqref{amp}, which is the same condition here because the flow is steady and $r_f$ close to one}
+At CFL $0.7$ growing solutions appear with every rule. They come from the explicit WENO values on the other faces, not from these cells. \lab{verified}
+
+\section{Decision}
+The prototype uses \eqref{amp}, \eqref{Yb} and \eqref{Tb} with an unchanged exchange step: at the time step of the drop runs its error is below $0.01\,\%$. Relation \eqref{cap} is needed for the drop impact, where the gas moves up to $0.5$ cells per step. The passes are repeated until the values do not change, and the number of cells that did not converge is reported.
+
+\end{document}

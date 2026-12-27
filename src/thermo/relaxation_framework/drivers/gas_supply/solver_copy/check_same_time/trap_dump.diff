@@ -1,0 +1,43 @@
+1308a1309
+>          use mpi_f08, only: MPI_INTEGER
+1314a1316,1324
+>          real(WP), dimension(6) :: gM,gD,gY,gT,gR,gO
+>          integer :: iu,iu2,nbad
+>          real(WP) :: trapY
+>          character(len=16) :: tv
+>          integer, save :: nst=0
+>          real(WP), save :: tlast=-1.0_WP
+>          character(len=8) :: sta
+>          real(WP), dimension(:,:,:,:), contiguous, pointer :: pRAA,pPO
+>          character(len=64) :: fnm
+1315a1326,1333
+>          if (time.ne.tlast) nst=nst+1
+>          sta='old'; if (time.ne.tlast) sta='replace'
+>          tlast=time; nbad=0
+>          call get_environment_variable('TRAPY',tv); read(tv,*) trapY
+>          write(fnm,'(a,i1,a,i3.3,a)') 'sup',mod(nst,3),'_',fs%amr%rank,'.txt'
+>          open(newunit=iu,file=trim(fnm),status=trim(sta),position='append')
+>          write(fnm,'(a,i1,a,i3.3,a)') 'st',mod(nst,3),'_',fs%amr%rank,'.txt'
+>          open(newunit=iu2,file=trim(fnm),status=trim(sta),position='append')
+1323a1342
+>             pRAA=>rates%mf(lvl)%dataptr(mfi); pPO=>fs%PGold%mf(lvl)%dataptr(mfi)
+1326a1346
+>                gM=0.0_WP; gD=0.0_WP; gY=0.0_WP; gT=0.0_WP; gR=0.0_WP; gO=0.0_WP
+1330a1351
+>                   gM(f)=s*p(fc(1),fc(2),fc(3),FD_MC); gD(f)=s*p(fc(1),fc(2),fc(3),FD_DM); gT(f)=-p(fc(1),fc(2),fc(3),FD_HF); gY(f)=p(fc(1),fc(2),fc(3),FD_YF); gO(f)=p(fc(1),fc(2),fc(3),FD_MOD); gR(f)=p(fc(1),fc(2),fc(3),FD_RT)
+1335a1357
+>                      gT(f)=Tc; gY(f)=Yc
+1388a1411
+>                if (touched) write(iu,'(es16.8,5i6,60es15.6)') time,i,j,k,nint(pPD(i,j,k,PD_CLS)),nint(pYT(i,j,k,5)),pCgh(i,j,k,CG_VF),pQold(i,j,k,2),pQ(i,j,k,2),pQ(i,j,k,4),DE*dt*dxi,DY*dt*dxi,pQ(i,j,k,fs%Yg_lo),pYT(i,j,k,1:2),pYT(i,j,k,6:7),pCgh(i,j,k,CG_TG),gM*dt*dxi,gD*dt*dxi,gY,gT,gR,gO
+1396a1420,1425
+>                if (max(j,k).le.9.and.i.ge.20.and.i.le.45.and.(pQ(i,j,k,2).ne.0.0_WP.or.pQold(i,j,k,2).ne.0.0_WP)) write(iu2,'(es16.8,5i6,40es24.15)') time,i,j,k,cls,nint(pPD(i,j,k,PD_FLG)),pCgh(i,j,k,CG_VF),pQold(i,j,k,1:5),pQ(i,j,k,1:5),merge(dt*dxi*DE,0.0_WP,touched),merge(dt*dxi*DY,0.0_WP,touched),pCgh(i,j,k,CG_TG),pCgh(i,j,k,CG_PG),pCgh(i,j,k,CG_YV),pRAA(i,j,k,1:4),pPD(i,j,k,PD_TI),pPD(i,j,k,PD_YI)
+>                if (pQold(i,j,k,2).gt.0.0_WP.and.max(j,k).le.9.and.i.ge.20.and.i.le.45) then
+>                   if (pPO(i,j,k,1).ne.0.0_WP.and.(pPO(i,j,k,1).lt.9.72e4_WP.or.pPO(i,j,k,1).gt.1.10e5_WP).or.pQold(i,j,k,fs%Yg_lo).gt.trapY*pQold(i,j,k,2)) then
+>                      nbad=nbad+1; write(iu2,*) 'BAD',time,i,j,k,pPO(i,j,k,1),pQold(i,j,k,1:5)
+>                   end if
+>                end if
+1412a1442,1445
+>          close(iu)
+>          close(iu2)
+>          call MPI_ALLREDUCE(MPI_IN_PLACE,nbad,1,MPI_INTEGER,MPI_SUM,fs%amr%comm,ierr)
+>          if (nbad.gt.0) call die('[trap] burst')

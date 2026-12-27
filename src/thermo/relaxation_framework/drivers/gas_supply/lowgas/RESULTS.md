@@ -1,0 +1,7 @@
+# Cells that pass more gas in a step than they hold (session 32, 2026-12-24)
+Theory and tables: design/low_gas.pdf. Run in a scratch copy of drivers/gas_supply/: `python lowgas.py`, `python lowgas_rule2.py A` (improved rule, rule2.log), `python count.py` (stored drops; needs ../missflow, ../dropfit).
+Rule: donor value = start value if dt*sum_out M*max(1,r) <= min(m at start, m at end), else the value at the end of the step (closed form). lowgas.py uses the first version (dt*sum_out M*r <= m at start), which leaves vapor in cells that are emptied; lowgas_rule2.py cures it.
+- Stored drops, 10 cells/D: 1 to 2 % of the interfacial cells, <= 0.07 % of the plane area, no chain, largest ratio 3e4. Time step x10: up to 14 % of the cells, 4 to 6 % of the area, chains up to 3 (upper-bound velocity: no profile).
+- 1e4 random networks: conservative (1e-13), never negative, exact after as many passes as the chain is long. Closed loops converge very slowly (none on the drops).
+- 2D marching against the steady solution: plane flux exact at CFL 0.035, <= 0.009 % at 0.1, up to 1.6 % at 0.35; exact at all three if the exchange step sees the gas that passes through (eq. cap).
+Limits: with the exact no-slip flow the ratio stays below 5 in the 2D test, so the extreme ratios are covered by the random networks only. From a random start the full 2D scheme can go negative through the explicit WENO faces (frozen weights), with every rule.

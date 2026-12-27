@@ -1,0 +1,428 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,hyperref,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathmorphing,calc,positioning}
+\hypersetup{colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black}
+\newcommand{\Fh}{\hat F}
+\newcommand{\lab}[1]{\textcolor{blue!50!black}{\textsf{[#1]}}}
+\title{Local thermal and chemical relaxation rates from a sub-cell two-film interface model\\[2pt]\large Scratch design note and verification against a resolved reference}
+\author{}
+\date{2026-11-15 (scratch; not in the repository)}
+\begin{document}
+\maketitle
+
+\noindent Every result carries one label: \lab{derived} (derived here from the stated assumptions), \lab{verified} (checked numerically, with the number given), or \lab{hypothesis} (proposed, not tested in this note).
+
+\section{Purpose and scope}
+The finite-rate max-ent classes (\texttt{relax\_igmix\_max\_ent\_finite} and its NASG subclass) take a thermal rate $\vartheta$ [W\,m$^{-3}$\,K$^{-1}$] and a chemical rate $\nu$ [kg\,s\,m$^{-5}$] as inputs. They are the keys \texttt{TRR} and \texttt{CRR}. This note proposes a way to compute both rates in each cell from local data and tests it on one simple problem with a resolved reference solution.
+\begin{itemize}
+\item \textbf{Proposal.} A thin film on each side of a sub-cell interface. The same two film conductances give $\vartheta$ and $\nu$.
+\item \textbf{Tested here.} The rate formulas, the conduction-limit film conductances, the cost of the framework's ordering (thermal before chemical), and the real class driven by the model.
+\item \textbf{Not tested here.} The film conductance in a flowing case (Sec.~\ref{sec:flow}), Stefan flow, and how the rates should be passed to the split-remix reactor.
+\end{itemize}
+
+\section{The rates in the finite-rate framework}
+Notation and laws are those of \texttt{src/thermo/relaxation\_ent\_max.tex} (``Finite-rate relaxation'').
+\begin{itemize}
+\item \textbf{Forces.} $\Fh_T=T_l-T_g$ and $\Fh_C=g_l(p_l,T_l)-g_v(p_v,T_g)$. Here $g$ is the specific Gibbs energy and $p_v$ the vapor partial pressure.
+\item \textbf{Transfers.} Heat and mass are counted as given by the liquid, per unit cell volume. The rate laws are
+\begin{equation}\label{eq:laws}
+\dot{\tilde E}_l=\vartheta\,\Fh_T,\qquad \dot{\tilde m}_l=\nu\,\Fh_C,\qquad \vartheta,\nu\ge0 .
+\end{equation}
+\item \textbf{Stiffnesses.} $\mathcal K^T=-\partial\Fh_T/\partial\tilde E_l$ and $\mathcal K^C=-\partial\Fh_C/\partial\tilde m_l$, each taken along its own step.
+\item \textbf{Steps.} Each force decays as $e^{-\vartheta\mathcal K^Tt}$ and $e^{-\nu\mathcal K^Ct}$ respectively. This defines the relaxation times
+\begin{equation}\label{eq:taus}
+\tau_T=\frac{1}{\vartheta\,\mathcal K^T},\qquad \tau_C=\frac{1}{\nu\,\mathcal K^C}.
+\end{equation}
+\item \textbf{Order.} The steps are sequential: mechanical, then thermal, then chemical. A finite chemical step therefore runs with the thermal force already at zero, $T_l=T_g$; this is the model \texttt{pTg} with \texttt{TRR=huge}.
+\end{itemize}
+The task is to give $\vartheta$ and $\nu$ from local data.
+
+\section{Sub-cell interface model}\label{sec:model}
+\textbf{Picture.} The cell contains an interface of area $a_I$ per unit cell volume [m$^{-1}$]. Each phase has a bulk, whose state is the solver's phasic cell state, and a thin film next to the interface. The interface has temperature $T_I$ and is in phase equilibrium.
+
+\textbf{Interface vapor density.} The vapor partial pressure at the interface, $p_s(p_l,T_I)$, is defined by $g_v(p_s,T_I)=g_l(p_l,T_I)$.
+
+\textbf{Fluxes per unit interface area} (positive toward the interface for heat, away from it for vapor):
+\begin{equation}\label{eq:fluxes}
+q_l=h_l\,(T_l-T_I),\qquad q_g=h_g\,(T_g-T_I),\qquad j=k_m\,(c_I-c),\qquad c_I=\frac{p_s(p_l,T_I)}{R_vT_I},\qquad c=\frac{p_v}{R_vT_g}.
+\end{equation}
+\begin{itemize}
+\item $h_l,h_g$ are the film heat-transfer coefficients [W\,m$^{-2}$\,K$^{-1}$].
+\item $k_m$ is the gas-side mass-transfer coefficient [m\,s$^{-1}$].
+\item $c$ is the vapor partial density of the gas bulk [kg\,m$^{-3}$], and $c_I$ its value at the interface.
+\end{itemize}
+The interface stores no energy, so the heat that reaches it vaporizes the mass that leaves it:
+\begin{equation}\label{eq:ebal}
+q_l+q_g=L(T_I)\,j,\qquad L=h_v-h_l .
+\end{equation}
+
+\textbf{Gas-side mass transfer.} The solver has Lewis number one. The gas film therefore carries vapor and heat with the same thickness, which gives
+\begin{equation}\label{eq:km}
+k_m=\frac{h_g}{\rho_g c_g},
+\end{equation}
+with $c_g$ the gas heat capacity used in the energy equation ($c_{v,g}$ in a closed cell).
+
+\textbf{Stefan flow (adopted).} The flux used is the mass-fraction Stefan form $j=\rho_gk_m\ln[(1-Y_v)/(1-Y_{v,I})]$, with $Y_{v,I}$ from $x_{v,I}=p_s(p_l,T_I)/p_g$. Its zero is exactly at the dew point, while the Fickian form of Eq.~\eqref{eq:fluxes} vanishes at $c_I(T_I)=c(T)$. For pure vapor ($Y_v=1$) there is no diffusion resistance: $T_I=T_\mathrm{sat}(p_g)$ and $j=h_\Sigma(T-T_I)/L$. \lab{verified, \texttt{stefan\_nu.f90}}: $\nu\ge0$ everywhere; as $Y_v\to1$ the Stefan $\nu$ tends to the pure-vapor value to 7 digits; Fickian and Stefan differ by 2.5--5\% for water at 300\,K. Test B through the class: $\nu$ +2--3\%, progress within 0.8\%; a pure-vapor closed cell runs with 0 failures for $\Delta t/\tau_C=10^{-3}$--$10$ (\texttt{class\_pure.f90}). The heat-side blowing factor $\zeta/(e^\zeta-1)$, $\zeta=jc_{p,v}/h_g$, is not included; estimated effect on $j$ about 0.3\%.
+
+\section{Thermal rate}\label{sec:theta}
+With no mass transfer ($j=0$), Eq.~\eqref{eq:ebal} gives $T_I=(h_lT_l+h_gT_g)/(h_l+h_g)$. Substituting into Eq.~\eqref{eq:fluxes}, the heat the liquid gives per unit cell volume is $a_Iq_l=a_I h_s(T_l-T_g)$. Comparing with Eq.~\eqref{eq:laws}:
+\begin{equation}\label{eq:theta}
+\vartheta=a_I\,h_s,\qquad h_s=\frac{h_lh_g}{h_l+h_g}\quad\text{(the films in series)}.\qquad\lab{derived}
+\end{equation}
+
+\section{Chemical rate}\label{sec:nu}
+\textbf{Interface temperature.} In the chemical step $T_l=T_g=T$. Eq.~\eqref{eq:ebal} becomes one equation for $T_I$:
+\begin{equation}\label{eq:TI}
+h_\Sigma\,(T-T_I)=L(T_I)\,k_m\bigl(c_I(T_I)-c\bigr),\qquad h_\Sigma=h_l+h_g\quad\text{(the films in parallel: both feed the interface)} .
+\end{equation}
+
+\textbf{Force.} For an ideal vapor, $\partial g_v/\partial p=R_vT/p$. Integrating at fixed $T$ from $p_v$ to $p_s(p_l,T)$, and using $g_v(p_s,T)=g_l(p_l,T)$,
+\begin{equation}\label{eq:dg}
+\Fh_C=g_l(p_l,T)-g_v(p_v,T)=R_vT\ln\frac{p_s(p_l,T)}{p_v}.\qquad\lab{derived}
+\end{equation}
+
+\textbf{Secant rate.} The mass the liquid gives per unit cell volume is $a_Ij$. With Eq.~\eqref{eq:laws}:
+\begin{equation}\label{eq:nusec}
+\nu=\frac{a_I\,j(T_I)}{\Fh_C}.
+\end{equation}
+
+\textbf{Sign.} $\nu\ge0$ always \lab{derived}. Take $\Fh_C>0$, i.e.\ $c<c_I(T)$. At $T_I=T$ the right side of Eq.~\eqref{eq:TI} exceeds the left. At the dew point, where $c_I(T_I)=c$, it is the left side that is larger. The root therefore lies between them, where $c_I>c$, so $j>0$. The case $\Fh_C<0$ follows symmetrically. Eq.~\eqref{eq:TI} is one scalar root per cell, solved here by bisection.
+
+\textbf{Linear limit.} Linearize Eq.~\eqref{eq:TI} about $T_I=T$:
+\begin{itemize}
+\item $c_I(T_I)\approx c_s-c_s'(T-T_I)$, where $c_s=c_I(T)$ and $c_s'=dc_I/dT$.
+\item The Clapeyron relation of the partial pressure, $dp_s/dT=Lp_s/(R_vT^2)$ \lab{verified, Sec.~\ref{sec:identities}}, gives $c_s'=c_s\,(L-R_vT)/(R_vT^2)$.
+\item Eliminating $T-T_I=Lj/h_\Sigma$ and using $\Fh_C\approx R_vT(c_s-c)/c_s$:
+\end{itemize}
+\begin{equation}\label{eq:nu0}
+\nu_0=\frac{a_I}{R_D+R_H},\qquad R_D=\frac{R_vT}{k_m\,c_s}=\frac{(R_vT)^2}{k_m\,p_s},\qquad R_H=\frac{L\,(L-R_vT)}{T\,h_\Sigma}\approx\frac{L^2}{T\,h_\Sigma}.\qquad\lab{derived}
+\end{equation}
+The two terms are resistances in series:
+\begin{itemize}
+\item $R_D$: vapor diffusion through the gas film.
+\item $R_H$: the heat supply that holds the interface below $T$. For pure vapor $R_D=0$, and only the heat limit remains.
+\end{itemize}
+An interface-kinetic (Hertz--Knudsen--Schrage) resistance could be added in series; it is not used here.
+
+\textbf{Relation to the literature.}
+\begin{itemize}
+\item \textbf{Sirianni \& Re (2026), eqs.~(24)--(25).} The heat flux to the interface is $\xi A_I(T_\mathrm{sat}-T_\mathrm{vap})$, with $\xi=\mathrm{Nu}\,k/D_p$; their printed $\xi=\mathrm{Nu}/k_1D_p$ is dimensionally a typo. They then set $\vartheta\simeq Q/(T_2-T_1)$ and $\nu\simeq\dot m/(g_2-g_1)$.
+  \begin{itemize}
+  \item Eq.~\eqref{eq:nu0} is the same physics for $h_l=0$ and pure vapor, written as a positive closed form.
+  \item Their $\vartheta$ diverges as $T_2\to T_1$, and either secant can change sign.
+  \end{itemize}
+\item \textbf{Pelanti (2022), eq.~(84).} $\nu=C_r\alpha_v^{0.6}[(p_\mathrm{sat}-p)/(p_c-p_\mathrm{sat})]^{1.76}$, a fit for flashing without length scale or interfacial area. Correlations of this type for a relaxation time $\tau$ enter the framework as $\nu=1/(\mathcal K^C\tau)$ (the existing key \texttt{tauC}).
+\end{itemize}
+
+\section{Film conductances}\label{sec:films}
+\subsection{Conduction limit (pseudo-steady cell problems)}\label{sec:cond}
+\textbf{Setup.} Without flow, each phase occupies the region between the interface and a no-flux boundary: the cell edge or the drop center. During a slow relaxation the phase heats nearly uniformly. Put a uniform volumetric source $S$ in the phase and solve steady conduction. The film coefficient is the interface flux divided by $T_I-\bar T$, where $\bar T$ is the phase mean. This gives \lab{derived}:
+\begin{align}
+\text{slab of thickness }\ell:&\quad h=\frac{3k}{\ell},\label{eq:hslab}\\
+\text{inside a sphere of radius }R:&\quad h=\frac{5k}{R},\label{eq:hsph}\\
+\text{shell }R<r<R_c\text{ around a sphere}:&\quad h=\frac{k\,(R_c^3-R^3)^2}{3R^2|I|},\label{eq:hshell}
+\end{align}
+with
+\[
+I=\frac{R_c^5-R^5}{10}-\frac{R^2(R_c^3-R^3)}{6}+R_c^3\Bigl[\frac{R_c^2-R^2}{2}-\frac{R_c^3-R^3}{3R}\Bigr].
+\]
+Eqs.~\eqref{eq:hsph} and \eqref{eq:hshell} agree with numerical integration of the cell problem to $10^{-11}$, and Eq.~\eqref{eq:hshell} tends to $k/R$ (Nusselt number $\mathrm{Nu}=2$) as $R_c\to\infty$ \lab{verified}.
+
+\textbf{Inputs from cell data.}
+\begin{itemize}
+\item Planar PLIC cell: the phase thickness is $\ell_k=\alpha_k/a_I$, with $\alpha_k$ the phase volume fraction.
+\item Dispersed drops: $R=3\alpha_l/a_I$ and $R_c=R\,\alpha_l^{-1/3}$.
+\end{itemize}
+Eq.~\eqref{eq:hslab} replaces the estimate $2k/\ell$ used in the chat.
+
+\subsection{Flowing interface}\label{sec:flow}
+\textbf{Exact reference.} Planar two-fluid stagnation counterflow with a flat interface (\texttt{stag/counterflow.py}): both phases viscous, velocity and shear continuous, outer strains $a_g$, $a_l$ with $\rho_ga_g^2=\rho_la_l^2$, interface strain $a_s$. Checks: rigid Hiemenz $f''(0)=1.23259$, $\mathrm{Nu}/\sqrt{\mathrm{Re}}=0.4959$; mobile surface $\sqrt{2/\pi}$ \lab{verified}.
+
+\textbf{Result} \lab{verified}. The single surface divergence $\beta_s=a_s$ fails for the gas ($h_g$ off by 4.5--10$\times$). Each phase needs its own strain:
+\begin{equation}\label{eq:hflow}
+h_g=0.57\,\mathrm{Pr}_g^{-0.1}\rho_gc_g\sqrt{\alpha_{th,g}a_g},\qquad h_l=\sqrt{2/\pi}\,\rho_lc_l\sqrt{\alpha_{th,l}a_s},\qquad a_s=a_l\,\varphi(K),\quad K=\sqrt{\mu_l/\mu_g}\,(\rho_g/\rho_l)^{1/4}.
+\end{equation}
+Against the exact solution: $h_g$ within 4\% for $\rho_l/\rho_g\ge900$ (9--17\% at 25), $h_l$ 1--9\% low. $\varphi(K)$ is independent of $\rho_l/\rho_g$ for $\rho_l/\rho_g\ge900$ (1.08 at $K=10$ to 2.93 at $K=0.3$). The conduction limit (Sec.~\ref{sec:cond}) is the floor.
+
+\textbf{In the solver.} Sec.~\ref{sec:cfsim} tests Eq.~\eqref{eq:hflow} with strains measured in the cells of the staggered solver.
+
+\subsection{Counterflow test in NGA2}\label{sec:cfsim}
+\textbf{Question.} A coarse cell does not resolve the viscous layers, so $a_g$ and $a_s$ must be read from the resolved velocity. Which cells give them, and how wrong is $h_k$ when they do?
+
+\textbf{Setup} (\texttt{examples/counterflow\_stag}, staggered solver \texttt{amrmpcompstag}, no source changes; Fig.~\ref{fig:cfsetup}).
+\begin{itemize}
+\item 2D domain $x\in[0,W]$, $y\in[-H,H]$, $W=H$, one cell in $z$; flat interface inside row $n_y/2$ with initial liquid fraction VF$_0$ of that row.
+\item Gas enters at $y=H$, liquid at $y=-H$; symmetry at $x=0$; outflow at $x=W$.
+\item Initial state and Dirichlet data: the exact similarity solution (velocity, and pressure from the $y$-momentum balance, with the normal-stress jump $p_l-p_g=-2a_s(\mu_l-\mu_g)$). Velocity is imposed on $x=W$, $y=\pm H$; $Q$ is imposed at the inflows and extrapolated at the outflow; the VOF outflow ghosts copy the last column.
+\item Fluids: air--water $\rho$ and $\mu$; fictitious sound speeds (ideal-gas air, stiffened-gas liquid) give a gas Mach number of 0.1. Viscosity: harmonic VF blend; mechanical relaxation only, whole cell; no conduction, no surface tension.
+\item Time stepping as \texttt{cav\_tube\_stag} (3 midpoint sub-iterations, CFL 0.5). All runs reach a steady state by $t=0.1$\,s $=3.4/a_l$: in the run continued to 0.15\,s the ratios change by $<10^{-4}$ after $t=0.1$\,s.
+\item Measured: the row-averaged cell strain $\partial u/\partial x=(U_{i+1}-U_i)/\Delta x$ over columns $n_x/8\ldots n_x/2-1$, away from the symmetry axis and the outflow where $u$ is imposed.
+\item Closure ratio: $h_k/h_k^\mathrm{exact}=C_k\sqrt{\beta/a_k^\mathrm{ref}}/C_k^\mathrm{eff}$, with the exact $C_g^\mathrm{eff}(a_g)=0.6044$, $C_l^\mathrm{eff}(a_s)=0.7599$ (Pr$_g=0.71$, Pr$_l=5.82$).
+\end{itemize}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[font=\small,>=Stealth,scale=0.9]
+\fill[blue!8] (0,-2) rectangle (5,0.15); \fill[orange!8] (0,0.15) rectangle (5,2);
+\draw[thick] (0,-2) rectangle (5,2);
+\draw[very thick,blue!60!black] (0,0.15) -- (5,0.15) node[right] {interface $y_I$};
+\foreach \x in {1,2,3,4} {\draw[->,thick,orange!70!black] (\x,2.6) -- (\x,2.05);}
+\foreach \x in {1,2,3,4} {\draw[->,thick,blue!60!black] (\x,-2.6) -- (\x,-2.05);}
+\node[above] at (2.5,2.6) {gas inflow: exact $u,v$; $Q$ imposed};
+\node[below] at (2.5,-2.6) {liquid inflow: exact $u,v$; $Q$ imposed};
+\draw[->,thick] (5.05,1.0) -- (5.7,1.0); \draw[->,thick] (5.05,-1.0) -- (5.7,-1.0);
+\node[right,align=left] at (5.8,0.0) {outflow: exact $u,v$;\\$Q$, VOF extrapolated};
+\node[left,align=right] at (-0.1,0) {symmetry\\$x=0$};
+\draw[dashed] (0,0.6) -- (5,0.6); \draw[dashed] (0,-0.25) -- (5,-0.25);
+\node[orange!70!black] at (2.5,1.3) {gas, $a_g$}; \node[blue!60!black] at (2.5,-1.3) {liquid, $a_l$};
+\node[font=\scriptsize] at (3.9,0.38) {viscous layers};
+\draw[<->] (0,-2.25) -- (5,-2.25) node[midway,below,font=\scriptsize] {$W$};
+\end{tikzpicture}
+\caption{Counterflow test. Rows are counted from the initial interface row: 1st and 2nd row into each phase.}\label{fig:cfsetup}
+\end{figure}
+
+\textbf{Parameters.}
+\begin{center}\small
+\begin{tabular}{lll}\toprule
+fluids & $\rho_g=1.16$, $\rho_l=997$\,kg/m$^3$; $\mu_g=1.85\times10^{-5}$, $\mu_l=8.5\times10^{-4}$\,Pa\,s & $r=a_g/a_l=29.3$, $K=1.252$\\
+strains & $a_g=1000$, $a_l=34.1$, $a_s=52.5$\,s$^{-1}$ & $\varphi(K)=a_s/a_l=1.540$\\
+viscous lengths & $\delta_g=\sqrt{\nu_g/a_g}=126\,\mu$m, $\delta_l=158\,\mu$m & \\
+sound speeds & $c_g=1.25\,W/\delta_g$\,m/s, $c_l=c_g/10$ & gas Mach 0.1\\
+domains & $W/\delta_g=8$, 16, 32 & $\Delta x/\delta_g=0.5$--8\\\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Runs and results} \lab{verified}. Drift: interface displacement between the initial and final state in cells, from the VF column sum. $h$ ratios use the strain of the row named.
+\begin{center}\small
+\begin{tabular}{rrcrrr|cc|cc}\toprule
+& & & & & & \multicolumn{2}{c|}{$h_g/h_g^\mathrm{exact}$} & \multicolumn{2}{c}{$h_l/h_l^\mathrm{exact}$}\\
+$\Delta x/\delta_g$ & $W/\delta_g$ & cells & VF$_0$ & steps & drift & 1st gas row & 2nd gas row & interface row & $\varphi\times$2nd liq.\ row\\\midrule
+1 & 8 & 8$\times$16 & 0.25 & 17351 & -0.28 & 0.90 & 0.98 & 2.23 & 1.11\\
+2 & 16 & 8$\times$16 & 0.25 & 17360 & -0.28 & 0.98 & 1.00 & 2.87 & 1.08\\
+4 & 16 & 4$\times$8 & 0.25 & 10000 & -0.31 & 0.96 & 0.99 & 3.98 & 1.16\\
+8 & 32 & 4$\times$8 & 0.25 & 10000 & -0.32 & 0.98 & 1.00 & 4.24 & 1.18\\
+0.5 & 8 & 16$\times$32 & 0.5 & 34791 & +0.13 & 0.63 & 0.84 & 1.20 & 1.13\\
+1 & 8 & 8$\times$16 & 0.5 & 17396 & +0.27 & 0.77 & 0.96 & 1.27 & 1.08\\
+1 & 16 & 16$\times$32 & 0.5 & 52289 & +0.25 & 0.77 & 0.95 & 1.26 & 1.08\\
+2 & 16 & 8$\times$16 & 0.5 & 17418 & +0.37 & 0.88 & 0.99 & 1.17 & 1.05\\
+4 & 16 & 4$\times$8 & 0.5 & 10000 & +0.48 & 0.79 & 1.09 & 0.96 & 0.94\\
+4 & 32 & 8$\times$16 & 0.5 & 17436 & +0.43 & 0.90 & 0.96 & 0.98 & 1.00\\
+8 & 32 & 4$\times$8 & 0.5 & 10000 & +0.48 & 0.82 & 1.07 & 0.94 & 0.94\\
+1 & 8 & 8$\times$16 & 0.75 & 17372 & +0.10 & 0.71 & 0.95 & 1.17 & 1.08\\
+2 & 16 & 8$\times$16 & 0.75 & 17377 & +0.16 & 0.85 & 1.00 & 1.13 & 1.06\\
+4 & 16 & 4$\times$8 & 0.75 & 10000 & +0.24 & 0.89 & 1.03 & 0.92 & 1.01\\
+8 & 32 & 4$\times$8 & 0.75 & 10000 & +0.23 & 0.83 & 1.05 & 0.96 & 1.02\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[ht]\centering\includegraphics[width=0.95\textwidth]{figCF1.pdf}
+\caption{Steady cell strain against the exact solution, plotted against the distance from the initial interface. The strain jumps by $r=29$ across layers about $\delta_g$ thick.}\label{fig:cf1}\end{figure}
+\begin{figure}[ht]\centering\includegraphics[width=0.95\textwidth]{figCF2.pdf}
+\caption{Closure ratio against resolution; grey band $\pm10\%$. Left: gas, strain from the 1st (dashed) and 2nd (solid) row into the gas. Right: liquid, interface-row strain (dashed) and $\varphi(K)$ times the 2nd liquid row (solid).}\label{fig:cf2}\end{figure}
+
+\textbf{Conclusions} \lab{verified}.
+\begin{enumerate}
+\item \textbf{Gas: the 2nd row works.} With the strain of the 2nd row into the gas, $h_g$ is within $-5/+9\%$ for $\Delta x\ge\delta_g$ and $-16\%$ at $\Delta x=0.5\delta_g$, where that row is still inside the gas layer. The 1st gas row gives $-37$ to $-2\%$.
+\item \textbf{Liquid: $\varphi(K)$ times the 2nd liquid row works.} $h_l$ is within $-6/+18\%$; the largest errors are at VF$_0=0.25$.
+\item \textbf{The interface row is unusable.} Its strain gives $h_l$ from 0.92 to 4.2 times the exact value, depending on where the interface sits in the cell.
+\item \textbf{Domain size does not matter.} At $\Delta x=\delta_g$, $W=8$ and $16$ agree to 1\%; at $4\delta_g$, $W=16$ and 32 agree to 13\% (gas) and 6\% (liquid).
+\item \textbf{The solver's near-interface velocity is not the exact one.} At $\Delta x=\delta_g$ the 1st gas row holds $0.62a_g$ where the exact local value is $0.79a_g$, and the interface row carries $1.44a_s$. The single face velocity per row spreads the gas inflow over the whole interface cell.
+\item \textbf{Interface drift.} In the discrete steady state the interface moves by $-0.3$ to $+0.5$ cells, toward a cell face. Row distances in the table and figures are therefore approximate, and the $\Delta x=0.5\delta_g$ run is not a clean convergence check against the exact solution.
+\end{enumerate}
+\textbf{Cost.} 512 cells, 52\,000 steps: 11\,min on 4 ranks; the coarse runs take 1--2\,min.
+
+\section{Ordering of the thermal and chemical steps}\label{sec:order}
+The framework assumes $\tau_T\ll\tau_C$. Consider evaporation into air controlled by the gas side, i.e.\ $h_l\gg h_g$ and $C_l\gg C_g$, where $C_k=\alpha_k\rho_kc_k$ is the heat capacity of phase $k$ per unit cell volume.
+\begin{itemize}
+\item \textbf{Thermal.} $\mathcal K^T=1/C_l+1/C_g\approx1/C_g$, so $\tau_T\approx C_g/(a_Ih_g)$.
+\item \textbf{Chemical.} $R_D$ dominates $\nu_0$, and the dilution term $R_vT/(\alpha_gc)$ dominates $\mathcal K^C$. Near equilibrium, $c\approx c_s$, so
+\[
+\nu_0\mathcal K^C\approx\frac{a_Ik_mc_s}{R_vT}\cdot\frac{R_vT}{\alpha_gc}\approx\frac{a_Ik_m}{\alpha_g}=\frac{a_Ih_g}{C_g}\quad\text{by Eq.~\eqref{eq:km}}.
+\]
+\end{itemize}
+Hence
+\begin{equation}\label{eq:order}
+\tau_C\approx\tau_T\qquad\lab{derived; measured 1.05 in tests B, C1}.
+\end{equation}
+With Lewis number one the gas film relaxes heat and vapor equally fast. The sequential order is therefore not a time-scale separation in this regime. It is an approximation, and its cost is measured in Sec.~\ref{sec:res}: small when $C_l/C_g\gg1$, larger when $C_l/C_g\sim10$.
+
+\section{Verification}
+\subsection{Identities (from the preceding session)}\label{sec:identities}
+Driver: \texttt{check\_nu.f90}, with the NASG water and ideal vapor of the max-ent tests.
+\begin{itemize}
+\item \textbf{Clapeyron.} $dp_s/dT=Lp_s/(R_vT^2)$ agrees with finite differences to $3\times10^{-5}$, for $T=300$--$450$\,K and $p_l=0.1$--$5$\,MPa \lab{verified}.
+\item \textbf{Linear limit.} With the Stefan log film, $\nu_0$ agrees with the exact interface solve to 0.3\% at 1\% disequilibrium and within 5\% at 10\% \lab{verified}.
+\item \textbf{Far from equilibrium.} The exact/linear ratio ranges from 0.21 to 1.44, which is why the secant Eq.~\eqref{eq:nusec} is used.
+\end{itemize}
+
+\subsection{Test setup}\label{sec:setup}
+\textbf{Why this problem.} A relaxation step in NGA2 acts on one cell at fixed volume, with nothing entering or leaving it during the step. The test therefore needs a \emph{closed, rigid} volume that contains liquid and gas out of equilibrium, in which the sub-cell physics (conduction, diffusion, the interface) can be solved exactly without any film model. A cloud of identical drops in a closed box is the simplest such problem: it reduces to a 1D radial problem around one drop (Fig.~\ref{fig:setup}).
+
+\begin{figure}[t]\centering
+\input{fig_setup.tikz}
+\caption{The test problem. (a) A cloud of identical drops in a closed rigid box. (b) By symmetry each drop owns a spherical cell of gas with no flux at its edge (the classical cell model of a suspension); the reference solves the radial fields in it. (c) The 0D models replace the radial fields by bulk values and films. Arrows: heat toward the interface ($q_l$, $q_g$), vapor away from it ($j$).}\label{fig:setup}
+\end{figure}
+
+\textbf{The cell.} Drops of radius $R=20\,\mu$m at liquid volume fraction $\alpha_l$. Each drop's cell has radius $R_c=R\alpha_l^{-1/3}$: 54.3\,$\mu$m for $\alpha_l=0.05$ and 158.7\,$\mu$m for $\alpha_l=0.002$. The gas is air with some vapor at $p_0=10^5$\,Pa. At most 1.2\% of the liquid mass evaporates (case C2), so $R$ changes by at most 0.4\% and is held fixed.
+
+\textbf{What is compared.} Only three cell-averaged quantities, which are what a CFD cell holds:
+\begin{itemize}
+\item $T_l$ = volume mean of the drop temperature, $T_g$ = volume mean of the gas temperature;
+\item $M_v$ = vapor mass in the cell divided by the cell volume $V_c$ [kg\,m$^{-3}$].
+\end{itemize}
+The reference computes the radial fields and averages them. The 0D models evolve $T_l$, $T_g$, $M_v$ directly, with $a_I$, $h_l$, $h_g$, $k_m$ evaluated from $R$ and $\alpha_l$ by Eqs.~\eqref{eq:km}, \eqref{eq:hsph}, \eqref{eq:hshell} and nothing fitted to the reference.
+
+\textbf{Resolved reference (``grounded'').} It solves the conservation laws of the unit cell, Fig.~\ref{fig:setup}(b), without film models:
+\begin{itemize}
+\item heat conduction in the drop: $\rho_lc_l\partial_tT=k_l\nabla^2T$;
+\item heat conduction and vapor diffusion in the gas shell: $\rho_gc_g\partial_tT=k_g\nabla^2T$ and $\partial_tc=D\nabla^2c$, with $D=k_g/(\rho_gc_g)$ (Lewis number one);
+\item at $r=R$: continuous temperature $T_s$, interfacial saturation $c=c_s(T_s)$, and the energy balance $k_l\partial_rT|_l-k_g\partial_rT|_g=-L\,D\partial_rc|_g$, the same physics as Eq.~\eqref{eq:ebal};
+\item no flux at $r=R_c$.
+\end{itemize}
+\textbf{Numerics.} Finite volumes in $r$, clustered geometrically at the interface, with backward Euler in time. Each time step solves three tridiagonal systems and one scalar root for $T_s$.
+\begin{itemize}
+\item Two resolutions, (60, 120) and (120, 240) cells, the finer with half the time step.
+\item They differ by at most $3.4\times10^{-4}$ in the progress $P$ of every case.
+\item Energy is conserved to $10^{-11}$ relative.
+\end{itemize}
+
+\textbf{Simplified thermodynamics (ST), shared by the reference and the 0D models}, so that the comparison isolates the rate model:
+\begin{itemize}
+\item constant $\rho_l$, $c_l=\gamma c_v$ of the NASG water at 300\,K and $10^5$\,Pa;
+\item rigid gas (no expansion flow): density fixed at $\rho_g=p_0/(R_a\cdot300\,\mathrm K)$ in every case, with capacity $\rho_gc_{v,g}$ of the case's air;
+\item dilute vapor with no Stefan flow;
+\item constant $L=2.390$\,MJ/kg;
+\item $p_s(T)=p_{s0}\exp[-(L/R_v)(1/T-1/T_0)]$, with $p_{s0}=3595$\,Pa from the NASG/ideal-vapor equilibrium at 300\,K;
+\item $k_l=0.61$, $k_g=0.0263$\,W\,m$^{-1}$K$^{-1}$.
+\end{itemize}
+These assumptions are part of the test problem, not of the rate model. The last test (Sec.~\ref{sec:class}) drops them and uses the full EOS.
+
+\textbf{The models compared with the reference.} All start from the same initial $T_l$, $T_g$, $M_v$ and conserve the same total energy $C_lT_l+C_gT_g+LM_v$. They differ only in how heat and vapor are exchanged:
+\begin{center}\small
+\begin{tabularx}{\textwidth}{lllX}\toprule
+model & unknowns & heat exchange & vapor exchange / what it isolates\\\midrule
+0D-simultaneous & $T_l,T_g,M_v$ & finite, through the films & finite, at the same time as heat: $C_l\dot T_l=-a_Iq_l$, $C_g\dot T_g=-a_Iq_g$, $\dot M_v=a_Ij$, with $T_I$ from Eq.~\eqref{eq:ebal}. Isolates the \emph{film model}: if it matches the reference, $h_l$, $h_g$, $k_m$ are right.\\
+0D-pT & $T,\,M_v$ & instantaneous: $T_l=T_g=T$ & $\dot M_v=\nu\Fh_C$ with the secant $\nu$, Eq.~\eqref{eq:nusec}, integrated time-exactly (LSODA, tol.\ $10^{-10}$). This is the \emph{framework's order} (\texttt{pTg}, \texttt{TRR=huge}) without time-step error.\\
+0D-pT-linear & $T,\,M_v$ & instantaneous & the same with $\nu_0$, Eq.~\eqref{eq:nu0}. Isolates the \emph{linearization} of $\nu$.\\
+NGA2 class & $\alpha_l$, $Q(1{:}8)$ & instantaneous (class) & $\nu$ from Eq.~\eqref{eq:nusec} written to \texttt{CRR} before each step; the class's own finite step (Sec.~\ref{sec:class}). Isolates the \emph{implementation and its time step}.\\\bottomrule
+\end{tabularx}
+\end{center}
+Reading across: reference vs 0D-simultaneous tests the rates; 0D-simultaneous vs 0D-pT tests the order; 0D-pT vs 0D-pT-linear tests the linear $\nu$; 0D-pT vs NGA2 class tests the code.
+
+\textbf{The four cases.} Each is a closed cell left alone from a non-equilibrium start; it runs to $8\tau$, with $\tau$ the larger of $\tau_T$, $\tau_C$.
+\begin{description}
+\item[A, thermal only.] Drops at 300\,K in dry air at 320\,K, with evaporation switched off ($j\equiv0$ in the reference and the model, as for a non-volatile liquid). Only heat flows: the gas cools to 300.07\,K, the drops barely warm because $C_l/C_g=285$. Tests $\vartheta$ alone.
+\item[B, evaporation at equal temperature.] Everything at 300\,K, air at 20\% humidity. The drops evaporate until the gas is saturated; the latent heat cools the interface and then both phases, to 299.79\,K. Tests $\nu$; heat enters only through the interface cooling.
+\item[C1, hot gas, dense cloud.] Drops at 300\,K in air at 340\,K and 20\% humidity, $\alpha_l=0.05$. The gas is cooled by the drops and gains vapor at the same time; it ends saturated at 299.93\,K. Heating and evaporation together, with a liquid that dominates the heat capacity.
+\item[C2, hot gas, dilute cloud.] As C1 with 25 times fewer drops, $\alpha_l=0.002$. The gas now holds $1/11$ of the heat capacity instead of $1/285$, so how fast the gas cools changes how fast the drops evaporate. Ends at 298.65\,K, below the drops' start, because evaporation takes more heat than the gas brings. Tests the framework's thermal-before-chemical order.
+\end{description}
+
+\textbf{Case parameters} ($R=20\,\mu$m; RH = initial vapor density relative to saturation at 300\,K, i.e.\ $c_0=5.37\times10^{-3}$\,kg\,m$^{-3}$; $a_I=7500$\,m$^{-1}$ for $\alpha_l=0.05$ and 300\,m$^{-1}$ for $\alpha_l=0.002$):
+\begin{center}\small
+\begin{tabular}{lcccccccc}\toprule
+case & $\alpha_l$ & $T_{l,0}$ [K] & $T_{g,0}$ [K] & RH & $\mathrm{Nu}_g=2Rh_g/k_g$ & $C_l/C_g$ & $\tau_T$ [$\mu$s] & $\tau_C$ [$\mu$s]\\\midrule
+A (thermal, no phase change) & 0.05 & 300 & 320 & -- & 4.67 & 285 & 34.9 & --\\
+B (evaporation, equal $T$) & 0.05 & 300 & 300 & 0.2 & 4.67 & 285 & 34.9 & 36.7\\
+C1 (hot gas, dense cloud) & 0.05 & 300 & 340 & 0.2 & 4.67 & 285 & 34.9 & 36.7\\
+C2 (hot gas, dilute cloud) & 0.002 & 300 & 340 & 0.2 & 2.57 & 10.9 & 1519 & 1277\\\bottomrule
+\end{tabular}
+\end{center}
+In all cases $h_l=5k_l/R=1.53\times10^5$\,W\,m$^{-2}$K$^{-1}$, so the gas side controls.
+
+\textbf{Metrics.}
+\begin{itemize}
+\item Progress $P(t)=(M_v-M_{v,0})/(M_{v,\infty}-M_{v,0})$; for test A, $P=\Delta T/\Delta T_0$.
+\item $\max|\Delta P|$: maximum over time of the difference from the reference.
+\item $t_{50}$ and $t_{90}$ ratios: model time over reference time to reach 50\% and 90\% progress.
+\end{itemize}
+
+\subsection{Results}\label{sec:res}
+\begin{center}\small
+\begin{tabular}{llccc}\toprule
+case & model & $\max|\Delta P|$ & $t_{50}$ ratio & $t_{90}$ ratio\\\midrule
+A & $e^{-\vartheta\mathcal K^Tt}$, Eq.~\eqref{eq:theta} & 0.042 & 1.04 & 0.97\\\midrule
+B & 0D-simultaneous & 0.046 & 1.08 & 0.98\\
+B & 0D-pT (framework order) & 0.046 & 1.08 & 0.98\\
+B & 0D-pT-linear ($\nu_0$) & 0.100 & 0.72 & 0.81\\\midrule
+C1 & 0D-simultaneous & 0.042 & 1.05 & 0.98\\
+C1 & 0D-pT & 0.047 & 1.09 & 1.02\\
+C1 & 0D-pT-linear & 0.097 & 0.73 & 0.84\\\midrule
+C2 & 0D-simultaneous & 0.008 & 1.00 & 0.99\\
+C2 & 0D-pT & 0.071 & 0.83 & 0.81\\
+C2 & 0D-pT-linear & 0.204 & 0.52 & 0.65\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Reading the table} \lab{verified}:
+\begin{enumerate}
+\item \textbf{Rate formulas and conduction-limit conductances.} 0D-simultaneous is within 4.6\% of the reference everywhere, and within 0.8\% for the dilute cloud.
+  \begin{itemize}
+  \item The residual comes from the pseudo-steady conductance. The resolved field starts as a thin penetration layer, so the transfer is faster early, and it ends in the slowest diffusion mode, so it is slower late.
+  \item The late-time decay rate in test A is 1.39 times the reference's. This happens only after $\Delta T<1\%$ (Fig.~\ref{fig:A}).
+  \end{itemize}
+\item \textbf{Framework order.} For the dense cloud (B, C1, $C_l/C_g=285$), instantaneous thermal relaxation adds at most 0.5\% to the error. For the dilute cloud (C2, $C_l/C_g\approx11$) it makes the evaporation 17\% too fast at $t_{50}$, because the gas is cooled to the mixture temperature at once (Fig.~\ref{fig:C2}).
+\item \textbf{Secant against linear $\nu$.} At 20\% initial humidity the linear $\nu_0$ is 2--3 times worse than the secant: 28--48\% too fast at $t_{50}$.
+\item \textbf{Equilibrium.} Every run ends at the equilibrium of its thermodynamics: the reference $T_l$ at $t=8\tau$ is within $10^{-3}$\,K of it.
+\end{enumerate}
+
+\begin{figure}[ht]\centering\includegraphics[width=0.85\textwidth]{figA.pdf}
+\caption{Test A, thermal relaxation without phase change: resolved reference against $e^{-\vartheta\mathcal K^Tt}$ with $\vartheta$ from Eq.~\eqref{eq:theta}. Right: log scale.}\label{fig:A}\end{figure}
+\begin{figure}[ht]\centering\includegraphics[width=0.85\textwidth]{figB.pdf}
+\caption{Test B, evaporation into air at 20\% humidity, equal initial temperatures. Left: progress, including the NGA2 class at $\Delta t=\tau_C$. Right: mean phase temperatures (reference) and 0D temperatures.}\label{fig:B}\end{figure}
+\begin{figure}[ht]\centering\includegraphics[width=0.85\textwidth]{figC2.pdf}
+\caption{Test C2, cold drops in hot gas, dilute cloud ($C_l/C_g\approx11$). The framework's instantaneous thermal step moves the gas temperature to the mixture value at $t=0$.}\label{fig:C2}\end{figure}
+
+\subsection{The real class with the rate model}\label{sec:class}
+Driver: \texttt{class\_run.f90}, test B through \texttt{relax\_igmix\_max\_ent\_finite} (model \texttt{pTg}, \texttt{TRR=huge}, closure \texttt{restore\_faster\_eq}).
+This is one NGA2 cell standing in for the unit cell of Fig.~\ref{fig:setup}: no fluxes, so the relaxation class is the only thing that changes the state. Test B is used because it starts in thermal equilibrium, so the class's instantaneous thermal step does nothing and the run isolates its chemical step.
+\begin{center}
+\begin{tikzpicture}[font=\small,>=Stealth,box/.style={draw,thick,rounded corners,align=center,fill=#1,minimum height=1.25cm},box/.default=white]
+\node[box=gray!10] (s) at (0,0) {cell state\\$\alpha_l$, $Q(1{:}8)$};
+\node[box] (g) at (3.0,0) {\texttt{get\_state}\\$p_l$, $T$, $p_v$, $c$};
+\node[box=green!8,text width=5.2cm] (r) at (7.3,0) {rate model\\$R=(3\alpha_l/4\pi n)^{1/3}$, $a_I$, $h_l$, $h_g$, $k_m$;\\solve Eq.~\eqref{eq:TI} for $T_I$; $\nu$ by Eq.~\eqref{eq:nusec}};
+\node[box] (a) at (11.6,0) {\texttt{CRR}$\,=\nu$\\\texttt{apply(dt,...)}};
+\draw[->,thick] (s) -- (g); \draw[->,thick] (g) -- (r); \draw[->,thick] (r) -- (a);
+\draw[->,thick] (a.south) -- ++(0,-0.5) -| node[pos=0.25,below] {new state, $t\leftarrow t+\Delta t$} (s.south);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item \textbf{Setup.} Full NASG/igmix thermodynamics of the max-ent tests, in a closed rigid cell. Initial state: $\alpha_l=0.05$, liquid and gas at 300\,K and $10^5$\,Pa, vapor at 20\% of saturation, written into $Q$ with the EOS. The drop number density $n=\alpha_l/(\tfrac43\pi R^3)$ is fixed at its initial value. Before every \texttt{apply}, $\nu$ is computed from the class's own state (\texttt{get\_state}) and written to \texttt{CRR}.
+\item \textbf{Rate inputs.} Eq.~\eqref{eq:nusec} with the full EOS for $p_s(p_l,T_I)$ and $L(T_I)$, film conductances Eqs.~\eqref{eq:hsph}--\eqref{eq:hshell}, drop radius from the current $\alpha_l$ at fixed number density, and $k_m=h_g/(\rho_gc_{v,g})$.
+\item \textbf{Equilibrium.} The class's instantaneous pTg state has $M_{v,\infty}=2.5242\times10^{-2}$\,kg/m$^3$ and $T=299.800$\,K. The ST values are $2.5224\times10^{-2}$ and $299.788$\,K: 0.07\% and 0.012\,K apart.
+\end{itemize}
+\begin{center}\small
+\begin{tabular}{cccccc}\toprule
+$\Delta t/\tau_C$ & steps & exact-integral steps & $\max|\Delta P|$ vs reference & $\max|\Delta P|$ vs 0D-pT (ST) & failures\\\midrule
+0.01 & 800 & 0 & 0.047 & 0.004 & 0\\
+0.1 & 80 & 5 & 0.053 & 0.013 & 0\\
+1 & 8 & 3 & 0.124 & 0.109 & 0\\
+10 & 1 & 1 & 0.001$^*$ & 0.004$^*$ & 0\\\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^*$only the end point exists. Errors are measured at the step end points. No step overshoots equilibrium.}
+\end{center}
+\textbf{Reading the table} \lab{verified}:
+\begin{itemize}
+\item At small $\Delta t$ the class reproduces the ST model to 0.4\%: the plumbing is right, and the difference is the thermodynamics.
+\item At $\Delta t=\tau_C$ the frozen-coefficient step adds about 11\% to the error of the time-exact model.
+\item Large steps land on equilibrium.
+\item The run took 0.03\,s for all 889 steps, including the rate model; $\nu$ is evaluated by 200 bisections (Fig.~\ref{fig:cls}).
+\end{itemize}
+\begin{figure}[ht]\centering\includegraphics[width=0.85\textwidth]{figClass.pdf}
+\caption{Test B through the NGA2 class. Left: progress at four time steps, against the reference and the time-exact 0D model. Right: the local $\nu$ computed by the rate model each step.}\label{fig:cls}\end{figure}
+
+\section{Summary and open decisions}
+\textbf{Verified.}
+\begin{itemize}
+\item The two rate formulas (Eqs.~\eqref{eq:theta} and \eqref{eq:nusec}).
+\item The conduction-limit conductances, to within 5\% of a resolved reference over the whole relaxation.
+\item The class runs with the model at any $\Delta t$ without failures.
+\end{itemize}
+\textbf{Derived.} With Lewis number one and gas-side control, $\tau_C\approx\tau_T$. The framework's order costs $\le0.5\%$ for $C_l/C_g\sim300$ but 17\% for $C_l/C_g\sim10$.
+
+\textbf{Flow conductance.} Eq.~\eqref{eq:hflow} with per-phase strains from the second row into each phase, verified in the solver to $-6$/$+18$\%.
+
+\textbf{Decisions (2026-11-16).} Secant $\nu$; Stefan mass-fraction flux with the pure-vapor branch; flow closure tested first (done, Sec.~\ref{sec:flow}); nucleated cells $a_I=(36\pi n_0)^{1/3}\alpha^{2/3}$ from a case input $n_0$; split-remix rates on the real cell scaled by $1/v_r$ (whole-cell runs skip this); keep the M$\to$T$\to$C order until a dilute droplet case shows the cost matters.
+
+\textbf{Open.} Adopt Eq.~\eqref{eq:hflow} with second-row strains in NGA2 (needs a go).
+\end{document}

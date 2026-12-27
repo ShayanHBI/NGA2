@@ -1,0 +1,28 @@
+notes_t4.txt: departures, definitions and run times of vfc_t4 (task T4, 2026-12-22)
+
+Build: make -f drivers/vapor_faces/vfc_t4/Makefile all  (BUILD=/private/tmp/claude-501/s/465422229972/scratchpad/vfc_t4, absolute -J, -O2, -framework Accelerate).
+  Sources: vfc_t4.f90 (driver; draws, K, kops, stab, schur, get_rates, kan, forces copied from vapor_faces/vfc_stab/vfc_stab.f90; run_set/run_X from vfc_eval),
+           vfc_mod.f90 (copy of vfc_eval/vfc_mod.f90 + cand_AX + vdat fields mv0,ma0); cf_tools.f90 compiled read-only from drivers/coupled_faces.
+  The source files, Makefile and results_t4.txt were copied into this folder with cp from the Bash sandbox (it was able to write here); notes_t4.txt with the Write tool.
+Run times (foreground, Apple arm64): P1 1.7 s; E, N, D, K 50000 draws 108-115 s each (self-check on every draw); X 20000 and timing T each well under the 180 s tool limit (not timed separately).
+
+Definitions
+1. Data: V6 K = kan K after V1 (K(3,4)=0, K(3,2)-=FT/(ml*Tl)) and Op3 (K(3,b)+=(FC/Tg)*K(5,b), FC=st%glg-st%gv via class_FC); Schur on M in real(16), rounded to double S^B (d%S).
+   Rates, mu targets, switches and RNG order exactly as vfc_eval make_draw (S_TT, S_BlBl, S_BgBg, S_BvBv do not involve row C, so the rates equal those of V0 for the same draw).
+2. Exclusion of unstable draws: test (b) of vfc_stab (zero-tolerance Routh-Hurwitz, zero roots divided out by the structural nullity of L) on the ROUNDED double S_Xi, V6.
+   References R1/R2/w_ref/M (refs of vfc_mod) use the unrounded real(16) Schur Sq as in vfc_eval (so the floor contains the double-rounding inconsistency of S^B, as there).
+   Eigenvalues (lam bins, criterion 2): dgeevx('B') on M=dt*S_Xi*L_Xi built from the rounded double S_Xi in real(16), rounded to double.
+3. AX: M formed in double (L_Xi entries r_Bl+r_T etc. summed in double), s=ceiling(log2(||M||_1/0.5)), 14-term series of Phi and Gb as in A, s squaring steps; w = winf(d) of vfc_mod
+   (the B w: T_inf from the closed-form Ah=A*Ul*Ug/(Ul+Ug), T_inf_l-T_inf_g=r_Bl*r_Bg*(T^B_l-T^B_g)/detLT, w_k=T_inf_k-T_k0 formed literally in double, w_3=(Ul*sigma/(Ul+Ug))*dT_inf+F_C0,
+   w_4=Y^B-Y_v0; degenerate rows: r_C=0 -> w_3=0, r_Bv=0 -> w_4=0, detLT=0 rules of vfc_inf). Xi(dt)-Xi0=Phi w, <Xi>-Xi0=Gb w.
+4. Criterion (1) threshold max(1e-8, 10*floor), floor = max scaled |R1-R2| of the draw, scale s_i=max(|DXi_R2|,|<DXi>_R2|,|w_ref|,1e-300). e_J as vfc_eval (double S_Xi LU against real(16) S_Xi^-1 from Sq).
+5. Criterion (2): draws with min Re(lam(M))>=1e3; error max_i |Xi_method(dt)-Xi0-w_ref|_i/s_i <= 1e-10 (w_ref = real(16) steady state minus start of refs).
+6. Criterion (3): transfers xi = S_Xi^-1 (Xi(dt)-Xi0) (double LU, method; real(16) for R2); m_v = m_v0 + xi_C + xi_Bv, m_a = m_a0 - xi_Bv (xi in the order Bl,Bg,C,Bv); a violation is m_v<0 or m_a<0
+   (strict) and, as a second count, below -1e-9*(m_v0+m_a0). Counted for a method only where R2 has no violation (same test). Mean value not tested.
+7. Truth reliability: the real(16) R2 is recomputed with 3 more halvings and Taylor order 40 on EVERY draw (stride 1, instead of 1 %); a draw with a difference > 1e-9 of the scale is truth-unreliable,
+   counted and excluded from all statistics (per set: E 54, N 73, D 133, K 193 draws; counted per max|lam| decade in the last column of the bin table).
+8. min Re/max|lam| bin: min Re floored at 1e-20 max|lam| (draws with exact zero roots give noise of either sign); such draws have min Re(lam) of order +-1e-17 max|lam| and fall in the 1e-20 bin or the
+   first bins; they are never in criterion (2).
+9. V56 of Part 1: V5 state (T_l=T_g, p_l, V_l kept) + V1 + Op3, rates recomputed from the V5 S^B (as in T1b), B_v on. V7: V6 + OpV with the dpg of vfc_stab/kops (step 1e-6).
+10. X set: C off and r_Bv=0 forced, V6 and non-finite-reference exclusion (0 draws), 20000 draws; pass limit 1e-10 as requested (vfc_eval used 1e-12). Same A value (5e-3) as vfc_eval.
+11. Timing: loop of 1e5 calls, one E draw with plane, C and all faces on.

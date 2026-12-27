@@ -1,0 +1,123 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/gas_supply.f90	2026-12-26 14:42:52
++++ clean/gas_supply.f90	2026-12-26 22:02:06
+@@ -1094,6 +1094,7 @@
+          end do
+          call fs%amr%mfiter_destroy(mfi)
+          call fill_ghosts(YT,0,signs([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]),[0,0,0,0,0,0,0])
++         call mark_end_cells()
+          ! Faces that are not modeled: end value with r=1, else the solver's face value or the start value upwind
+          call fs%amr%mfiter_build(lvl,mfi,tiling=.false.)
+          do while (mfi%next())
+@@ -1107,18 +1108,19 @@
+                   Mcf=p(i,j,k,FD_MC); dM=p(i,j,k,FD_DM)
+                   cu=merge([i,j,k]-m,[i,j,k],Mcf.gt.0.0_WP)
+                   if (p(i,j,k,FD_MOD).gt.0.0_WP) then
+-                     if (Mcf.ne.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).eq.2) then
++                     if (Mcf.ne.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).ge.2) then
+                         ! A cell with the end value gives it to all its outflow faces (L eq. (r1))
+                         p(i,j,k,FD_R)=1.0_WP; p(i,j,k,FD_RT)=1.0_WP
+                         if (merge(i,merge(j,k,a.eq.2),a.eq.1).le.bx%hi(a)) ssum(31)=ssum(31)+1.0_WP
+                      end if
+                      cycle
+                   end if
+-                  if (dM.eq.0.0_WP) cycle
++                  ! Without a correction of its own a face changes only if its donor cell gives the end value to all outflow faces
++                  if (dM.eq.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).ne.3) cycle
+                   ! The solver's face value MsY/Ms holds only without a swept volume (gas of both sides) and without a change of direction
+                   Ms=Mcf-dM
+                   swept=maxval(pBand(i-m(1):i,j-m(2):j,k-m(3):k,1)).gt.0.0_WP
+-                  if (Mcf.ne.0.0_WP.and.(nint(pYT(cu(1),cu(2),cu(3),5)).eq.2.or.swept.or.Ms*Mcf.le.0.0_WP)) then
++                  if (Mcf.ne.0.0_WP.and.(nint(pYT(cu(1),cu(2),cu(3),5)).ge.2.or.swept.or.Ms*Mcf.le.0.0_WP)) then
+                      ! The whole flux Mc carries the value of the cell it comes from
+                      p(i,j,k,FD_MOD)=2.0_WP
+                      p(i,j,k,FD_R)=1.0_WP; p(i,j,k,FD_RT)=1.0_WP
+@@ -1282,6 +1284,58 @@
+          end do
+          call fs%amr%mfiter_destroy(mfi)
+       end subroutine donor_values
++
++      !> Cells that receive a corrected flux and fail the donor test over all outflow faces give the end value to all of them (flag 3)
++      subroutine mark_end_cells()
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pQold,pPGold,pRHOGold,pCgh,pYT,pFx,pFy,pFz,p
++         real(WP), dimension(6) :: Mc,one
++         real(WP) :: s,m0,m1,Y0,T0,Mf1,nnew
++         integer :: i,j,k,f,a,nf
++         integer, dimension(3) :: fc,cu
++         logical :: got,st,ok
++         do
++            nnew=0.0_WP
++            call fs%amr%mfiter_build(lvl,mfi,tiling=.false.)
++            do while (mfi%next())
++               pQ=>fs%Q%mf(lvl)%dataptr(mfi); pQold=>fs%Qold%mf(lvl)%dataptr(mfi)
++               pPGold=>fs%PGold%mf(lvl)%dataptr(mfi); pRHOGold=>fs%RHOGold%mf(lvl)%dataptr(mfi)
++               pYT=>YT%dataptr(mfi); pCgh=>Cg%dataptr(mfi)
++               pFx=>FD(1)%dataptr(mfi); pFy=>FD(2)%dataptr(mfi); pFz=>FD(3)%dataptr(mfi)
++               bx=mfi%tilebox()
++               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++                  if (nint(pYT(i,j,k,5)).eq.3) cycle
++                  got=.false.; nf=0
++                  do f=1,6
++                     call face_of([i,j,k],f,a,s,fc,cu)
++                     p=>pFx; if (a.eq.2) p=>pFy; if (a.eq.3) p=>pFz
++                     Mf1=s*p(fc(1),fc(2),fc(3),FD_MC)
++                     if (Mf1.lt.0.0_WP) then
++                        got=got.or.p(fc(1),fc(2),fc(3),FD_MOD).gt.0.0_WP.or.p(fc(1),fc(2),fc(3),FD_DM).ne.0.0_WP.or.nint(pYT(cu(1),cu(2),cu(3),5)).eq.3
++                     else if (Mf1.gt.0.0_WP) then
++                        nf=nf+1
++                        Mc(nf)=Mf1*dxi; one(nf)=1.0_WP
++                     end if
++                  end do
++                  if (.not.got.or.nf.eq.0) cycle
++                  ! Total outflow against the gas of the cell: dt*sum(M_out)<=min(m0,m1)
++                  m0=pQold(i,j,k,2); m1=pQ(i,j,k,2)
++                  st=gs_donor_test(nf,dt,m0,m1,Mc(1:nf),one(1:nf))
++                  if (st) cycle
++                  if (nint(pYT(i,j,k,5)).eq.0) then
++                     call start_values(pQold,pPGold,pRHOGold,[i,j,k],Y0,T0,ok)
++                     if (ok) then; pYT(i,j,k,6)=Y0; pYT(i,j,k,7)=T0; end if
++                  end if
++                  pYT(i,j,k,1)=pCgh(i,j,k,CG_YV); pYT(i,j,k,2)=pCgh(i,j,k,CG_TG)
++                  pYT(i,j,k,5)=3.0_WP
++                  nnew=nnew+1.0_WP
++               end do; end do; end do
++            end do
++            call fs%amr%mfiter_destroy(mfi)
++            call MPI_ALLREDUCE(MPI_IN_PLACE,nnew,1,MPI_REAL_WP,MPI_SUM,fs%amr%comm,ierr)
++            if (nnew.eq.0.0_WP) exit
++            call fill_ghosts(YT,0,signs([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]),[0,0,0,0,0,0,0])
++         end do
++      end subroutine mark_end_cells
+ 
+       !> Face f (1..6) of cell c: direction a, outward sign s, face index fc and the cell cu across it
+       pure subroutine face_of(c,f,a,s,fc,cu)
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-26 14:42:52
++++ clean/relax_igmix_max_ent_finite_class.f90	2026-12-26 22:02:06
+@@ -957,19 +957,24 @@
+       end if
+       if (.not.t%ok) return
+       update: block
+-         real(WP) :: dUBl,dUBg,hg
++         real(WP) :: dUBl,dUBg,hg,Qex
+          real(WP), dimension(size(Q)) :: Qn
+          real(WP) :: VFn
+          integer :: iV,ier
+          iV=this%iVQ()
+          dUBl=h*in%rBl*(in%TBl-t%Tl)
+          dUBg=h*in%rBg*(in%TBg-t%Tg)
+-         ! dt*h_g=dU_Bg+Q_l with Q_l=dU_Bl-dt*h_l
+-         hg=dUBg+(dUBl-t%hl)
++         ! dt*h_g=dU_Bg+Q_l, Q_l from the exchange itself: dU_Bl-dt*h_l carries the round-off of the liquid heat
++         if (in%plane) then
++            Qex=h*t%Ql
++         else
++            Qex=h*c%Ah*t%dTlg+c%lam*t%dm
++         end if
++         hg=dUBg+Qex
+          ! Eq. vfc_update
+          Qn=Q
+          VFn=VF+(t%dV-c%v*t%dm)
+-         Qn(3)=Q(3)-st%pl*t%dV+t%hl-c%e*t%dm
++         Qn(3)=Q(3)-st%pl*t%dV+(dUBl-Qex)-c%e*t%dm
+          Qn(4)=Q(4)+(st%pl-Pjump)*t%dV+hg+(c%e+Pjump*c%v)*t%dm+in%hB*t%dB
+          Qn(1)=Q(1)-t%dm
+          Qn(2)=Q(2)+t%dm

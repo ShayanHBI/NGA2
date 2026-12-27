@@ -1,0 +1,525 @@
+diff --color -ru a/src/amrmpsolvers/interface_heat_rate.f90 b/src/amrmpsolvers/interface_heat_rate.f90
+--- a/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 17:50:18
++++ b/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 17:50:18
+@@ -243,7 +243,7 @@
+       logical, intent(in), optional :: coupled
+       type(amrdata), intent(inout), optional :: rates
+       real(WP), dimension(6), intent(out), optional :: mstats
+-      integer :: lvl,i,j,k,d,s,kk,kp,dim,nsg,nf,m,ierr,nqc,ierc
++      integer :: lvl,i,j,k,d,s,kk,kp,dim,nsg,nf,m,ierr,nqc,ierc,kII
+       logical :: cpl,chem
+       integer :: iV
+       type(face_C_input) :: fin
+@@ -260,14 +260,15 @@
+       real(WP) :: dx,Q,vol,Tj,Hh,Gh,HI,x,VFc,Pj,Kc,Tlm,Tgm,dUT,E0
+       real(WP), dimension(3) :: xlo
+       real(WP), dimension(4) :: st
+-      real(WP), dimension(2) :: C,T,a,b,sH,sHT,dEI,Tn,Ab,bt,beta,Srec,TB
++      real(WP), dimension(2) :: C,T,a,b,sH,sHT,dEI,Tn,Ab,bt,Srec,TB,sI,sIT,Tc,TII
+       real(WP), dimension(2,6) :: Hf,Gf
++      real(WP) :: bcl
+       real(WP), dimension(:), allocatable :: y,qc
+       class(relax_igmix_max_ent_finite), pointer :: rlx
+-      type(amrex_multifab) :: Wk,Tp,dE,CQ
++      type(amrex_multifab) :: Wk,Tp,dE,CQ,Pr
+       type(amrex_mfiter) :: mfi
+       type(amrex_box) :: bx
+-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pTL,pTG,pRHOL,pRHOG,pDiffL,pDiffG,pYg,pQ,pRT,pWk,pTp,pdE,pHQ,pCQ,pCurv,pU,pV,pW,pRA,pRhoD,pPG
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pTL,pTG,pRHOL,pRHOG,pDiffL,pDiffG,pYg,pQ,pRT,pWk,pTp,pdE,pHQ,pCQ,pCurv,pU,pV,pW,pRA,pRhoD,pPG,pPr
+       ! Finest level only, as get_heat_rate
+       lvl=fs%amr%maxlvl
+       dx=fs%amr%dx(lvl)
+@@ -309,13 +310,18 @@
+       call fs%amr%mfab_build(lvl=lvl,mfab=Wk,ncomp=merge(14,merge(10,8,cpl),chem),nover=1)
+       ! End state of the interfacial cells seen by their neighbours: T_k weighted by the open fraction of the faces, the fractions, and with
+       ! the mass step the open fraction of the vapor faces, the weighted Y_v and h^B
+-      call fs%amr%mfab_build(lvl=lvl,mfab=Tp,ncomp=merge(7,4,chem),nover=1)
++      ! Last two columns: T_k that the faces between interfacial cells see (eq. ii_dQ)
++      call fs%amr%mfab_build(lvl=lvl,mfab=Tp,ncomp=merge(9,merge(6,4,cpl),chem),nover=1)
++      kII=merge(7,4,chem)
+       call fs%amr%mfab_build(lvl=lvl,mfab=dE,ncomp=merge(4,3,chem),nover=0)
+       call Wk%setval(0.0_WP); call Tp%setval(0.0_WP); call dE%setval(0.0_WP)
+       if (cpl) then
+          ! Stored end state of the interfacial cells (VF, qc, kinetic energy, updated flag)
+          call fs%amr%mfab_build(lvl=lvl,mfab=CQ,ncomp=nqc+3,nover=0)
+          call CQ%setval(0.0_WP)
++         ! End T_l, T_g (and Y_v) of the interfacial cells with their interfacial-interfacial faces closed, and the receiver factor of the vapor
++         call fs%amr%mfab_build(lvl=lvl,mfab=Pr,ncomp=merge(4,2,chem),nover=1)
++         call Pr%setval(0.0_WP)
+       end if
+       st=0.0_WP; mst=0.0_WP
+       ! Phase heat capacities, conductivities and temperatures of the valid cells, with ghosts from the neighbouring boxes
+@@ -394,7 +400,7 @@
+          call fs%amr%mfiter_destroy(mfi)
+          call Wk%fill_boundary(fs%amr%geom(lvl))
+       end block weights
+-      ! Coupled: weight beta of the start temperature in the end temperature of each interfacial cell (tex: cf_beta, from its own faces) and the
++      ! Coupled: receiver weight beta_cl of each interfacial cell (eq. ii_betacl, from its own uncapped faces) and the
+       ! sum of the uncapped conductances it receives, columns 7:8 and 9:10
+       weights_coupled: block
+          if (.not.cpl) exit weights_coupled
+@@ -411,17 +417,18 @@
+                C=pWk(i,j,k,1:2)
+                if (max(C(1),C(2)).le.0.0_WP) cycle
+                call gather_faces(ic,C)
+-               sH=0.0_WP; Srec=0.0_WP
++               sH=0.0_WP; Srec=0.0_WP; sI=0.0_WP
+                do m=1,nf
+                   do kk=1,2
+-                     if (role(kk,m).eq.1.or.role(kk,m).eq.3) sH(kk)=sH(kk)+Hf(kk,m)
++                     if (role(kk,m).eq.1) sI(kk)=sI(kk)+Hf(kk,m)
++                     if (role(kk,m).eq.3) sH(kk)=sH(kk)+Hf(kk,m)
+                      if (role(kk,m).eq.2) Srec(kk)=Srec(kk)+Hf(kk,m)
+                   end do
+                end do
+                call cell_qc(i,j,k,VFc,qc,Pj,Kc)
+-               call rlx%coupled_face_beta(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,dt=dt,beta=beta,ierr=ierc)
+-               if (ierc.ne.0) beta=0.0_WP
+-               pWk(i,j,k,7:8)=max(beta,0.0_WP)
++               call rlx%coupled_face_beta_closed(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,rI=sI/dt,dt=dt,bcl=bcl,ierr=ierc)
++               if (ierc.ne.0) bcl=0.0_WP
++               pWk(i,j,k,7:8)=max(bcl,0.0_WP)
+                pWk(i,j,k,9:10)=Srec
+                ! Receiver factor of the vapor conductances (eqs. vf_Hrec, vfc_reccap), from the uncapped conductances the cell owns
+                if (chem) then
+@@ -440,8 +447,50 @@
+          call fs%amr%mfiter_destroy(mfi)
+          call Wk%fill_boundary(fs%amr%geom(lvl))
+       end block weights_coupled
++      ! Closed step of the interfacial cells (eq. ii_closed): their own step without the faces to interfacial neighbours, on a copy of the state
++      closed_II: block
++         if (.not.cpl) exit closed_II
++         call fs%amr%mfiter_build(lvl,mfi)
++         do while (mfi%next())
++            pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
++            pWk=>Wk%dataptr(mfi); pPr=>Pr%dataptr(mfi); pTp=>Tp%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi)
++            pQ=>fs%Q%mf(lvl)%dataptr(mfi); pCurv=>fs%curv%dataptr(mfi)
++            pU=>fs%U%mf(lvl)%dataptr(mfi); pV=>fs%V%mf(lvl)%dataptr(mfi); pW=>fs%W%mf(lvl)%dataptr(mfi)
++            if (chem) then; pRA=>rates%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi); end if
++            bx=mfi%tilebox()
++            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++               pPr(i,j,k,1:2)=pWk(i,j,k,5:6)
++               if (chem) pPr(i,j,k,3:4)=pWk(i,j,k,13:14)
++               if (.not.interfacial(i,j,k)) cycle
++               ic=[i,j,k]
++               C=pWk(i,j,k,1:2); T=pWk(i,j,k,5:6)
++               if (max(C(1),C(2)).le.0.0_WP) cycle
++               call gather_faces(ic,C)
++               ! Without interfacial neighbours nobody reads the closed state
++               if (.not.any(nbE(1:nf))) cycle
++               sH=0.0_WP; sHT=0.0_WP; TB=T
++               do m=1,nf
++                  do kk=1,2
++                     if (role(kk,m).ne.3) cycle
++                     sH(kk)=sH(kk)+Hf(kk,m); sHT(kk)=sHT(kk)+Hf(kk,m)*pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)
++                  end do
++               end do
++               where (sH.gt.0.0_WP) TB=sHT/sH
++               call cell_qc(i,j,k,VFc,qc,Pj,Kc)
++               if (chem) then
++                  call mass_cell_step(i,j,k,closed=.true.)
++               else
++                  call rlx%coupled_face_closed(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,TBl=TB(1),TBg=TB(2),dt=dt,Tc=Tc,ierr=ierc)
++                  if (ierc.eq.0) pPr(i,j,k,1:2)=Tc
++               end if
++            end do; end do; end do
++         end do
++         call fs%amr%mfiter_destroy(mfi)
++         call Pr%fill_boundary(fs%amr%geom(lvl))
++      end block closed_II
+       ! Pass 1: interfacial cells, conduction implicit through the faces to pure cells, then the exchange
+       ! Step A: interfacial cells, owned faces implicit (neighbour at its start temperature), then the exchange
++      ! Coupled: interfacial neighbours enter with their closed end state, pure ones with their start state
+       pass_interfacial: block
+          call fs%amr%mfiter_build(lvl,mfi)
+          do while (mfi%next())
+@@ -449,6 +498,7 @@
+             pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi); pRT=>R_T%mf(lvl)%dataptr(mfi)
+             if (present(heat)) pHQ=>heat%mf(lvl)%dataptr(mfi)
+             if (cpl) then
++               pPr=>Pr%dataptr(mfi)
+                pQ=>fs%Q%mf(lvl)%dataptr(mfi); pCurv=>fs%curv%dataptr(mfi); pCQ=>CQ%dataptr(mfi)
+                pU=>fs%U%mf(lvl)%dataptr(mfi); pV=>fs%V%mf(lvl)%dataptr(mfi); pW=>fs%W%mf(lvl)%dataptr(mfi)
+             end if
+@@ -466,7 +516,8 @@
+                ! Faces of the cell: conductance, and sums for the implicit terms
+                ! Owned faces: conductance, and sums for the implicit terms
+                call gather_faces(ic,C)
+-               sH=0.0_WP; sHT=0.0_WP
++               if (cpl) pTp(i,j,k,kII+1:kII+2)=pPr(i,j,k,1:2)
++               sH=0.0_WP; sHT=0.0_WP; sI=0.0_WP; sIT=0.0_WP
+                do m=1,nf
+                   do kk=1,2
+                      if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
+@@ -480,6 +531,13 @@
+                      end if
+                      Gf(kk,m)=Gh
+                      Tj=pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)
++                     if (cpl.and.role(kk,m).eq.1) then
++                        Tj=pPr(nbc(1,m),nbc(2,m),nbc(3,m),kk)
++                        if (.not.chem) then
++                           sI(kk)=sI(kk)+Gh; sIT(kk)=sIT(kk)+Gh*(Tj-pPr(i,j,k,kk))
++                           cycle
++                        end if
++                     end if
+                      sH(kk)=sH(kk)+Gh; sHT(kk)=sHT(kk)+Gh*Tj
+                   end do
+                end do
+@@ -491,12 +549,15 @@
+                   end do
+                   call cell_qc(i,j,k,VFc,qc,Pj,Kc)
+                   if (chem) then
+-                     call mass_cell_step(i,j,k)
++                     call mass_cell_step(i,j,k,closed=.false.)
++                     TII=[Tlm,Tgm]
+                   else
+-                     call rlx%coupled_face_step(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,TBl=TB(1),TBg=TB(2),dt=dt,Tlm=Tlm,Tgm=Tgm,dUT=dUT,ierr=ierc)
++                     where (sI.gt.0.0_WP) sIT=sIT/sI
++                     call rlx%coupled_face_step(VF=VFc,Q=qc,Pjump=Pj,rT=pRT(i,j,k,1),rBl=sH(1)/dt,rBg=sH(2)/dt,TBl=TB(1),TBg=TB(2),dt=dt,Tlm=Tlm,Tgm=Tgm,dUT=dUT,ierr=ierc,rI=sI/dt,gI=sIT,TI=TII)
+                   end if
+                   if (ierc.eq.0) then
+                      pTp(i,j,k,1:2)=[Tlm,Tgm]
++                     pTp(i,j,k,kII+1:kII+2)=TII
+                      pdE(i,j,k,1:2)=0.0_WP
+                      pdE(i,j,k,3)=dUT
+                      st(2)=st(2)+dUT*vol
+@@ -505,8 +566,8 @@
+                      dEI=0.0_WP
+                      do m=1,nf
+                         do kk=1,2
+-                           if (role(kk,m).ne.1.and.role(kk,m).ne.3) cycle
+-                           dEI(kk)=dEI(kk)+Gf(kk,m)*(pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)-T(kk))
++                           if (role(kk,m).eq.3) dEI(kk)=dEI(kk)+Gf(kk,m)*(pWk(nbc(1,m),nbc(2,m),nbc(3,m),4+kk)-T(kk))
++                           if (role(kk,m).eq.1) dEI(kk)=dEI(kk)+Gf(kk,m)*(pPr(nbc(1,m),nbc(2,m),nbc(3,m),kk)-pPr(i,j,k,kk))
+                         end do
+                      end do
+                      pdE(i,j,k,1:2)=dEI
+@@ -549,6 +610,7 @@
+          do while (mfi%next())
+             pVF=>fs%VF%mf(lvl)%dataptr(mfi); pPLIC=>fs%PLIC%dataptr(mfi); pCL=>fs%CL%dataptr(mfi); pCG=>fs%CG%dataptr(mfi)
+             pWk=>Wk%dataptr(mfi); pTp=>Tp%dataptr(mfi); pdE=>dE%dataptr(mfi)
++            if (cpl) pPr=>Pr%dataptr(mfi)
+             bx=mfi%tilebox()
+             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                if (.not.interfacial(i,j,k)) cycle
+@@ -561,13 +623,15 @@
+                      if (role(kk,m).ne.2) cycle
+                      if (cpl) then
+                         Gh=Hf(kk,m)*rec_cap(ic,kk)
++                        pdE(i,j,k,kk)=pdE(i,j,k,kk)+Gh*(pTp(nbc(1,m),nbc(2,m),nbc(3,m),kII+kk)-pTp(nbc(1,m),nbc(2,m),nbc(3,m),2+kk)*pPr(i,j,k,kk))
++                        cycle
+                      else
+                         Gh=min(Hf(kk,m),pWk(i,j,k,6+kk)*C(kk)/(2.0_WP*real(dim,WP)))
+                      end if
+                      pdE(i,j,k,kk)=pdE(i,j,k,kk)+Gh*(pTp(nbc(1,m),nbc(2,m),nbc(3,m),kk)-pTp(nbc(1,m),nbc(2,m),nbc(3,m),2+kk)*pWk(i,j,k,4+kk))
+                   end do
+                   if (chem) then
+-                     if (rolev(m).eq.2) call take_vapor(nbc(:,m),ic,Hv(m)*pWk(i,j,k,14))
++                     if (rolev(m).eq.2) call take_vapor(nbc(:,m),ic,Hv(m)*pPr(i,j,k,4),pPr(i,j,k,3))
+                   end if
+                end do
+             end do; end do; end do
+@@ -596,7 +660,7 @@
+                         end do
+                         if (chem) then
+                            Hh=face_H(cn,ic,d,3,.false.)
+-                           if (Hh.gt.0.0_WP) call take_vapor(cn,ic,Hh)
++                           if (Hh.gt.0.0_WP) call take_vapor(cn,ic,Hh,pWk(i,j,k,13))
+                         end if
+                      end do
+                   end do
+@@ -666,14 +730,14 @@
+       call amrex_multifab_destroy(Wk); call amrex_multifab_destroy(Tp); call amrex_multifab_destroy(dE)
+       ! Restrict and fill, as the relaxation
+       if (cpl) then
+-         call amrex_multifab_destroy(CQ)
++         call amrex_multifab_destroy(CQ); call amrex_multifab_destroy(Pr)
+          call fs%VF%average_down(); call fs%fill(lvl=fs%amr%maxlvl,time=time)
+       end if
+       call fs%restrict_Q(time)
+ 
+    contains
+ 
+-      !> Receiver cap of phase kk of the interfacial cell cr (tex: cf_Hrec): the received conductances scale by min(1,beta*C/sum) of the receiver
++      !> Receiver cap of phase kk of the interfacial cell cr (tex: cf_Hrec with beta_cl of eq. ii_betacl): the received conductances scale by min(1,beta_cl*C/sum)
+       real(WP) function rec_cap(cr,kk)
+          integer, dimension(3), intent(in) :: cr
+          integer, intent(in) :: kk
+@@ -683,36 +747,57 @@
+ 
+       !> Coupled step with C on of cell (i,j,k) at (VFc,qc,Pj), its heat faces gathered in sH,TB: sums of the vapor faces (eqs. vf_rate, vf_hB), Upsilon_C at the
+       !> start state, and the step; sets ierc,Tlm,Tgm,dUT and what the neighbours need. On failure the vapor faces stay closed
+-      subroutine mass_cell_step(i,j,k)
++      !> closed: only the faces to pure cells; the end state and the receiver factor of the vapor (eq. ii_reccap) go to Pr
++      subroutine mass_cell_step(i,j,k,closed)
+          integer, intent(in) :: i,j,k
++         logical, intent(in) :: closed
+          integer :: m
+-         real(WP) :: H,Yf
+-         sHv=0.0_WP; sHvY=0.0_WP; sHvh=0.0_WP; Srv=0.0_WP
++         real(WP) :: H,Yf,sHh,sHvB,mg0,Hmax
++         sHv=0.0_WP; sHvY=0.0_WP; sHvh=0.0_WP; Srv=0.0_WP; sHh=0.0_WP; sHvB=0.0_WP
+          do m=1,nf
+             select case (rolev(m))
+-            case (1); H=Hv(m)*pWk(nbc(1,m),nbc(2,m),nbc(3,m),14)
+-            case (3); H=Hv(m)
++            case (1); H=Hv(m)*pPr(nbc(1,m),nbc(2,m),nbc(3,m),4); Yf=pPr(nbc(1,m),nbc(2,m),nbc(3,m),3)
++            case (3); H=Hv(m); Yf=pWk(nbc(1,m),nbc(2,m),nbc(3,m),13)
+             case (2); Srv=Srv+Hv(m); cycle
+             case default; cycle
+             end select
+-            Yf=pWk(nbc(1,m),nbc(2,m),nbc(3,m),13)
++            sHvB=sHvB+Hv(m)
++            if (closed.and.rolev(m).eq.1) cycle
++            sHv=sHv+H; sHvY=sHvY+H*Yf
++            ! h^B from the faces to pure cells if there are any, the same with the interfacial faces open and closed
++            if (rolev(m).eq.1.and.any(rolev(1:nf).eq.3)) cycle
+             call fs%gas%get_hk_from_p_T(p=pPG(i,j,k,1),T=0.5_WP*(pWk(i,j,k,6)+pWk(nbc(1,m),nbc(2,m),nbc(3,m),6)),y=[Yf,1.0_WP-Yf],hk=hk)
+-            sHv=sHv+H; sHvY=sHvY+H*Yf; sHvh=sHvh+H*(hk(1)-hk(2))
++            sHh=sHh+H; sHvh=sHvh+H*(hk(1)-hk(2))
+          end do
+          fin=face_C_input()
+          fin%rBl=sH(1)/dt; fin%rBg=sH(2)/dt; fin%rBv=sHv/dt
+          fin%TBl=TB(1); fin%TBg=TB(2)
+          if (sHv.gt.0.0_WP) then
+             fin%YvB=min(sHvY/sHv,1.0_WP)
+-            fin%hB=sHvh/sHv
++            fin%hB=sHvh/sHh
+          end if
+-         fin%Hrec=Srv*pWk(i,j,k,14)
++         if (.not.closed) then
++            fin%Hrec=Srv*pPr(i,j,k,4)
++            fin%Yrec=pPr(i,j,k,3)
++         end if
+          pTp(i,j,k,5:7)=0.0_WP
+          call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
+          if (ierc.ne.0) return
+          fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2); fin%AUC=pRA(i,j,k,4)*UC
+          call rlx%coupled_face_step_C(VF=VFc,Q=qc,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
+          if (ierc.ne.0) return
++         if (closed) then
++            where (fout%w.gt.0.0_WP) pPr(i,j,k,1:2)=fout%T/fout%w
++            if (fout%w(2).gt.0.0_WP) pPr(i,j,k,3)=max(0.0_WP,min(fout%Yv/fout%w(2),1.0_WP))
++            ! Eq. ii_reccap: sHv the faces to pure cells, sHvB with the owned faces before the caps of their receivers
++            if (Srv.gt.0.0_WP) then
++               mg0=pWk(i,j,k,12)
++               Hmax=mg0+fout%dm+sHv
++               if (fout%dm.gt.0.0_WP) Hmax=Hmax-fout%dm/pPr(i,j,k,3)
++               pPr(i,j,k,4)=min(pWk(i,j,k,14),exp(-sHvB/mg0)*max(Hmax,0.0_WP)/Srv)
++            end if
++            return
++         end if
+          Tlm=fout%T(1); Tgm=fout%T(2); dUT=fout%dUT
+          pTp(i,j,k,3:4)=fout%w
+          pTp(i,j,k,5:7)=[fout%w(2),fout%Yv,fin%hB]
+@@ -723,11 +808,11 @@
+       end subroutine mass_cell_step
+ 
+       !> Vapor that cell ci takes from the owner co through a face of conductance H (eq. vf_dm), with the opposite of air and the energy h^B of the owner
+-      subroutine take_vapor(co,ci,H)
++      subroutine take_vapor(co,ci,H,Yi)
+          integer, dimension(3), intent(in) :: co,ci
+-         real(WP), intent(in) :: H
++         real(WP), intent(in) :: H,Yi
+          real(WP) :: dm
+-         dm=H*(pTp(co(1),co(2),co(3),6)-pTp(co(1),co(2),co(3),5)*pWk(ci(1),ci(2),ci(3),13))
++         dm=H*(pTp(co(1),co(2),co(3),6)-pTp(co(1),co(2),co(3),5)*Yi)
+          pdE(ci(1),ci(2),ci(3),4)=pdE(ci(1),ci(2),ci(3),4)+dm
+          pdE(ci(1),ci(2),ci(3),2)=pdE(ci(1),ci(2),ci(3),2)+dm*pTp(co(1),co(2),co(3),7)
+       end subroutine take_vapor
+diff --color -ru a/src/thermo/relax_igmix_max_ent_finite_class.f90 b/src/thermo/relax_igmix_max_ent_finite_class.f90
+--- a/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-22 17:50:18
++++ b/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-22 17:50:18
+@@ -24,6 +24,7 @@
+       real(WP) :: TBl=0.0_WP,TBg=0.0_WP,YvB=0.0_WP   !< Neighbour values T_l^B, T_g^B, Y_v^B
+       real(WP) :: hB=0.0_WP                          !< Energy h^B received per unit mass of vapor through the faces
+       real(WP) :: Hrec=0.0_WP                        !< Sum of the vapor conductances the cell receives, after face_rec_cap_C
++      real(WP) :: Yrec=-1.0_WP                       !< Y_v at which the cell gives gas to its owners (eq. ii_rec), the start Y_v if negative
+    end type face_C_input
+ 
+    !> Result of the coupled face step with C on
+@@ -80,7 +81,9 @@
+       procedure :: coupled_step
+       procedure :: coupled_coefs
+       procedure :: coupled_face_step
++      procedure :: coupled_face_closed
+       procedure :: coupled_face_beta
++      procedure :: coupled_face_beta_closed
+       procedure :: coupled_face_step_C
+       procedure :: face_rec_cap_C
+       procedure :: get_UpsilonC
+@@ -290,7 +293,9 @@
+    !> frozen step with thermal exchange r_T and face rates r_Bl, r_Bg to the neighbour temperatures T_Bl, T_Bg, net heats to the
+    !> phases, volume change from K_M,B, restore M. Q per unit volume, rates [W/m^3/K]; Tlm,Tgm mean phase temperatures over dt,
+    !> dUT=dt*r_T*(Tlm-Tgm) the exchange heat from liquid to gas. On any failure the start VF,Q and the error code are returned
+-   subroutine coupled_face_step(this,VF,Q,Pjump,rT,rBl,rBg,TBl,TBg,dt,Tlm,Tgm,dUT,ierr)
++   !> With rI,gI: faces to interfacial neighbours of rates rI(l,g), forces gI = closed end temperatures of the neighbours minus those of the cell;
++   !> TI the end temperatures of the cell, so that such a face gives H*(closed end temperature of the neighbour-TI) (eq. ii_dQ)
++   subroutine coupled_face_step(this,VF,Q,Pjump,rT,rBl,rBg,TBl,TBg,dt,Tlm,Tgm,dUT,ierr,rI,gI,TI)
+       implicit none
+       class(relax_igmix_max_ent_finite), intent(inout) :: this
+       real(WP),                          intent(inout) :: VF
+@@ -298,10 +303,15 @@
+       real(WP),                          intent(in)    :: Pjump,rT,rBl,rBg,TBl,TBg,dt
+       real(WP),                          intent(out)   :: Tlm,Tgm,dUT
+       integer,                           intent(out)   :: ierr
++      real(WP), dimension(2), optional,  intent(in)    :: rI,gI
++      real(WP), dimension(2), optional,  intent(out)   :: TI
+       real(WP), dimension(4,4) :: K
+       real(WP), dimension(3,3) :: S
+       real(WP), dimension(size(Q)) :: Q0
+       real(WP) :: VF0,a,b,c,d,detS,Tl,Tg,pI,Tl1,Tg1,Ql,Qg,Qlr,Qgr,dUBl,dUBg,r,dV
++      real(WP), dimension(2,2) :: X1,X2
++      real(WP), dimension(2) :: h,qI,dT1,dTm
++      real(WP) :: dX,dI
+       Tlm=0.0_WP; Tgm=0.0_WP; dUT=0.0_WP
+       VF0=VF; Q0=Q
+       call this%relax_M(VF,Q,Pjump,ierr)
+@@ -310,8 +320,26 @@
+       if (ierr.ne.RELAX_OK) then; VF=VF0; Q=Q0; return; end if
+       ! Closed form of the frozen step and net heats Q_l, Q_g of the phases
+       call cf_closed2(a,b,c,d,detS,S(1,1),rT,rBl,rBg,TBl,TBg,Tl,Tg,dt,Tlm,Tgm,Tl1,Tg1,Ql,Qg)
++      ! Heats qI of the faces to interfacial neighbours, constant over the step, from the end temperature (eqs. ii_q, ii_T)
++      qI=0.0_WP
++      if (present(rI)) then
++         if (maxval(rI).gt.0.0_WP) then
++            call cf_response(a,b,c,d,detS,S(1,1),rT,rBl,rBg,dt,X1,X2,dX)
++            h=dt*rI
++            dI=1.0_WP+h(1)*X1(1,1)+h(2)*X1(2,2)+h(1)*h(2)*dX
++            qI(1)=h(1)*((1.0_WP+h(2)*X1(2,2))*gI(1)-X1(1,2)*h(2)*gI(2))/dI
++            qI(2)=h(2)*((1.0_WP+h(1)*X1(1,1))*gI(2)-X1(2,1)*h(1)*gI(1))/dI
++            dT1=matmul(X1,qI); dTm=matmul(X2,qI)
++            Tl1=Tl1+dT1(1); Tg1=Tg1+dT1(2)
++            Tlm=Tlm+dTm(1); Tgm=Tgm+dTm(2)
++            Ql=Ql+(d*dT1(1)-b*dT1(2))/detS
++            Qg=Qg+(-c*dT1(1)+a*dT1(2))/detS
++            qI=h*(gI-dT1)
++         end if
++      end if
++      if (present(TI)) TI=[Tl1,Tg1]
+       ! Net-heat update: the residual to the face heats goes to the phase of smaller S^B_kk, volume change from K_{M,B}
+-      dUBl=dt*rBl*(TBl-Tlm); dUBg=dt*rBg*(TBg-Tgm)
++      dUBl=dt*rBl*(TBl-Tlm)+qI(1); dUBg=dt*rBg*(TBg-Tgm)+qI(2)
+       r=(dUBl+dUBg)-(Ql+Qg)
+       Qlr=Ql; Qgr=Qg
+       if (S(2,2).le.S(3,3)) then
+@@ -330,6 +358,28 @@
+       dUT=dt*rT*(Tlm-Tgm)
+    end subroutine coupled_face_step
+ 
++   !> End temperatures Tc of the frozen step with the faces to interfacial neighbours closed (eq. ii_closed), on a copy of the state
++   subroutine coupled_face_closed(this,VF,Q,Pjump,rT,rBl,rBg,TBl,TBg,dt,Tc,ierr)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(inout) :: this
++      real(WP),                          intent(in)    :: VF
++      real(WP), dimension(:),            intent(in)    :: Q
++      real(WP),                          intent(in)    :: Pjump,rT,rBl,rBg,TBl,TBg,dt
++      real(WP), dimension(2),            intent(out)   :: Tc
++      integer,                           intent(out)   :: ierr
++      real(WP), dimension(4,4) :: K
++      real(WP), dimension(3,3) :: S
++      real(WP), dimension(size(Q)) :: Qc
++      real(WP) :: VFc,a,b,c,d,detS,Tl,Tg,pI,Tlm,Tgm,Ql,Qg
++      Tc=0.0_WP
++      VFc=VF; Qc=Q
++      call this%relax_M(VFc,Qc,Pjump,ierr)
++      if (ierr.ne.RELAX_OK) return
++      call face_coefs(this,VFc,Qc,Pjump,K,S,a,b,c,d,detS,Tl,Tg,pI,ierr)
++      if (ierr.ne.RELAX_OK) return
++      call cf_closed2(a,b,c,d,detS,S(1,1),rT,rBl,rBg,TBl,TBg,Tl,Tg,dt,Tlm,Tgm,Tc(1),Tc(2),Ql,Qg)
++   end subroutine coupled_face_closed
++
+    !> Weight of the start temperature of each phase in its end temperature, beta_k=[exp(-M)]_kk (eq. cf_beta), on a copy of the state
+    !> after the mechanical restore; raw value, not clipped at zero. The weight of the receiver cap of the face heats (eq. cf_Hrec)
+    subroutine coupled_face_beta(this,VF,Q,Pjump,rT,rBl,rBg,dt,beta,ierr)
+@@ -353,6 +403,32 @@
+       call cf_beta(a,b,c,d,detS,S(1,1),rT,rBl,rBg,dt,beta)
+    end subroutine coupled_face_beta
+ 
++   !> Receiver weight bcl=1/det(I+X*H) (eq. ii_betacl) of a cell whose faces to pure cells have the rates rBl,rBg and whose owned faces to
++   !> interfacial neighbours the rates rI: part of the closed end temperatures left in the end temperatures. On a copy of the state
++   subroutine coupled_face_beta_closed(this,VF,Q,Pjump,rT,rBl,rBg,rI,dt,bcl,ierr)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(inout) :: this
++      real(WP),                          intent(in)    :: VF
++      real(WP), dimension(:),            intent(in)    :: Q
++      real(WP),                          intent(in)    :: Pjump,rT,rBl,rBg,dt
++      real(WP), dimension(2),            intent(in)    :: rI
++      real(WP),                          intent(out)   :: bcl
++      integer,                           intent(out)   :: ierr
++      real(WP), dimension(4,4) :: K
++      real(WP), dimension(3,3) :: S
++      real(WP), dimension(2,2) :: X1,X2
++      real(WP), dimension(size(Q)) :: Qc
++      real(WP) :: VFc,a,b,c,d,detS,Tl,Tg,pI,dX
++      bcl=0.0_WP
++      VFc=VF; Qc=Q
++      call this%relax_M(VFc,Qc,Pjump,ierr)
++      if (ierr.ne.RELAX_OK) return
++      call face_coefs(this,VFc,Qc,Pjump,K,S,a,b,c,d,detS,Tl,Tg,pI,ierr)
++      if (ierr.ne.RELAX_OK) return
++      call cf_response(a,b,c,d,detS,S(1,1),rT,rBl,rBg,dt,X1,X2,dX)
++      bcl=1.0_WP/(1.0_WP+dt*rI(1)*X1(1,1)+dt*rI(2)*X1(2,2)+dt**2*rI(1)*rI(2)*dX)
++   end subroutine coupled_face_beta_closed
++
+    !> Coupled step of a cell with C on (vapor_faces.tex, sec_vf_C): thermal and chemical transfer through the interface and the face transfers of
+    !> heat and vapor in one implicit step, N_sub equal sub-steps with M restored before the first and after each. in per unit volume; out: open
+    !> fraction w of the faces and w-weighted T_k, Y_v, so that a neighbour at T_f across a face of conductance H gives H*(w*T_f-T). On failure the start state
+@@ -553,6 +629,7 @@
+       held=.false.
+       c%st=st; c%in=in
+       c%pj=Pjump; c%dt=h; c%tleft=tleft; c%Y0=Y0
++      if (in%Yrec.ge.0.0_WP) c%Y0=in%Yrec
+       call vfc_coefs(this,c)
+       call vfc_end_state(this,c,c%mg,0.0_WP,h,G0,t)
+       if (.not.c%chem) then
+@@ -1614,6 +1691,49 @@
+       Ql=(d*dTl-b*dTg)/detS
+       Qg=(-c*dTl+a*dTg)/detS
+    end subroutine cf_closed2
++
++   !> Changes X1*q of the end and X2*q of the mean temperatures by heats q received at a constant rate over the step (eq. ii_Theta):
++   !> X1=phi_1(-M)*S, X2=phi_2(-M)*S, dX=det X1; M=sigma*I+N as in cf_closed2
++   pure subroutine cf_response(a,b,c,d,detS,ST,rT,rBl,rBg,dt,X1,X2,dX)
++      implicit none
++      real(WP),                 intent(in)  :: a,b,c,d,detS,ST,rT,rBl,rBg,dt
++      real(WP), dimension(2,2), intent(out) :: X1,X2
++      real(WP),                 intent(out) :: dX
++      real(WP) :: S(2,2),N(2,2),NS(2,2),G(0:7),sig,det,d2,m1,m2,dl,wr,p1,p2,q1,q2,f1,g1,f2,g2
++      complex(WP) :: z,zp
++      S(1,1)=a; S(1,2)=b; S(2,1)=c; S(2,2)=d
++      sig=0.5_WP*dt*(a*rBl+d*rBg+rT*ST)
++      det=dt*dt*detS*(rBl*rBg+rT*(rBl+rBg))
++      N(1,1)=0.5_WP*dt*(a*(rBl+rT)-b*rT+c*rT-d*(rBg+rT)); N(2,2)=-N(1,1)
++      N(1,2)=dt*(-a*rT+b*(rBg+rT)); N(2,1)=dt*(c*(rBl+rT)-d*rT)
++      d2=N(1,1)**2+N(1,2)*N(2,1)
++      ! phi_n(-M)=f_n*I+g_n*N, branches as in cf_coefs
++      if (d2.gt.(1.0e-3_WP*max(1.0_WP,sig))**2) then
++         m1=sig+sqrt(d2); m2=det/m1
++         dl=0.5_WP*(m1-m2)
++         p1=cf_rphi(1,-m1); p2=cf_rphi(1,-m2)
++         q1=cf_rphi(2,-m1); q2=cf_rphi(2,-m2)
++         f1=0.5_WP*(p1+p2); g1=(p1-p2)/(2.0_WP*dl)
++         f2=0.5_WP*(q1+q2); g2=(q1-q2)/(2.0_WP*dl)
++         dX=p1*p2*detS
++      else if (d2.lt.-(1.0e-3_WP*max(1.0_WP,sig))**2) then
++         wr=sqrt(-d2)
++         z=cmplx(-sig,-wr,WP)
++         zp=cf_cphi(1,z); f1=real(zp,WP); g1=aimag(zp)/wr
++         dX=(f1**2-d2*g1**2)*detS
++         zp=cf_cphi(2,z); f2=real(zp,WP); g2=aimag(zp)/wr
++      else
++         call cf_gj(sig,G)
++         f1=G(0)+d2*G(2)/2.0_WP+d2**2*G(4)/24.0_WP+d2**3*G(6)/720.0_WP
++         g1=-(G(1)+d2*G(3)/6.0_WP+d2**2*G(5)/120.0_WP+d2**3*G(7)/5040.0_WP)
++         f2=G(0)-G(1)+d2*(G(2)-G(3))/2.0_WP+d2**2*(G(4)-G(5))/24.0_WP+d2**3*(G(6)-G(7))/720.0_WP
++         g2=-(G(1)-G(2)+d2*(G(3)-G(4))/6.0_WP+d2**2*(G(5)-G(6))/120.0_WP)
++         dX=(f1**2-d2*g1**2)*detS
++      end if
++      NS=matmul(N,S)
++      X1=f1*S+g1*NS
++      X2=f2*S+g2*NS
++   end subroutine cf_response
+ 
+    !> Eq. cf_beta: beta(k)=[exp(-M)]_kk, M=dt*S*L, same sigma, N, d2 and thresholds as cf_closed2; raw value (no clipping at 0)
+    pure subroutine cf_beta(a,b,c,d,detS,ST,rT,rBl,rBg,dt,beta)

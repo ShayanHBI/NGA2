@@ -1,0 +1,6 @@
+# Drop at density ratio 30 (examples/drop_vap, input_X30)
+Setup: ratio 30, k_l = 15 k_g, c_g 18 m/s, outer boundary 3 R0; fluid in x30.txt. Run drp_b16_l1_X30 (18.5 cells per R0, dt 1.4e-7), from 0.02 ms to the end (5.17 ms), done in pieces from checkpoints with the scratch box layout (box_layout_scratch.patch). No failed cell.
+- Time to d2 = 0.7, 0.5, 0.1, 0.05, 0.02: 1.251, 2.270, 4.534, 4.835, 5.019 ms; against rho_g constant -2.4, -3.7, -5.2, -5.8, -6.3 %; against rho_g(p,T,Y_v) -4.3, -4.5, -5.3, -5.9, -6.3 %. T_I within 1.2 K.
+- Mesh check with drp_b8_l1_X30 (9.25 cells per R0, dt 2.8e-7, stopped at 1.619 ms, run8_monitor): d2 minus reference at 1.000 / 1.619 ms: constant -0.0114 / -0.0197 (9 cells), -0.0037 / -0.0092 (18 cells); EOS density -0.0163 / -0.0242, -0.0087 / -0.0137. Factors 3.0 / 2.1 and 1.9 / 1.8: about first order. First-order extrapolation within 0.004 of both references.
+- Reference table: command in input_X30 (4 s, 82 MB, not tracked by git; regenerated table equals the used one to 1.4e-13).
+- Finer mesh (Max level 2, 37 cells per R0, dt 3.5e-8, 147 000 steps, 0.66 s per step at the start on 8 laptop ranks): NOT run, dropped by the user as too expensive (2026-12-27). Input deleted.

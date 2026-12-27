@@ -1,0 +1,65 @@
+=== Design ===
+Te, Td0, T_Gamma plateau, S      :   5.730000E+02  3.671698E+02  3.671698E+02  7.000000E+02
+X, c_g, c_l/c_g                  :   3.000000E+01  1.800000E+01  1.400000E+00
+IF97 dlnp/dT at T_Gamma [1/K]    :   3.703241E-02
+R_v, R_a unscaled                :   1.896885E+00  1.179598E+00
+energy scale s                   :   2.344666E-01
+p_amb                            :   3.967554E+02
+=== Input keys ===
+Pressure                    :   3.967554353788919E+02
+Temperature shift           :   7.000000000000000E+02
+Liquid gamma                :   1.002537970259448E+00
+Liquid pinf                 :   2.290088704090126E+04
+Liquid cv                   :   2.338730590426350E+02
+Liquid q                    :   0.000000000000000E+00
+Liquid qp                   :  -1.417032773148931E+01
+Vapor gamma                 :   1.001900490046483E+00
+Vapor cv                    :   2.340218656845783E+02
+Vapor q                     :   1.875732975287771E+04
+Air gamma                   :   1.001180991057276E+00
+Air cv                      :   2.341900455614602E+02
+Liquid thermal conductivity :   1.617819691185702E-01
+Gas thermal conductivity    :   1.078546460790468E-02
+Gas rhoD                    :   4.599999814000000E-05
+=== Checks with the EOS routines ===
+rho_l(p_amb,Td0+S) vs X*rho_g    :   3.678000E+01  3.678000E+01
+rho_l(TG+S)/rho_l(Td0+S)-1       :   2.220446E-16
+rho_air(p_amb,T_film+S) vs rho_g :   1.226000E+00  1.226000E+00
+rho_air at TG+S, Te+S            :   1.344232E+00  1.126885E+00
+c_l(p_amb,rho_l) vs target       :   2.520000E+01  2.520000E+01
+c_air at T_film+S vs target      :   1.800000E+01  1.800000E+01
+c_vapor at T_Gamma+S             :   2.180671E+01
+cp_g/s = dh/dT/s, vapor and air  :   1.000000E+03  1.000000E+03
+cp_l/s = dh/dT/s                 :   1.000000E+03
+h_lg/s at TG+S, Td0+S vs h_lg    :   8.000000E+04  8.000000E+04  8.000000E+04
+gamma_v, gamma_a                 :   1.001900E+00  1.001181E+00
+e_l(TG+S), e_v(TG+S), e_a(TG+S)>0:   2.502049E+05  2.684984E+05  2.499205E+05
+R_v/R_a vs Ma/Mv                 :   1.000000E+00
+R_l/R_v (get_psat needs >1)      :   1.334580E+00
+CS, CS*ln(T_Gamma+S)             :   0.000000E+00  0.000000E+00
+AS+BS/T at Te+S (exp overflow 709):  -1.269047E+00
+alpha_g, D, Le                   :   3.752039E-05  3.752039E-05  1.000000E+00
+k_l/k_g, cp_l/cp_g, Ja           :   1.500000E+01  1.000000E+00  2.572878E+00
+=== Saturation: get_pvsat(p_amb,T+S) vs p_amb*p_IF97(T)/101325 ===
+  T=  352.00  psat=  1.7980E+02  err=  1.4758E-02  Y= 0.340085  Y_IF97= 0.334134
+  T=  355.16  psat=  2.0272E+02  err=  7.1393E-03  Y= 0.393819  Y_IF97= 0.390365
+  T=  358.32  psat=  2.2839E+02  err=  1.4381E-03  Y= 0.457584  Y_IF97= 0.456745
+  T=  361.47  psat=  2.5714E+02  err= -2.4454E-03  Y= 0.533878  Y_IF97= 0.535613
+  T=  364.63  psat=  2.8931E+02  err= -4.5970E-03  Y= 0.626076  Y_IF97= 0.630075
+  T=  367.79  psat=  3.2526E+02  err= -5.0903E-03  Y= 0.738856  Y_IF97= 0.744347
+  T=  370.95  psat=  3.6544E+02  err= -3.9881E-03  Y= 0.878890  Y_IF97= 0.884302
+  max |error| over the fit range :   1.4758E-02
+Y_Gamma at the plateau vs model  :   0.714821  0.720100
+=== pTg relaxation, VF=0.5, liquid at Td0+S, dry air at Te+S ===
+  ierr=  0  VF=  0.484415
+  pl, pg, Tl-S, Tg-S             :   7.050769E+02  7.050769E+02  3.716175E+02  3.716175E+02
+  Y_v vs Y_sat(p_g,T_g)          :   0.422582  0.422582
+  mass, air mass, energy errors  :   0.000000E+00  0.000000E+00  2.220446E-16
+=== Cost ===
+L, dx_f, R0/dx_f                 :   2.598076E-04  4.059494E-06  3.695042E+01
+max diffusivity in CFLv          :   4.928814E-05
+liquid k/(rho cv)                :   1.880781E-05
+dt at CFLv (Max dt)              :   5.433188865854515E-08
+c_max, CFLa at that dt           :   2.520000E+01  3.372744E-01
+steps to tend                    :   9.754861E+04
+Mach of u_g=0.033 m/s in air     :   1.833333E-03

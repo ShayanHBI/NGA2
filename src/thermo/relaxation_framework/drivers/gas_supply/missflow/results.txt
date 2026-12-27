@@ -1,0 +1,171 @@
+missflow.py results (SPEC.md). Sign of A_e from the SIGN statement: A_e = int int w.(N x dX/dal) dt dal.
+
+== checks
+check A: sign, w=(1,0,0) above z=0, y edge at eta=2: A_e = -2.000000000000 ((U x n).dl = -2; SPEC 1 formula as written gives +2)
+check A: strip ends in a cell with a non-zero face: 0 of 8746508 rays; max change of A when T is 2 longer: 1.5e-15 (rel. max|phi|)
+check B: phi (curl of the edge values) against int u.e_x over 40 whole gas faces: 5.0e-11 (rel. max|phi|)
+check B: strip ends in a cell with a non-zero face: 0 of 3457560 rays; wet edges on the dry walks: 0
+check C: rays ending in a cell with non-zero flux: 0; path independence of psi (max): 2.8e-14; max |div| of the solver fluxes: 7.1e-15; NS runs with a flag: 6
+check D: cells without a plane set to 1-VF: 0; line points outside the finest level: 0; lines starting in a non-zero cell: 0; strips ending in a non-zero cell: 0 of 83400; fit failures: 0; |us vector|/us-1: 5e-16; nodes with no interfacial cell within 2.5: 0
+
+== A. flat interface, 3D, box 14^3 (padded by 12 for the strips), 15 normals; every entry is the max over the normals
+('split' = extra, not in SPEC: alpha integral cut where the order of the cell crossings changes, 2-point Gauss per part)
+A1  max|curl A - phi|/max|phi|        flow   1/lu     m=2        m=4        m=8        m=16       split
+    A_e                            S1     0.5    1.61e-02   5.37e-03   1.38e-03   3.21e-04   9.16e-15 
+    A_e                            S1     1.5    4.51e-02   1.01e-02   3.21e-03   9.28e-04   9.53e-15 
+    A_e                            S1     4      5.43e-02   1.45e-02   4.19e-03   1.12e-03   9.23e-15 
+    A_e                            S2     0.5    1.16e-01   4.35e-02   2.93e-02   8.62e-03   9.34e-15 
+    A_e                            S2     1.5    1.79e-01   5.92e-02   4.02e-02   1.10e-02   9.70e-15 
+    A_e                            S2     4      1.98e-01   6.58e-02   4.46e-02   1.14e-02   9.62e-15 
+    A_e                            S3     0.5    1.31e-01   5.68e-02   3.31e-02   8.08e-03   8.64e-15 
+    A_e                            S3     1.5    2.19e-01   7.23e-02   4.09e-02   1.04e-02   1.01e-14 
+    A_e                            S3     4      2.53e-01   6.92e-02   5.33e-02   1.12e-02   8.95e-15 
+    A'                             S1     0.5    1.61e-02   5.37e-03   1.38e-03   3.21e-04   9.16e-15 
+    A'                             S1     1.5    4.51e-02   1.01e-02   3.21e-03   9.28e-04   9.53e-15 
+    A'                             S1     4      5.43e-02   1.45e-02   4.19e-03   1.12e-03   9.23e-15 
+    A'                             S2     0.5    1.16e-01   4.35e-02   2.93e-02   8.62e-03   9.34e-15 
+    A'                             S2     1.5    1.79e-01   5.92e-02   4.02e-02   1.10e-02   9.70e-15 
+    A'                             S2     4      1.98e-01   6.58e-02   4.46e-02   1.14e-02   9.62e-15 
+    A'                             S3     0.5    1.31e-01   5.68e-02   3.31e-02   8.08e-03   8.64e-15 
+    A'                             S3     1.5    2.19e-01   7.23e-02   4.09e-02   1.04e-02   1.01e-14 
+    A'                             S3     4      2.53e-01   6.92e-02   5.33e-02   1.12e-02   8.95e-15 
+    max over normals, flows: median over the 15 normals 1.16e-01   3.14e-02   1.06e-02   1.89e-03   5.34e-15 
+    per normal at m=16 (12 random, (001), (011), (111)): 5e-03 1e-03 1e-02 1e-02 3e-03 2e-03 3e-03 2e-03 5e-03 1e-02 9e-04 1e-03 3e-15 4e-15 3e-15
+    max|A'| on dry edges/max|phi|: m=2 0.00e+00  m=4 0.00e+00  m=8 0.00e+00  m=16 0.00e+00  m=split 0.00e+00
+A2  error of phi_c on faces, over rms phi_exact of the set; rms / max (max over the normals)
+    flow 1/lu  set    |      zeroed A, m=4       gauged A', m=4      gauged A', m=8      gauged A', m=16     gauged A', split
+    S2   0.5   interf | 7.10e-04 /3.61e-03   7.10e-04 /3.61e-03   3.48e-04 /1.54e-03   6.06e-05 /2.71e-04   1.04e-15 /8.03e-15
+    S2   0.5   eta<=2 | 5.14e-03 /5.97e-02   5.14e-03 /5.97e-02   2.27e-03 /1.67e-02   4.04e-04 /2.61e-03   5.66e-15 /5.80e-14
+    S2   1.5   interf | 8.24e-04 /4.29e-03   8.24e-04 /4.29e-03   3.49e-04 /1.73e-03   6.07e-05 /2.56e-04   1.10e-15 /8.56e-15
+    S2   1.5   eta<=2 | 5.68e-03 /6.87e-02   5.68e-03 /6.87e-02   2.36e-03 /1.75e-02   4.04e-04 /2.64e-03   6.24e-15 /5.95e-14
+    S2   4     interf | 1.16e-03 /5.87e-03   1.16e-03 /5.87e-03   4.05e-04 /2.10e-03   6.86e-05 /3.28e-04   1.17e-15 /8.53e-15
+    S2   4     eta<=2 | 6.15e-03 /7.47e-02   6.15e-03 /7.47e-02   2.44e-03 /1.81e-02   4.16e-04 /2.79e-03   6.55e-15 /6.16e-14
+    S3   0.5   interf | 3.20e-03 /2.87e-02   3.20e-03 /2.87e-02   8.57e-04 /6.79e-03   1.34e-04 /9.27e-04   1.11e-15 /8.70e-15
+    S3   0.5   eta<=2 | 5.70e-03 /5.26e-02   5.70e-03 /5.26e-02   2.38e-03 /1.86e-02   4.09e-04 /2.74e-03   5.63e-15 /5.31e-14
+    S3   1.5   interf | 2.70e-03 /1.84e-02   2.70e-03 /1.84e-02   6.57e-04 /5.86e-03   1.01e-04 /7.60e-04   1.10e-15 /7.99e-15
+    S3   1.5   eta<=2 | 6.62e-03 /6.79e-02   6.62e-03 /6.79e-02   2.44e-03 /1.88e-02   4.04e-04 /2.81e-03   6.26e-15 /6.15e-14
+    S3   4     interf | 2.86e-03 /1.81e-02   2.86e-03 /1.81e-02   6.45e-04 /4.43e-03   9.94e-05 /7.42e-04   1.25e-15 /8.75e-15
+    S3   4     eta<=2 | 7.94e-03 /8.98e-02   7.94e-03 /8.98e-02   2.51e-03 /1.91e-02   4.24e-04 /2.96e-03   6.70e-15 /6.27e-14
+    max net flux change of a cell/max|phi|: 2.8e-16
+A3  S1 (exact flux), ramp faces 2<eta<4: spurious error of phi_c over rms phi_exact there; rms / max (max over normals)
+    1/lu  |      zeroed A, m=4       gauged A', m=4      gauged A', m=16     gauged A', split  | median over normals of rms, split
+    0.5   | 1.54e-03 /6.95e-03   1.54e-03 /6.95e-03   1.03e-03 /4.88e-03   1.04e-03 /4.90e-03   | 4.93e-04
+    1.5   | 4.74e-03 /2.34e-02   4.74e-03 /2.34e-02   3.69e-03 /1.76e-02   3.69e-03 /1.79e-02   | 2.11e-03
+    4     | 9.00e-03 /4.09e-02   9.00e-03 /4.09e-02   7.98e-03 /3.72e-02   8.08e-03 /3.79e-02   | 3.69e-03
+A4  furthest non-zero cell touched, in cell layers from the edge (x y z), max over normals
+    strips of wet edges with eta<4: [5 4 4]   strips of the dry edges used (central + walk): [0 0 0]   walk steps to a node with all A=0: 1
+    per normal (wet edges, max of x,y,z): 4 4 4 4 4 4 4 5 5 4 4 4 4 3 3
+(A run time 5 s)
+
+== B. sphere R=5 at rest, 4 random centres; every entry is the max over the centres
+--- (i) radial normals   m=2         m=4         m=8         m=16       
+extra: A1 A_e S1 with m=64, 256:           2.96e-05  2.40e-06
+extra: A1 A_e S2 with m=64, 256:           1.32e-04  8.63e-06
+max|A_e| on dry edges before the gauge (eta<4)/max|phi|, m=16: 6.66e-07
+extra: max|A_e-(Aex-(h_b-h_a))|/max|Aex|, S1, m=16, h = int A_exact.n dt on the node ray: 1.11e-02
+A1  max|curl A_e-phi|/max|phi| S1      2.75e-02   6.87e-03   1.39e-03   4.47e-04 
+A1  max|curl A'-phi|/max|phi|  S1      2.75e-02   6.87e-03   1.39e-03   4.47e-04 
+A1  max|curl A_e-phi|/max|phi| S2      1.31e-01   3.76e-02   7.77e-03   1.62e-03 
+A1  max|curl A'-phi|/max|phi|  S2      1.31e-01   3.76e-02   7.77e-03   1.62e-03 
+max|A'| on dry edges (eta<4)/max|phi|    2.91e-08   1.17e-08   1.48e-09   2.34e-10 
+max|A'-Aex|/max|Aex|, eta<4, S1         1.16e-02   1.09e-02   1.11e-02   1.11e-02 
+max|A'-Aex|/max|Aex|, eta<4, S2         2.01e-01   2.01e-01   2.01e-01   2.01e-01 
+A2 S2 interf faces zeroed A, rms/max      2.1e-03/1.4e-02  4.6e-04/3.2e-03  1.4e-04/1.4e-03  3.1e-05/2.3e-04
+A2 S2 interf faces gauged A, rms/max      2.1e-03/1.4e-02  4.6e-04/3.2e-03  1.4e-04/1.4e-03  3.1e-05/2.3e-04
+A2 S2 eta<=2 faces zeroed A, rms/max      1.6e-02/1.7e-01  2.6e-03/4.1e-02  6.8e-04/1.0e-02  1.7e-04/2.9e-03
+A2 S2 eta<=2 faces gauged A, rms/max      1.6e-02/1.7e-01  2.6e-03/4.1e-02  6.8e-04/1.0e-02  1.7e-04/2.9e-03
+A3 S1 ramp 2<eta<4    zeroed A, rms/max   6.2e-03/4.0e-02  5.3e-03/3.0e-02  5.0e-03/2.5e-02  5.0e-03/2.6e-02
+A3 S1 ramp 2<eta<4    gauged A, rms/max   6.2e-03/4.0e-02  5.3e-03/3.0e-02  5.0e-03/2.5e-02  5.0e-03/2.6e-02
+max net flux change of a cell/max|phi|: 1.5e-16
+--- (ii) radial + random 5 deg tilt   m=2         m=4         m=8         m=16       
+extra: A1 A_e S1 with m=64, 256:           8.31e-04  2.07e-04
+extra: A1 A_e S2 with m=64, 256:           9.91e-04  3.08e-04
+max|A_e| on dry edges before the gauge (eta<4)/max|phi|, m=16: 1.56e-05
+extra: max|A_e-(Aex-(h_b-h_a))|/max|Aex|, S1, m=16, h = int A_exact.n dt on the node ray: 1.93e-02
+A1  max|curl A_e-phi|/max|phi| S1      6.30e-02   2.28e-02   6.71e-03   3.82e-03 
+A1  max|curl A'-phi|/max|phi|  S1      6.30e-02   2.28e-02   6.71e-03   3.82e-03 
+A1  max|curl A_e-phi|/max|phi| S2      1.52e-01   8.27e-02   2.87e-02   6.00e-03 
+A1  max|curl A'-phi|/max|phi|  S2      1.52e-01   8.27e-02   2.87e-02   6.00e-03 
+max|A'| on dry edges (eta<4)/max|phi|    3.18e-06   3.50e-06   1.52e-06   2.61e-07 
+max|A'-Aex|/max|Aex|, eta<4, S1         4.25e-01   4.10e-01   4.11e-01   4.10e-01 
+max|A'-Aex|/max|Aex|, eta<4, S2         4.08e-01   4.07e-01   4.09e-01   4.09e-01 
+A2 S2 interf faces zeroed A, rms/max      2.6e-03/2.6e-02  1.2e-03/3.1e-02  4.5e-04/1.3e-02  1.2e-04/3.1e-03
+A2 S2 interf faces gauged A, rms/max      2.6e-03/2.6e-02  1.2e-03/3.1e-02  4.5e-04/1.3e-02  1.2e-04/3.1e-03
+A2 S2 eta<=2 faces zeroed A, rms/max      1.7e-02/2.3e-01  4.0e-03/5.4e-02  1.2e-03/2.0e-02  2.7e-04/3.6e-03
+A2 S2 eta<=2 faces gauged A, rms/max      1.7e-02/2.3e-01  4.0e-03/5.4e-02  1.2e-03/2.0e-02  2.7e-04/3.6e-03
+A3 S1 ramp 2<eta<4    zeroed A, rms/max   1.8e-01/8.0e-01  1.8e-01/7.9e-01  1.8e-01/7.9e-01  1.8e-01/7.9e-01
+A3 S1 ramp 2<eta<4    gauged A, rms/max   1.8e-01/8.0e-01  1.8e-01/7.9e-01  1.8e-01/7.9e-01  1.8e-01/7.9e-01
+max net flux change of a cell/max|phi|: 1.3e-16
+(B run time 19 s)
+
+== C. 2D: ray value int w x n dt against psi (sum of the solver's fluxes), gas nodes 0<eta<4; 216 geometries x b in {0, 0.25}
+flow  b     | max |ray-psi|/max|psi|   median over geometries   nodes used   skipped (ray leaves region)
+S     0     | 1.00e-15                 2.37e-16                 7227         603
+S     0.25  | 8.14e-16                 2.35e-16                 7227         603
+P     0     | 1.44e-15                 1.68e-16                 4203         609
+P     0.25  | 1.35e-15                 1.73e-16                 4203         609
+(C run time 1 s)
+
+== D. stored drops, 10 cells per diameter, five times; phi = (face velocity - drop velocity) x gas area fraction
+D1  rms net flux of a cell over U_rel dx^2, mean(rms) over times        interfacial cells    first gas cells     n_int  n_first  | rms face flux of interf. faces/(U_rel dx^2)
+    Re100_cpd10_res_cfm                                                0.0078(0.0010)       0.0046(0.0002)      127    103      | 0.0827
+    Re1000_cpd10_mod_cfm                                               0.0076(0.0008)       0.0016(0.0002)      129    101      | 0.0814
+    Re10000_cpd10_mod_cfm                                              0.0072(0.0007)       0.0017(0.0001)      129    100      | 0.0794
+D2  area-weighted, over 1.5 U_rel sin(th) dx (ratio of means); mean(rms) over 5 times; dU/dUerf = ratio of the means
+    case / theta bin / quantity         eta/dx=0.5     eta/dx=1       eta/dx=1.5     eta/dx=2       eta/dx=2.5     eta/dx=3       eta/dx=4     
+    Re100_cpd10_res_cfm  th 15-45  (cells 12, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.045(0.003)   0.164(0.010)   0.411(0.013)   0.727(0.038)   1.055(0.064)   1.380(0.090)   1.997(0.141)
+       Umod                              0.182(0.013)   0.536(0.038)   0.884(0.064)   1.217(0.089)   1.539(0.113)   1.853(0.136)   2.464(0.181)
+       dU                                0.137(0.014)   0.373(0.044)   0.473(0.052)   0.490(0.052)   0.484(0.049)   0.474(0.047)   0.466(0.041)
+       dUerf                             0.127(0.009)   0.334(0.023)   0.466(0.033)   0.539(0.039)   0.576(0.041)   0.593(0.042)   0.602(0.043)
+       dU/dUerf                          1.070(0.043)   1.112(0.054)   1.011(0.038)   0.907(0.031)   0.839(0.025)   0.798(0.021)   0.774(0.018)
+    Re100_cpd10_res_cfm  th 45-75  (cells 30, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.032(0.003)   0.133(0.010)   0.388(0.018)   0.726(0.026)   1.100(0.035)   1.481(0.044)   2.209(0.065)
+       Umod                              0.159(0.008)   0.515(0.016)   0.899(0.015)   1.271(0.012)   1.631(0.015)   1.981(0.021)   2.663(0.035)
+       dU                                0.127(0.010)   0.382(0.025)   0.511(0.029)   0.545(0.031)   0.531(0.032)   0.500(0.034)   0.454(0.039)
+       dUerf                             0.098(0.009)   0.289(0.021)   0.432(0.023)   0.513(0.022)   0.554(0.021)   0.573(0.021)   0.583(0.020)
+       dU/dUerf                          1.298(0.028)   1.323(0.021)   1.183(0.022)   1.061(0.022)   0.957(0.027)   0.873(0.032)   0.777(0.044)
+    Re1000_cpd10_mod_cfm  th 15-45  (cells 12, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.051(0.005)   0.194(0.022)   0.467(0.051)   0.804(0.083)   1.129(0.109)   1.441(0.137)   2.042(0.200)
+       Umod                              0.322(0.029)   0.692(0.064)   1.041(0.096)   1.376(0.127)   1.700(0.157)   2.016(0.187)   2.629(0.244)
+       dU                                0.271(0.029)   0.498(0.056)   0.575(0.065)   0.572(0.062)   0.572(0.062)   0.575(0.061)   0.587(0.053)
+       dUerf                             0.267(0.024)   0.489(0.045)   0.621(0.057)   0.695(0.064)   0.731(0.067)   0.748(0.069)   0.758(0.070)
+       dU/dUerf                          1.014(0.025)   1.017(0.044)   0.924(0.055)   0.824(0.053)   0.781(0.047)   0.769(0.042)   0.775(0.038)
+    Re1000_cpd10_mod_cfm  th 45-75  (cells 32, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.027(0.002)   0.123(0.004)   0.389(0.010)   0.745(0.009)   1.132(0.014)   1.513(0.025)   2.226(0.047)
+       Umod                              0.322(0.009)   0.738(0.020)   1.131(0.031)   1.507(0.041)   1.871(0.051)   2.226(0.061)   2.915(0.080)
+       dU                                0.295(0.011)   0.614(0.021)   0.742(0.030)   0.762(0.039)   0.739(0.039)   0.713(0.037)   0.689(0.035)
+       dUerf                             0.261(0.008)   0.509(0.014)   0.659(0.018)   0.741(0.020)   0.782(0.021)   0.801(0.022)   0.812(0.022)
+       dU/dUerf                          1.133(0.009)   1.206(0.011)   1.126(0.022)   1.028(0.028)   0.944(0.027)   0.889(0.024)   0.848(0.021)
+    Re10000_cpd10_mod_cfm  th 15-45  (cells 13, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.050(0.005)   0.194(0.021)   0.468(0.049)   0.806(0.081)   1.129(0.108)   1.438(0.136)   2.039(0.198)
+       Umod                              0.373(0.035)   0.743(0.069)   1.093(0.102)   1.427(0.133)   1.751(0.163)   2.067(0.193)   2.680(0.250)
+       dU                                0.323(0.034)   0.549(0.063)   0.625(0.072)   0.621(0.069)   0.622(0.068)   0.628(0.068)   0.641(0.061)
+       dUerf                             0.318(0.030)   0.540(0.050)   0.673(0.063)   0.746(0.070)   0.783(0.073)   0.799(0.075)   0.809(0.075)
+       dU/dUerf                          1.013(0.020)   1.016(0.041)   0.928(0.052)   0.833(0.049)   0.794(0.043)   0.786(0.040)   0.793(0.036)
+    Re10000_cpd10_mod_cfm  th 45-75  (cells 31, dUerf clipped to 0 in 0 % of cell-levels)
+       Usol                              0.026(0.002)   0.122(0.005)   0.389(0.014)   0.747(0.016)   1.136(0.022)   1.516(0.032)   2.226(0.052)
+       Umod                              0.406(0.012)   0.822(0.024)   1.215(0.035)   1.592(0.046)   1.956(0.056)   2.311(0.067)   3.001(0.087)
+       dU                                0.380(0.013)   0.700(0.023)   0.827(0.034)   0.845(0.042)   0.821(0.042)   0.796(0.040)   0.775(0.037)
+       dUerf                             0.344(0.010)   0.593(0.017)   0.743(0.021)   0.825(0.024)   0.867(0.025)   0.885(0.025)   0.896(0.026)
+       dU/dUerf                          1.104(0.007)   1.179(0.010)   1.113(0.022)   1.023(0.026)   0.946(0.026)   0.898(0.023)   0.865(0.020)
+D3  (curl A' - phi) on faces of interfacial cells over rms phi there; mean over times (max over times)
+    case                       m   rms               median abs        max               | control, div-free phi on the same geometry: rms / max
+    Re100_cpd10_res_cfm      4   0.0404(0.0736)    0.0107(0.0194)    0.214(0.459)      | 1.7e-02 / 1.5e-01
+    Re100_cpd10_res_cfm      8   0.0404(0.0737)    0.0107(0.0194)    0.214(0.459)      | 3.9e-03 / 2.2e-02
+    Re1000_cpd10_mod_cfm     4   0.0426(0.0656)    0.0100(0.0163)    0.266(0.385)      | 1.8e-02 / 1.2e-01
+    Re1000_cpd10_mod_cfm     8   0.0425(0.0655)    0.0098(0.0166)    0.267(0.385)      | 4.9e-03 / 3.4e-02
+    Re10000_cpd10_mod_cfm    4   0.0404(0.0599)    0.0092(0.0145)    0.251(0.348)      | 1.7e-02 / 1.1e-01
+    Re10000_cpd10_mod_cfm    8   0.0403(0.0598)    0.0090(0.0149)    0.252(0.348)      | 4.8e-03 / 2.4e-02
+(D run time 8 s)
+
+Departures from SPEC.md
+1 sign: A_e uses N x dX/dalpha (the formula as written is minus the SIGN statement).
+2 T per edge = max(0, max(eta_a,eta_b)+2.5); c starts at nodes with eta<-3.5. D: T=5 (strips), 3 (lines).
+3 A: flux field built on a box padded by 12 cells; faces evaluated in the central 14^3. Normalisation max|phi| of the same flow.
+4 A: |La| is the Frobenius norm, S3 noise uniform in +-0.1; eta of an edge = midpoint; face sets hold faces with gas; ramp = face centre 2<eta<4.
+5 B: flow axis along x; max|phi| over the padded box; A3 also given.
+6 C: modflux.ns_vel called directly (modflux.py checks not run); rays kept if every cell is in the region or liquid; max|psi| over the same nodes.
+7 D: D3 is curl A_e (curl of the gauge is identically zero, so no gauge applied); PLIC, CG, CL mirrored here;
+  node weights (1-r/2.5)*Sigma, r to the plane point; first gas cells = face neighbours; dUerf=max(0,.); area weighting as ratio of means.
+Extras, not in SPEC: split-alpha rule (A), m=64,256 and the ray identity (B), div-free control (D).

@@ -1,0 +1,66 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.7cm,top=1.1cm,bottom=1.0cm]{geometry}\usepackage{amsmath,enumitem}
+\setlength{\parindent}{0pt}\setlength{\parskip}{2.5pt}\pagestyle{empty}\setlist{nosep,leftmargin=1.3em}
+\newcommand{\D}{\Delta t}\newcommand{\rt}{\frac{r_{CT}}{r_C}}
+\AtBeginDocument{\abovedisplayskip=3pt \belowdisplayskip=3pt \abovedisplayshortskip=2pt \belowdisplayshortskip=2pt}
+\begin{document}\footnotesize
+{\small\textbf{T9 (session 19): complete evaporation in the implicit step with $C$.} Proposal; no framework tex or code changed. No new symbol is needed.}
+
+\textbf{1. Limit $m_l'\to0$} \emph{[derived]}. $\delta\tilde m_l=m_l^0$ and $m_g'=m_g^0+m_l^0$. Since $p_g'$ stays finite, the second line of \texttt{vfc\_vol} keeps
+$\delta\tilde V_l/(m_l'v_l)$ finite, so $\delta\tilde V_l\to0$ and $V_g'=V$: the quadratic disappears. In \texttt{vfc\_heat} the liquid has no heat capacity left, and its line becomes a
+balance of fluxes. With $\D'$ the step length,
+\begin{gather}
+1-Y_v'=\frac{m_a^0+\D'r_{B_v}(1-Y_v^B)}{m_g'+\D'r_{B_v}},\quad \delta\tilde m_{B_v}=m_a^0-(1-Y_v')m_g',\qquad p_g'V=(m_v'R_v+m_a'R_a)T_g',\notag\\
+T_l'-T_g'=\frac{r_{B_l}(T_l^B-T_g')-(r_{TC}/r_C)\,m_l^0/\D'}{r_{B_l}+Ah},\tag{1}\\
+\Bigl[C_{v,g}'+\D'r_{B_g}+\frac{\D'r_{B_l}Ah}{r_{B_l}+Ah}\Bigr](T_g'-T_g^0)=\D'r_{B_g}(T_g^B-T_g^0)+\frac{\D'r_{B_l}Ah}{r_{B_l}+Ah}(T_l^B-T_g^0)
++\Bigl[\frac{r_{B_l}}{r_{B_l}+Ah}\frac{r_{TC}}{r_C}+e_l+p_jv_l-e_v\Bigr]m_l^0+\epsilon^B\delta\tilde m_{B_v},\tag{2}\\
+\frac{m_l^0}{\D'}\Bigl[\frac1{r_C}+\frac{T_l\,(r_{CT}/r_C)^2}{r_{B_l}+Ah}\Bigr]=\Bigl(\frac{T_g^0\hat F_C}{T_g}\Bigr)'+\rt\,\frac{r_{B_l}}{r_{B_l}+Ah}\,(T_l^B-T_g').\tag{3}
+\end{gather}
+(3) is \texttt{vfc\_root} with (1) inserted. All is explicit in $\D'$. The bracket is $\frac1{A\Upsilon_C}+T_l(\bar s_v-s_l)^2\big/\bigl[A\Upsilon_g+\frac{A\Upsilon_l\,r_{B_l}}{A\Upsilon_l+r_{B_l}}\bigr]$: the
+vanishing liquid stores no heat, so the latent heat comes from the gas, and from the liquid faces through $\Upsilon_l$.
+
+\textbf{2. When the step enters this case} \emph{[derived]}. The start evaporates (left of \texttt{vfc\_root} below right at $m_g'=m_g^0$), and at $\D'=\D$ (2) gives $T_g'>0$ and the left side of (3) is not larger than the right.
+One evaluation, before the root iteration. If $r_{B_l}+Ah=0$ with $r_{CT}>0$ (no heat path to the liquid) the left side is infinite: the liquid never vanishes, and a root exists.
+
+\textbf{3. Stopped step} \emph{[derived]}. $\D'\in(0,\D]$ is the solution of (3), a scalar equation. It always exists: as $\D'$ decreases from $\D$, either $T_g'$ reaches zero, where $\hat F_C\to-\infty$, or
+$\D'\to0$, where the left side grows without bound and the right does not. The left side is then the larger one, and at $\D$ it is not. If the bracket is zero (instantaneous exchange) and the right side is nonnegative as
+$\D'\to0$, then $\D'=0$. Uniqueness is a hypothesis (one solution in each of 7 states, scanned over 12 decades).
+
+\textbf{4. End state and neighbours} \emph{[derived]}. The cell is pure gas, with $\delta\tilde U_{B_k}=\D'r_{B_k}(T_k^B-T_k')$:
+\begin{equation}
+V_g=V,\quad m_v=m_v^0+m_l^0+\delta\tilde m_{B_v},\quad m_a=m_a^0-\delta\tilde m_{B_v},\quad U_g=U_l^0+U_g^0+p_jV_l^0+\delta\tilde U_{B_l}+\delta\tilde U_{B_g}+h^B\delta\tilde m_{B_v}.\tag{4}
+\end{equation}
+Its equation of state gives $T_g'$ and $p_g'$ of (1), (2) \emph{exactly}: no linearized liquid is left (condensation agrees only to $0.3\,\%$). The neighbours receive the opposite of \texttt{cf\_dQ} and \texttt{vf\_dm} at the end values,
+over $\D'$. $T_l'$ only sets the heat through the liquid faces.
+
+\textbf{5. Acceptance.} $T_g'>0$, $p_g'>0$ and $m_v,m_a\ge0$ always hold. The question is the liquid seed at $(p_g'+p_j,T_g')$.
+\begin{itemize}
+\item The end force is minus the entropy gained by a seed at the \emph{start} liquid state, $\hat F_C'/T_g'=-a_{\mathrm{nuc}}$ (\texttt{nuc\_a}). The best seed is better by a second-order amount,
+about $c_{p,l}(T_g'-T_l^0)^2/(2T_g')$. \emph{[derived]}
+\item By (1), $T_l'>T_g'$ needs liquid faces that bring more than the liquid's share of the latent heat; a hot start liquid alone cannot do it. For $T_l'\le T_g'$, $\hat F_C'>0$, so the seed does not grow, up to that second-order amount. \emph{[derived]}
+\item The condition still fails in two regular cases \emph{[measured, $(g_l-\hat\mu_v)/R_vT_g'$]}. \emph{Hot liquid neighbour:} $-0.05$ with one step, $-0.20$ with 256 sub-steps, so sub-steps do not cure it: the liquid is
+used up while its vapor supersaturates a colder gas. \emph{Stiff planes:} the end force tends to zero, so there is no margin: $-0.036$ with one step, $0.00000$ with 4 or more.
+\end{itemize}
+\textbf{Recommendation: do not make the seed an acceptance condition.} State (4) is reached by the rate law, conserves everything and has a state. Whether liquid forms again is the nucleation test (\texttt{cond\_crit}, with its threshold $\Delta T_c$),
+which step~1 of the algorithm already applies at the next call. Rejecting, as for condensation, would return the start state with the failure flag at every step in the hot-neighbour case.
+
+\textbf{6. Rest of the step, $\D-\D'$} \emph{[derived]}. The liquid faces are closed; $B_g$ and $B_v$ act at fixed $V$ and $m_g$, with $\epsilon^B$ at the $T_g$ of (4) and $C_{v,g}$ at the new composition:
+\begin{equation}
+Y_v\leftarrow\frac{m_gY_v+(\D-\D')r_{B_v}Y_v^B}{m_g+(\D-\D')r_{B_v}},\qquad \delta\tilde m_{B_v}=m_g\,\delta Y_v,\qquad
+T_g\leftarrow T_g+\frac{(\D-\D')r_{B_g}(T_g^B-T_g)+\epsilon^B\delta\tilde m_{B_v}}{C_{v,g}+(\D-\D')r_{B_g}},\tag{5}
+\end{equation}
+with $\delta Y_v$ the change of $Y_v$. This is the implicit form, as \texttt{vfc\_condT}, and exact in the energy. With sub-steps, the rest is that of the whole step, since the cell has no interface any more.
+
+\textbf{7. Limits.}
+\begin{itemize}
+\item \emph{No faces:} (4) is \texttt{complete\_evap}, and $\D'=m_l^0\bigl[\frac1{A\Upsilon_C}+\frac{T_l(\bar s_v-s_l)^2}{A\Upsilon_g}\bigr]\big/(T_g^0\hat F_C/T_g)'$ is explicit (verified in the two states that enter). The entry condition is \texttt{FC\_evap} $>0$ up to the second-order amount of item 5. \emph{[derived; verified]}
+\item \emph{Stiff rates:} no term diverges. $\D'$ tends to the time the faces need to bring the latent heat, or to zero if the cell holds it. \emph{[derived; first case verified, planes $\times10^{12}$, $\D\times10^{10}$]}
+\item \emph{Small liquid mass:} $\D'\propto m_l^0\to0$ and (4) tends to the start gas, so the step joins that of a pure gas cell; nothing is divided by $m_l'$. \emph{[derived; verified at $\alpha_l=10^{-9}$, $\D'/\D=4\times10^{-8}$]}
+\end{itemize}
+
+\textbf{8. Existence statement of \texttt{sec\_vf\_C}.} The second exception closes: a step that evaporates at its start ends at a root or at (4), and (4) is never refused. Sub-steps and the failure flag remain only for a refused condensation.
+
+\textbf{Checks} (\texttt{evap.py}, \texttt{evap2.py}, \texttt{evap3.py}; 7 states, $\alpha_g=0.9999$ to $1-10^{-9}$, one with $p_j>0$, one without air). (3) equals the limit of \texttt{vfc\_root} (T9 state: $-9.4511257\,R_vT_g^0$ both ways); (4) through the equation of state equals
+(1), (2) to $5\times10^{-16}$; the root of \texttt{vfc\_root} joins the rule continuously ($m_l'/m_l^0\approx10^{-7}$ at $\D'(1-10^{-6})$). The time at which the liquid vanishes is first order in $\D$: with 256 sub-steps it is $0.84$ to $1.00$ of $\D'$
+in six states and $0.42$ in one.
+\end{document}

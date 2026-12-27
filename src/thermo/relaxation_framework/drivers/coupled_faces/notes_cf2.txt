@@ -1,0 +1,26 @@
+NOTES cf round 2 (one line each; departures from SPEC_CF2.md / literal readings)
+Run times (foreground): closed 60 s, eos2 4 s, net2 127 s, faults2 44 s. Build dir /private/tmp/claude-501/s/804938502396/scratchpad/cf_build; make run with BUILD=<dir> on the command line (the Makefile default BUILD is the round-1 path).
+cf_closed: q0=g-L*T0 is evaluated as r_Bk(T^B_k-T_k0) -+ r_T(T_l0-T_g0) (same quantity, no cancellation of the stiff terms); everything else as given.
+cf_closed: Taylor series of phi_n for mu<=1 (n=0..24), direct formula with expm1 for mu>1; expm1 is the C library function via bind(C) (Fortran has no intrinsic).
+Planted faults use cf_fault 11..14 (G1 sign of D_n, G2 phi_2->phi_1 in the mean, G3 detS=a*d, G4 direct phi formulas for all mu>0); G1 read as "D_n sign flipped" (swapping the labels mu1,mu2 in the Newton form is algebraically identical).
+R2a set A: r_Bk*dt/C_vk 10^U(-8,14) per phase, r_T*dt/min(C_vl,C_vg) 10^U(-8,14); each rate off with prob 0.1; dt=1. Sets D1-D3 draw the S-hat of set A or B with prob 1/2 each.
+R2a set B: kappa_l 10^U(2,10), kappa_g = kappa_l*10^U(-5,5), V_k 10^U(-4,0), Ks_k=kappa_k V_k, C_v 10^U(-2,3), eps_k U(0,0.99) or 1-10^U(-6,-1) (prob 1/2); Gamma_k derived from eps_k (the spec's Gamma U(0.3,3) is not used); T_l,T_g = T0.
+R2a set C: C 10^U(-2,3); rate*dt = x*C with x 10^U(-3,6); d1,d2 random sign; d3 positive; rT = 0 or x*C (prob 1/2); set R uses d=0 and rT=0 (mu1=mu2).
+R2a bins: decades of mu1 from 1e-8 to 1e14 plus the end bins (<1e-8, >=1e14); pass tested on bins below 1e14; mu1<=0 or mu1=0 goes to the first bin.
+R2a: draws whose M=dt*S*L has negative trace or a complex pair (disc < -1e-8*tr^2) are counted and left out (reference overflows; B 29+14, D1 76 of 2e5); they have det S>0, a>0 (H positive definite).
+R2a: extra diagnostic column in the non-A sets: closed form with detS=a*d-b*c evaluated in real(16) (shows the B errors are not from the supplied detS).
+R2a old methods (set A only): cf_fixedV_step with class scaling and with cf_uscale (uniform), means <T_k> = T^B_k - [W F]_{B_k} as in round 1.
+R2b EOS: cf_cell_step_cl takes a,d from cf_cl_S (kappa, eps at the restored state), b,c from S^B (cf_SB entries 2,3 and 3,2), detS from cf_cl_S; E0 and the metz flag are taken at the first restore.
+R2b EOS: test_cf_eos2 first replays the random draws of V0 of test_cf_eos (burn_v0, no output) so that V4 uses the round-1 draws; old class, old uniform, closed and M5 run on the same draw (round 1 had a second pass with different draws for uniform).
+R2b EOS: "V_l" of the end state is taken as the end VF (cell volume 1); "healthy" = ierr=0 in the compared methods; "mild" = x_l,x_g<=1e2 and dt/tau<=1e4 (added for the fault table).
+R2d: the "fixed-V temperature change / (heat/C_v)" check is reported as max dT_k(fixed V)/dT_k(CF) (|dT_CF|>1e-3 K) and dT_k(CF)*C_vk/(heat received by phase k); fixed-V change from cf_closed with a=1/C_v, d=1/C_v, b=c=0 on the restored state (identical to the heat/C_v by construction).
+R2d: N_sub: restore M at the start of every sub-step, face heats summed over sub-steps; energy checked against the summed face heats; (c) N_sub=1 repeats (b).
+R2d on V3: reference = ref(1e5) of the same 56 cases; deviation, excess ([300,350] K), energy and |pl-pg|/p reported.
+R2b nets: methods CFC (8), CF0C (9) = cf_closed with a=1/C_vl, d=1/C_vg, b=c=0, detS=a*d, rates Hs/dt, same caps/owners; face heats use the means of cf_closed.
+R2b nets: extra diagnostic methods CFCB (10), CF0CB (11) (not in the spec): as CFC/CF0C with dU_T = dU_Bl - C_l(T_l1-T_l0) if C_l<=C_g else C_g(T_g1-T_g0) - dU_Bg; added because dU_T=dt*r_T*(T_lm-T_gm) fails in T4 and spoils R2c.
+R2c: statistics over interfacial-interfacial faces with an owner: cap binds when H<H^F; HB = sum (H^F-H)|T_nb-<T_k>| / sum H^F|T_nb-<T_k>|; <T_k> is the mean of the owner (cf_closed Tm), T_nb the receiver start temperature; accumulated over all steps and runs of the row.
+R2c: T3 D grid is {1e-4,1e-3,1e-2,1e-1} (round-1 grid plus 0.1); T3 and T1 have no interfacial-interfacial face; T2 N grid {1,2,4,8} as round 1.
+R2c: T5 budget counts T1, T2 and T3 runs (195 per method); round 1 counted T1 and T3.
+R2c T4: excess/range = excess over (max-min) of the two-ring start-temperature window of the cell; energy per step.
+T4 |CFc-CF(r1)| after one step is 42 (dim2) and 21 (dim3): not within the 1e-9 expected; the T1-T3 comparison is 5.4e-10 at most (verdict uses T1-T3).
+Stray .mod check after the builds: empty.

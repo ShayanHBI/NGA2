@@ -1,0 +1,25 @@
+# Spec: does the NGA2 outer-flow fit overestimate a and u_s on the stored drops? (Python, `python dropfit.py`)
+Read-only sources: ~/Repositories/NGA2/src/amrmpsolvers/heat_rate_tools.f90 (lr_fit, lr_un, lr_inv_ell, lr_L, lr_deff), interface_heat_rate.f90 get_heat_rate l.20-176 (samples, ui, n, xI, dg, nu_g, Pr), examples/gas_over_liq_drop/src/simulation.f90 (mu_g l.849-860, get_viscosities l.244, layer_stats l.1616). 2D predecessor: ~/Desktop/relaxation_framework/drivers/gas_supply/modflux/{fitdiag.py,RESULTS.md}. Never write in ~/Repositories or ~/Desktop. Work in this directory. Env: source ~/venv/combustion/bin/activate.
+
+## 1. Data: checkpoints ~/Repositories/NGA2/examples/gas_over_liq_drop/restart/<case>/<time>/Level_<finest>
+AMReX MultiFabs (NAME_H, NAME_D_00000; each FAB in the D file has an ASCII header line with its own box, ghosts included, then Fortran-order doubles; offsets in NAME_H). VF, PLIC (nx,ny,nz,d; plane n.x=d, raw normal), CL, CG, U,V,W (FACE velocities), Q (Q2=(1-VF)rho_g, Q5=vapor). Take valid cells only. Quarter domain: mirror at y=0 and z=0 (V, W change sign at their mirror). Get dx and xlo from the case's plotfile Header or input (Domain length 12.8 D, finest dx = D/10 or D/25) and check them with CG of pure gas cells (= cell centre).
+Cases: Re100_cpd10_res_cfm, Re100_cpd25_res_cfm, Re1000_cpd10_mod_cfm, Re1000_cpd10_res_cfm, Re1000_cpd25_mod_cfm, Re10000_cpd10_mod_cfm, Re10000_cpd10_res_cfm; times 1.5e-4 to 3.5e-4 (five checkpoints each).
+D=1e-3, free stream 58.08 m/s; mu_g=rhoG1*Uinf*D/Re with the free-stream density. Drop centroid and velocity from the liquid mass; U_rel = free stream minus drop velocity. theta = angle from the front stagnation point about the centroid. R = volume-equivalent radius; report the aspect ratio.
+
+## 2. Fit, literal copy of lr_fit (dim 3, five unknowns)
+Interfacial cells: valid PLIC plane. n, xI, dg as get_heat_rate; kappa = 2/R (sum of the curvatures of a sphere is 2/R) unless you can get the solver's; samples = all faces within 4 cells with both cells pure gas (VF<VFlo), cut 0<eta<=2.5dx, |s|<=2.5dx; ui = mean of the two face velocities per direction. Outputs us, a=max(0,tr Lambda), and 1/ell (lr_inv_ell with the cell's nu_g, Pr as in the code).
+VALIDATION (must pass before going on): Sigma-weighted mean of 2dg/ell over the cells of the valid quarter domain, for Re10000_cpd10_mod_cfm, against column "Mean 2dg/ell" of monitor/Re10000_cpd10_mod_cfm_heatstep at the checkpoint times (3.07673 at 3.5e-4). Sigma = plane area / dx^3. Expect agreement within about 2 % (curvature is approximate); also print the fallback fraction. If it is off by more, find the reason.
+
+## 3. Variants
+F0 literal. F1 as F0 with ui = liquid velocity of the drop. F2 laminar profile instead of erf: psi(x)=P(1/3,C x^3), C=Gamma(4/3)^3, x=eta/lu, 1/lu=max(0.928 sqrt(a/nu_g), 0.332 sqrt(us/(nu_g L))), L=R, iterated with relaxation; frame of the liquid; samples 0-2.5dx. F3 = F2 with samples 1.5<eta<=3.5 dx (|s|<=2.5dx, no 4-cell limit). F4 = F3 with the radial decay of the potential flow round a sphere instead of 1/(1+eta/R): h(eta)=(2/3)(1+R^3/(2 rho^3)), rho=R+eta.
+General form for all: u_t=(us+Lambda s) h(eta) psi(eta), u_n=-tr(Lambda) (R/rho^2) int_0^eta (rho'/1) h psi d eta', which for h=R/rho gives main eq. (192), -trL/(1+eta/R)^2 int psi (check this numerically against lr_un). F5 = F0 with h of F4 (erf, 0-2.5dx).
+Report nonconverged iterations and fallbacks per variant.
+
+## 4. Synthetic flow with known answer
+On the stored cell geometry (same cells, planes, faces; kappa, R as above) replace the face velocities by an exact flow round a sphere at rest: u_theta=(3/2)U sin(theta) h(eta) psi(eta/lu(theta)), h of F4, u_r from continuity (axisymmetric stream function, tabulated finely), lu from the formula of F2 with a=(6U/D)cos(theta), us=1.5 U sin(theta). Known: us=1.5U sin(theta), a=6U cos(theta)/D (D=2R). Use theta<80 deg. Also with the faces of the interfacial cells slowed to 0.25 (ui changes; pure faces unchanged) so that the effect of the frame shows. Apply F0-F5 for the geometry of the 10- and 25-cell runs, at nu of Re 100, 1000, 10^4 (25 cells: 100, 1000).
+
+## 5. Output (results.txt, results.csv; checks.txt)
+Per case and variant, area-weighted in angle bins 0-30, 30-60, 60-90, 90-120, 120-180 (bins beyond 90: only us, 1/ell): ratios us/(1.5 U_rel sin theta) and a/(6 U_rel cos theta/(2R)) as ratio of the means, and mean 1/ell*D; mean and rms over the five times. Then 1/ell of the 10-cell runs over that of the 25-cell run at the same Re, for each variant and bin, and F0 over F3 and F4 within each run.
+Same table for the synthetic flow, where the ratios are exact errors.
+For the raw flow, independent of any fit: tangential gas speed over 1.5 U_rel sin(theta) against eta/D (bins of 0.04 D up to 0.4 D) for the angle bins 15-45 and 45-75, cells of pure gas, all cases; next to it the potential flow h(eta) and h*psi.
+Aim at about one minute per run (8 processes, one thread each); cache the read data. Do not tune anything to improve agreement; report failures as numbers.

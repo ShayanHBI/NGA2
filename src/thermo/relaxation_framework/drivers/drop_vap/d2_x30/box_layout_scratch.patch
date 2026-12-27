@@ -1,0 +1,56 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/amrbase/amrex_wrapper.cpp	2026-11-12 19:08:41
++++ src/amrbase/amrex_wrapper.cpp	2026-12-27 10:41:44
+@@ -2,6 +2,8 @@
+ // C++ bridge between NGA2 Fortran and AMReX C++
+ // Provides amrcore_* and amrmfab_* functions callable from Fortran
+ 
++#include <cstdlib>
++#include <cmath>
+ #include <AMReX_BoxArray.H>
+ #include <AMReX_DistributionMapping.H>
+ #include <AMReX_AmrCore.H>
+@@ -85,6 +87,24 @@
+   //   cost_strategy: 0 = SFC (default), 1 = KnapSack
+   amrex::DistributionMapping
+   MakeDistributionMap(int lev, amrex::BoxArray const &ba) override {
++    // Scratch only: boxes weighted by the cells near a sphere of radius DRP_R [m] about the origin
++    if (const char *rs = std::getenv("DRP_R")) {
++      const double R = std::atof(rs);
++      const auto dx = Geom(lev).CellSizeArray();
++      amrex::Vector<amrex::Real> c(ba.size(), 0.0);
++      for (int n = 0; n < ba.size(); ++n) {
++        const amrex::Box b = ba[n];
++        double w = 0.03 * static_cast<double>(b.numPts());
++        if (lev == maxLevel()) for (int k = b.smallEnd(2); k <= b.bigEnd(2); ++k)
++          for (int j = b.smallEnd(1); j <= b.bigEnd(1); ++j)
++            for (int ii = b.smallEnd(0); ii <= b.bigEnd(0); ++ii) {
++              const double x = (ii + 0.5) * dx[0], y = (j + 0.5) * dx[1], z = (k + 0.5) * dx[2];
++              if (std::abs(std::sqrt(x * x + y * y + z * z) - R) < 1.5 * dx[0]) w += 1.0;
++            }
++        c[n] = w;
++      }
++      return amrex::DistributionMapping::makeKnapSack(c);
++    }
+     if (on_cost_dispatch && owner) {
+       int nboxes = static_cast<int>(ba.size());
+       amrex::Vector<amrex::Real> costs(nboxes, 1.0);
+@@ -107,7 +127,8 @@
+   // Needed by amrcore_read_grids to build levels from checkpoint
+   void BuildLevelFromScratch(int lev, amrex::Real time,
+                              const amrex::BoxArray &ba,
+-                             const amrex::DistributionMapping &dm) {
++                             const amrex::DistributionMapping &dm_in) {
++    const amrex::DistributionMapping dm = std::getenv("DRP_R") ? MakeDistributionMap(lev, ba) : dm_in;
+     SetBoxArray(lev, ba);
+     SetDistributionMap(lev, dm);
+     MakeNewLevelFromScratch(lev, time, ba, dm);
+--- /Users/shayanhbi/Repositories/NGA2/examples/drop_vap/src/simulation.f90	2026-12-23 08:38:30
++++ examples/drop_vap/src/simulation.f90	2026-12-27 10:17:38
+@@ -656,6 +656,7 @@
+          if (ndim.eq.2) amr%nz=1
+          call param_read('Max level',amr%maxlvl)
+          call param_read('AMReX blocking factor',amr%nbloc,default=8)
++         call param_read('AMReX max grid size',amr%nmax,default=32)
+          amr%xlo=0.0_WP; amr%xhi=L
+          amr%ylo=0.0_WP; amr%yhi=L
+          amr%zlo=0.0_WP; amr%zhi=L

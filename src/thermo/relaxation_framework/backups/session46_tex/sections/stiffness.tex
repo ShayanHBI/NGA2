@@ -1,0 +1,305 @@
+\section{Response of the forces to the transfers}\label{sec_linear}
+% RESTRUCTURE 2026-12-18 (session 4): stiffness part of the former linear.tex; Newton iteration and elimination moved to maxent.tex
+The instantaneous and the finite-rate relaxation both need the response of the forces to the transfers, the curvature
+of the entropy about its maximum. This section gives the stiffness matrices of the phases and the strict concavity of
+$S$, their form in the transfer coordinates and in the force differences $\hat{\bm{F}}$, the stiffnesses of the transfers
+with the faster forces held, the entries of the stiffness matrix for the liquid and the ideal-gas mixture, and their
+behavior for a dilute vapor.
+
+\subsection{Stiffness of the phases and concavity}\label{sec_concavity}
+The stiffness matrix of phase $k$ is the Hessian of $-S_k$,
+\begin{equation}\label{stiffness}
+\bm{K}_k\equiv-\frac{\partial\bm{y}_k}{\partial\bm{x}_k},
+\end{equation}
+symmetric by definition and positive semi-definite where $S_k$ is concave; its entries are reciprocal capacities. With
+$d\bm{y}_l=-\bm{K}_l\,d\bm{x}_l$, $d\bm{y}_g=-\bm{K}_g\,d\bm{x}_g=\bm{K}_g\bm{A}\,d\bm{x}_l$ and $\bm{A}$ constant, differentiating
+\eqref{F_sigma} gives
+\begin{equation}\label{K_sum}
+d\bm{F}=-\bm{K}\,d\bm{x}_l,\qquad \bm{K}\equiv\bm{K}_l+\bm{A}^T\bm{K}_g\bm{A}=-\frac{\partial^2S}{\partial\bm{x}_l^2},
+\end{equation}
+with $\bm{K}=\bm{K}_l+\bm{K}_g$ for $p_j=0$.
+
+\emph{Definiteness of the stiffness matrices.} The entropy of the liquid is extensive, $S_l(\lambda\bm{x}_l)=\lambda S_l(\bm{x}_l)$
+for $\lambda>0$. Differentiating with respect to $\bm{x}_l$ gives $\bm{y}_l(\lambda\bm{x}_l)=\bm{y}_l(\bm{x}_l)$, and
+differentiating this with respect to $\lambda$ at $\lambda=1$ gives $\bm{K}_l\bm{x}_l=0$: $\bm{K}_l$ is singular, with null
+vector $\bm{x}_l$. For a stable equation of state (positive specific heat and isothermal compressibility) the specific
+entropy $s_l(v_l,e_l)$ is strictly concave, $\bm{x}_l$ is the only null direction, and $\bm{K}_l$ is positive
+semi-definite of rank two. The gas entropy is extensive in $[V_g,U_g,m_v,m_a]$, and its $4\times4$ Hessian has the
+single null vector $[V_g,U_g,m_v,m_a]^T$. $\bm{K}_g$ is the leading $3\times3$ block of this Hessian, since the air is not
+exchanged. If $m_a>0$ it is positive definite: a vector $\bm{z}\neq0$ with $\bm{z}^T\bm{K}_g\bm{z}=0$, extended by a zero
+$m_a$ entry, would be a null direction of the full Hessian not parallel to $[V_g,U_g,m_v,m_a]^T$. Since $\bm{A}$ is
+invertible, for $\bm{z}\neq0$
+\begin{equation}
+\bm{z}^T\bm{K}\bm{z}=\bm{z}^T\bm{K}_l\bm{z}+(\bm{A}\bm{z})^T\bm{K}_g(\bm{A}\bm{z})>0 ,
+\end{equation}
+so $\bm{K}$ is positive definite at every state: $S$ is strictly concave in $\bm{x}_l$, and $\bm{F}=0$ has at most one
+solution, the unique maximum of Section~\ref{sec_entmax}. For a gas of pure vapor ($m_a=0$), $\bm{K}_g$ is
+singular with null vector $\bm{x}_g$, and $\bm{K}$ remains positive definite unless $\bm{x}_l$ is parallel to
+$\bm{A}^{-1}\bm{x}_g$, i.e.\ unless the two phases have the same specific state.
+
+\subsection{Stiffness in the transfer coordinates}\label{sec_transfer_K}
+Multiplying \eqref{K_sum} by the constant $\bm{D}^T$ of \eqref{x_rot},
+\begin{equation}\label{df_rot}
+d\bm{F}=-\bm{K}\,d\bm{x}_l,\qquad d\tilde{\bm{F}}=\bm{D}^Td\bm{F}=-\tilde{\bm{K}}\,d\tilde{\bm{x}}_l,\qquad \tilde{\bm{K}}\equiv\bm{D}^T\bm{K}\bm{D} .
+\end{equation}
+$\tilde{\bm{K}}=-\partial^2S/\partial\tilde{\bm{x}}_l^2$ is the stiffness matrix in the transfer coordinates. It is symmetric
+because $\bm{K}$ is, and positive definite: for $\bm{z}\neq0$, $\bm{D}\bm{z}\neq0$ and
+$\bm{z}^T\tilde{\bm{K}}\bm{z}=(\bm{D}\bm{z})^T\bm{K}(\bm{D}\bm{z})>0$.
+
+\subsection{Stiffness matrix of the forces}\label{sec_Kforces}
+The rate law \eqref{rate_law} is written in the differences $\hat{\bm{F}}$, as is the relaxation in the literature,
+e.g.~\cite{Pelanti2022}, rather than in the entropy forces $\tilde{\bm{F}}$. With the intensive variables of each phase, $\bm{z}_l=[p_l,T_l,\hat{\mu}_l]^T$ and
+$\bm{z}_g=[p_g,T_g,\hat{\mu}_v]^T$,
+\begin{equation}\label{Fhat_def}
+\hat{\bm{F}}=\bm{L}\,\Delta\bm{z},\qquad \Delta\bm{z}\equiv\bm{z}_l-\bm{z}_g-[p_j,\,0,\,0]^T,\qquad
+\bm{L}\equiv\begin{bmatrix}1&0&0\\0&1&0\\-v_l&s_l&1\end{bmatrix},
+\end{equation}
+by \eqref{mulg}: $\Delta\bm{z}$ holds the differences of pressure, temperature and chemical potential, and $\hat{F}_C$ adds to
+$\hat{\mu}_l-\hat{\mu}_v$ the terms $-v_l\hat{F}_M+s_l\hat{F}_T$.
+\emph{Intensive variables from the potentials.} Inverting \eqref{potentials}, $p_k=y_{k,1}/y_{k,2}$, $T_k=1/y_{k,2}$ and
+$\hat{\mu}_k=-y_{k,3}/y_{k,2}$. Differentiating, and using $1/y_{k,2}=T_k$, $y_{k,1}/y_{k,2}^2=p_kT_k$ and
+$y_{k,3}/y_{k,2}^2=-\hat{\mu}_kT_k$,
+\begin{equation}
+\begin{gathered}
+dp_k=T_k\,dy_{k,1}-p_kT_k\,dy_{k,2},\qquad dT_k=-T_k^2\,dy_{k,2},\\
+d\hat{\mu}_k=-\hat{\mu}_kT_k\,dy_{k,2}-T_k\,dy_{k,3},
+\end{gathered}
+\end{equation}
+or
+\begin{equation}\label{dz_dy}
+d\bm{z}_k=\bm{G}_k\,d\bm{y}_k,\qquad
+\bm{G}_k\equiv\frac{\partial\bm{z}_k}{\partial\bm{y}_k}=T_k\begin{bmatrix}1&-p_k&0\\0&-T_k&0\\0&-\hat{\mu}_k&-1\end{bmatrix}.
+\end{equation}
+
+\emph{Force.} With $d\bm{y}_l=-\bm{K}_l\,d\bm{x}_l$, $d\bm{y}_g=\bm{K}_g\bm{A}\,d\bm{x}_l$ and $p_j$ constant, differentiating
+\eqref{Fhat_def} with the product rule, $d\hat{\bm{F}}=\bm{L}\,d\Delta\bm{z}+d\bm{L}\,\Delta\bm{z}$, where
+$d\bm{L}\,\Delta\bm{z}=[0,\,0,\,-\hat{F}_M\,dv_l+\hat{F}_T\,ds_l]^T$. Substituting \eqref{dz_dy} and \eqref{dx_rot},
+\begin{equation}\label{dFhat}
+\begin{gathered}
+d\hat{\bm{F}}=\bm{L}(\bm{G}_l\,d\bm{y}_l-\bm{G}_g\,d\bm{y}_g)+d\bm{L}\,\Delta\bm{z}=-\bm{\mathcal{K}}\,d\tilde{\bm{x}}_l,\\
+\bm{\mathcal{K}}\equiv-\frac{\partial\hat{\bm{F}}}{\partial\bm{x}_l}\bm{D}=\bm{L}(\bm{G}_l\bm{K}_l+\bm{G}_g\bm{K}_g\bm{A})\bm{D}+\bm{\mathcal{K}}^F,\\
+\mathcal{K}^F_{ab}\equiv\delta_{aC}\Bigl(\hat{F}_M\frac{\partial v_l}{\partial\tilde{x}_{l,b}}-\hat{F}_T\frac{\partial s_l}{\partial\tilde{x}_{l,b}}\Bigr).
+\end{gathered}
+\end{equation}
+$\bm{\mathcal{K}}^F$ has only a chemical row and vanishes where $\hat{F}_M=\hat{F}_T=0$.
+$\bm{\mathcal{K}}$ is the $3\times3$ stiffness matrix of the forces: $\mathcal{K}_{ab}$ is the decrease of force
+$a\in\{M,T,C\}$ per unit of transfer $b\in\{M,T,C\}$, with the other two transfers fixed. Unlike $\tilde{\bm{K}}$ it is not
+symmetric, because $\bm{G}_k\neq\bm{I}$.
+
+\emph{Relation of the stiffness matrices.} Differentiating $\tilde{\bm{F}}=\bm{C}\hat{\bm{F}}$ with the product rule and using
+\eqref{df_rot} and \eqref{dFhat},
+\begin{equation}\label{J_rel}
+\tilde{K}_{ab}=\sum_cC_{ac}\,\mathcal{K}_{cb}-\sum_c\frac{\partial C_{ac}}{\partial\tilde{x}_{l,b}}\,\hat{F}_c .
+\end{equation}
+At equilibrium $\hat{\bm{F}}=0$, so
+\begin{equation}\label{K_eq}
+\bm{\mathcal{K}}=\bm{C}^{-1}\tilde{\bm{K}}\qquad\text{where }\hat{\bm{F}}=0 .
+\end{equation}
+
+\subsection{Stiffnesses with the faster transfers held}\label{sec_stiff}
+Each transfer has a stiffness under the constraints of its stage: the decrease of its force per unit of its transfer,
+with the transfers that are slower inactive and those that are faster adjusting to hold their forces fixed. In
+components, \eqref{dFhat} is
+\begin{equation}\label{dFhat_rows}
+\begin{aligned}
+-d\hat{F}_M&=\mathcal{K}_{MM}\,d\tilde{V}_l+\mathcal{K}_{MT}\,d\tilde{U}_l+\mathcal{K}_{MC}\,d\tilde{m}_l,\\
+-d\hat{F}_T&=\mathcal{K}_{TM}\,d\tilde{V}_l+\mathcal{K}_{TT}\,d\tilde{U}_l+\mathcal{K}_{TC}\,d\tilde{m}_l,\\
+-d\hat{F}_C&=\mathcal{K}_{CM}\,d\tilde{V}_l+\mathcal{K}_{CT}\,d\tilde{U}_l+\mathcal{K}_{CC}\,d\tilde{m}_l .
+\end{aligned}
+\end{equation}
+The stiffness of each stage follows from these rows by holding the faster forces.
+
+\emph{Mechanical stage.} Only volume is transferred, with its work along $\bm{d}_M$, at fixed masses and with no heat:
+$d\tilde{U}_l=d\tilde{m}_l=0$. ($\tilde{U}_l$ is the heat, not the energy: the energies still change,
+$dU_l=-p_I\,d\tilde{V}_l$ and $dU_g=(p_I-p_j)\,d\tilde{V}_l$.) The first row of \eqref{dFhat_rows} gives
+\begin{equation}\label{stiffness_mech}
+\Bigl(\frac{\partial\hat{F}_M}{\partial\tilde{V}_l}\Bigr)_{\tilde{U}_l,\tilde{m}_l}=-\mathcal{K}_{MM}.
+\end{equation}
+Expanding the liquid lowers $p_l$ and raises $p_g$, so $\mathcal{K}_{MM}>0$ is expected; the sign is proven at
+equilibrium below.
+
+\emph{Thermal stage.} Heat $d\tilde{U}_l$ is transferred at fixed masses, $d\tilde{m}_l=0$, and the pressure equilibrium
+reached by the mechanical stage is held, $d\hat{F}_M=0$. The first row of \eqref{dFhat_rows} then gives the volume the
+phases must exchange to keep their pressures in equilibrium,
+\begin{equation}
+d\tilde{V}_l=-\frac{\mathcal{K}_{MT}}{\mathcal{K}_{MM}}\,d\tilde{U}_l,
+\end{equation}
+and substituting into the second row,
+\begin{equation}\label{stiffness_therm}
+-d\hat{F}_T=\Bigl(\mathcal{K}_{TT}-\frac{\mathcal{K}_{TM}\mathcal{K}_{MT}}{\mathcal{K}_{MM}}\Bigr)d\tilde{U}_l=\mathcal{S}_T\,d\tilde{U}_l,\qquad
+\Bigl(\frac{\partial\hat{F}_T}{\partial\tilde{U}_l}\Bigr)_{\hat{F}_M,\tilde{m}_l}=-\mathcal{S}_T .
+\end{equation}
+Heat given by the liquid lowers $T_l$ and raises $T_g$, so $\mathcal{S}_T>0$ is expected.
+
+\emph{Chemical stage.} Mass $d\tilde{m}_l$ is transferred, and the pressure and temperature equilibria are held,
+$d\hat{F}_M=d\hat{F}_T=0$. The first row of \eqref{dFhat_rows} with $d\hat{F}_M=0$ gives
+\begin{equation}\label{dV_hold}
+d\tilde{V}_l=-\frac{\mathcal{K}_{MT}\,d\tilde{U}_l+\mathcal{K}_{MC}\,d\tilde{m}_l}{\mathcal{K}_{MM}},
+\end{equation}
+and substituting it into the second and third rows,
+\begin{equation}
+-d\hat{F}_T=\mathcal{S}_T\,d\tilde{U}_l+\mathcal{K}'_{TC}\,d\tilde{m}_l,\qquad -d\hat{F}_C=\mathcal{K}'_{CT}\,d\tilde{U}_l+\mathcal{K}'_{CC}\,d\tilde{m}_l,
+\end{equation}
+with, for $a,b\in\{T,C\}$,
+\begin{equation}\label{Kprime}
+\mathcal{K}'_{ab}\equiv\mathcal{K}_{ab}-\frac{\mathcal{K}_{aM}\mathcal{K}_{Mb}}{\mathcal{K}_{MM}},\qquad \mathcal{K}'_{TT}=\mathcal{S}_T .
+\end{equation}
+Holding $d\hat{F}_T=0$ in the first gives the heat that must accompany the mass
+to keep the temperatures in equilibrium,
+\begin{equation}\label{dE_hold}
+d\tilde{U}_l=-\frac{\mathcal{K}'_{TC}}{\mathcal{S}_T}\,d\tilde{m}_l,
+\end{equation}
+and substituting into the second,
+\begin{equation}\label{stiffness_chem}
+-d\hat{F}_C=\Bigl(\mathcal{K}'_{CC}-\frac{\mathcal{K}'_{CT}\mathcal{K}'_{TC}}{\mathcal{S}_T}\Bigr)d\tilde{m}_l=\mathcal{S}_C\,d\tilde{m}_l,\qquad
+\Bigl(\frac{\partial\hat{F}_C}{\partial\tilde{m}_l}\Bigr)_{\hat{F}_M,\hat{F}_T}=-\mathcal{S}_C .
+\end{equation}
+Mass given by the liquid raises $\hat{\mu}_v$ relative to $\hat{\mu}_l$, so $\mathcal{S}_C>0$ is expected.
+$\mathcal{S}_T$ is the Schur complement of $\mathcal{K}_{MM}$ in the leading $2\times2$ block of $\bm{\mathcal{K}}$, and
+$\mathcal{S}_C$ the Schur complement of the leading $2\times2$ block in $\bm{\mathcal{K}}$.
+
+\emph{Independence of the direction of the mass.} Replacing $\bm{d}_C$ by $\bm{d}_C+a\,\bm{d}_M+b\,\bm{d}_T$ replaces the third
+column of $\bm{\mathcal{K}}$ by itself plus $a$ times the first and $b$ times the second, and leaves $\hat{\bm{F}}$ unchanged.
+By \eqref{Kprime} this changes $\mathcal{K}'_{aC}$ into $\mathcal{K}'_{aC}+b\,\mathcal{K}'_{aT}$ for $a\in\{T,C\}$, and by
+\eqref{stiffness_chem} $\mathcal{S}_C$ into
+\begin{equation}
+\mathcal{K}'_{CC}+b\,\mathcal{K}'_{CT}-\frac{\mathcal{K}'_{CT}(\mathcal{K}'_{TC}+b\,\mathcal{S}_T)}{\mathcal{S}_T}=\mathcal{S}_C .
+\end{equation}
+The stiffness of the chemical stage, and with it $\delta\tilde{m}_l$, does not depend on the direction assigned to the
+mass. The accompanying $d\tilde{V}_l$ and $d\tilde{U}_l$ change by $-a\,d\tilde{m}_l$ and $-b\,d\tilde{m}_l$, which leaves
+$d\bm{x}_l=\bm{D}\,d\tilde{\bm{x}}_l$ unchanged, as it must: a mass $d\tilde{m}_l$ with $\hat{F}_M$ and $\hat{F}_T$ held fixes
+$dm_l$ and leaves two conditions for $dV_l$ and $dU_l$.
+
+\emph{Positivity.} At equilibrium, by \eqref{K_eq} with $\bm{C}=\mathrm{diag}(1/T,1/T^2,1/T)$, the rows of
+$\bm{\mathcal{K}}$ are those of $\tilde{\bm{K}}$ scaled by $T$, $T^2$ and $T$. A Schur complement of a matrix with scaled
+rows is the Schur complement of the unscaled matrix, scaled by the factors of its own rows, so
+\begin{equation}\label{pivot_K}
+\begin{gathered}
+\mathcal{K}_{MM}=T\,\tilde{K}_{MM},\qquad
+\mathcal{S}_T=T^2\,\frac{\tilde{K}_{MM}\tilde{K}_{TT}-\tilde{K}_{MT}\tilde{K}_{TM}}{\tilde{K}_{MM}},\\
+\mathcal{S}_C=T\,\frac{\det\tilde{\bm{K}}}{\tilde{K}_{MM}\tilde{K}_{TT}-\tilde{K}_{MT}\tilde{K}_{TM}} .
+\end{gathered}
+\end{equation}
+The ratios of consecutive leading principal minors of the positive definite $\tilde{\bm{K}}$ are positive, so the three
+stiffnesses are positive at equilibrium, and by continuity near it. Away from equilibrium $\mathcal{K}_{MM}$ depends on
+$p_I$ and can be negative (Section~\ref{sec_seq}).
+
+\subsection{Entries of the stiffness matrix}\label{sec_entries}
+By \eqref{dFhat}, column $b\in\{M,T,C\}$ of $\bm{\mathcal{K}}$ is the
+decrease of $\hat{\bm{F}}$ per unit transfer along $\bm{d}_b$, for which the liquid changes by $d\bm{x}_l=\bm{d}_b$ and the gas
+by $d\bm{x}_g=-\bm{A}\bm{d}_b$:
+\begin{equation}\label{dirs_lg}
+\begin{array}{lll}
+ & d\bm{x}_l=[dV_l,\,dU_l,\,dm_l]^T & d\bm{x}_g=[dV_g,\,dU_g,\,dm_v]^T\\[2pt]
+b=M: & [1,\,-p_I,\,0]^T & [-1,\,p_I-p_j,\,0]^T\\
+b=T: & [0,\,-1,\,0]^T & [0,\,1,\,0]^T\\
+b=C: & [-v_l,\,-e_l,\,-1]^T & [v_l,\,e_l+p_jv_l,\,1]^T
+\end{array}
+\end{equation}
+per unit $\delta\tilde{V}_l$, $\delta\tilde{U}_l$ and $\delta\tilde{m}_l$, respectively. Write $\partial_b$ for the derivative
+along $\bm{d}_b$ with the other two transfer coordinates fixed,
+\begin{equation}
+\partial_M\equiv\Bigl(\frac{\partial}{\partial\tilde{V}_l}\Bigr)_{\tilde{U}_l,\tilde{m}_l},\qquad
+\partial_T\equiv\Bigl(\frac{\partial}{\partial\tilde{U}_l}\Bigr)_{\tilde{V}_l,\tilde{m}_l},\qquad
+\partial_C\equiv\Bigl(\frac{\partial}{\partial\tilde{m}_l}\Bigr)_{\tilde{V}_l,\tilde{U}_l}.
+\end{equation}
+By the definition of $\hat{\mu}_{l|g}$ in \eqref{Fhat_vec} and $de_l=T_l\,ds_l-p_l\,dv_l$ by \eqref{first_thermo_law},
+$d\hat{\mu}_{l|g}=v_l\,dp_g-s_l\,dT_g+\hat{F}_T\,ds_l-\hat{F}_M\,dv_l$. By \eqref{Fhat_vec}, the entries of $\bm{\mathcal{K}}$ are then
+\begin{equation}\label{J_cols}
+\begin{gathered}
+\mathcal{K}_{Mb}=\partial_bp_g-\partial_bp_l,\qquad \mathcal{K}_{Tb}=\partial_bT_g-\partial_bT_l,\\
+\mathcal{K}_{Cb}=\partial_b\hat{\mu}_v-v_l\,\partial_bp_g+s_l\,\partial_bT_g+\hat{F}_M\,\partial_bv_l-\hat{F}_T\,\partial_bs_l ,
+\end{gathered}
+\end{equation}
+the last equal to \eqref{dFhat} with \eqref{dz_dy}.
+
+\emph{Phase at fixed mass.} The Gr\"uneisen coefficient, the specific heat at constant volume and the isentropic bulk
+modulus are
+\begin{equation}
+\Gamma\equiv v\Bigl(\frac{\partial p}{\partial e}\Bigr)_v,\qquad c_v\equiv\Bigl(\frac{\partial e}{\partial T}\Bigr)_v,\qquad K_s\equiv-v\Bigl(\frac{\partial p}{\partial v}\Bigr)_s .
+\end{equation}
+By \eqref{first_thermo_law}, $(\partial e/\partial s)_v=T$ and $(\partial s/\partial v)_e=p/T$, and the Maxwell relation
+$(\partial T/\partial v)_s=-(\partial p/\partial s)_v$ holds. Hence $(\partial p/\partial s)_v=(\partial p/\partial e)_v(\partial e/\partial s)_v=\Gamma T/v$,
+$(\partial T/\partial s)_v=T/c_v$, and
+\begin{equation}
+\begin{gathered}
+\Bigl(\frac{\partial p}{\partial v}\Bigr)_e=\Bigl(\frac{\partial p}{\partial v}\Bigr)_s+\Bigl(\frac{\partial p}{\partial s}\Bigr)_v\Bigl(\frac{\partial s}{\partial v}\Bigr)_e=\frac{\Gamma p-K_s}{v},\\
+\Bigl(\frac{\partial T}{\partial v}\Bigr)_e=\Bigl(\frac{\partial T}{\partial v}\Bigr)_s+\Bigl(\frac{\partial T}{\partial s}\Bigr)_v\Bigl(\frac{\partial s}{\partial v}\Bigr)_e=\frac{p}{c_v}-\frac{\Gamma T}{v}.
+\end{gathered}
+\end{equation}
+At fixed mass $v=V/m$ and $e=U/m$, so with the heat capacity $C_v\equiv mc_v$ and \eqref{dh_dg},
+\begin{equation}\label{dz_fixed_m}
+\begin{gathered}
+dp=\frac{(\Gamma p-K_s)\,dV+\Gamma\,dU}{V},\qquad dT=\Bigl(\frac{p}{C_v}-\frac{\Gamma T}{V}\Bigr)dV+\frac{dU}{C_v},\\
+dg=v\,dp-s\,dT .
+\end{gathered}
+\end{equation}
+For the gas, \eqref{dz_fixed_m} holds at fixed composition with the mixture coefficients $\Gamma_g$, $K_{s,g}$ and
+$C_{v,g}$. At fixed composition $x_v=p_v/p_g$ is fixed, so $\hat{\mu}_v=g_v(p_v,T_g)$ changes by
+$d\hat{\mu}_v=\bar{v}_v\,dp_g-\bar{s}_v\,dT_g$, with $\bar{v}_v\equiv v_v(p_v,T_g)\,x_v=R_vT_g/p_g$ and $\bar{s}_v\equiv s_v(p_v,T_g)$.
+
+\emph{Liquid mass.} The intensive state of a phase does not change when $V$, $U$ and $m$ are scaled together, so its
+derivative with respect to $m$ is $-v$ times that with respect to $V$ minus $e$ times that with respect to $U$, and a
+change $(dV_l,dU_l,dm_l)$ of the liquid changes its intensive variables $z\in\{p_l,T_l\}$ by
+\begin{equation}\label{dz_mass_l}
+dz=\frac{\partial z}{\partial V_l}\,(dV_l-v_l\,dm_l)+\frac{\partial z}{\partial U_l}\,(dU_l-e_l\,dm_l),
+\end{equation}
+with the coefficients of \eqref{dz_fixed_m}. Along $\bm{d}_C$, $dV_l-v_l\,dm_l=dU_l-e_l\,dm_l=0$: mass leaving at the
+liquid state leaves the liquid unchanged. $\hat{\mu}_l=g_l(p_l,T_l)$ changes by $v_l\,dp_l-s_l\,dT_l$ in every case. At
+fixed mass, $dv_l=dV_l/m_l$ and, by \eqref{first_thermo_law}, $T_l\,ds_l=(dU_l+p_l\,dV_l)/m_l$.
+
+\emph{Gas mass.} Along $\bm{d}_C$ the gas receives, per unit $\delta\tilde{m}_l$, the volume $v_l$, the energy $e_l+p_jv_l$
+and a unit mass of vapor, at fixed $m_a$. For the ideal-gas mixture,
+$T_g=(U_g-m_vq_v-m_aq_a)/C_{v,g}$ and $p_g=(m_vR_v+m_aR_a)T_g/V_g$, with the reference energies $q_v$, $q_a$,
+$C_{v,g}=m_vc_{v,v}+m_ac_{v,a}$ and $\Gamma_g=(m_vR_v+m_aR_a)/C_{v,g}$, so
+\begin{equation}\label{dz_mass_g}
+\begin{gathered}
+\Bigl(\frac{\partial T_g}{\partial m_v}\Bigr)_{V_g,U_g,m_a}=-\frac{e_v}{C_{v,g}},\qquad
+\Bigl(\frac{\partial p_g}{\partial m_v}\Bigr)_{V_g,U_g,m_a}=\frac{R_vT_g-\Gamma_ge_v}{V_g},\\
+e_v\equiv c_{v,v}T_g+q_v .
+\end{gathered}
+\end{equation}
+With the vapor mole fraction $x_v=m_vR_v/(m_vR_v+m_aR_a)$, $dp_v=x_v\,dp_g+p_g\,dx_v$ and $dx_v=x_v(1-x_v)\,dm_v/m_v$ at
+fixed $m_a$, so
+\begin{equation}\label{dgv}
+d\hat{\mu}_v=\bar{v}_v\,dp_g-\bar{s}_v\,dT_g+\frac{R_vT_g(1-x_v)}{m_v}\,dm_v .
+\end{equation}
+
+\emph{Entries.} Substituting \eqref{dirs_lg} into \eqref{dz_fixed_m}--\eqref{dgv}: along $\bm{d}_M$,
+\begin{equation}\label{dM_phase}
+\begin{aligned}
+\partial_Mp_l&=-\frac{K_{s,l}+\Gamma_l(p_I-p_l)}{V_l}, &\qquad \partial_MT_l&=\frac{p_l-p_I}{C_{v,l}}-\frac{\Gamma_lT_l}{V_l},\\
+\partial_Mp_g&=\frac{K_{s,g}+\Gamma_g(p_I-p_j-p_g)}{V_g}, &\qquad \partial_MT_g&=\frac{p_I-p_j-p_g}{C_{v,g}}+\frac{\Gamma_gT_g}{V_g};
+\end{aligned}
+\end{equation}
+along $\bm{d}_T$,
+\begin{equation}\label{dT_phase}
+\partial_Tp_l=-\frac{\Gamma_l}{V_l},\qquad \partial_TT_l=-\frac1{C_{v,l}},\qquad \partial_Tp_g=\frac{\Gamma_g}{V_g},\qquad \partial_TT_g=\frac1{C_{v,g}};
+\end{equation}
+along $\bm{d}_C$ the liquid is unchanged, $\partial_Cp_l=\partial_CT_l=0$, and by \eqref{dz_fixed_m} and \eqref{dz_mass_g} with
+$dV_g=v_l$, $dU_g=e_l+p_jv_l$ and $dm_v=1$,
+\begin{equation}\label{dC_phase}
+\begin{gathered}
+\partial_Cp_g=\frac{\Gamma_g\bigl(e_l+(p_g+p_j)v_l-e_v\bigr)-K_{s,g}v_l+R_vT_g}{V_g},\\
+\partial_CT_g=\frac{e_l+(p_g+p_j)v_l-e_v}{C_{v,g}}-\frac{\Gamma_gT_gv_l}{V_g}.
+\end{gathered}
+\end{equation}
+For the chemical potentials,
+\begin{equation}\label{dg_phase}
+\partial_b\hat{\mu}_l=v_l\,\partial_bp_l-s_l\,\partial_bT_l,\qquad \partial_b\hat{\mu}_v=\bar{v}_v\,\partial_bp_g-\bar{s}_v\,\partial_bT_g+\frac{R_vT_g(1-x_v)}{m_v}\,\delta_{bC},
+\end{equation}
+and for the specific state of the liquid, by \eqref{dirs_lg},
+\begin{equation}\label{dvs_phase}
+\begin{gathered}
+\partial_Mv_l=\frac1{m_l},\qquad \partial_Ms_l=\frac{p_l-p_I}{m_lT_l},\qquad \partial_Tv_l=0,\\
+\partial_Ts_l=-\frac1{m_lT_l},\qquad \partial_Cv_l=\partial_Cs_l=0 .
+\end{gathered}
+\end{equation}
+\eqref{J_cols} with \eqref{dM_phase}--\eqref{dvs_phase} gives all entries of $\bm{\mathcal{K}}$ at any state.
+
+\subsection{Dilute vapor}\label{sec_dilute}
+The last term of \eqref{dg_phase}, $R_vT_g(1-x_v)/m_v$, enters $\mathcal{K}_{CC}$ and with it $\mathcal{S}_C$, and is singular as
+$m_v\to0$. The force behaves accordingly: $\hat{F}_C$ contains $-R_vT_g\ln x_v$ through $\hat{\mu}_v$ by \eqref{mu_mix}, so in
+the dilute limit $\hat{F}_C$ is linear in $\ln m_v$, not in $m_v$, and a linearization in $m_v$ holds only over changes of
+$m_v$ small compared with $m_v$ itself. The instantaneous relaxation therefore iterates in $\ln m_v$
+(Section~\ref{sec_seq}), and the finite-rate relaxation bounds the frozen step (Section~\ref{sec_ratelaw}).

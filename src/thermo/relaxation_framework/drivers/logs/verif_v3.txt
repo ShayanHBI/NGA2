@@ -1,0 +1,64 @@
+=== V3 Sirianni & Re (2026) water analogs, t_final=1e-4 s, I={M}, T and C finite, R_T=1e12, R_C=nu literal; Y_v=1-1e-6 (fallback 1e-4, 1e-2); p_j=0
+    errors |a-aref|/|aref| of (VF,p_l,T_l,T_g,Y_v) vs the state-space RK4 reference (2N steps, h*max(R_k S_kk)<=hl, hl=0.05 unless set), N_t equal coupled_relax calls; Y_a=1-Y_v shown as extra
+    p_sat(T) [Pa] at T:   536.0 5.2485E+06  570.0 8.0128E+06  498.0 2.9704E+06  474.0 1.9436E+06  517.0 4.0049E+06  526.0 4.5674E+06
+
+--- V3 case A: VF=0.50 T_l= 536.0 T_g= 570.0 p_l= 5.592E+06 p_g= 7.740E+06 nu= 1.00E+02
+    Y_v used = 1- 1.000E-06   p_sat(T_l)= 5.249E+06 p_sat(T_g)= 8.013E+06   F_hat M=-2.148E+06
+    F_hat T,C = -3.400E+01, 4.531E+05   Dt*R_M*K_MM (R_M=1e4, start state) =  3.858E+09
+    r_T=Dt R_T S_TT =  6.941E+03   r_C=Dt R_C S_CC =  9.228E+04   R_k S_kk max at start  9.228E+08
+    eigenvalues of S R Dt (T,C block, start state):   1.226E+01  9.920E+04   exp(-lambda_min) =  4.75E-06
+    reference: state-space RK4 N=2505566 2N=5011132  h*max(R_k S_kk) seen <=  5.00E-02
+    DAE reference end vs equilibrium: max rel diff of (VF,Q1..Q4,Q8) =   8.02E-08 (class pTg)   8.02E-08 (restore M,T,C tol 1e-13); class ierr 0
+    class pTg vs restore M,T,C equilibrium:   0.00E+00
+    reference N vs 2N rel diff (VF,p_l,T_l,T_g,Y_v,Y_a):   2.52E-14  5.99E-12  1.90E-13  2.38E-13  0.00E+00  3.34E-12
+    reference end (VF,p_l,T_l,T_g,Y_v,Y_a):   5.060569E-01  5.491782E+06  5.393732E+02  5.393732E+02  9.999986E-01  1.350072E-06
+     N_t  ierr      e_VF       e_pl       e_Tl       e_Tg       e_Yv       e_Ya   | orders log2(e(N)/e(2N)) VF pl Tl Tg Yv Ya
+       1    0  1.431E-03  5.568E-02  6.509E-04  2.150E-02  5.093E-08  3.772E-02
+       2    0  1.815E-05  1.113E-03  9.378E-06  7.428E-04  5.257E-10  3.894E-04      6.30   5.64   6.12   4.86   6.60   6.60
+       4    0  1.340E-08  3.598E-07  5.668E-09  4.412E-09  4.983E-13  3.691E-07     10.40  11.60  10.69  17.36  10.04  10.04
+       8    0  9.270E-10  2.487E-08  3.920E-10  3.052E-10  3.442E-14  2.553E-08      3.85   3.85   3.85   3.85   3.86   3.85
+      16    0  1.605E-10  4.295E-09  6.783E-11  5.308E-11  5.995E-15  4.429E-09      2.53   2.53   2.53   2.52   2.52   2.53
+      32    0  4.068E-11  1.014E-09  1.732E-11  1.371E-11  1.665E-15  1.252E-09      1.98   2.08   1.97   1.95   1.85   1.82
+      64    0  1.331E-11  2.933E-10  5.708E-12  4.690E-12  6.661E-16  4.966E-10      1.61   1.79   1.60   1.55   1.32   1.33
+     128    0  5.085E-12  8.598E-11  2.195E-12  1.975E-12  3.331E-16  2.691E-10      1.39   1.77   1.38   1.25   1.00   0.88
+     256    0  2.025E-12  1.476E-12  9.080E-13  9.706E-13  1.110E-16  4.982E-11      1.33   5.86   1.27   1.02   1.58   2.43
+
+--- V3 case B: VF=0.90 T_l= 498.0 T_g= 474.0 p_l= 2.317E+05 p_g= 1.424E+06 nu= 1.00E+03
+    Y_v used = 1- 1.000E-06   p_sat(T_l)= 2.970E+06 p_sat(T_g)= 1.944E+06   F_hat M=-1.193E+06
+    F_hat T,C =  2.400E+01,-2.383E+05   Dt*R_M*K_MM (R_M=1e4, start state) =  2.216E+09
+    r_T=Dt R_T S_TT =  1.559E+05   r_C=Dt R_C S_CC =  1.993E+07   R_k S_kk max at start  1.993E+11
+    eigenvalues of S R Dt (T,C block, start state):   2.407E+02  2.009E+07   exp(-lambda_min) =  2.96-105
+    REFERENCE = equilibrium limit (restore of M,T,C, tol 1e-13): N for the stiff DAE reference would be  3.99E+08 (hl= 5.00E-02); class pTg ierr=0
+    equilibrium (restore_set) vs class pTg: max rel diff of (VF,Q1..Q4,Q8) =   0.00E+00
+    reference end (VF,p_l,T_l,T_g,Y_v,Y_a):   8.977152E-01  2.969276E+06  4.979780E+02  4.979780E+02  9.999995E-01  4.927503E-07
+     N_t  ierr      e_VF       e_pl       e_Tl       e_Tg       e_Yv       e_Ya   | orders log2(e(N)/e(2N)) VF pl Tl Tg Yv Ya
+       1    0  5.719E-04  1.591E-01  8.780E-05  2.132E-02  8.364E-08  1.697E-01
+       2    0  3.850E-05  1.162E-02  5.039E-06  2.918E-03  4.506E-09  9.144E-03      3.89   3.78   4.12   2.87   4.21   4.21
+       4    0  2.747E-12  1.057E-09  1.581E-13  6.979E-10  2.220E-16  4.618E-10     23.74  23.39  24.93  22.00  24.27  24.24
+       8    0  1.261E-13  8.021E-11  5.023E-14  5.000E-14  0.000E+00  2.707E-12
+      16    0  1.499E-13  9.551E-11  5.981E-14  5.776E-14  0.000E+00  3.209E-12
+      32    0  1.979E-15  1.405E-12  1.027E-15  0.000E+00  0.000E+00  6.962E-14
+      64    0  6.431E-15  3.934E-12  2.511E-15  1.027E-15  0.000E+00  1.461E-13
+     128    0  2.956E-14  1.859E-11  1.187E-14  1.084E-14  0.000E+00  6.468E-13
+     256    0  1.039E-14  6.544E-12  4.452E-15  2.968E-15  0.000E+00  2.329E-13
+
+--- V3 case C: VF=0.90 T_l= 517.0 T_g= 526.0 p_l= 4.121E+06 p_g= 3.954E+06 nu= 1.00E+05
+    Y_v used = 1- 1.000E-06   p_sat(T_l)= 4.005E+06 p_sat(T_g)= 4.567E+06   F_hat M= 1.666E+05
+    F_hat T,C = -9.000E+00, 1.496E+05   Dt*R_M*K_MM (R_M=1e4, start state) =  2.224E+09
+    r_T=Dt R_T S_TT =  6.192E+04   r_C=Dt R_C S_CC =  8.064E+08   R_k S_kk max at start  8.064E+12
+    eigenvalues of S R Dt (T,C block, start state):   1.021E+02  8.064E+08   exp(-lambda_min) =  4.61E-45
+    REFERENCE = equilibrium limit (restore of M,T,C, tol 1e-13): N for the stiff DAE reference would be  1.61E+10 (hl= 5.00E-02); class pTg ierr=0
+    equilibrium (restore_set) vs class pTg: max rel diff of (VF,Q1..Q4,Q8) =   1.76E-11
+    reference end (VF,p_l,T_l,T_g,Y_v,Y_a):   8.999812E-01  4.002939E+06  5.169673E+02  5.169673E+02  9.999990E-01  9.706295E-07
+     N_t  ierr      e_VF       e_pl       e_Tl       e_Tg       e_Yv       e_Ya   | orders log2(e(N)/e(2N)) VF pl Tl Tg Yv Ya
+       1    0  5.185E-06  7.490E-04  1.072E-06  5.024E-04  1.261E-09  1.299E-03
+       2    0  7.353E-09  1.094E-06  1.479E-09  6.527E-07  1.760E-12  1.813E-06      9.46   9.42   9.50   9.59   9.48   9.48
+       4    0  1.234E-16  5.956E-14  0.000E+00  0.000E+00  0.000E+00  8.072E-15
+       8    0  1.234E-16  5.956E-14  0.000E+00  1.100E-15  0.000E+00  6.981E-15
+      16    0  2.220E-15  9.232E-13  8.796E-16  0.000E+00  0.000E+00  5.869E-14
+      32    0  3.207E-15  1.459E-12  1.319E-15  0.000E+00  0.000E+00  6.938E-14
+      64    0  1.715E-14  7.713E-12  6.597E-15  4.618E-15  0.000E+00  3.536E-13
+     128    0  1.762E-13  8.038E-11  6.729E-14  6.685E-14  0.000E+00  3.642E-12
+     256    0  8.771E-14  4.023E-11  3.387E-14  3.211E-14  0.000E+00  1.825E-12
+
+V3 cpu time (s):    18.66

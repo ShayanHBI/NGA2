@@ -1,0 +1,61 @@
+# evap_1d: planar condensation from humid air (resolved mode), SI units: gas on the left (far field at rest at the wall), liquid at (p, T_I) on the right
+
+# evaporation or condensation (sets the case name)
+Case : condensation
+
+# AMR grid (single level)
+Base nx               : 64
+Base ny               : 4
+Base nz               : 1
+Max level             : 0
+AMReX blocking factor : 1
+Domain length         : 5e-3
+
+# Interface state and far gas; position of the interface and layer thickness 2*sqrt(a0*t0) at the start (sets t0 = 6.25e-4)
+Pressure                   : 1e5
+Interface temperature      : 500
+Far vapor mass fraction    : 0.7
+Initial interface position : 4.0e-3
+Initial layer thickness    : 5e-4
+
+# Fictitious fluid (RESULTS.md Section 5, evap_check.out): R_v=R_a=40, cp=2000, L=1e5, p_vI=4e4 at 500 K, rho_l=1000, c_l=200
+Liquid gamma : 1.04
+Liquid pinf  : 3.8361538461538494e7
+Liquid cv    : 1923.0769230769231
+Liquid q     : 0
+Liquid qp    : 719.60917213192022
+Vapor gamma  : 1.0204081632653061
+Vapor cv     : 1960
+Vapor q      : 1e5
+Vapor qp     : 0
+Air gamma    : 1.0204081632653061
+Air cv       : 1960
+
+# Conductivities (the liquid stays at T_I and conducts no heat)
+Liquid thermal conductivity : 0
+Gas thermal conductivity    : 1
+
+# Coupled heat and mass step of the interfacial cells (needs Base ny > 1)
+# Accommodation coefficient: eps -> 2 removes the kinetic resistance of the plane
+Accommodation coefficient : 1.999
+Coupled sub-steps         : 1
+Lewis number              : 0.85
+
+# Nucleation thresholds: the far gas of the condensation case is supersaturated and must not nucleate
+Cavitation pressure threshold      : -1e30
+Condensation temperature tolerance : 1e30
+
+# Gas fraction below which a mixed cell is equilibrated before the energy pass
+Sliver fraction : 1e-2
+
+# Time integration: Max dt binds (acoustic CFL about 0.4)
+Max dt        : 1.5e-7
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 2.5e-3
+
+# Output
+Output period     : 6.25e-4
+Checkpoint period : 5e-4
+Restart from      :

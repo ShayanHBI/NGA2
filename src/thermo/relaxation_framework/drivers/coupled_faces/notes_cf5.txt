@@ -1,0 +1,41 @@
+NOTES CF5 (SPEC_CF5.md), 2026-12-21. Sources in this folder: cf_tools.f90 (+cf_beta2, cf_ref16E, QPk), cf_eos.f90 (+cf_setup_case, cf_cell_coefs5, cf_cell_step_cl5 = cl3 arithmetic + failure origin),
+test_cf_beta5.f90, test_cf_eos5.f90, test_cf_real5.f90, extract_cells.py, Makefile (targets beta5, eos5, real5; BUILD5). Build/outputs: BUILD=/private/tmp/claude-501/s/242410495400/scratchpad/cf5_build
+(raw outputs out5_beta.txt, out5_eos.txt, out5_real.txt, extract data/cells_*.bin and data/extract_log.txt there). Rounds 1-4 routines unchanged.
+
+Departures / readings of undefined items (literal reading unless stated)
+ R5a
+ 1. Sets run in the order and with the seed of test_cf_closed3: A, B, C, R, D1, D2, D3 (2e5 each; "D" of the spec = D1-D3, R also run). Draws with trace(M)<0 are left out as in round 3 (none in these sets; set B skips 67 all-rates-zero draws).
+ 2. cf_beta2: d2>1: m1=sigma+sqrt(d2), m2=det/m1, varpi=(m1-m2)/2 (reset as in cf_coefs); factor of the cancelling term as in eq. cf_beta (N_kk>0: 1-N/varpi = M12*M21/[varpi(varpi+N)]; N_kk<0: 1+N/varpi = M12*M21/[varpi(varpi-N)]);
+    d2<=1: exp(-sigma)(ch - N_kk sh), cos/sin for d2<0, series sh=1+d2/6+d2^2/120 below 1e-4. Raw value returned.
+ 3. Reference: cf_ref16E = 2x2 part of the real(16) exponential of -dt*S*L, L from the rates in real(16) (same scaling and squaring as cf_ref16b).
+    Error = |beta-beta_ref|/|beta_ref| where |beta_ref|>1e-280 (the spec's max(beta_ref,1e-280) replaced by the absolute value: beta_ref is negative for non-Metzler draws, 40582 entries in B, 25689 in D1);
+    where |beta_ref|<=1e-280 the check is |beta|<1e-280. Weight-diagonal check: cf_closed2 with T0=e_k, TB=0, dt as the draw, absolute 1e-13.
+ R5b
+ 4. V4(b) draws: cf_setup (seed 424242, EOS of round 1-3), burn of V0 (verbatim of test_cf_eos3 burn_v0) and of the 20000x7 draws of V4(a) (V1(a), V3 draw nothing), then 2.4e5 draws in the order of v4run.
+    In scope: drawn max(T_l,T_g)<Tcrit, cell_coefs of the drawn state ok, and (if the start relax_M works) M-state T<Tcrit: 209190 states (round 3: 209298, which excluded the Tcrit-exceeders only for ierr=0 draws).
+    rT=xdt/(dt*Kt), r_Bk=x_k C_vk/dt with C_vk of the drawn (not relaxed) state, as v4run. Steps 1,2 at the restored M state of the drawn state (cf_cell_coefs5: relax_M on a copy, cell_coefs, cf_KB, cf_SB, a,b,c,d,detS).
+ 5. Step 3 (own readings): (i) the state is redrawn with p_g=p_l (an M state; with the draw's independent p_l,p_g the start relax_M moves T by tens of K outside [300,350]) , T_l,T_g,T^B_k and every <T_k>_o from the
+    ends/uniform rule (one mode per draw: half at random ends of [300,350] each independently, half uniform inside); (ii) own rates: the draw's ratios x_l,x_g (r_Bk dt/C_vk) and xdt with C_vk, K_t of the redrawn M state;
+    (iii) n_l, n_g uniform 1..6, H^F=C_vk 10^U(-3,2) per face, from a separate xorshift64 generator (seed 88172645463325252) so that the V4(b) stream is not disturbed;
+    (iv) the own step (cf_cell_step_cl5) is shared by BASE, NOCAP, CAP; received heat sum_f H_f(<T>_o - T0_k) with T0_k the M-state T of the cell is added to Q(3), Q(4), then relax_M and get_state (origins 6, 7);
+    BASE T^+ = state after the own step; CAP beta_low = max(cf_beta2 at the own rates, 0), factor min(1, beta_low C_vk / sum H^F) per phase; (v) energy error = |dE_total - (dU_Bl + dU_Bg + received)|/(C_vl|T0l|+C_vg|T0g|), Pjump=0.
+ 6. ierr origin codes: 1 start relax_M, 2 cell_coefs, 3 end relax_M, 4 admissible, 5 get_state (finish), 6 receiver relax_M, 7 receiver get_state. Histograms by VF bin, decade of r_Bl dt/C_vl, r_Bg dt/C_vg (-2..4), dt/tau_T^V (-3..8),
+    printed with the all-in-scope-draw counts per bin. ierr code of cell_coefs failures would be abs+20 (none occurred).
+ R5c
+ 7. Snapshots: Re0_cpd10_res 000001, 000010, 000019, 000028 (t=0, 9e-5, 1.8e-4, 2.7e-4 s: evenly spaced positions of the 28 files, first and last included) and Re1000_cpd25_mod 000001, 000011, 000021 (t=0, 1e-4, 2e-4 s); the t=0 files have R_T=0.
+    dt = Timestep size of the monitor row with the same Time (exact match); dx from the plotfile (finest level 2: 1e-4 m; level 4: 4e-5 m); finest-level data via yt grids of the max level. Needed cells (Manhattan distance <=2) not covered: 0 in all snapshots, no cell dropped.
+    The block is the box of interfacial cells +-3 cells clipped to the domain (symmetry/wall faces outside the domain carry no flux as in gather_faces).
+ 8. Y_v from R_mix = PG/(RHOG TG) with R=(gamma-1)c_v of the input, clipped to [0,1]: max clip 3.3e-16. EOS/conductivities from the case input (Re0: Property Reynolds 10, Re1000: Reynolds 1000; constant properties,
+    k_g=c_p,air mu_g/Pr, k_l=24 k_g, mu_g=rhoG1 U D/Re_mu, U=Ma c_air): k_g=8.749 (Re0), 8.749e-2 (Re1000) W/mK. No "[Drop]" line exists in run_*.log, so the cross-check was not possible.
+ 9. Pjump of an interfacial cell = PL-PG of the plotfile (the cell is an M state with that jump; mkstate density and C_vk differ from the plotfile by <=4.4e-16). Energy audit uses Q(3)+Q(4)+Pjump*VF (the quantity conserved by relax_M);
+    with Q(3)+Q(4) alone the residual is 1e-11 (Pjump work), with it 1e-16.
+10. C_vk for faces and caps: interfacial cell = cell_coefs at its M state (equals alpha rho c_v of the plotfile state to 4.4e-16), pure cell = alpha_k rho_k c_vk (alpha-weighted as in apply_heat_step). IP cap: C_vk of the pure neighbour/(2 dim) (face_H, bothI false).
+    Both cells must hold the phase (C_k>0 and w=min(alpha)>0). kf=k (constant). II owner: smaller C_vk, tie -> neighbour at the higher index owns (gather_faces).
+11. Own set per cell = faces with role owner (II) and interfacial-pure; T^B_k = H-weighted mean of the plotfile phase temperatures of those neighbours (cell's own T0_k if sum H=0); T0_k of cells and neighbours = plotfile TL, TG.
+    A cell with ierr/=0 keeps its start state and <T_k>=T0_k; no such cell occurred (0 ierr events in all 84 runs), so the energy audit "without failed owners" equals the plain one.
+12. Statistics: binding fraction = (receiver,phase) pairs with min(1,beta_low C/S_rec)<1 over pairs with S_rec>0; II pair count = (face,phase) pairs counted once from the owner; held-back heat = sum (H^F-H)|<T>_o-T0_r| / sum H^F|<T>_o-T0_r| over II pairs;
+    beta_low>beta_final test: beta_low (owned faces uncapped) against beta of cf_beta2 at the final owned rates, violation if beta_low-beta_final>1e-12; bound: T^+_k of every interfacial cell (final state, after the receiver relax_M)
+    against min/max of the plotfile phase temperatures over the cell and the cells within two faces (Manhattan) that hold the phase; counts > 1e-3 K and > 0, split by cf_metzler at the final rates; "own step only" repeats it with the temperature before the received heat.
+13. The lead edited src/amrmpsolvers/interface_heat_rate.f90 (and simulation.f90) at 16:07 while the round ran; the face model here follows the version read at the start of the round and SPEC_CF5 (w=min(alpha), dd=dx), not the edited file.
+14. Stray .mod check: no .mod in ~/Repositories/NGA2/src newer than the executables (all built with absolute -J in BUILD).
+Run times (foreground): extract_cells.py 2 s; beta5 16 s; eos5 0.5 s (full 2.4e5 draws); real5 0.2 s.

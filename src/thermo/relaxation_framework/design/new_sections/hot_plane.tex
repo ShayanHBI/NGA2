@@ -1,0 +1,59 @@
+\subsection{Plane model at a large temperature difference}\label{sec_cr_hot}
+The block \eqref{cr_block} is of first order in $T_g-T_l$. Behind a strong shock the gas is several times hotter than the liquid, and the
+departure from equilibrium at the plane is no longer small. This subsection solves the plane without that expansion, inside the implicit
+step of the cell.
+
+\paragraph{Heat balance}
+The liquid reaches the plane at its own state (direction $\bm{d}_C$), and the vapor leaves the plane at $T_I$. The plane therefore receives
+\begin{equation}\label{cr_hot_bal}
+\mathcal{Q}_l+\mathcal{Q}_g=\dot{m}_I\,\bigl[h_v(T_I)-h_l\bigr],\qquad \mathcal{Q}_l=\Upsilon_l\,(T_l-T_I),
+\end{equation}
+with $h_v$ and $h_l$ the specific enthalpies of the vapor and of the liquid. In the gas the vapor carries its enthalpy away from the plane while the heat is conducted
+towards it. For a steady film of constant conductivity between the plane and the gas of the cell, with $c_{p,v}$ the specific heat of the vapor at constant pressure,
+\begin{equation}\label{cr_hot_Qg}
+\mathcal{Q}_g=\Upsilon_g\,\frac{\dot{m}_Ic_{p,v}/\Upsilon_g}{\exp(\dot{m}_Ic_{p,v}/\Upsilon_g)-1}\,(T_g-T_I),
+\end{equation}
+which is $\Upsilon_g(T_g-T_I)$ for $\dot{m}_I\to0$. Evaporation lowers the heat that reaches the plane, condensation raises it. For a given $\dot{m}_I$, \eqref{cr_hot_bal} is linear in $T_I$. \reslab{derived}
+
+\paragraph{Force and mass flux}
+The chemical force at the plane is formed with the vapor at $T_I$ and at its partial pressure $p_v$ in the cell, $\bar{s}_v(T_I)$ being its specific entropy there,
+\begin{equation}\label{cr_hot_FCI}
+\hat{F}_{C,I}=T_I\bigl[\bar{s}_v(T_I)-s_l\bigr]-\bigl[h_v(T_I)-h_l\bigr] ,
+\end{equation}
+in place of \eqref{cr_FCI}, its first-order form. $p_v^{\mathrm{e}}$ follows from \eqref{cr_pve}, $Y_v^I$ from \eqref{cr_dif}, and
+\begin{equation}\label{cr_hot_kin}
+\dot{m}_I=\frac{2\varepsilon}{2-\varepsilon}\,\frac{p_v^{\mathrm{e}}-x_v(Y_v^I)\,p_g}{\sqrt{2\pi R_vT_I}}
+\end{equation}
+is one scalar equation in $\dot{m}_I$, solved by a bracketed iteration.
+
+\paragraph{Second law}
+The production of \eqref{cr_split} is $\sigma=\mathcal{Q}_l(1/T_g-1/T_l)+\dot{m}_I\hat{F}_C/T_g$ per unit area. With \eqref{cr_hot_bal} and
+$\bar{s}_v(T_g)-\bar{s}_v(T_I)=c_{p,v}\ln(T_g/T_I)$ at fixed $p_v$,
+\begin{equation}\label{cr_hot_sigma}
+\sigma=\mathcal{Q}_l\Bigl(\frac1{T_I}-\frac1{T_l}\Bigr)+\frac{\dot{m}_I\hat{F}_{C,I}}{T_I}
++\Bigl\{\mathcal{Q}_g\Bigl(\frac1{T_I}-\frac1{T_g}\Bigr)+\dot{m}_Ic_{p,v}\Bigl[\frac{T_I}{T_g}-1-\ln\frac{T_I}{T_g}\Bigr]\Bigr\},
+\end{equation}
+without any expansion. The first term is $\Upsilon_l(T_l-T_I)^2/(T_lT_I)$. In the second, $\dot{m}_I$ and $\hat{F}_{C,I}$ have the same sign by \eqref{cr_hot_kin} and \eqref{cr_dif}.
+The braces are the entropy produced by conduction in the film, the integral of $k_g(dT/d\eta)^2/T^2$ across it, for evaporation and for condensation. Hence $\sigma\ge0$ at every state. \reslab{derived; verified: \eqref{cr_hot_sigma} to $2\times10^{-11}$
+at $2\times10^5$ states with $T_l$ from 280 to 450~K, $T_g$ from 280 to 2000~K and $p_g$ from 0.5 to 50~bar, no negative $\sigma$, \texttt{drivers/hot\_plane/hotv.py}}
+
+\paragraph{Implicit step}
+The coupled step of Section~\ref{sec_vf_C} iterates on the evaporated mass alone. For a trial value, $\dot{m}_I$ is known and \eqref{cr_hot_bal} with \eqref{cr_hot_Qg} is linear in the two end temperatures. With
+$b=\Upsilon_g\,z/(e^z-1)$, $z=\dot{m}_Ic_{p,v}/\Upsilon_g$, and $q_v$ the reference energy of the vapor, $h_v(T)=c_{p,v}T+q_v$,
+\begin{equation}\label{cr_hot_Ql}
+T_I=\frac{\Upsilon_lT_l+b\,T_g-\dot{m}_I(q_v-h_l)}{\Upsilon_l+b+\dot{m}_Ic_{p,v}},\qquad
+\mathcal{Q}_l=\Upsilon_l\,\frac{(b+\dot{m}_Ic_{p,v})\,T_l-b\,T_g+\dot{m}_I(q_v-h_l)}{\Upsilon_l+b+\dot{m}_Ic_{p,v}} .
+\end{equation}
+Since $b+\dot{m}_Ic_{p,v}=\Upsilon_g\,z/(1-e^{-z})\ge0$, both coefficients of the exchange between the phases are nonnegative for evaporation and for condensation. The end state of the cell follows from \eqref{cr_hot_Ql} and the balances of the step, and the residual of the
+iteration is \eqref{cr_hot_kin} with $T_I$, $p_g$ and $Y_v$ of the end state. Only $\Upsilon_l$, $\Upsilon_g$ and the diffusive conductance are held fixed over the step; $\Upsilon_C$ is not needed.
+\reslab{derived}
+
+The entropy of the cell and of its face exchange cannot decrease, whatever the time step. Removing liquid at its start state changes the entropy of the liquid by exactly $-s_l$ per unit mass. The heat and the volume work then add at least their value at the
+end temperature, because the entropy is concave, and the same holds for the gas. What remains is \eqref{cr_hot_sigma} at the end state. The enthalpy $h_l$ in \eqref{cr_hot_Ql} is taken at the start pressure, which leaves an error of third order in the departure from equilibrium.
+\reslab{derived; verified: entropy production positive in every step of a single cell with face exchange, $T_g$ up to 1800~K, 1 to 256 sub-steps, \texttt{drivers/hot\_plane}}
+
+A rate matrix fitted to the fluxes of the plane at the start state and held over the step is not a substitute: $\hat{F}_C$ is not linear in $T_g$, and once the gas has cooled the fitted matrix gives negative production and a liquid that is too cold. \reslab{measured: \texttt{drivers/hot\_plane/failed\_block}}
+
+\paragraph{Size of the effect}
+At $10^5$~Pa, $Y_v=0.01$ and distances of $0.1$~mm, the mass flux of \eqref{cr_block} is $4\,\%$ below that of the present model at $T_l=300$, $T_g=340$~K, $38\,\%$ at $350$ and $600$~K and $71\,\%$ at $350$ and $900$~K. At $350$ and $1800$~K it has the wrong sign: the block condenses where the
+plane evaporates. \reslab{measured: \texttt{drivers/hot\_plane/hotv.py}}

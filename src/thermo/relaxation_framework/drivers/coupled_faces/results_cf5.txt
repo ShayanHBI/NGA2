@@ -1,0 +1,119 @@
+RESULTS CF5 (SPEC_CF5.md), 2026-12-21. Raw outputs: BUILD/out5_beta.txt, out5_eos.txt, out5_real.txt (BUILD = /private/tmp/claude-501/s/242410495400/scratchpad/cf5_build). Tables below are copies (R5a/R5b complete, R5c condensed to one row per run).
+
+===== R5a cf_beta2 (eq. cf_beta) vs real(16) 2x2 exponential and vs diagonal of the unit-vector weights of cf_closed2; 2e5 draws per set (draws of test_cf_closed3)
+Criterion: rel. error < 1e-10 where |beta_ref|>1e-280 (both < 1e-280 elsewhere); weight diagonal 1e-13 absolute. Columns: decade of max|mu|, cases, max rel. err, fails, non-finite, max |beta - weight diag|.
+Set summaries (max rel. err over all bins / fails / non-finite / weight-diagonal fails / draws with beta<0 / draws with beta>1):
+  A  fixed volume          2.755E-13  0  0  0      0      166
+  B  coupled (S-hat)       1.133E-11  0  0  0  41019     2612   (draws 199933 valid of 2e5; reference entries <0: 40582)
+  C  near-degenerate       2.590E-13  0  0  0      0        0
+  R  repeated eigenvalue   5.680E-14  0  0  0      0        0
+  D1 exchange only         4.559E-13  0  0  0  25689    43730   (reference entries <0: 25689)
+  D2 r_T=0                 6.610E-13  0  0  0      0     1586
+  D3 all rates 0           0.000E+00  0  0  0      0        0
+VERDICT R5a all sets pass = T. Max weight-diagonal difference over all sets 1.2E-15 (set B, decade 12).
+Max error per decade of max|mu| (largest over the sets that populate the decade; per-set tables are in out5_beta.txt):
+  decade  -9..-1: <=4.7E-16 | 0: 2.3E-15 (A), 1.4E-14 (B), 2.6E-14 (D1) | 1: 1.5E-14 (A), 1.3E-13 (B), 1.2E-13 (D1) | 2: 1.6E-13 (A), 1.1E-12 (B), 1.9E-13 (C)
+  decade 3..13: A <=2.6E-13; B 3.1E-13 (3), 1.1E-11 (4, worst bin), 3.3E-13..9.9E-13 (5..12), 2.1E-13 (13); C 2.6E-13 (3), 0 above (beta underflows); D1 <=4.6E-13; D2 <=6.6E-13
+Set B per decade of max|mu| (cases / max err):
+  -4: 15 / 2.2E-16; -3: 364 / 2.6E-16; -2: 919 / 3.2E-16; -1: 1694 / 4.1E-16; 0: 2649 / 1.4E-14; 1: 4090 / 1.3E-13; 2: 5450 / 1.1E-12; 3: 7229 / 3.1E-13; 4: 9157 / 1.1E-11; 5: 11400 / 3.3E-13;
+   6: 13873 / 3.7E-13; 7: 16454 / 3.7E-13; 8: 19413 / 2.9E-13; 9: 22330 / 3.5E-13; 10: 25737 / 3.6E-13; 11: 29371 / 5.1E-13; 12: 29348 / 9.9E-13; 13: 440 / 2.1E-13
+
+===== R5b receiver cap with M on synthetic EOS states (V4(b) draws of test_cf_eos3, 240000 draws)
+draws 240000, in scope 209190, out of scope (drawn T >= Tcrit, no start coefficients, or M-state T >= Tcrit) 30810. Start-coefficient failures in scope: 0.
+
+R5b.1 weights of cf_closed2 (2x4 matrix by unit inputs) and beta_k of cf_beta2 (raw), at the restored M state
+  cf_metzler  states  any weight<-1e-12  min weight   beta<0   min beta     beta>1  (>1+1e-12)  max beta
+  true       123149            0         0.000E+00        0   0.000E+00        0        0       0.9904804
+  false       86041        61067        -5.594E+00    36045  -3.778E-04        0        0       0.9905354
+
+R5b.2 monotonicity beta_k(u r_Bk) - beta_k(r_Bk) < -1e-12 (other rate fixed): count and max violation
+  cf_metzler   u=0.0          u=0.1           u=0.5          u=0.9
+  true            0  0         0  0            0  0           0  0
+  false        2480  2.90E-04 15916 2.15E-04  21584 7.93E-05  22847 1.23E-05
+
+R5b.3 receiver bound: M state (p_g=p_l) at T in [300,350] K, half the draws at the ends; n_k=1..6 faces, H^F=C_vk 10^U(-3,2); T+ outside [300,350] by >1e-3 K
+  method  cf_metzler  states    ierr 0   ierr 5   other ierr | T+ outside (count)  max excess [K]  max energy error
+  BASE    true        124351   124069     282       0        |  9071               6.052            1.29E-16
+  BASE    false        84839    83115    1724       0        | 10603              76.15             9.83E-17
+  NOCAP   true        124351   124069     282       0        | 16167              98.13             1.19E-16
+  NOCAP   false        84839    83115    1724       0        | 15078             119.8              1.11E-16
+  CAP     true        124351   124069     282       0        |  9105               6.052            1.47E-16
+  CAP     false        84839    83115    1724       0        | 10375              76.13             1.11E-16
+  (ierr codes 1-4, 6-8: 0 for all)
+  CAP binding fraction 0.62813 of 414368 (draw,phase) pairs; held-back heat fraction 6.513E-01; held-back conductance fraction 6.519E-01.
+
+R5b.4 origin of ierr/=0: steps 1-2: none (0 start failures). Step 3 (same for BASE, NOCAP, CAP): origin 3 (end relax_M) with code 5: 2006 (282 metzler true, 1724 false); origins 1,2,4,5,6,7: 0.
+  ierr=5 by VF bin [1e-12,1e-9),[1e-9,1e-6),[1e-6,1e-3),[1e-3,.5),[.5,1-1e-3),[1-1e-3,1-1e-6),[1-1e-6,1-1e-12]: 0 0 0 0 2006 0 0   (all in-scope draws: 104788 in [1e-3,.5), 104402 in [.5,1-1e-3))
+  ierr=5 by r_Bl dt/C_vl decade -2..4: 5 37 407 522 494 541 0   (all draws 35047 35199 34835 34668 34600 34841 0)
+  ierr=5 by r_Bg dt/C_vg decade -2..4: 329 331 337 348 329 332 0 (all draws 35233 34870 34506 35015 34751 34815 0)
+  ierr=5 by dt/tau_T^V decade -3..8: 182 181 178 194 172 172 190 193 168 183 193 0 (all draws 18957 19109 18908 19069 19098 19041 18879 19254 19075 18875 18925 0)
+
+===== R5c real interfacial cells of gas_over_liq_drop (finest level), CAP and NOCAP, dt factors 1, 10, 100
+Per snapshot: t, dt, dx, interfacial cells by VF bin [1e-12,1e-9),[1e-9,1e-6),[1e-6,1e-3),[1e-3,.5),[.5,1-1e-3),[1-1e-3,1-1e-6),[1-1e-6,1-1e-12]; needed cells not covered by the finest level 0 in all; max clip of Y_v 3.3e-16.
+  Re0_cpd10_res_000001  t=0       dt=5e-8 dx=1e-4  cells 52   bins 0 0 0 21 31 0 0   (R_T=0)
+  Re0_cpd10_res_000010  t=9e-5    dt=5e-8 dx=1e-4  cells 67   bins 3 3 9 21 31 0 0
+  Re0_cpd10_res_000019  t=1.8e-4  dt=5e-8 dx=1e-4  cells 64   bins 0 3 9 21 31 0 0
+  Re0_cpd10_res_000028  t=2.7e-4  dt=5e-8 dx=1e-4  cells 67   bins 3 3 9 21 31 0 0
+  Re1000_cpd25_mod_000001 t=0     dt=2e-8 dx=4e-5  cells 734  bins 0 0 24 380 306 24 0   (R_T=0)
+  Re1000_cpd25_mod_000011 t=1e-4  dt=2e-8 dx=4e-5  cells 758  bins 0 9 38 369 305 27 10
+  Re1000_cpd25_mod_000021 t=2e-4  dt=2e-8 dx=4e-5  cells 753  bins 0 6 51 352 307 33 4
+  k_g=8.749 (Re0), 8.749e-2 (Re1000) W/mK, k_l=24 k_g. mkstate density vs plotfile <=4.4e-16, C_vk(M state) vs plotfile <=4.4e-16, cells without start coefficients 0.
+cf_metzler true by VF bin at dt factor 1 (cells by VF bin / true):
+  Re0_000010: 3 3 9 21 31 0 0 / 3 3 9 21 9 0 0 ; Re0_000019: 0 3 9 21 31 0 0 / 0 3 9 21 9 0 0 ; Re0_000028: as 000010 ; Re0_000001 and Re1000_000001 (R_T=0): none true
+  Re1000_000011: 0 9 38 369 305 27 10 / 0 9 38 369 90 0 0 ; Re1000_000021: 0 6 51 352 307 33 4 / 0 6 51 352 93 0 0
+ierr: 0 events in all 84 runs (7 snapshots x 2 methods x 3 dt factors), so the ierr=5 origin table of R5c is empty.
+
+Condensed table (one row per run). Columns: cells, cf_metzler true cells | ierr events | II (face,phase) pairs, binding fraction, held-back heat, held-back conductance | beta_low>beta_final+1e-12 count / max |
+  bound true: cells with T+ outside the start range by >1e-3 K / max excess [K] | bound false | same after the own step only (true) | energy residual / sum C|T0|
+snapshot dtf method | cells mtrue | ierr | IIpairs binding heldH heldC | blow>bfin n/max | bound true n/max | bound false n/max | own-step true n/max | E/sumCT
+Re0_cpd10_res_000001   1 CAP   | 52 0 | 0 | 180 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/8.92E-12 | 0/0.00E+00 | -3.344E-20
+Re0_cpd10_res_000001   1 NOCAP | 52 0 | 0 | 180 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/8.92E-12 | 0/0.00E+00 | -3.344E-20
+Re0_cpd10_res_000001  10 CAP   | 52 0 | 0 | 180 0.20455 9.25E-03 1.42E-02 | 36/1.64E-07 | 0/0.00E+00 | 0/6.93E-12 | 0/0.00E+00 | -3.164E-19
+Re0_cpd10_res_000001  10 NOCAP | 52 0 | 0 | 180 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.93E-12 | 0/0.00E+00 | -3.164E-19
+Re0_cpd10_res_000001 100 CAP   | 52 0 | 0 | 180 0.47727 3.70E-02 3.55E-02 | 46/3.68E-04 | 0/0.00E+00 | 0/8.53E-12 | 0/0.00E+00 | -3.067E-18
+Re0_cpd10_res_000001 100 NOCAP | 52 0 | 0 | 180 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.20E-12 | 0/0.00E+00 | -3.108E-18
+Re0_cpd10_res_000010   1 CAP   | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 10/6.38E-05 | 9/3.16E-01 | 10/1.68E-01 | 9/3.16E-01 | 3.288E-17
+Re0_cpd10_res_000010   1 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 10/6.38E-05 | 9/3.16E-01 | 10/1.68E-01 | 9/3.16E-01 | 3.288E-17
+Re0_cpd10_res_000010  10 CAP   | 67 51 | 0 | 234 0.46789 2.65E-01 2.64E-02 | 16/6.62E-05 | 15/1.77E+00 | 16/1.72E-01 | 15/1.77E+00 | -6.424E-17
+Re0_cpd10_res_000010  10 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 22/6.53E-05 | 18/1.75E+00 | 10/1.68E-01 | 15/1.75E+00 | -8.776E-18
+Re0_cpd10_res_000010 100 CAP   | 67 51 | 0 | 234 0.52294 7.15E-01 5.60E-02 | 16/6.20E-05 | 27/2.37E+00 | 9/1.78E-01 | 27/2.37E+00 | 1.433E-16
+Re0_cpd10_res_000010 100 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 22/6.11E-05 | 42/1.30E+01 | 15/4.78E-01 | 18/1.88E+00 | -1.421E-17
+Re0_cpd10_res_000019   1 CAP   | 64 42 | 0 | 222 0.00000 0.00E+00 0.00E+00 | 10/6.37E-05 | 6/1.77E-02 | 10/1.54E-01 | 6/1.77E-02 | -1.420E-17
+Re0_cpd10_res_000019   1 NOCAP | 64 42 | 0 | 222 0.00000 0.00E+00 0.00E+00 | 10/6.37E-05 | 6/1.77E-02 | 10/1.54E-01 | 6/1.77E-02 | -1.420E-17
+Re0_cpd10_res_000019  10 CAP   | 64 48 | 0 | 222 0.46602 2.60E-01 2.46E-02 | 16/6.67E-05 | 12/1.73E-01 | 16/1.58E-01 | 12/1.74E-01 | -1.662E-17
+Re0_cpd10_res_000019  10 NOCAP | 64 42 | 0 | 222 0.00000 0.00E+00 0.00E+00 | 22/6.57E-05 | 15/1.73E-01 | 10/1.54E-01 | 12/1.74E-01 | -7.702E-17
+Re0_cpd10_res_000019 100 CAP   | 64 48 | 0 | 222 0.52427 6.81E-01 5.01E-02 | 16/6.25E-05 | 27/1.14E+00 | 9/1.64E-01 | 27/1.14E+00 | -7.019E-18
+Re0_cpd10_res_000019 100 NOCAP | 64 42 | 0 | 222 0.00000 0.00E+00 0.00E+00 | 22/6.15E-05 | 39/1.20E+01 | 15/4.33E-01 | 18/9.46E-01 | -1.075E-17
+Re0_cpd10_res_000028   1 CAP   | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 10/6.37E-05 | 6/5.19E-01 | 10/1.47E-01 | 6/5.19E-01 | -8.114E-18
+Re0_cpd10_res_000028   1 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 10/6.37E-05 | 6/5.19E-01 | 10/1.47E-01 | 6/5.19E-01 | -8.114E-18
+Re0_cpd10_res_000028  10 CAP   | 67 51 | 0 | 234 0.46789 2.53E-01 2.62E-02 | 16/6.69E-05 | 15/1.91E+00 | 16/1.51E-01 | 15/1.91E+00 | -8.276E-18
+Re0_cpd10_res_000028  10 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 22/6.59E-05 | 18/1.88E+00 | 10/1.47E-01 | 15/1.88E+00 | -5.117E-17
+Re0_cpd10_res_000028 100 CAP   | 67 51 | 0 | 234 0.52294 6.94E-01 5.59E-02 | 16/6.27E-05 | 30/2.12E+00 | 9/1.56E-01 | 30/2.12E+00 | -2.584E-17
+Re0_cpd10_res_000028 100 NOCAP | 67 45 | 0 | 234 0.00000 0.00E+00 0.00E+00 | 22/6.17E-05 | 42/1.15E+01 | 15/4.06E-01 | 21/1.68E+00 | -7.640E-18
+Re1000_cpd25_mod_000001   1 CAP   | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.47E-11 | 0/0.00E+00 | 1.661E-21
+Re1000_cpd25_mod_000001   1 NOCAP | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.47E-11 | 0/0.00E+00 | 1.661E-21
+Re1000_cpd25_mod_000001  10 CAP   | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.42E-11 | 0/0.00E+00 | 1.661E-20
+Re1000_cpd25_mod_000001  10 NOCAP | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/6.42E-11 | 0/0.00E+00 | 1.661E-20
+Re1000_cpd25_mod_000001 100 CAP   | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/5.98E-11 | 0/0.00E+00 | 1.655E-19
+Re1000_cpd25_mod_000001 100 NOCAP | 734 0 | 0 | 2834 0.00000 0.00E+00 0.00E+00 | 0/0.00E+00 | 0/0.00E+00 | 0/5.98E-11 | 0/0.00E+00 | 1.655E-19
+Re1000_cpd25_mod_000011   1 CAP   | 758 506 | 0 | 2946 0.00000 0.00E+00 0.00E+00 | 6/7.70E-08 | 13/3.52E-02 | 74/2.77E-01 | 13/3.52E-02 | 1.439E-17
+Re1000_cpd25_mod_000011   1 NOCAP | 758 506 | 0 | 2946 0.00000 0.00E+00 0.00E+00 | 6/7.70E-08 | 13/3.52E-02 | 74/2.77E-01 | 13/3.52E-02 | 1.439E-17
+Re1000_cpd25_mod_000011  10 CAP   | 758 506 | 0 | 2946 0.00158 2.34E-06 6.65E-07 | 38/6.61E-05 | 35/3.06E-01 | 127/5.65E-01 | 35/3.06E-01 | -6.740E-18
+Re1000_cpd25_mod_000011  10 NOCAP | 758 506 | 0 | 2946 0.00000 0.00E+00 0.00E+00 | 38/6.61E-05 | 35/3.06E-01 | 127/5.65E-01 | 35/3.06E-01 | -6.920E-18
+Re1000_cpd25_mod_000011 100 CAP   | 758 506 | 0 | 2946 0.09787 5.12E-03 4.91E-04 | 147/6.75E-05 | 110/1.26E+00 | 165/6.92E-01 | 108/1.26E+00 | 2.569E-17
+Re1000_cpd25_mod_000011 100 NOCAP | 758 506 | 0 | 2946 0.00000 0.00E+00 0.00E+00 | 147/6.75E-05 | 110/1.26E+00 | 171/6.67E-01 | 108/1.26E+00 | 3.283E-17
+Re1000_cpd25_mod_000021   1 CAP   | 753 502 | 0 | 2944 0.00000 0.00E+00 0.00E+00 | 2/1.48E-08 | 5/8.65E-03 | 74/2.78E-01 | 5/8.88E-03 | -4.884E-18
+Re1000_cpd25_mod_000021   1 NOCAP | 753 502 | 0 | 2944 0.00000 0.00E+00 0.00E+00 | 2/1.48E-08 | 5/8.65E-03 | 74/2.78E-01 | 5/8.88E-03 | -4.884E-18
+Re1000_cpd25_mod_000021  10 CAP   | 753 502 | 0 | 2944 0.00311 5.49E-06 2.40E-06 | 39/6.47E-05 | 47/1.11E-01 | 111/6.39E-01 | 47/1.11E-01 | 2.489E-17
+Re1000_cpd25_mod_000021  10 NOCAP | 753 502 | 0 | 2944 0.00000 0.00E+00 0.00E+00 | 39/6.47E-05 | 47/1.11E-01 | 111/6.39E-01 | 47/1.11E-01 | 2.830E-17
+Re1000_cpd25_mod_000021 100 CAP   | 753 502 | 0 | 2944 0.11198 7.64E-03 7.97E-04 | 141/6.87E-05 | 102/1.26E+00 | 169/8.72E-01 | 102/1.26E+00 | 9.146E-18
+Re1000_cpd25_mod_000021 100 NOCAP | 753 502 | 0 | 2944 0.00000 0.00E+00 0.00E+00 | 142/6.86E-05 | 105/1.26E+00 | 177/8.51E-01 | 102/1.26E+00 | 6.563E-18
+
+Summary at dt factor 1 (CAP = NOCAP at this factor: the cap binds on 0 receivers): cells, ierr events, ierr=5, bound counts >1e-3 K (metzler true / false / no start coef.), max excess [K] (true / false)
+  Re0_cpd10_res_000001      52   0 0   0 0 0   0.00 / 8.9E-12
+  Re0_cpd10_res_000010      67   0 0   9 10 0  3.16E-01 / 1.68E-01
+  Re0_cpd10_res_000019      64   0 0   6 10 0  1.77E-02 / 1.54E-01
+  Re0_cpd10_res_000028      67   0 0   6 10 0  5.19E-01 / 1.47E-01
+  Re1000_cpd25_mod_000001  734   0 0   0 0 0   0.00 / 6.5E-11
+  Re1000_cpd25_mod_000011  758   0 0   13 74 0  3.52E-02 / 2.77E-01
+  Re1000_cpd25_mod_000021  753   0 0   5 74 0   8.65E-03 / 2.78E-01

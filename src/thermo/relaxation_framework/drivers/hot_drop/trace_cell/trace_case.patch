@@ -1,0 +1,74 @@
+--- /Users/shayanhbi/Desktop/relaxation_framework/drivers/hot_drop/simulation_mu_gas.f90	2026-12-26 16:32:09
++++ case/src/simulation.f90	2026-12-26 19:05:55
+@@ -1541,6 +1541,7 @@
+       use amrmpcomp_class, only: film_off
+       use interface_heat_rate, only: apply_heat_step
+       use gas_supply,          only: apply_gas_supply,gs_gface
++      use trace_mod
+       implicit none
+ 
+       ! Perform time integration
+@@ -1559,12 +1560,15 @@
+ 
+          ! Remember old state
+          call fs%store_old()
++         call tr_begin(fs,time%n,1)
++         call tr_snap(fs,0)
+ 
+          ! ======================= Iterative midpoint sub-iterations =======================
+          do while (time%it.le.time%itmax)
+ 
+             ! Midpoint state
+             call fs%prepare_midpoint()
++            tit=time%it
+ 
+             ! Surface tension pressure jump on the finest-level faces
+             if (fs%sigma.gt.0.0_WP) call fs%add_surface_tension_jump()
+@@ -1591,6 +1595,7 @@
+             ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
+             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+             call fs%get_cell_velocity()
++            call tr_snap(fs,1)
+             ! Stage T leaves R_T untouched where it is off, so clear the stale values
+             if (fs%film_model.ne.film_off) then; call R_T%setval(val=0.0_WP); call tau_T%setval(val=0.0_WP); end if
+             if (time%it.eq.time%itmax) call diag_before()
+@@ -1602,12 +1607,15 @@
+                   call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
+                end if
+                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++               call tr_snap(fs,2)
+                call set_heat_rate()
++               call tr_snap(fs,3,RA,R_T)
+                ! Gas supply correction of the vapor and gas energy, before the heat step
+                if (supply_on) then
+                   call apply_gas_supply(fs=fs,dt=time%dt,time=time%t,mu_g=mu_g,rates=RA,profile=profile_on,cell_layer=cell_layer_on,stats=sp_mon,mu_field=mu_gas)
+                   call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+                end if
++               call tr_snap(fs,4,RA,R_T)
+                if (mass_step) then
+                   ! gs_gface is unallocated without profile conduction, so the argument is then absent
+                   call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled,rates=RA,mstats=ms,gface=gs_gface)
+@@ -1615,6 +1623,7 @@
+                   call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=heat_coupled)
+                end if
+                call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++               call tr_snap(fs,5,RA,R_T)
+                call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
+             else
+                call set_heat_rate()
+@@ -1627,6 +1636,7 @@
+ 
+             ! Get primitive variables of the new iterate
+             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++            call tr_snap(fs,6,RA,R_T); call tr_report(fs,time%it.eq.time%itmax)
+             if (time%it.eq.time%itmax) call diag_after(initial=.false.)
+ 
+             ! Monitor convergence of the sub-iterations
+@@ -1639,6 +1649,7 @@
+          end do
+          ! =================================================================================
+ 
++         call tr_end()
+          ! Heat step monitor of the end-of-step sub-iteration
+          if (heat_implicit) then
+             hs_n=hs(1); hs_QV=hs(2); hs_res=hs(3); hs_rel=hs(3)/max(abs(hs(2)),tiny(1.0_WP)); hs_fail=hs(4)

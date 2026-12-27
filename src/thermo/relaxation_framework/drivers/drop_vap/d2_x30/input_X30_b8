@@ -1,0 +1,88 @@
+# Fictitious fast evaporating drop in air (Pathak & Raessi 2018 transient model), staggered solver, SI units
+# 3D octant of the outer sphere r_e=3*R0 with the drop at the origin, drop starting at the wet-bulb temperature
+
+# AMR grid (the case tags the interface cells)
+Dimension : 3
+Base nx   : 8
+Max level : 1
+
+# Regridding parameters
+Regrid nsteps : 50
+AMReX max grid size : 8
+
+# Drop and gas (real temperatures, the case adds the temperature shift)
+Drop radius       : 150e-6
+Outer radius / R0 : 3
+Drop temperature  : 367.1698
+Gas temperature   : 573
+Temperature shift : 700
+Density ratio     : 30
+Pressure          : 3.967554353788919E+02
+
+# Probes on the x-axis
+Probe radius 1 : 187.5e-6
+Probe radius 2 : 225e-6
+
+# Relaxation: coupled (heat and mass step of the interfacial cells) or pTg (local, instantaneous)
+Relaxation type : coupled
+
+# Coupled only. Accommodation coefficient: the reference has the interface at saturation, eps -> 2 removes the kinetic resistance
+Accommodation coefficient : 1.999
+Coupled sub-steps         : 1
+
+# pTg only
+VF relaxation band            : 0.49
+Conduction into mixed cells   : .true.
+Interface distance conduction : .true.
+
+# Sliver fraction and nucleation thresholds: no cavitation, no condensation seeds in the gas
+Sliver fraction                    : 1e-2
+Cavitation pressure threshold      : -1e30
+Condensation temperature tolerance : 1e30
+
+# EOS parameters (fluid_fit: c_g=18.0 m/s, c_l=25.2 m/s)
+# Liquid
+Liquid gamma : 1.002537970259448E+00
+Liquid pinf  : 2.290088704090126E+04
+Liquid cv    : 2.338730590426350E+02
+Liquid q     : 0
+Liquid qp    : -1.417032773148931E+01
+# Vapor
+Vapor gamma : 1.001900490046483E+00
+Vapor cv    : 2.340218656845783E+02
+Vapor q     : 1.875732975287771E+04
+Vapor qp    : 0
+# Air
+Air gamma : 1.001180991057276E+00
+Air cv    : 2.341900455614602E+02
+
+# Transport properties
+Liquid thermal conductivity   : 1.617819691185702E-01
+Gas thermal conductivity      : 1.078546460790468E-02
+Gas rhoD                      : 4.6e-5
+Liquid viscosity              : 5.34e-4
+Gas viscosity                 : 1.78e-5
+Edge viscosity                : harmonic
+
+# Reference solution (water_model.py): outer boundary and initial gas state
+Reference table   : drp_X30.ref
+Initial gas state : reference
+Start time        : 2e-5
+
+# Momentum transport in the interface band
+CTU alpha : 0.5
+
+# Time integration: Max dt binds and goes with the finest cell squared (conduction CFL 0.42): 16+2 -> 3.5e-8, 24+2 -> 1.55e-8, 32+2 -> 8.7e-9, 32+3 -> 2.2e-9
+# The run stops by itself when the drop is gone (about 5.3e-3)
+Max dt        : 2.8e-7
+Max CFL       : 0.5
+Max time      : 8e-3
+Subiterations : 3
+
+# Output
+Output period     : 1e-4
+Checkpoint period : 5e-5
+Run label         : X30
+
+# Restart
+Restart from :

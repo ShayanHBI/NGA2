@@ -1,0 +1,30 @@
+43a44
+>    type(amrdata) :: mu_gas        !< Gas viscosity per cell, for the layer model
+254c255
+<       real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG,pRhoD
+---
+>       real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG,pRhoD,pMu
+269a271
+>             pMu=>mu_gas%mf(lvl)%dataptr(mfi)
+282a285
+>                   pMu(i,j,k,1)=mu_gc
+287a291
+>                   pMu(i,j,k,1)=0.0_WP
+1156a1161
+>          call mu_gas%initialize(amr,name='mu_gas',ncomp=1,ng=fs%visc%ng,interp=interp_const); call mu_gas%register()
+1603c1608
+<                   call apply_gas_supply(fs=fs,dt=time%dt,time=time%t,mu_g=mu_g,rates=RA,profile=profile_on,cell_layer=cell_layer_on,stats=sp_mon)
+---
+>                   call apply_gas_supply(fs=fs,dt=time%dt,time=time%t,mu_g=mu_g,rates=RA,profile=profile_on,cell_layer=cell_layer_on,stats=sp_mon,mu_field=mu_gas)
+1744c1749
+<          call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR,rates=RA)
+---
+>          call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR,rates=RA,mu_field=mu_gas)
+1746c1751
+<          call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR)
+---
+>          call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=mu_g,diag=HR,mu_field=mu_gas)
+2153c2158
+<       call R_T%finalize(); call tau_T%finalize(); call R_C%finalize()
+---
+>       call R_T%finalize(); call mu_gas%finalize(); call tau_T%finalize(); call R_C%finalize()

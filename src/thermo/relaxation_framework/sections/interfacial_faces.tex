@@ -1,0 +1,168 @@
+\section{Faces between interfacial cells inside the coupled step}\label{sec_ii}
+In Sections~\ref{sec_cf} and~\ref{sec_vf} a cell sees each neighbour at its start state during the whole step. For the faces between two interfacial
+cells this section replaces that value in \eqref{cf_rate}, \eqref{cf_dQ}, \eqref{vf_rate} and \eqref{vf_dm}, and the weight in the receiver cap
+\eqref{cf_Hrec}. The faces to pure cells do not change.
+
+\subsection{Defect of the start value}\label{sec_ii_defect}
+In \eqref{cf_dQ} the owner $o$ receives $\mathcal{H}_{k,f}(T^0_{k,r}-\langle T_k\rangle_o)$ from the receiver $r$. If both cells have the same
+state, $T^0_{k,r}=T^0_{k,o}$, and the heat is $\mathcal{H}_{k,f}(T^0_{k,o}-\langle T_k\rangle_o)$: not zero whenever the temperature of the
+owner changes during the step, for example by the heat from a pure gas cell. The owner is the cell with the smaller $C_{v,k}$, so between
+equal cells a round-off difference selects it, and a row of equal cells can split into cells that own two such faces and cells that own none.
+\reslab{measured: planar Stefan problem, four equal columns, first step. $T_g^0=499.8406$~K in all of them, face heat
+$-1.3$ against $+13.8$ from the pure gas cell (same units). With one owned face per cell $T_g$ is uniform to $10^{-4}$~K; in the third
+sub-iteration a relative difference of $4\times10^{-10}$ in $C_{v,g}$ gives columns 1 and 3 two owned faces and columns 2 and 4 none,
+and $T_g$ differs by $0.012$~K}
+
+\emph{Requirement.} Two cells with the same state and the same faces to pure cells exchange exactly nothing, for any change of their state during the step.
+
+\subsection{Closed step}\label{sec_ii_closed}
+For an interfacial cell let the \emph{closed step} be its own step over $\Delta t$ from the start state with all faces to interfacial
+neighbours closed: $\mathcal{F}_k$ of Section~\ref{sec_cf_faces} is reduced to $\mathrm{IP}$. It needs no value of another interfacial cell.
+Its end temperatures are $T^{\mathrm{cl}}_k$ and, with the vapor faces, its end mass fraction is $Y^{\mathrm{cl}}_v$. For the frozen system
+\eqref{cf_cl_ode}, with $r_{B_k}$, $T^B_k$, $\bm{\mathcal{L}}$, $\bm{h}^B$ and $\hat{\bm{M}}$ formed with the faces in $\mathrm{IP}$ only,
+\begin{equation}\label{ii_closed}
+\bm{T}^{\mathrm{cl}}=e^{-\hat{\bm{M}}}\bm{T}^0+\bm{\mathcal{X}}_1\,\Delta t\,\bm{h}^B .
+\end{equation}
+$\bm{\mathcal{X}}_1$ and $\bm{\mathcal{X}}_2$ are the $2\times2$ matrices that give the change of the end and of the mean temperatures of the cell per
+unit heat received by each phase at a constant rate over the step. The solution of $d\bm{T}/dt=\hat{\bm{\mathcal{S}}}(\delta\bm{Q}/\Delta t-\bm{\mathcal{L}}\bm{T})$
+from $\bm{T}=\bm{0}$ gives
+\begin{equation}\label{ii_Theta}
+\bm{\mathcal{X}}_1=\int_0^1e^{-\hat{\bm{M}}s}\,ds\;\hat{\bm{\mathcal{S}}},\qquad
+\bm{\mathcal{X}}_2=\int_0^1(1-s)\,e^{-\hat{\bm{M}}s}\,ds\;\hat{\bm{\mathcal{S}}} .
+\end{equation}
+\reslab{derived} The integrals are functions of $\hat{\bm{M}}=\bar{\omega}\bm{I}+\bm{N}$ and are evaluated as $f\bm{I}+g\bm{N}$ with the
+divided differences and the branches used for \eqref{cf_cl_eval}; $\det\bm{\mathcal{X}}_1$ is the product of the two scalar integrals and
+$\det\hat{\bm{\mathcal{S}}}$, without subtraction. \reslab{verified: against a quadruple-precision exponential on $2\times10^4$ random
+systems with rates over 6 to 8 decades and a double eigenvalue, relative error below $7\times10^{-12}$}
+
+\subsection{Heat across the face}\label{sec_ii_heat}
+The owner $o$ keeps the face implicit and sees the receiver $r$ at its closed end temperature. The heat it receives is
+\begin{equation}\label{ii_dQ}
+\delta Q_{k,f}=\mathcal{H}_{k,f}\bigl(T^{\mathrm{cl}}_{k,r}-T'_{k,o}\bigr),
+\end{equation}
+with $T'_{k,o}$ the end temperature of the owner in its step with the owned faces open, and $r$ receives $-\delta Q_{k,f}$ after its own step.
+The rule is the same with $C$ on and off; only the step that gives $T^{\mathrm{cl}}$ and $T'$ differs.
+
+\emph{$C$ on.} The implicit step uses end values already. $T^{\mathrm{cl}}_{k,r}$ enters $T^B_k$, and $Y^{\mathrm{cl}}_{v,r}$ enters $Y^B_v$, in place of
+the start values, and nothing else in \eqref{vfc_comp}--\eqref{vfc_root} changes.
+
+\emph{$C$ off.} In the exponential step a constant neighbour value cannot give zero for equal cells, because the owner's temperature varies
+during the step. The heat of these faces is therefore received at a constant rate over the step, with the amount fixed by \eqref{ii_dQ}. With
+$\delta\bm{Q}=[\delta Q_l,\delta Q_g]^T$ the heats through all owned faces, $\bm{\mathcal{H}}\equiv\mathrm{diag}(\sum_{\mathrm{own}_l}\mathcal{H}_{l,f},\sum_{\mathrm{own}_g}\mathcal{H}_{g,f})$ and
+$\bm{T}^{\mathrm{nb}}$ the $\mathcal{H}$-weighted means of $T^{\mathrm{cl}}_{k,r}$ over these faces,
+\begin{equation}\label{ii_q}
+\bm{T}'=\bm{T}^{\mathrm{cl}}+\bm{\mathcal{X}}_1\delta\bm{Q},\quad\delta\bm{Q}=\bm{\mathcal{H}}(\bm{T}^{\mathrm{nb}}-\bm{T}')
+\quad\Rightarrow\quad(\bm{I}+\bm{\mathcal{H}}\bm{\mathcal{X}}_1)\,\delta\bm{Q}=\bm{\mathcal{H}}\bigl(\bm{T}^{\mathrm{nb}}-\bm{T}^{\mathrm{cl}}\bigr).
+\end{equation}
+The mean temperatures, which give the heats of the faces to pure cells by \eqref{cf_dQ} and the exchange, are
+\begin{equation}\label{ii_T}
+\langle\bm{T}\rangle'=\langle\bm{T}\rangle^{\mathrm{cl}}+\bm{\mathcal{X}}_2\delta\bm{Q} .
+\end{equation}
+\reslab{derived} The cell update is \eqref{cf_cl_update} with the net heats of the two parts added.
+
+\emph{Equal cells.} If $T^{\mathrm{cl}}_{k,r}=T^{\mathrm{cl}}_{k,o}$ for all owned faces, $\delta\bm{Q}=\bm{0}$ solves \eqref{ii_q}, and it is the only solution since
+$\det(\bm{I}+\bm{\mathcal{H}}\bm{\mathcal{X}}_1)>0$. With $C$ on, the closed end state satisfies the equations of the open step, since each added term
+$\mathcal{H}(T^{\mathrm{cl}}_r-T')$ and $\mathcal{H}_v(Y^{\mathrm{cl}}_{v,r}-Y'_v)$ vanishes there. The exchange is zero for any change of the state during
+the step, whichever cell is the owner. \reslab{derived}
+
+\emph{Conservation.} \eqref{ii_dQ} enters the two cells with opposite signs. \emph{Small step.} $T^{\mathrm{cl}},T'\to T^0$, and \eqref{ii_dQ} tends to the
+explicit two-point heat. \emph{Stiff face.} $\mathcal{H}\to\infty$ gives $T'_{k,o}=T^{\mathrm{cl}}_{k,r}$ with a finite $\delta\bm{Q}$. \reslab{derived}
+
+\subsection{Bounds and the receiver cap}\label{sec_ii_bounds}
+As in Section~\ref{sec_cf_props}, the volumes are fixed, $\hat{\bm{\mathcal{S}}}=\mathrm{diag}(1/C_{v,l},1/C_{v,g})$, and the off-diagonal entries of
+$\hat{\bm{M}}$ are nonpositive.
+
+\emph{Owner.} By \eqref{ii_closed} and \eqref{ii_q},
+\begin{equation}\label{ii_owner}
+\bm{T}'=(\bm{\mathcal{X}}_1^{-1}+\bm{\mathcal{H}})^{-1}\bigl(\bm{b}+\bm{\mathcal{H}}\bm{T}^{\mathrm{nb}}\bigr),\qquad
+\bm{b}\equiv\bm{\mathcal{X}}_1^{-1}\bm{T}^{\mathrm{cl}}=\hat{\bm{\mathcal{S}}}^{-1}\Bigl[\int_0^1e^{\hat{\bm{M}}s}ds\Bigr]^{-1}\bm{T}^0+\Delta t\,\bm{h}^B .
+\end{equation}
+A $2\times2$ matrix with nonpositive off-diagonal entries and positive trace and determinant has positive diagonal entries and a nonnegative
+inverse. This applies to $\int_0^1e^{\hat{\bm{M}}s}ds$, whose off-diagonal entries have the sign of those of $\hat{\bm{M}}$, so $\bm{b}$ has nonnegative weights
+on $\bm{T}^0$ and $\bm{T}^B$. It applies to $\bm{\mathcal{X}}_1^{-1}+\bm{\mathcal{H}}$ as well, since $\bm{\mathcal{X}}_1\ge0$ entrywise with $\det\bm{\mathcal{X}}_1>0$. Uniform temperatures are a
+solution, so the weights sum to one: $\bm{T}'$ is a convex combination of start temperatures and of $\bm{T}^{\mathrm{nb}}$, for any $\Delta t$ and any
+rates. With the backward-Euler matrix $(\hat{\bm{\mathcal{S}}}^{-1}+\Delta t\bm{\mathcal{L}})^{-1}$ in place of $\bm{\mathcal{X}}_1$, and $\bm{b}=\hat{\bm{\mathcal{S}}}^{-1}\bm{T}^0+\Delta t\,\bm{h}^B$,
+the same holds for the implicit step. \reslab{derived}
+
+\emph{Receiver.} The receiver ends at
+\begin{equation}\label{ii_rec}
+T^+_{k,r}=T'_{k,r}+\sum_{f\in\mathrm{rec}_k(r)}\frac{\mathcal{H}_{k,f}}{C_{v,k,r}}\bigl(T'_{k,o(f)}-T^{\mathrm{cl}}_{k,r}\bigr).
+\end{equation}
+What it gives is its closed temperature, not its start temperature, so \eqref{cf_beta} is no longer the weight to compare with. From
+\eqref{ii_owner} and $\bm{T}^{\mathrm{cl}}=\bm{\mathcal{X}}_1\bm{b}$,
+\begin{equation}\label{ii_betacl}
+(\bm{\mathcal{X}}_1^{-1}+\bm{\mathcal{H}})^{-1}=\beta^{\mathrm{cl}}\Bigl(\bm{\mathcal{X}}_1+\det\bm{\mathcal{X}}_1\,\mathrm{diag}(\mathcal{H}_{gg},\mathcal{H}_{ll})\Bigr),\qquad
+\beta^{\mathrm{cl}}=\frac{1}{\det(\bm{I}+\bm{\mathcal{H}}\bm{\mathcal{X}}_1)} ,
+\end{equation}
+so $T'_{k,r}$ holds at least the part $\beta^{\mathrm{cl}}$ of $T^{\mathrm{cl}}_{k,r}$, and every weight in \eqref{ii_rec} is nonnegative if
+$\sum_{\mathrm{rec}_k(r)}\mathcal{H}_{k,f}\le\beta^{\mathrm{cl}}_rC_{v,k,r}$. The cap keeps the form of \eqref{cf_Hrec}, with $\beta^{\mathrm{cl}}_r$ in place of
+$\underline{\beta}_{k,r}$. $\beta^{\mathrm{cl}}$ falls as $\bm{\mathcal{H}}$ grows, so the uncapped owned conductances give a lower bound. A cell that owns no such face has
+$\beta^{\mathrm{cl}}=1$. The matrix of the implicit step gives a larger $\beta^{\mathrm{cl}}$, since $e^{-\hat{\bm{M}}s}$ is averaged over $s$ in $[0,1]$ here and with the
+weight $e^{-s}$ over $s>0$ there; the value of \eqref{ii_betacl} is used for both. The range of $T^+_{k,r}$ is that of the start temperatures within
+three faces of the cell, against two before, since the neighbour's closed step contains its own pure neighbours. \reslab{derived}
+
+\emph{Pure cells.} They receive $\langle\bm{T}\rangle'$ of \eqref{ii_T}. With $C$ off its weights are not all nonnegative: a heat at constant rate
+can take the temperatures out of the range before the end of the step. \reslab{measured: $7.2\times10^4$ networks of three interfacial and
+three pure cells, conductances and capacities over four to six decades, start temperatures at the two ends of the range. Interfacial cells: none out of range.
+Pure cells: $0.3\,\%$ of the networks, by at most $5\,\%$ of the range. $C$ on: none. With \eqref{cf_beta} in the cap, some cell is out of range in about
+$0.5\,\%$ of the networks, both steps, by up to $15\,\%$ of the range with $C$ on}
+
+\subsection{Vapor faces}\label{sec_ii_vapor}
+\eqref{vf_dm} has the same defect, and the same rule removes it: $\delta m_{v,f}=\mathcal{H}_{v,f}(Y^{\mathrm{cl}}_{v,r}-Y'_{v,o})$. Two consequences follow.
+
+\emph{Energy $h^B$.} The mean \eqref{vf_hB} over all faces changes when the interfacial faces open, so equal cells would not keep the closed
+state. $h^B$ is taken from the faces to pure cells, and from the owned interfacial faces only if there are none. (Departure from \eqref{vf_hB}.)
+
+\emph{Masses of a receiver.} In \eqref{vfc_rec} and \eqref{vfc_recsub} $Y_v^0$ is replaced by $Y^{\mathrm{cl}}_v$. At $m_g'=m_g^0$ the own step of the receiver
+keeps at least $\beta_v$ times the air $m_a^0+x_3^{\mathrm{IP}}m_g^0(1-Y_v^B)$ and the vapor $m_v^0+x_3^{\mathrm{IP}}m_g^0Y_v^B$, with
+$x_3^{\mathrm{IP}}m_g^0=\sum_{\mathrm{IP}}\mathcal{H}_{v,f}$ and $\beta_v$ of \eqref{vf_beta} for all its own faces. By \eqref{vfc_comp} for the closed step these are
+$(1-Y^{\mathrm{cl}}_v)(m^{\mathrm{cl}}_g+\sum_{\mathrm{IP}}\mathcal{H}_{v,f})$ and $Y^{\mathrm{cl}}_v(m^{\mathrm{cl}}_g+\sum_{\mathrm{IP}}\mathcal{H}_{v,f})-\delta\tilde{m}^{\mathrm{cl}}_l$, with
+$m_g^{\mathrm{cl}}=m_g^0+\delta\tilde{m}_l^{\mathrm{cl}}$ and $\delta\tilde{m}^{\mathrm{cl}}_l$ the mass evaporated in the closed step. The conditions therefore hold there if
+\begin{equation}\label{ii_reccap}
+\mathcal{H}^{\mathrm{rec}}_v\le\beta_v\Bigl(m_g^{\mathrm{cl}}+\sum_{\mathrm{IP}}\mathcal{H}_{v,f}-\frac{\max(\delta\tilde{m}_l^{\mathrm{cl}},0)}{Y^{\mathrm{cl}}_v}\Bigr),
+\end{equation}
+which is imposed together with \eqref{vfc_reccap}. \reslab{derived for one step without sub-steps}
+
+\subsection{Steady state}\label{sec_ii_steady}
+With $T^0_{k,r}$ in the face heat, a time-invariant state contains a series resistance $1/C_{v,k,r}$ (Section~\ref{sec_tr_heat}, Lag of the receivers).
+Let $r$ receive the heat $Q_{k,r}$ and own no interfacial face. In a time-invariant state its own step lowers its temperature by what the received heat restores,
+$C_{v,k,r}(T_{k,r}^{\mathrm{cl}}-T_{k,r}^0)=-Q_{k,r}$. In the implicit step all transfers of $r$ are evaluated at $T^{\mathrm{cl}}_{k,r}$, and so is \eqref{ii_dQ}: the balance
+of $r$ and the face heat are those of the exact network, for any $\Delta t$. In the exponential step the other transfers use the mean and \eqref{ii_dQ} the
+end value, and an error of first order in $\Delta t$ remains. A receiver that also owns such faces keeps an error of first order in both steps. \reslab{derived;
+verified: 200 random networks of two interfacial cells between fixed temperatures, rms error of the steady face heat: with $C$ on $14\,\%$ with the start value and below
+$10^{-6}$ with the closed value; with $C$ off $12\,\%$ and $4.0\,\%$}
+
+\subsection{Limits}\label{sec_ii_limits}
+\begin{itemize}
+\item \emph{Sub-steps.} With $C$ on and $N_{\mathrm{sub}}>1$ one closed value, the mean over the sub-steps, is held for all of them. Equal cells then exchange zero only
+to first order in the change of the state. Use $N_{\mathrm{sub}}=1$. A cell that doubles $N_{\mathrm{sub}}$ after a refused condensation, or loses a phase, has the same error in that step.
+\item \emph{Order.} The face heat is first order in $\Delta t$. On a random network its time error is within $25\,\%$ of that with the start value
+where the cap does not bind. Where a cell owns stiff faces in one phase and receives in the other, $\beta^{\mathrm{cl}}$ is small and the cap holds heat back: on a network with a strongly
+conducting liquid the error is 1.5 to 5 times that with the start value. In the drop at rest the cap binds on $0.2\,\%$ of the receiver phases.
+\item \emph{Bounds} are those of the frozen system at fixed volumes, as in Section~\ref{sec_cf_props}.
+\item \emph{Cost.} One more cell step and one more ghost exchange, for the interfacial cells with interfacial neighbours.
+\end{itemize}
+
+\subsection{Verification in the solver}\label{sec_ii_verif}
+Table~\ref{tab_ii} gives the differences between the columns of a planar interface that is uniform along $y$: with the closed value they fall by five orders of magnitude or more.
+\begin{table}[!htbp]\centering
+\caption{Planar interface, uniform in $y$ (nx 50, start at 0.4~mm, to 0.8325~ms, about 250 steps). Largest difference between columns in the interfacial row, with the start value and with the closed value of the neighbour.}\label{tab_ii}
+\begin{tabular}{lcccc}
+\hline
+ & \multicolumn{2}{c}{start value} & \multicolumn{2}{c}{closed value}\\
+case & $\alpha_l$ & $T_g$ [K] & $\alpha_l$ & $T_g$ [K]\\
+\hline
+$C$ on, pure vapor, ny 4 & $4.0\times10^{-3}$ & $3.8\times10^{-2}$ & $2.9\times10^{-11}$ & $3.6\times10^{-9}$\\
+$C$ on, pure vapor, ny 3 & $3.6\times10^{-3}$ & $4.3\times10^{-2}$ & $3.5\times10^{-11}$ & $2.5\times10^{-9}$\\
+$C$ on, $Y_v=0.7$ & $8.9\times10^{-2}$ & $1.3$ & $8.8\times10^{-7}$ & $4.0\times10^{-7}$\\
+$C$ on, $Y_v=0.97$ & $7.0\times10^{-2}$ & $0.94$ & $2.9\times10^{-8}$ & $5.8\times10^{-8}$\\
+$C$ off & $4.0\times10^{-6}$ & $1.1\times10^{-3}$ & $5.4\times10^{-13}$ & $2.0\times10^{-9}$\\
+$C$ on, pure vapor, $N_{\mathrm{sub}}=4$ & -- & -- & $2.1\times10^{-5}$ & $3.9\times10^{-4}$\\
+\hline
+\end{tabular}
+\end{table}
+With all interfacial faces closed the differences are $2\times10^{-11}$ for pure vapor and $1.1\times10^{-6}$ for $Y_v=0.7$: what remains does not come from these faces.
+Drop at rest, 10 cells per diameter, $C$ off, to $t^*=0.3$ (800 steps): mean error of the Nusselt number against the exact solution $-0.66\,\%$ for $0.1<t^*\le0.2$ and
+$-1.02\,\%$ for $0.2<t^*\le0.3$, against $-1.41\,\%$ and $-1.70\,\%$ with the start value; the cap binds on $0.2\,\%$ of the receiver phases, no cell fails, and the relative energy
+residual is $2\times10^{-15}$. The single-cell tests are unchanged by the closed values.
+\reslab{verified: \texttt{drivers/interfacial\_faces}}

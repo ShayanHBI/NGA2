@@ -196,8 +196,8 @@ contains
                kk=cr/sphi
                call lr_rot_pair(t1,t2,kk,phi,tf1,tf2)
                dd=(nf-cphi*nn)/sphi
-               s1=abs(Rc)*phi*dot_product(dd,t1)/dx
-               s2=abs(Rc)*phi*dot_product(dd,t2)/dx
+               s1=Rc*phi*dot_product(dd,t1)/dx
+               s2=Rc*phi*dot_product(dd,t2)/dx
             else
                tf1=t1
                tf2=t2

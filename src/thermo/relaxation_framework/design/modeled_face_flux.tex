@@ -1,0 +1,119 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,bm,booktabs}\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\lab}[1]{\textsf{\small[#1]}}
+\newcommand{\Ms}{\dot{M}}\newcommand{\Mc}{\dot{M}^{\mathrm{c}}}
+\begin{document}
+{\Large\bfseries Modeled convected fluxes next to the interface: derivation}\\[2pt]
+{\small 2026-12-24. Follows \texttt{gas\_supply.pdf}, whose recommendation (option C) failed the test on oblique meshes. No solver code and no text of the main document is changed. ``Main'' refers to \texttt{main.pdf}. Labels: derived, verified (with the script), assumption, open.}
+
+\section{Starting point}
+At 10 cells per diameter the convected flux next to the interface has two errors. The gas is too slow, which lowers the exchange. The convected face value is too high on oblique faces, which raises it: with the exact velocity the flux is up to $77\,\%$ too high, with the exact convected fluxes at most $2.6\,\%$ off. \lab{verified: \texttt{gas\_supply/oblique}} Both must be corrected: the mass flux (Sections 2 and 3) and the value it carries (Section 4).
+
+Let $f$ be a face between the gas of cells $i$ and $j$, $\Ms_f$ the gas mass flux of the solver from $j$ to $i$, and $Y_f$ the vapor mass fraction it carries. The enthalpy is treated in Section 5. The corrected flux is $\Mc_f\,Y^{\mathrm{c}}_f$, and the correction added to the solver is
+\begin{equation}\label{J}
+J_f=\Mc_f\,Y^{\mathrm{c}}_f-\Ms_f\,Y_f .
+\end{equation}
+One value per face, given by one cell and received by the other, so vapor is conserved, on faces between two interfacial cells as well. \lab{derived}
+
+\section{The corrected mass flux must satisfy continuity in every cell}
+\textbf{Uniform gas.} If $Y$ is uniform, all face values equal it and the cell $i$ gains $Y\sum_f(\Mc_f-\Ms_f)$. The mass of the cell is still the one of the solver. A uniform gas therefore stays uniform if and only if
+\begin{equation}\label{div}
+\sum_{f\in i}(\Mc_f-\Ms_f)=0\qquad\text{in every cell $i$.}
+\end{equation}
+\lab{derived} Correcting only the faces of the interfacial cells violates \eqref{div}: their pure neighbours receive a changed flux on some faces and the old one on the others.
+
+\textbf{A reference state does not help.} One can remove the violation by hand, by convecting the missing mass flux $\delta\Ms=\Mc_f-\Ms_f$ relative to a reference value $Y^{\mathrm{r}}$, $J_f=\delta\Ms\,(Y_f-Y^{\mathrm{r}})$. The gas that enters $i$ should change its content by $\delta\Ms\,(Y_f-Y_i)$, and the gas that leaves $j$ should change that of $j$ by $-\delta\Ms\,(Y_f-Y_j)$. The errors of the two cells are
+\begin{equation}\label{ref}
+\delta\Ms\,(Y_i-Y^{\mathrm{r}})\quad\text{and}\quad\delta\Ms\,(Y^{\mathrm{r}}-Y_j),\qquad\text{with the sum}\quad\delta\Ms\,(Y_i-Y_j)\ \text{for every }Y^{\mathrm{r}} .
+\end{equation}
+\lab{derived; verified: \texttt{value.py} (d)} The reference value only moves the error from one cell to the other. Option C is $Y^{\mathrm{r}}=Y_i$: the interfacial cell is right and the pure neighbour takes the whole error. This is what the test showed: the neighbour ran out of fresh gas. No mass-neutral correction confined to these faces can avoid it.
+
+\section{A corrected mass flux that satisfies continuity}
+\textbf{Vector potential of the model flow.} Let $\bm{u}_t(\eta,\bm{s})$ be the tangential gas velocity at the height $\eta$ above a plane interface with normal $\bm{n}$, and
+\begin{equation}\label{U}
+\bm{U}(\eta,\bm{s})=\int_0^{\eta}\bm{u}_t\,d\eta' .
+\end{equation}
+Then $\nabla\times(\bm{U}\times\bm{n})=\partial\bm{U}/\partial\eta-\bm{n}\,\nabla\!\cdot\bm{U}$. The first term is $\bm{u}_t$, the second is the normal velocity required by continuity with an impermeable plane. By Stokes' theorem the volume flux through a face is the sum over its edges of $(\bm{U}\times\bm{n})\cdot d\bm{l}$. Each edge is shared by faces that leave a cell with opposite signs, so with \emph{one value per edge} the sum over any cell is zero to round-off, whatever the values are. In particular the fits of neighbouring interfacial cells may be averaged on the edges. In two dimensions this is the stream function on the mesh nodes. \lab{derived}
+
+On a sphere or circle the same holds with
+\begin{equation}
+\bm{U}=\frac{\bm{u}_s+\bm{\Lambda s}}{1+\kappa\eta/2}\int_0^{\eta}\psi\,d\eta'\ \ \text{(3D)},\qquad
+\bm{U}=\bm{t}\,(u_s+\Lambda s)\int_0^{\eta}\frac{\psi}{1+\kappa\eta'}\,d\eta'\ \ \text{(2D)},
+\end{equation}
+which reproduce the normal velocities of main, eqs.~(192) and (189). \lab{derived}
+
+\textbf{Missing part and return flow.} The model velocity has the laminar profile $\psi(\eta/\ell_u)$ of \texttt{gas\_supply.pdf}, eq.~(5); the solver has a slower one. Let $\delta\bm{U}$ be the difference of the two
+integrals \eqref{U}. It grows from zero at the plane to a constant, the missing transport along the surface, and does not vanish by itself. The correction must end somewhere, so
+\begin{equation}\label{Mc}
+\Mc_f=\Ms_f+\rho_g\oint_{\partial f}\varpi(\eta)\,(\delta\bm{U}\times\bm{n})\cdot d\bm{l},\qquad
+\varpi=1\ (\eta\le h_1),\quad\varpi=0\ (\eta\ge h_2),
+\end{equation}
+with one value of $\rho_g$, $\varpi$ and $\delta\bm{U}$ per edge, and zero on edges in the liquid. Equation \eqref{div} then holds exactly. Between $h_1$ and $h_2$ the correction contains a return flow of the size $-\varpi'\,\delta\bm{U}$. It convects gas of the local composition, so it is harmless where $Y$ is already the outer value. The profile has reached $99\,\%$ of it at $\eta=1.65\,\ell$, which is $2.5\,\Delta x$ at $\mathrm{Re}=100$ and less above (10 cells per diameter). With $h_1=2\Delta x$, beyond every edge of an interfacial cell ($\sqrt3\,\Delta x$), and $h_2=4\Delta x$, the return flow lies outside the layer or at its rim. \lab{derived; the values of $h_1$, $h_2$ are a choice, to be tested}
+
+\textbf{Two sources of $\delta\bm{U}$.}
+(a) \emph{Solver velocity.} $\delta\bm{U}$ from the integral of the solver's own velocity. In two dimensions this is its stream function. In three dimensions its potential is not available without a global solve.
+(b) \emph{Fit.} The fit already represents the slowed velocity by $\Psi=\mathrm{erf}(\eta/2\Delta x)$. With $w=2\Delta x$ and $G_L$ the mean of the L\'ev\^eque profile,
+\begin{equation}\label{dU}
+\delta\bm{U}=(\bm{u}_s+\bm{\Lambda s})\Bigl[\eta\,G_L(\eta/\ell_u)-\eta\,\mathrm{erf}(\eta/w)-\frac{w}{\sqrt\pi}\bigl(e^{-\eta^2/w^2}-1\bigr)\Bigr]\quad(\kappa=0),
+\end{equation}
+limited to values $\ge0$ of the bracket. This is local and available in three dimensions, but it assumes that $\Psi$ describes the slowed gas next to the interface. \lab{assumption; tested against (a) in 2D}
+
+\section{The convected value}
+Close to the plane the gas has $Y=Y_I+(Y_\infty-Y_I)\,\Theta(\eta/\ell)$, with $Y_I$ the value at the plane, $\ell$ the thickness of main, eq.~(183), and $\Theta$ the L\'ev\^eque profile, the same one that gives $d_{g,\mathrm{eff}}$. The outer value $Y_\infty$ follows from the mean of the cell $U$ the gas comes from (upwind of $f$ for $\Mc_f$). Eliminating it,
+\begin{equation}\label{Yc}
+Y^{\mathrm{c}}_f=Y_I+(Y_U-Y_I)\,\frac{\langle\Theta\rangle_f}{\langle\Theta\rangle_U},\qquad
+\langle\Theta\rangle_f=\frac{\int_f\psi\,\Theta\,dA}{\int_f\psi\,dA},
+\end{equation}
+with the integrals over the gas part of the face. The weight $\psi$ is the speed along the surface; on a face parallel to the interface $\Theta$ is constant and the weight does not matter.
+
+\textbf{Cell mean.} In an interfacial cell $\langle\Theta\rangle_U=G_L(2d_g/\ell)$, as in $d_{g,\mathrm{eff}}$. In a pure cell the mean over the cube is needed. The height of a point of the cube has the variance $\sum_k n_k^2\,\Delta x^2/12=\Delta x^2/12$ for every direction of $\bm{n}$, the variance of a slab of thickness $\Delta x$ parallel to the interface. To second order, for all angles,
+\begin{equation}\label{slab}
+\langle\Theta\rangle_U=\frac{1}{\Delta x}\int_{\eta_U-\Delta x/2}^{\eta_U+\Delta x/2}\Theta\,d\eta
+=\frac{\eta_+G_L(\eta_+/\ell)-\eta_-G_L(\eta_-/\ell)}{\Delta x},\qquad\eta_\pm=\eta_U\pm\tfrac{\Delta x}{2},
+\end{equation}
+with $\eta_U$ the height of the cell centre. \lab{derived; verified: \texttt{value.py} (a), within 0.010}
+
+\textbf{Limits.} For $\ell\to\infty$ \eqref{Yc} is linear in the height, for $\ell\to0$ it is the donor value $Y_U$. For uniform $Y=Y_I$ it returns $Y_I$. Along the surface it is a first-order donor value, which is acceptable because $Y$ changes slowly along the surface.
+
+\textbf{Accuracy.} Exact layers, six angles, exact cell means and exact $\ell$; error of the value on the faces of the interfacial cells, rms weighted with the flux, in units of $Y_\infty-Y_I$:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{stagnation flow} & \multicolumn{3}{c}{flat plate}\\
+$\mathrm{Re}$ at 10 cells & 100 & 1000 & $10^4$ & 100 & 1000 & $10^4$\\
+\midrule
+donor value (energy, today) & 0.140 & 0.156 & 0.123 & 0.145 & 0.190 & 0.144\\
+equation \eqref{Yc} & 0.014 & 0.019 & 0.019 & 0.002 & 0.013 & 0.018\\
+\bottomrule
+\end{tabular}
+\end{center}
+\lab{verified: \texttt{value.py} (c)}
+
+\textbf{Where.} Equation \eqref{Yc} is needed on the faces of the interfacial cells; the exact values there alone leave at most $12\,\%$, and at most $5.3\,\%$ if the faces of the first pure layer are included. Since \eqref{slab} also covers pure cells, both sets are possible. All other faces keep the WENO value, with $\Mc_f$.
+
+\section{Energy}
+The mass flux carries the enthalpy $h=\sum_sY_sh_s(T)$. With $T^{\mathrm{c}}_f$ from \eqref{Yc} written for $T$ (thickness of the thermal layer, value $T_I$ at the plane) and $Y^{\mathrm{c}}_f$ from the vapor layer,
+\begin{equation}
+J^{E}_f=\Mc_f\,h(T^{\mathrm{c}}_f,Y^{\mathrm{c}}_f)-\Ms_f\,h(T_f,Y_f).
+\end{equation}
+By \eqref{div} a uniform gas exchanges nothing, and energy is conserved. The kinetic energy carried by $\delta\Ms$ is neglected; it is small against the enthalpy differences at low Mach number and must be kept at the drop impact. Mass, momentum and volume fraction of the solver are not changed. \lab{derived}
+
+\section{Bounds}
+Let $y=Y-Y_I$ with one value $Y_I$. With the face values \eqref{Yc} taken at the end of the step, the new values satisfy, for the gas mass $m_i$ of the cell,
+\begin{equation}\label{impl}
+\Bigl(m_i+\Delta t\sum_{f\ \mathrm{out}}\Mc_fr_f\Bigr)y_i-\Delta t\sum_{f\ \mathrm{in}}\Mc_fr_f\,y_{U}=m_i\,y_i^0,\qquad r_f=\frac{\langle\Theta\rangle_f}{\langle\Theta\rangle_U}\ge0
+\end{equation}
+($\Mc_f>0$ in the sense in which each sum counts it; conduction adds a matrix with the same signs). The off-diagonal entries are $\le0$ and each column sums to $m_i>0$, so the matrix is an M-matrix: its inverse has no negative entry, and $y$ keeps its sign for every $\Delta t$. \lab{derived} The upper bound $Y\le Y_\infty$ is not guaranteed, since $r_f$ can exceed one; the excess is limited by the difference between the profile and the solution. \lab{open: measured in the test}
+
+Explicitly the sign is kept if $\Delta t\sum_{\mathrm{out}}\Mc_fr_f\le m_i$. This fails in cells that hold little gas, which the solver itself handles with its geometric fluxes. How these cells are advanced without a limiter is the main open point of an implementation; \eqref{impl} shows that an implicit treatment has no restriction. \lab{open}
+
+\section{What has to be tested, in two dimensions}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Value alone: exact velocity with \eqref{Yc}, on both face sets. Expected near 12 and 5\,\%.
+\item Mass flux alone: slowed gas with \eqref{Mc} from source (a), exact convected values.
+\item Both, with source (a) and with source (b), true and fitted $\bm{u}_s$, $\bm{\Lambda}$ and $\ell$.
+\item Dependence on $h_1$, $h_2$.
+\end{enumerate}
+Accept if case 3 with source (b) and the fit is below $12\,\%$ at all angles. If only source (a) passes, the missing transport needs a better estimate than $\Psi$. If neither passes, the repair at 10 cells per diameter is given up and the resolution limit is stated.
+\end{document}

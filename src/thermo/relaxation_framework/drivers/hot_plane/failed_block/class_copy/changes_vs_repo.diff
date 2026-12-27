@@ -1,0 +1,247 @@
+22a23,24
+>       logical  :: block=.false.                      !< True: use Ah,f,invrC of get_plane instead of AUl,AUg,AUC
+>       real(WP) :: Ah=0.0_WP,f=0.0_WP,invrC=0.0_WP    !< A*(r_T-r_TC*r_CT/r_C), r_CT/r_C, 1/(A*r_C); invrC=0 is no chemical rate
+43c45
+<    integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6
+---
+>    integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6,RES_PLANE=7
+72a75
+>       logical  :: plane_nonlinear=.false.   !< Caller's switch: rates of the face step from get_plane instead of get_UpsilonC
+89a93
+>       procedure :: get_plane
+502c506
+<    subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim)
+---
+>    subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim,FCplane)
+510a515
+>       real(WP), optional,                intent(in)    :: FCplane   !< A_I at zero flux of get_plane
+524c529,531
+<       if (AUl+AUg.gt.0.0_WP) then
+---
+>       if (present(FCplane)) then
+>          FCI0=FCplane
+>       else if (AUl+AUg.gt.0.0_WP) then
+583a591,642
+> 
+>    !> Kinetic factor 2*eps/(2-eps)/sqrt(2*pi*R_v)
+>    pure real(WP) function plane_K(this,c) result(K)
+>       implicit none
+>       class(relax_igmix_max_ent_finite), intent(in) :: this
+>       type(vfc_ctx),                     intent(in) :: c
+>       K=2.0_WP*this%accom/(2.0_WP-this%accom)/sqrt(2.0_WP*Pi*this%gas%R(this%indV))
+>    end function plane_K
+> 
+>    !> z/(e^z-1)
+>    real(WP) function plane_bern(z) result(b)
+>       implicit none
+>       real(WP), intent(in) :: z
+>       if (abs(z).le.1.0e-10_WP) then
+>          b=1.0_WP-0.5_WP*z
+>       else if (z.gt.700.0_WP) then
+>          b=0.0_WP
+>       else if (z.lt.-700.0_WP) then
+>          b=-z
+>       else
+>          b=z/expm1(z)
+>       end if
+>    end function plane_bern
+> 
+>    !> Gas heat conductance with Stefan flow b=Ug*z/(e^z-1) at the flux m, and den=Ul+b+m*cp_v
+>    subroutine plane_cond(this,c,m,b,den)
+>       implicit none
+>       class(relax_igmix_max_ent_finite), intent(in)  :: this
+>       type(vfc_ctx),                     intent(in)  :: c
+>       real(WP),                          intent(in)  :: m
+>       real(WP),                          intent(out) :: b,den
+>       real(WP) :: cpv
+>       cpv=this%gas%cp(this%indV)
+>       if (c%AUg.gt.0.0_WP) then
+>          b=c%AUg*plane_bern(m*cpv/c%AUg)
+>          den=c%AUl+c%AUg*plane_bern(-m*cpv/c%AUg)
+>       else
+>          b=max(-m*cpv,0.0_WP)
+>          den=c%AUl+max(m*cpv,0.0_WP)
+>       end if
+>    end subroutine plane_cond
+> 
+>    !> Force A_I of the plane at the temperature T
+>    pure real(WP) function plane_A(this,c,T) result(AI)
+>       implicit none
+>       class(relax_igmix_max_ent_finite), intent(in) :: this
+>       type(vfc_ctx),                     intent(in) :: c
+>       real(WP),                          intent(in) :: T
+>       associate (st=>c%st,g=>this%gas,i=>this%indV)
+>          AI=T*(g%cp(i)*log(T)-g%R(i)*log(max(st%xv*st%pg,tiny(1.0_WP)))+g%qp(i)-st%sl)-(g%cp(i)*T+g%q(i)-c%e-(st%pg+c%pj)*c%v)
+>       end associate
+>    end function plane_A
+584a644,776
+>    !> Temperature (zero if outside 100..5000 K) and force of the plane at the flux m, from its heat balance
+>    subroutine plane_state(this,c,m,TI,AI)
+>       implicit none
+>       class(relax_igmix_max_ent_finite), intent(in)  :: this
+>       type(vfc_ctx),                     intent(in)  :: c
+>       real(WP),                          intent(in)  :: m
+>       real(WP),                          intent(out) :: TI,AI
+>       real(WP) :: b,den
+>       call plane_cond(this,c,m,b,den)
+>       TI=0.0_WP; AI=0.0_WP
+>       if (den.le.0.0_WP) return
+>       TI=(c%AUl*c%st%Tl+b*c%st%Tg-m*(this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v))/den
+>       if (.not.(TI.gt.100.0_WP.and.TI.lt.5000.0_WP)) then
+>          TI=0.0_WP
+>          return
+>       end if
+>       AI=plane_A(this,c,TI)
+>    end subroutine plane_state
+> 
+>    !> Nonlinear interface plane per unit area (drivers/hot_plane): flux mdot, temperature TI, liquid heat Ql and the block
+>    !> Ahp=r_T-r_TC*r_CT/r_C, fp=r_CT/r_C, invrCp=1/r_C (0 without chemical rate); AI0 the force of the plane at zero flux
+>    subroutine get_plane(this,VF,Q,Pjump,Ul,Ug,kap,ierr,mdot,TI,Ql,Ahp,fp,invrCp,AI0)
+>       implicit none
+>       class(relax_igmix_max_ent_finite), intent(inout) :: this
+>       real(WP),                          intent(in)    :: VF
+>       real(WP), dimension(:),            intent(in)    :: Q
+>       real(WP),                          intent(in)    :: Pjump,Ul,Ug,kap
+>       integer,                           intent(out)   :: ierr
+>       real(WP),                          intent(out)   :: mdot,TI,Ql,Ahp,fp,invrCp
+>       real(WP), optional,                intent(out)   :: AI0
+>       real(WP), dimension(size(Q)) :: Qc
+>       type(vfc_ctx) :: c
+>       real(WP) :: VFc,Y0,Rv,T0,A0,m,AI,UC,b,den,ds
+>       mdot=0.0_WP; TI=0.0_WP; Ql=0.0_WP; Ahp=0.0_WP; fp=0.0_WP; invrCp=0.0_WP
+>       if (present(AI0)) AI0=0.0_WP
+>       VFc=VF; Qc=Q
+>       call face_C_start(this,VFc,Qc,Pjump,c%st,Y0,ierr)
+>       if (ierr.ne.RELAX_OK) return
+>       if (Ul+Ug.le.0.0_WP) return
+>       Rv=this%gas%R(this%indV)
+>       c%Yv=c%st%mv/(c%st%mv+c%st%ma)
+>       c%AUl=Ul; c%AUg=Ug; c%kap=kap; c%pj=Pjump
+>       c%v=c%st%Vl/c%st%ml
+>       c%e=c%st%El/c%st%ml
+>       T0=(Ul*c%st%Tl+Ug*c%st%Tg)/(Ul+Ug)
+>       A0=plane_A(this,c,T0)
+>       if (present(AI0)) AI0=A0
+>       ! No mass flux with air and no diffusion, or without vapor pressure: series heat conductance only
+>       if (c%st%xv*c%st%pg.le.0.0_WP.or.(kap.le.0.0_WP.and.c%Yv.lt.1.0_WP)) then
+>          TI=T0
+>          Ql=Ul*(c%st%Tl-T0)
+>          Ahp=Ul*Ug/(Ul+Ug)
+>          return
+>       end if
+>       flux: block
+>          real(WP) :: s,a,fa,d,fd,r0
+>          logical :: ok
+>          integer :: it
+>          m=0.0_WP
+>          r0=vfc_resid(this,RES_PLANE,c,0.0_WP)
+>          if (r0.ne.0.0_WP) then
+>             ! Expand from m=0 against the sign of the residual, then bracketed iteration
+>             s=-sign(1.0_WP,r0)
+>             a=0.0_WP; fa=r0
+>             d=s*1.0e-12_WP
+>             do it=1,200
+>                fd=vfc_resid(this,RES_PLANE,c,d)
+>                if (fd*s.ge.0.0_WP) exit
+>                a=d; fa=fd
+>                d=4.0_WP*d
+>             end do
+>             ok=fd*s.ge.0.0_WP
+>             if (ok) call vfc_brent(this,RES_PLANE,c,a,d,fa,fd,m,ok)
+>             if (.not.ok) then
+>                ierr=RELAX_FAILED
+>                return
+>             end if
+>          end if
+>       end block flux
+>       call plane_state(this,c,m,TI,AI)
+>       if (TI.le.0.0_WP) then
+>          ierr=RELAX_FAILED
+>          return
+>       end if
+>       mdot=m
+>       call plane_cond(this,c,m,b,den)
+>       ! T_l-T_I from its own numerator
+>       Ql=Ul*(b*(c%st%Tl-c%st%Tg)+m*(this%gas%cp(this%indV)*c%st%Tl+this%gas%q(this%indV)-c%e-(c%st%pg+Pjump)*c%v))/den
+>       ! UC=m/A_I, series of the kinetic and diffusion resistances at a small force
+>       if (abs(AI).le.1.0e-7_WP*Rv*TI) then
+>          UC=sqrt(TI)/(plane_K(this,c)*c%st%xv*c%st%pg)
+>          if (c%Yv.lt.1.0_WP) UC=UC+(1.0_WP-c%st%xv)/(kap*c%Yv)
+>          UC=1.0_WP/(Rv*TI*UC)
+>       else
+>          UC=max(m/AI,0.0_WP)
+>       end if
+>       ds=c%st%sv-c%st%sl
+>       rates: block
+>          real(WP) :: Tl,Tg,X1,X2,S,den0,sigma,qf,beta,P11,P12,P22
+>          Tl=c%st%Tl; Tg=c%st%Tg
+>          if (Ul+b.le.0.0_WP) return
+>          S=Tl*UC*ds**2
+>          den0=Ul+b+S
+>          X1=(Tl-Tg)/(Tl*Tg)
+>          X2=c%st%F(3)/Tg
+>          sigma=Ql*X1+m*X2
+>          ! X^T*P0*X as a sum of squares
+>          qf=Tg/den0*(Ul*b*Tl*X1**2+UC*Ul*(X2+Tl*ds*X1)**2+UC*b*X2**2)
+>          ! sigma->0: P0 where the forces are small or sigma is lost to cancellation
+>          if (abs(X2)/Rv+abs(Tl-Tg)/Tg.gt.1.0e-7_WP.and.sigma.gt.1.0e-8_WP*(abs(Ql*X1)+abs(m*X2)).and.qf.gt.tiny(1.0_WP)) then
+>             ! BFGS update of the block P0 with positive conductances, P*X=J; det(P)=det(P0)*sigma/q
+>             beta=Tl*Tg**2*Ul*b*UC/den0/qf
+>             P11=beta*X2**2+Ql**2/sigma
+>             P12=-beta*X1*X2+Ql*m/sigma
+>             P22=beta*X1**2+m**2/sigma
+>             if (P22.gt.0.0_WP) then
+>                Ahp=beta*sigma/(P22*Tl*Tg)
+>                fp=P12/(Tl*P22)
+>                invrCp=Tg/P22
+>             else
+>                Ahp=P11/(Tl*Tg)
+>             end if
+>          else
+>             ! P0 itself
+>             Ahp=Ul*b/(Ul+b)
+>             if (UC.gt.0.0_WP) then
+>                fp=Ul*ds/(Ul+b)
+>                invrCp=1.0_WP/UC+Tl*ds**2/(Ul+b)
+>             end if
+>          end if
+>       end block rates
+>    end subroutine get_plane
+> 
+758a951,961
+>          ! Nonlinear plane: the block of get_plane, fixed over the step
+>          if (in%block) then
+>             c%chem=in%invrC.gt.0.0_WP
+>             c%Ah=in%Ah
+>             c%f=0.0_WP; c%lam=0.0_WP; c%invrC=0.0_WP
+>             if (c%chem) then
+>                c%f=in%f
+>                c%lam=st%Tl*c%f
+>                c%invrC=in%invrC
+>             end if
+>          end if
+997a1201,1224
+>       case (RES_PLANE)
+>          ! Kinetic law at T_I minus the flux x, TI and A_I from the plane at x
+>          plane: block
+>             real(WP) :: TI,AI,dxm
+>             call plane_state(this,c,x,TI,AI)
+>             ! Outside the temperature window the sign of x says on which side the root is
+>             if (TI.le.0.0_WP) then
+>                r=sign(big,x)
+>             else
+>                associate (st=>c%st,Rv=>this%gas%R(this%indV),Ra=>this%gas%R(this%indA))
+>                   ! x_v-x_v(Y_I) from Y_I-Y_v
+>                   dxm=0.0_WP
+>                   if (c%Yv.lt.1.0_WP) then
+>                      YI=-(1.0_WP-c%Yv)*expm1(min(-x/c%kap,500.0_WP))
+>                      if (c%Yv+YI.gt.0.0_WP) then
+>                         dxm=-Rv*Ra*YI/((c%Yv*Rv+(1.0_WP-c%Yv)*Ra)*((c%Yv+YI)*Rv+(1.0_WP-c%Yv-YI)*Ra))
+>                      else
+>                         dxm=st%xv
+>                      end if
+>                   end if
+>                   r=x-plane_K(this,c)/sqrt(TI)*(st%xv*st%pg*expm1(max(min(AI/(Rv*TI),300.0_WP),-600.0_WP))+st%pg*dxm)
+>                end associate
+>             end if
+>          end block plane

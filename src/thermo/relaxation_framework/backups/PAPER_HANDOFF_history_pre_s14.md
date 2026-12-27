@@ -1,0 +1,1076 @@
+# PAPER_HANDOFF history (read by section on demand)
+
+## Introduction sessions, 2026-12-15 (S1–S3): full former handoff, verbatim
+
+## START HERE
+Status end of 2026-12-15: Introduction DRAFTED (sections/intro.tex, 4 paragraphs + Table tab_review), 28 refs in
+ref.bib, builds clean in a scratch copy (no undefined refs; one 6 pt overfull line); main.pdf copied to the folder.
+User clarification: this is an INTERNAL reference document (literature review + best framework for NGA2), not a
+submission → honest review, no selling; Sirianni comparison wording kept generic ("a recent simultaneous
+finite-rate solver") until B3 decides.
+Batch 2 read and cited 2026-12-15 (35 refs): Lund 2012 7026, Linga & Flåtten 2019 7031 (proof of entropy conditions,
+same (μ_l−μ_g)² weighted-1/T form as our θ/T_C), Hérard & Jomée 2025 7035, Jomée thesis 7032, Schmidmayer 2023b 6773,
+Re & Abgrall 2022 7037, Damianos 2026 6707. Flåtten & Lund 2011 unavailable to the user → not cited.
+Angielczyk 2024 7030 read, not cited (off-topic). Zotero duplicates: Damianos 6707/6781/7036, Schmidmayer 6773/7039.
+Next: (1) user reads the intro; (2) proofread with the skill checklist; (3) body sessions.
+Key quotes were checked in the PDF text (scratch pdftotext), see verification note in chat 2026-12-15.
+
+## Agreed scope (user, 2026-12-15)
+- Lead role: skeleton + multi-session plan + Introduction (skill introduction-writing). Body merged in later sessions.
+- Claims: (1) instantaneous relaxation derived as entropy maximization, arbitrary liquid EOS; (2) coupled finite rates,
+  M, T, C acting together, any subset instantaneous, no assumption that earlier stages are instantaneous;
+  (3) dS/dt >= 0 at any state.
+- Results: standalone single-cell verification + single-cell comparison with Sirianni & Re (JCP 545, 2026, 114467).
+- Notation: only coupled_finite_rate.tex (bold F̂, μ̂, x̃_l, D, C, R, 𝒦, θ; liquid minus gas). Map: notation_table.md.
+- No repo edits; do not edit the AIAA paper.
+
+## Files
+main.tex (elsarticle), notation.tex (macros), ref.bib (empty), sections/*.tex (stubs; each names its SOURCE),
+notation_table.md (old → coupled symbol map, 18 conflicts; line refs spot-checked by lead).
+
+## Notation decisions needed from the user before B1 (clashes inside the coupled note itself)
+τ = stress tensor (P9) and relaxation time τ_M,T,C (P12–P14); μ_k = viscosity (P9) vs μ̂ chemical potential;
+E_k = specific total energy (P6–P8) and extensive E_l = αρ_l e_l (relaxation system); old K_T, K_C = Schur
+complements 𝒮, not entries of the full 𝒦; old 𝒦_CC = R_vT_g(1−x_v)/m_v clashes with the matrix entry.
+
+## Body sessions (later, each with its own plan)
+B1 governing.tex + maxent.tex (convert relaxation_ent_max.tex with notation_table.md) · B2 coupled.tex + algorithm.tex
+(needs θ decision: μ̂_I = θμ̂_l + (1−θ)μ̂_v, θ = 1 is a choice, not derived) · B3 verification.tex (drivers logs;
+driver-dev builds the Sirianni single-cell case) · B4 app_nasg, conclusions, abstract; re-check intro P4.
+
+## Zotero items already present (ids)
+Pelanti 2022 IJMF 6398; Pelanti 2026 CF 6571; Pelanti 2024 HYP2022 chapter 6394; De Lorenzo 2019 JCP 6640;
+De Lorenzo 2017 6639, 2021 6645; Sirianni & Re 2026 6688 (dup 6763); Sirianni thesis 6767 (dup 6802);
+Pelanti & Shyue 2014 6215, 2019 6210; Flåtten & Pelanti 2018 6213; Saurel, Petitpas, Abgrall 2008 6713;
+Saurel, Petitpas, Berry 2009 6469; Chiapolino 2017 6655/6656; Le Métayer 2013 6457; Neron & Saurel 2023 6681;
+Chiapolino & Saurel 2025 6686; Orlando 2025 6573; Collis & Mirjalili 2026 (arXiv 2604.23846) 6671;
+Hurisse & Quibel 2022 6653; Downar-Zapolski 1996 6780; Baer & Nunziato 1986 6458; Kapila 2001 6471;
+Delhaye 1974 6400; Bornhorst & Hatsopoulos 1967 6427; Le Métayer & Saurel NASG 2016 6652.
+Existing extracts: ~/Desktop/lit_extracts/Pelanti2022_6398.md.
+
+## Missing papers
+Batch 1 added by user 2026-12-15: Helluy & Seguin 2006 7006; Faccanoni 2012 7008; Mathis 2019 7010;
+James & Mathis 2016 7012; Zein 2010 7014; Chiocchetti & Müller 2020 7016 (Zotero creators = book editors, fix in bib);
+Hérard & Jomée 2023 7018; Hurisse 2022 7020; Bussac 2023 7023; Le Martelot 2014 7024. Also present: Bilicki 1996 6779.
+Batch 2 requested 2026-12-15 (sequential/hierarchy/finite-pressure): Flåtten & Lund 2011 (Pelanti 2022 cites it for
+the entropy proof), Lund 2012, Hérard et al. 2025 ESAIM Proc hybrid model, Schmidmayer et al. 2023 IJNMF,
+Damianos et al. 2026 IJMF; optional Linga 2019, Re & Abgrall 2022, Angielczyk 2024, Jomée 2023 thesis.
+User asked (2026-12-15): review SEQUENTIAL finite-rate studies too, not only coupled ones (few exist: Pelanti
+2022/2024/2026, De Lorenzo 2019; Hérard–Jomée 2023 compares both).
+
+## Reading status (S2)
+P3 readers dispatched 2026-12-15 → ~/Desktop/lit_extracts/: DeLorenzo2019_6640, Pelanti2026_6571 (+6394),
+Sirianni2026_6688 (also full single-cell test definitions for the comparison), Chiocchetti2020_7016,
+Herard2023_7018, Collis2026_6671, LeMetayer2013_6457, Saurel2008_6713, DownarZapolski1996_6780,
+BiasioriPoulanges2023_6705, Schmidmayer2023_6709. Pelanti2022_6398 extract already existed (answers sequential
+order, μ always instantaneous, chemical step assumes faster thermal, entropy proof cited to Flåtten & Lund 2011).
+Next: P2 readers (Saurel 2009, Zein, Pelanti–Shyue 2014/2019, Le Martelot, Chiapolino, Neron, Orlando, Helluy,
+Faccanoni, Mathis, James–Mathis, Hurisse 2022, Bussac) and batch-2 papers; lead verifies quoted pages.
+
+## P3 findings (all extracts in; lead must still open quoted pages before citing)
+- Pelanti 2022: sequential, μ always inst., θ and ν finite but never both finite in a test; chemical step assumes
+  T-eq (or constant ΔT); entropy proof cited to Flåtten & Lund 2011. Pelanti 2026: 3-phase LVG, p and T always inst.,
+  only ν finite; no entropy proof; "no guarantee of admissible state" → limiter; future work: finite volume/heat.
+- De Lorenzo 2019: sequential p→T→g, all finite, explicit RK45 per step, later step holds earlier difference
+  fixed; any incomplete EOS (IAPWS-IF97); H_int never specified; entropy proved only for T step at p1=p2, mass step
+  only checked numerically, p_int=(p1+p2)/2 may violate 2nd law (code resets).
+- Hérard & Jomée 2023 (M2AN): COUPLED finite P-T-μ (7-eq BN, liquid-vapour water, SG tests), implicit Euler with
+  frozen rate matrix (1st order), velocity relaxation still split; continuous sources entropy-consistent
+  (Γ=−ΛΔ(μ/T)); no discrete entropy inequality (gap-norm decay only); coupled preferred (stability, accuracy;
+  fractional step blows up at coarse Δt). → "coupled" alone is NOT new.
+- Sirianni & Re 2026: simultaneous p,u,T,g finite (full BN), Zein source terms, mass carries 1/ρ_I and e_I;
+  midpoint-frozen linearization with fixed-point iterations and adaptive sub-steps; K_P terms dropped from ΔT, Δg
+  eqs (pressure assumed faster); no entropy statement; energy conserved only to linearization error; infinite
+  rates not treated (large finite values). 0-D tests: Span–Wagner/CoolProp R134a, MM, D6, one step of 1e-4 s vs LSODA.
+- Chiocchetti & Müller 2020: exponential integrator, finite p and u only, SG, no entropy. Cite for solver only.
+- Collis & Mirjalili 2026 (arXiv): 4-eq, finite mass transfer only (Hertz–Knudsen capped at HEM), no entropy proof.
+- Saurel 2008: H, ν written finite but set ∞ at interfaces only ("determination ... difficult issue", pp.330–331).
+- Le Métayer 2013: all instantaneous, SG, sequential stages; conclusion: real exchanges finite, area-dependent.
+- Downar-Zapolski 1996: HRM Θ correlation, water only, "first approximation"; supports need for finite rates.
+- Biasiori-Poulanges 2023 / Schmidmayer 2023: finite PRESSURE rate only (liquid–air nuclei, no phase change),
+  μ calibrated to experiment (3.5 / 0.5), strong sensitivity.
+Novelty wording to use (lead's reading, confirm with user): entropy-maximum derivation of rate law and full 𝒦 for
+any liquid EOS with NCG and p_j; any subset instantaneous in any order (Schur limits = Pelanti K_T, K_C); dS/dt ≥ 0
+at every state for the rate law; exponential frozen step (observed order ≈ 2).
+Sirianni comparison caveats (decide in B3): their vapour is Span–Wagner real fluid (our gas = igmix), two
+velocities, mass carries volume 1/ρ_I → differences expected from closures, not only from the scheme.
+
+## Paragraph plan (APPROVED by user 2026-12-15)
+P1 Problem: compressible liquid–vapor(–gas) flows with phase change; disequilibrium diffuse-interface models carry
+   phasic p, T, μ̂; interphase volume/heat/mass transfers; their rates set the physics.
+P2 Instantaneous relaxation and its thermodynamic basis: numerical equilibrium solvers (closed forms for SG/NASG,
+   iterative for general EOS) vs the mathematical characterization of equilibrium as the mixture-entropy maximum and
+   second-law-consistent relaxation sources. Gap (wording after readers): a relaxation procedure for the
+   six-equation model with noncondensable gas and surface tension, every stage derived from the entropy maximum,
+   for any liquid EOS.
+P3 Finite rates: physical need (metastability, delayed phase change); sequential arbitrary-rate steps (Pelanti),
+   non-instantaneous EOS-independent procedures (De Lorenzo), simultaneous linearized solution (Sirianni & Re),
+   exponential integrators (Chiocchetti & Müller), coupled vs fractional step (Hérard 2023). Gap (after readers):
+   coupled finite rates for all three transfers with a proven entropy increase at any state.
+P4 Present work: the three claims, verification, Sirianni comparison, outline.
+
+## Body session B1, 2026-12-15 (governing.tex + maxent.tex)
+- Plan file: ~/.claude/plans/harmonic-scribbling-whale-of-2f07eb85-f049-4c2b-a7f5-0e1cd2b68871.md (approved).
+- Decisions asked in two rounds; answers recorded in PAPER_HANDOFF.md "B1 decisions". User left two proposals
+  unticked: "no symbol g" (so g stays for pure-substance Gibbs) and "drop Φ_l, Φ_g" (kept).
+- governing.tex: coupled note l.14–122 with 𝓔_k; added-term derivations (energy carried by mass, cited to Pelanti
+  2022 extract item 1(a,b); surface energy dsigmaA); rate_P10, inst_P11, relax_sys, rate_law, gI (θ open, Pelanti
+  2022 eq. (3) sufficient condition), vec_sys. 𝓟 = sub-grid-scale momentum source (SciTech text), no CSF/Vreman cites.
+- maxent.tex: old l.1–747 + 783–794 with one D. New vs old note: column C of 𝒦 along d_C=[0,−μ̂_I,−1] derived
+  directly (Euler/homogeneity, eq. dz_mass_l, dC_phase), hand-checked = old column + v_l·col M +
+  (μ̂_I−e_l−p_Iv_l)·col T, FD-verified via coupled_v1.txt (b); invariance of 𝒮_C under d_C→d_C+a d_M+b d_T (Schur
+  identity); Π, Θ computed in the new coordinates (PiTh includes ∂_C terms); old molar μ_i avoided (dE_mix with
+  μ̂_i, ideal-mixing G); Pelanti rates written by role (her μ,ϑ,ν not printed); footnote fn_sign in sec_pelanti.
+- Build: no errors/undefined refs; overfull boxes fixed by splitting equations (remaining: 2.6 pt intro, 8.4 pt
+  text in sec_seq). No driver runs in B1.
+
+## Body session B2a, 2026-12-15 (coupled.tex)
+- theta question. User asked why theta exists and why other finite-rate papers lack it. Answer (from extracts, quotes checked
+  in the PDFs): it is the closure for the energy carried by the transferred mass, like p_I for the volume work.
+  - Pelanti 2022 has it as g_I (eqs. 1e/1f, bound eq. 3) and never defines it: "we do not need to define it in our
+    numerical scheme" (p.3); "g_I does not appear anymore" (p.9). Her chemical step runs under thermal equilibrium
+    (quote p.9, Sec. 7.2.3). On p.10 she says the step also holds at constant T_2-T_1; there the constraint fixes the heat.
+  - Linga & Flatten 2019 Prop. 2.2 (48): mu^i between mu_g and mu_l. Only mu^i has the free bound; their p^i is a fixed
+    sqrt(T)-weighted value (Remark 2.3: sufficient, not necessary).
+  - Sirianni & Re 2026: volume 1/rho_I and energy e_I, borrowed closures; "there is no straightforward way of defining a
+    proper closure for these terms" (p.3).
+- Why the sequential scheme was dropped (finite_rate_framework/HANDOFF_history.md, 2026-12-12/13):
+  - Variant A (paper law, mass at the liquid state): 20/260 entropy-decreasing steps; end states depend on the
+    entropy constants by 1.6-13 %.
+  - Variant B (force Phi_C): rejected (law changed; frozen coordinates).
+  The closure is forced by finite T during mass transfer in ANY scheme. The user chose option 1: coupled scheme with
+  theta=1 stated as a closure (alternatives: T instantaneous whenever mass moves; back to sequential).
+- Derived: T_l dS_l/dt = w_M R_M Fhat_M^2 - Q + (1-theta) R_C Fhat_C^2, T_g dS_g/dt = (1-w_M) R_M Fhat_M^2 + Q + theta R_C Fhat_C^2.
+  So theta = the fraction of the mass-transfer dissipation that goes to the gas. A change of theta moves heat
+  Δtheta·R_C Fhat_C^2 between the phases (second order). theta has no effect with M and T instantaneous.
+- Accuracy of freezing (user worried it is inaccurate). Sirianni also freezes, per adaptive sub-step at the midpoint;
+  his convergence is between first and second order. Pelanti freezes at each stage start.
+  - Prototype T4 (all finite, omega 0.3-0.9): single-step transfer error 0.4-3 %, ~1e-6-2e-5 with 32 sub-steps,
+    order ~2. Case 3 drops toward 1 at small steps.
+  - The step = exponential Rosenbrock-Euler (Hochbruck & Ostermann 2010 eq. 2.47, Thm 2.22: 2nd order with the exact
+    Jacobian). Our K omits the variation of p_I, mu_I in D (a term ∝ Fhat), so the order away from equilibrium is open.
+    The paper has nothing on approximate Jacobians.
+- Symbols: phi_1 and Z rejected by the user (phi clashes with the mixture quantity, Z with Z_k and the impedance). Replaced
+  by W = (1/Δt)∫_0^Δt e^{-KRt}dt, with the series derived by integrating each term. User rule: every new symbol must be
+  defined accurately in the tex. Do not drop W.
+- Hochbruck & Ostermann 2010 is not in Zotero (Acta Numerica PDF fetched from Cambridge; SIAM 2009 paywalled).
+  Its Sec. 4 has no augmented-matrix identity.
+
+## Body session B2b, 2026-12-15 (algorithm.tex)
+- User: W confirmed; no comments on coupled.tex.
+- algorithm.tex written (labels sec_alg_sets, sec_alg_steps, sec_alg_W, sec_alg_tol; eqs R_tau, alg_step, aug_pow,
+  taylor_rem, conv_tol). Source: prototype coupled_relax steps 1-8, restore_set, phi1_step/expm, inst class force_tol.
+  - Sets: active transfers M, MT or MTC; instantaneous only as a leading set, I = {M}, {M,T}, {M,T,C} or none.
+  - Steps: start-state admissibility + nucleation of near-pure cells (none if C off) → dry-gas seed (x_v ~ 1e-10) →
+    restore I by the sec_seq stages → coefficients at the restored state (p_I = pI_imp, mu_I = mu_l, Schur S, only the
+    diagonal S_kk > 0 checked) → frozen step (jump zero since F_I = 0) → restore I → end-state check (m_v < 0 rejected);
+    no sub-steps (TeX comment: decide from the B3 accuracy test).
+  - W F̂: augmented-matrix identity derived by induction from W_series; rows scaled by |F̂_k|; scaling and squaring with
+    a degree-16 Taylor polynomial, halved to inf-norm <= 1/2, truncation < 2.3e-20 (Liou's bound, Moler & Van Loan p. 8).
+    The squaring roundoff is unbounded (MVL pp. 11-12), so the transfers' accuracy goes to verification.tex.
+  - conv_tol ported from the old tex with dz/dx = -G K; new symbols tol_k, eps_m, z^ref, z^mag.
+- User correction: there is NO {M,C}, {T}, {C} or {T,C}. Removed the prototype's newton_set branch from algorithm.tex
+  and fixed the same claim in coupled.tex:145 and intro.tex (Table tab_review "leading ones inst.", P4 paragraph).
+- Citations: AlMohy2011 (p. 491, the one-column identity after Saad; Thm 2.1 for several columns) and Moler2003
+  (Method 3 on pp. 10-11, p. 8 bound, pp. 11-12 roundoff). Extracts: lit_extracts/AlMohyHigham2011_noZotero.md and
+  MolerVanLoan2003_noZotero.md. PDFs fetched from the MIMS eprint and a JHU mirror (cs.cornell.edu gave 404).
+- Build: 49 pp, clean.
+
+## Body session B3, 2026-12-15/16 (verification.tex)
+- User: Sirianni & Re = reuse their test DESIGN with our model/EOS (compare methods, not numbers; intro P4 unchanged).
+  Sub-steps: N_sub equal sub-steps, input, default 1 (added to algorithm.tex after step 8; TeX comment marked decided).
+  Symbols approved: N_sub, zeta (start-disequilibrium amplitude), err_tr and err_0 (eq. err_def). eta REJECTED.
+- Drivers (finite_rate_framework/drivers/coupled): drv_coupled, drv_coupled_proto (T1-T6, rerun = old logs to all
+  digits, only label g_I -> mu_I); NEW drv_verif.f90 + build_verif.sh + expm_ref.py (mpmath, venv combustion):
+  v1 one-step sweep, v2 expm accuracy, v3 Sirianni design, v4 global order. Prototype class: one line
+  `public :: ...,phi1_step,expm`. Logs in drivers/logs: *_r2 = valid runs (base 2 moved 450 K -> 430 K because at
+  450 K, 10 bar pure vapor is subsaturated: F_C target unreachable at every zeta); old verif_v1*/verif_v2* without
+  _r2 are the 450 K runs (superseded, kept).
+- Constrained (DAE) reference for I != {}: RK4 with I-rates from K_II dx_I = -K_IF dx_F, projection by restore_set after
+  each step; no W/expm; agrees with 4096 repeated calls to <= 6e-10 of the state.
+- Results (all in verification.tex): T2 leading sets only = 35,200 steps, 0 entropy decreases, 113 ierr=5 (I={M,T},
+  C by tau_C), cons <= 7.5e-15. V1: 1644 completed + 36 failed (ierr=5, condensing zeta>=0.5); 0 entropy decreases;
+  one step under-relaxes far from eq (4-83 % of the reference entropy gain) and OVER-produces up to 2.5 % in moderate
+  cases (correction of an earlier wrong claim "never overshoots"). Table tab_onestep = err_tr + N_sub for 1e-3.
+  V2: expm rel. error ~ norm x 1e-16 (2.4e-6 at 1e10). V3: water reaches eq. well inside t_f with their rates;
+  N_sub=4 gives <= 4e-7; reference = pTg state for evaporation/mixed (DAE needs 4e8/1.6e10 steps).
+  V4: global order -> 1 at large n (zeta=0.1: 2.4 -> 1.0), first-order part ~1 % of the one-step error; zeta=1e-2
+  hits rounding before the order settles. Consistent with K not being the exact Jacobian.
+- 20 of 60 V1 states cannot reach the F_C target (condensing pattern, zeta>=0.1, and zeta>=1e-2 at base 3): pure vapor
+  is used and F_C^0 > 0 (T_g-T_l dominates mu_v); stated in the tex.
+- Not done: figures (tables only); CITE? for the NASG parameter source (Le Metayer & Saurel 2016?); two overfull lines
+  in verification.tex (<= 20 pt). Build 59 pp, no undefined references.
+- Figures (2026-12-16): fig_onestep/order/sirianni_hist/sirianni_err added to verification.tex; V1 figure excludes failed and noise-limited cases (flag=1), so it can differ from tab_onestep.
+
+## Body session B4, 2026-12-16 (appendices only: app_nasg, app_nucleation, app_phase)
+- Source: NGA2/src/thermo/relaxation_ent_max.tex l.728, 748-781 (NASG), 1001-1087 (nucleation), 1088-1528 (phase
+  variables), converted to the paper notation. User answers (plan mode): add complete evaporation; full (p,T) route in
+  app_phase; quadratic coefficients a_2,a_1,a_0; free volumes V_l^f, V^f.
+- New symbols (approved with the plan): V_l^f, V^f, R_l, R_g (mixture gas constant), a_2/a_1/a_0 (local to each
+  quadratic), E^th, p_g^*, delta p_g, p_g^**, T^** (nasg); subscripts P (parent) / s (seed), x_s=[v_s,e_s,1]^T, A_P,
+  a_nuc, A_nuc (calligraphic), B_s, p_P^L, p_{v,sat}, T_sat, p_cav, Delta T_c (nuc); chi (thermal expansion), K_iso,
+  c_p, C_p, calA_p, calA_pT, calC_T, calD, hbar_v, Delta h (phase). calC_E approved but NOT used: it equals
+  V_l/K_s,l+V_g/K_s,g (derived via 1/K_s = 1/K_iso - T v chi^2/c_p). Z_P, phi, W_k^eff, p_{I,k}, a_k, b_k dropped.
+- Derived/verified: both quadratics + T linear along the mechanical path (sympy); K_MM numerators at p_I=p* =
+  (V_l/V_l^f)[(p_l+p_inf)+(gamma_l-1)(p*+p_inf)] and p_g+Gamma_g p_g^*, positive on the whole path (proves maxent.tex
+  l.634); pT quadratic = Pelanti & Shyue (C.3) term by term (b=0, p_j=0, one gas, pi_2=0, eta_k=q_k; PDF checked),
+  their (C.4),(C.5) = V_l^f/V^f and T^**. Fortran driver (scratchpad/phasecheck/phasecheck.f90, NGA2 nasg/igmix):
+  (p,T) forms of S_T, dp^T, Pi, Theta, S_C vs maxent.tex forms, 20 random subcritical states, max rel diff 2e-10
+  (stated in chat only, not in the tex: no case numbers in framework text).
+- Correction of the source: da_nuc/d(delta m) = -(A_P x_s)^T K_P (A_P x_s) (source dropped A_P); sign unchanged.
+- Complete evaporation (new, app_nucleation sec_nuc_evap, eqs complete_evap, FC_evap): mirrors complete condensation;
+  follows relax_igmix_max_ent_inst%complete_evaporation (test when m_v(e^{du}-1) >= m_l; end state if gas and liquid
+  have states and g_l(p_g^e+p_j,T_g^e) >= mu_v^e). Derived only, not checked numerically.
+- Citations: LeMetayer2016 added to ref.bib (extract ~/Desktop/lit_extracts/LeMetayer2016_6652.md: eqs (3),(20),(22),
+  (25),(31),(32),(33),(41),(B1)). Pelanti 2026 Sec. 5.1 quote "an initial vapor content in the liquid is numerically
+  necessary to model cavitation" and eq. (44) (eps_alpha, higher-entropy phase kept) checked in the PDF. The (p,T)
+  route is NOT attributed to Pelanti 2022 (she uses Gamma, rho c^2, zeta).
+- Build: 77 pp, no errors/undefined, no overfull boxes in the appendices. NGA2 source tex NOT updated (still has the
+  old da/d(delta m) line and the red "Open: complete evaporation" note).
+
+
+## Handoff blocks retired 2026-12-17 (end of B4; R1 review of coupled.tex not started)
+Superseded by the consolidation task (C1) and the repo implementation. Kept verbatim:
+
+### START HERE (next chat = REVIEW of the coupled finite-rate relaxation, coupled.tex)
+- Purpose (user, 2026-12-15): INTERNAL reference document — the user's literature review plus the finite-rate
+  relaxation framework chosen for NGA2, all in one paper-format document. Not a submission: write it as an honest,
+  precise review; no novelty selling.
+- Done: intro.tex + Table tab_review; governing.tex, maxent.tex (B1); coupled.tex (B2a); algorithm.tex (B2b, + N_sub
+  paragraph after step 8 in B3); verification.tex (B3 draft + 4 figures); app_nasg, app_nucleation, app_phase (B4,
+  2026-12-16, detail in history "Body session B4"); ref.bib (39 entries); builds clean (77 pp; one pre-existing
+  'Float too large' warning for the intro.tex table tab_review).
+- Transfer sets (user, hard rule): active = M, MT or MTC; instantaneous only as a LEADING set, I = {M}, {M,T}, {M,T,C}
+  or none. Never {M,C}, {T}, {C}, {T,C}.
+- Next session (user, 2026-12-16): review sections/coupled.tex (sec_coupled: dS/dt, force ODE, frozen exponential
+  solution, properties, instantaneous limit, sec_muI, sec_ratelaw) with the user, one point at a time. Source of truth:
+  ~/Desktop/finite_rate_framework/coupled_finite_rate.tex. Read coupled.tex by subsection (19.6 KB), check each claim
+  against the note and the verification numbers (history B3), propose fixes, edit only after agreement. Open item
+  carried: a physical argument for theta = 1 (comment in coupled.tex), not searched.
+- After the review: B5 = conclusions, abstract, intro P4 re-check (add the nucleation and complete-evaporation clause;
+  the frozen step's first-order accuracy if the conclusions mention order), and the open decisions below.
+
+### Open from B3 (verification.tex)
+- Figures DONE (2026-12-16): figures/fig_onestep, fig_order, fig_sirianni_hist, fig_sirianni_err (.pdf), made by
+  finite_rate_framework/drivers/logs/make_verif_figs.py (python -I make_verif_figs.py <out_dir>; copy PDFs to figures/).
+  Paper-wide figure spec (12 pt body, \textwidth 5.396 in, drawn at that width, 1:1): ticks/legend 11 pt (legends
+  9.5 pt where tight), axis/panel labels 12 pt, lines 1.0, markers 4.5 / edge 0.8, frame and ticks 0.8; Okabe-Ito colors.
+  Reuse for any later figure. Floats are collected after the references by the elsarticle setup (tables too).
+- CITE? comment: source of the NASG water/vapor parameters. LeMetayer2016 is now in ref.bib (extract
+  lit_extracts/LeMetayer2016_6652.md, its Tables III–X not extracted): check its water table against tab_eos first.
+- Two overfull lines in verification.tex (≤ 20 pt).
+- Repo: N_sub is not in the prototype class/NGA2; waits for "implement" (input key, default 1).
+
+### Decisions needed from the user
+1. algorithm.tex review; symbols tol_k, ε_m, z^ref, z^mag; the new N_sub paragraph after step 8. Moler2003 pages 3–49
+   and DOI 10.1137/S00361445024180 are from memory — verify.
+2. verification.tex review (B3 draft): tables tab_eos, tab_expm, tab_onestep, tab_sirianni, tab_sirianni_err; check the four figures.
+
+
+
+## Moved from the handoff 2026-12-17
+
+### Implementation status (NGA2 repo, branch thermo, UNCOMMITTED, 2026-12-17)
+- src/thermo/relax_igmix_max_ent_finite_class.f90 REWRITTEN as the coupled scheme of coupled.tex/algorithm.tex (ported
+  from the prototype relax_igmix_max_ent_coupled_class.f90): finite_relax → N_sub × coupled_step (dry-gas seed, restore I
+  via restore_inst = relax_M / relax_MT / relax_MT+relax_C, coupled_coefs: D with d_C=[0,−μ_l,−1], 𝒦=−Ĵ·B; Schur 𝒮;
+  phi1_step = augmented expm (scaling and squaring, Taylor 16, |F̂| scaling); restore I; admissible). Any failure returns
+  the start state of the call. Only leading instantaneous sets (none, {M}, {M,T}, {M,T,C}); others die. tau_T/tauC set
+  R=1/(𝒮_kk τ), written back into R_T/R_C; 𝒮_kk written to KM/KT/KC. New field N_sub (default 1; no case reads it yet).
+- Removed (user): split variant B (finite_step, Φ_C), closure/restore_faster_eq/energy_split, mixture_energy_closure
+  (also from relax_igmix_nasg_max_ent_finite), film model in the class (hAl, hAg, film_on, film_evap, nC_clip). Rates are
+  inputs; computing them is the caller's job. amrmpcompstag: film conductances no longer passed (film_coeffs kept, unused
+  by the relaxation); 'Finite-rate closure' key and its case code removed (cav_tube_stag, field_impact_stag, spall_stag,
+  window_dump; all input variants).
+- Verified (examples/eos_relax/test_coupled.f90, make coupled REF=<file>; eos_relax files are gitignored): bit-identical
+  to the prototype on 8040 end states (reference dump /private/tmp/claude-501/s/424700367366/scratchpad/coupled/proto/
+  coupled_ref.txt, volatile scratch; generator proto/src/dump_ref.f90 there); all-huge rates = instantaneous class
+  exactly; dS≥0; conservation ≤4.4e-16; NASG vs general ≤6e-11; N_sub=4 = 4 calls of dt/4 bit-identical; order: M and MT
+  finite 1, MTC finite ~2 (pre-asymptotic). All eos_relax targets and 4 AMReX cases build; no case run yet.
+- Known: a large finite rate (1e30) is one linearized step, NOT the equilibrium (pTg 0.98 off; only R=huge restores
+  exactly); with -ffpe-trap a rate of 1e30 traps in the step (-O2 fine). Real-data check: the user's plan, after the
+  local-rate work.
+
+### What the Introduction promises (P4) — the body must deliver exactly this
+- Six-equation model; liquid with arbitrary EOS; gas = vapor + noncondensable; surface tension via pressure jump p_j.
+- Instantaneous relaxation = constrained entropy maximum; Newton in transfer coordinates; NASG closed forms (appendix).
+- Finite-rate laws ∝ p, T, μ̂ differences (Pelanti 2022 form), acting together; dS/dt = sum of squares at every state
+  for any rates; energy carried by the mass discussed in sec_coupled (done: sec_muI).
+- Frozen-coefficient exponential solution; any subset instantaneous; Pelanti K_T, K_g recovered as limits (done).
+- Single-cell verification against NGA2 EOS routines + comparison with a recent simultaneous finite-rate solver
+  (done as its test design, sec_ver_sirianni).
+If the body changes any of these, update intro P4 and Table tab_review's "This work" row.
+
+### Housekeeping
+Zotero duplicates to delete (user): Damianos 6707/6781/7036, Schmidmayer 2023 IJNMF 6773/7039, Sirianni & Re
+6688/6763, Sirianni thesis 6767/6802. Add to Zotero (user): Hochbruck & Ostermann 2010 Acta Numerica; Al-Mohy & Higham
+2011 SISC; Moler & Van Loan 2003 SIAM Rev. Flåtten & Lund 2011 unavailable → not cited. Intro-session history:
+PAPER_HANDOFF_history.md.
+
+## START HERE block retired 2026-12-18 (C1 session, 2026-12-17)
+## START HERE (C1 consolidation DONE 2026-12-17: ported, old docs deleted, repo pointers updated; next = user review, B5)
+Goal (user): this folder is the ONLY relaxation document, backed by CODE_NOTES.md and drivers/. Old docs to be deleted by
+the user (never by us): NGA2 src/thermo/{relaxation_ent_max.tex(+_main), finite_rate_relaxation_review.tex,
+finite_rate_relaxation.md, max_ent_open_items.md, finite_rate_relaxation_literature_2026.md, pelanti_papers_summary.md}
+(all git-tracked), ~/Desktop/finite_rate_framework/ (not tracked: everything needed is copied out), and the outdated
+~/Downloads/finite_rate_relaxation{,_rev4}.* drafts (literal-Pelanti split class).
+
+Done 2026-12-17 (C1):
+- Content map, per old line: scratch c1map/{A..F}_*.md + C1_MISSING.md (scratchpad of session 2026-12-17; may be gone).
+  Old tex theory was ~90 % present; coupled_finite_rate.tex 100 %. Excluded: split variant B, energy_split, film model.
+- Ported (user picked groups; only what holds for the coupled scheme):
+  coupled.tex sec_ratelaw: dilute-vapor evaporation (eq dilute_frozen; frozen step saturates at m_v(1+F_C/RvT); tau_C
+  rate: F_C decays e^{-t/tau_C}; seed-size delay tau_C ln(1+RvT ln f/F_C^s)) — verified numerically (python, ODE).
+  coupled.tex sec_inst_limit: separated rates -> eigenvalues of KR tend to R_M K_MM, R_T S_T, R_C S_C (checked).
+  maxent: impedance p_I split eq pI_imp_split + K_MM numerator bounds; option 3 only with M instantaneous; Pelanti eq.23
+  with mixture properties does not give S_C. algorithm: leading set cites Pelanti 2022 p.6 ordering (PDF checked).
+  governing: rate units, rates are inputs (end state != rate), pointer to app_rates.
+  app_nucleation: F_C = RvT ln(p_vsat/p_v) at T_l=T_g.
+  NEW app_rates.tex: literature closures (secant mapping, metastable sign limit, A_I, Saurel mu, Nusselt/Ranz-Marshall,
+  interface energy balance, Abramzon-Sirignano film model, linearized R_C eq RC_film, tau_C=alpha_g/(A_I k_m), Vijaya
+  Kumar, Chen, Hurisse-Quibel, Pelanti eq.84, De Lorenzo, Bures-Sato). Written from NEW extracts (7 papers, all PDF-
+  checked) in ~/Desktop/lit_extracts; 7 bib entries added. The old review had errors: eq:Yx lacked 1/(1-x_v) (R_C 12 %
+  low), several claims were the reviewer's inference (see extract "verification" sections). Sirianni2026 extract fixed
+  (mu has rho c, not rho c^2).
+  verification: NEW sec_ver_inst (Nov-2026 measured numbers of the instantaneous classes, labelled "not rerun"); s0 shift
+  check (3e-15; coupled end-state s0 dependence NOT measured); set-up: EOS = Pelanti 2022 Table 3 with gamma rounded
+  1.187/1.467 -> 1.19/1.47 (resolves the old CITE?), plain NASG, split-remix scope.
+- Not ported (agreed or judged): old NGA2 direction forces F~_C, C for d_C=[-v_l,-e_l,-1] (user did not pick; noted in
+  CODE_NOTES); phase-variable intermediate closed forms (equivalent); Pelanti reduced models, 3-phase S coefficients, test
+  numbers, errata; 57 unverified entries of literature_2026.md; drv_verif port to the repo class (user did not pick).
+- Relocated: cavitation-relief C2 block -> ~/Desktop/cavitation_review/onset/HANDOFF.md section C2; d² note ->
+  examples/drop_vap_stag/validation_handoff.md I.11.8 item 4; local-rate to-do -> ~/Desktop/local_rates/RESUME.md.
+- New here: CODE_NOTES.md (code facts checked 2026-12-17), drivers/ (coupled/, eos/, logs/ with make_verif_figs.py and
+  cited logs). Build state: only drv_coupled builds (drv_verif's prototype extends the rewritten repo class).
+- main.pdf rebuilt (88 pp, no undefined refs, 7 overfull lines, all pre-existing).
+
+Done 2026-12-17 (end of session): old docs moved to ~/.Trash/relaxation_old_docs_2026-12-17 (the src/thermo set is also
+in git history: unstaged deletions, not committed), incl. eos_relax relaxation_ent_max.tex.bak_* and LaTeX leftovers.
+Repo pointers updated (comments only, uncommitted): relax_igmix_max_ent_inst, relax_igmix_nasg_max_ent_inst (labels
+mech_*/pT_* -> nasg_*, K_T -> S_T, stiff_def/update_X/alg_* -> new labels, section names), eos_relax/test_max_ent.f90
+(+ print labels), check_finite_rate_steps.py, NGA2 CLAUDE.md (3 places). All cited labels/sections exist here. Old doc
+names remain only in historical handoff mds (split_remix.md, amrcomp_impact handoffs, staggered_port_history.md).
+Next:
+1. User reads the new text (coupled sec_ratelaw dilute vapor, maxent impedance-p_I paragraph, app_rates, sec_ver_inst).
+2. B5: conclusions, abstract; re-check intro P4 and tab_review against the body (app_rates now holds the rate literature).
+
+## Session 2026-12-18 detail (maxent rewrite on d_C=[-v_l,-e_l,-1])
+maxent.tex (rewritten 2026-12-18 on the new d_C, sections sec_transfer..chemical step):
+- dirs/dx_comp new d_C; Choice of directions: Pelanti's [0,-mu_I,-1] = d_C + v_l d_M + (mu_I-e_l-p_I v_l) d_T gives the
+  same sequential end states (different Newton path), differs for finite rates.
+- sec_conj: Ftil_C = Fhat_C/T_g, C = diag(1/T_M, 1/(T_l T_g), 1/T_g) (theta and T_C gone); dS = Ftil.dxt IS dSdt_gov.
+- sec_newton_hat: Fhat = L Dz, Dz = z_l-z_g-[p_j,0,0], L = [[1,0,0],[0,1,0],[-v_l,s_l,1]]; Kc = L(G_l K_l+G_g K_g A)D + K^F,
+  K^F only chemical row, = Fhat_M dv_l - Fhat_T ds_l, zero where Fhat_M=Fhat_T=0.
+- sec_stiff: new paragraph "Chemical residual": chemical row = row of mu_l-mu_v -v_l*(M row) + s_l*(T row) + K^F, so with
+  M,T held the step and S_C equal those with residual mu_l-mu_v (=> sequential stages/S_C formula unchanged).
+- sec_seq entries: dirs_lg C row, J_cols row C = d mu_v - v_l d p_g + s_l d T_g + Fhat_M d v_l - Fhat_T d s_l,
+  dC_phase: liquid unchanged, d_C p_g, d_C T_g (gas gets v_l, e_l+p_j v_l, 1 vapor); new eq dvs_phase; J_colC with h_l;
+  PiTh without d_C p_l terms; extensive increments dV_l = dVt - v_l dmt, dU_l = ... - e_l dmt.
+- \tilde{E}_l -> \tilde{U}_l in all sections (transfer heat coordinate).
+
+
+## Retired from the handoff 2026-12-18
+## Carried from B3 (verification.tex)
+- Figure spec (reuse for any figure): 12 pt body, \textwidth 5.396 in, drawn 1:1; ticks/legend 11 pt (9.5 where tight),
+  labels 12 pt, lines 1.0, markers 4.5 / edge 0.8, frame/ticks 0.8; Okabe-Ito. Script: make_verif_figs.py (see DECISION 2).
+- Pending user reviews (not blocking C1): algorithm.tex, verification.tex tables/figures, coupled.tex (R1); detail in
+  history "Handoff blocks retired 2026-12-17".
+
+## Moved to history 2026-12-17
+"What the Introduction promises (P4)" (needed for B5 and when C1 changes the body), "Housekeeping" (Zotero to-dos),
+and the full implementation status: history, section "Moved from the handoff 2026-12-17".
+
+## Body session plan
+- B1, B2a, B2b, B3, B4 — DONE (drafts). Repo implementation of the coupled scheme — DONE 2026-12-17 (status above).
+- C1: ported 2026-12-17 (START HERE); user review + deletion of old docs; then repo comment pointers.
+- B5: conclusions, abstract; re-check intro P4 and tab_review against the body (after C1 adds content).
+
+## Sources for the body
+| Section | Source |
+|---|---|
+| everything (C1) | the old docs in START HERE; their non-conflicting content must end up here |
+| conclusions, abstract (B5) | the body; intro P4 below |
+
+
+## Retired from the handoff 2026-12-18 (2)
+## Implementation status (NGA2 repo, branch thermo, UNCOMMITTED, 2026-12-17) — full detail in history
+- relax_igmix_max_ent_finite_class.f90 = the coupled scheme of coupled.tex/algorithm.tex (port of the prototype):
+  N_sub × coupled_step (seed, restore I, 𝒦 and Schur 𝒮, augmented-expm step, restore I, admissible); leading sets only;
+  tau_T/tauC → R=1/(𝒮_kk τ). Removed: split variant B, energy_split closure, film model in the class (rates are inputs).
+- Verified in examples/eos_relax (make coupled): bit-identical to the prototype, inst limit exact, dS≥0, conservation,
+  N_sub. A large finite rate (1e30) = one linearized step, not the equilibrium. No case run yet (user's plan, after the
+  local-rate work).
+
+- Pelanti & Shyue 2014: extract supports eqs. (37),(38),(42),(43),(45)–(47); App. C (C.1)–(C.5) checked in the PDF text
+  (B4). Pelanti 2022 impedance-weighted p_I is on p.3 (no eq. number).
+- NGA2 src/thermo/relaxation_ent_max.tex still has the old nucleation slope line (drops A_P) and the red "Open:
+  complete evaporation" note; the paper is corrected. Repo edits only on the user's word.
+
+## START HERE block retired 2026-12-18 (session 2, after audit + reorder)
+## START HERE (2026-12-18: governing equations now follow Lee et al. = "Chase's paper"; downstream rewrite in progress)
+User directive (2026-12-18, binding): the framework's governing equations MUST follow Chase Lee's volume-filtered
+equations (~/Desktop/Chase_Solver_Paper/Compressible_Multiphase_Solver.tex, Sec. 2 l.267-434, relaxation l.663-740,
+App. 6equation l.1357-1450; bib key Lee2026), and the relaxation must close their interfacial-exchange RHS terms.
+The AIAA SciTech paper is also meant to follow Chase (NOT edited yet; it took the mass transfer from Pelanti: no mass
+term in alpha, no energy carried by the mass, both phases at p_I). Use Chase's notation (table below).
+
+Derived and in the tex (governing.tex, rewritten; read it first):
+- Chase's filtered eqs with phase change kept (eq_filt, eq_cterms, eq_sterms), mass-flux-weighted interface states
+  (aI_def: V^c_k = v_k^I R^c_k, E^c_k = E_k^I R^c_k), filtered jumps (jump_filt: R^c_g=-R^c_l, p_g^I=p_l^I-p_j,
+  E^q_l+E^q_g = R^c_l(h_g^I-h_l^I)). Neglected beyond Chase: recoil, kinetic energy of the velocity jump.
+- Relaxation system (relax_sys, relax_sys_g): dV_l=V^sf_l+v_l R^c_l, dU_l=-p_I V^sf_l+E^q_l+e_l R^c_l, dm_l=R^c_l;
+  dU_g=-dU_l-p_j dV_l (gas interface states and gas heat drop out). Closure state_I: v_l^I=v_l, e_l^I=e_l.
+- D = [[1,0,-v_l],[-p_I,-1,-e_l],[0,0,-1]] (det 1), i.e. d_C=[-v_l,-e_l,-1] (mass leaves at the liquid state).
+- Phase entropy (sec_entropy, MOVED here from maxent, E->U), entropy production (sec_entprod: dSl_dt, dSg_dt,
+  dSdt_gov), mu_{l|g} = e_l+(p_g+p_j)v_l-T_g s_l, eq mulg: mu_{l|g}-mu_v = mu_l-mu_v - v_l Fhat_M + s_l Fhat_T.
+- Rate law rate_P10/rate_law (extensive, cell volume V): V V^sf_l=r_M Fhat_M, V E^q_l=r_T(T_g-T_l), V R^c_l=r_C(mu_v-mu_{l|g});
+  dS/dt>=0 at every state; Fhat_C independent of entropy constants; instantaneous end state unchanged. APPROVED by the
+  user 2026-12-18, provided Nusselt/Sherwood rates (planned for r_T, r_C) are not blocked. Known limit (derived, not
+  measured): F_C ~ RvT_g ln(p_sat(T_g)/p_v) (mu_{l|g} >= g_l(p_g+p_j,T_g), 2nd order); Sherwood drives with p_sat at the
+  surface T (~T_l), so for p_v between p_sat(T_s) and p_sat(T_g) the secant r_C<0 -> decide then (r_C=0 there, or a
+  coupled Onsager law). Nusselt gives the gas-side flux: liquid heat = that minus latent heat of the evaporated mass.
+- Extensive form (user 2026-12-18): relaxation state is extensive for a cell of volume V=V_l+V_g (V_l=alpha V,
+  U_l=alpha rho_l e_l V, m_l=alpha rho_l V; A = interface area in the cell); relax_sys, xt_terms, dSl/dSg/dSdt_gov carry V;
+  rate units m^3/(Pa s), W/K, kg^2/(J s); stiffness ~1/V so relaxation times are cell-size independent. Filtered PDE
+  terms (V^sf, R^c, E^q) stay per unit volume. app_rates: lit fluxes are per volume and 'given by the liquid'
+  (E^{q,lit}=-E^q_l, R^{c,lit}=-R^c_l), rate_secant and RC_film carry V, Saurel mu: V mu = r_M. verification: V=1 m^3.
+- Verified (scratch drivers, NGA2 NASG+igmix routines, state V_l=.4 p_l=3e5 T_l=360 p_g=1e5 T_g=600 Y_v=.3 p_j=2e3):
+  chase_entropy_check (dS along D columns vs eq dSdt_gov ~1e-7; mulg 1e-16; entropy-constant shift) and
+  chase_dC_check (maxent entries below). Drivers in scratchpad (may be gone):
+  /private/tmp/claude-501/s/203686774066/scratchpad/chase_entropy_check/
+- dC check (2026-12-18, chase_dC_check.f90 + dC_run.log): all primitive derivatives, all 9 Kc entries (J_cols with
+  dM/dT/dC_phase, dvs_phase), dS along d_C = Fhat_C/T_g, and the d mu_{l|g} identity match FD to <=1e-6 (expected zeros
+  d_C p_l, d_C T_l: roundoff ~1/eps). VERIFIED. (Its printed p_I label is wrong; values used p_I=1.614e5 as specified.)
+
+maxent.tex rewritten 2026-12-18 (sec_transfer..chemical step) on the new d_C: Ftil_C=Fhat_C/T_g, C=diag(1/T_M,
+1/(T_lT_g),1/T_g), Fhat=L Dz, chemical-residual row argument; per-equation list in history "Session 2026-12-18 detail".
+
+OPEN, in order (each section with stale content has a "% OPEN 2026-12-18" first line):
+1. (done 2026-12-18) user approved mu_{l|g} law, r_M/r_T/r_C for rates (not eta), E_k and U.
+2. maxent l.~700-end (Summary, Newton/pTg iteration, complete_cond/FC_cond, sec_pelanti): re-check line by line for d_C.
+3. coupled.tex: sec_muI (theta closure) is OBSOLETE under Chase (mass carries e_l, v_l; no mu_I); undefined ref gI at l.21;
+   coupled_coefs d_C, rate law and dS identity (coupled eq l.14 dS/dt = Fhat^T C R Fhat holds with new C) to redo.
+4. algorithm.tex d_C; app_phase (phase-variable derivation, uses old d_C); verification (drivers use old d_C/Fhat_C).
+5. intro framing (Chase-based model), notation_table.md, CODE_NOTES.md.
+6. NGA2 code (only on the user's word): relax_igmix_max_ent_finite uses d_C=[0,-mu_l,-1] (theta=1), Fhat_C=mu_l-mu_v;
+   inst classes unaffected in end state. AIAA paper equations (only on the user's word).
+
+Notation map 2026-12-18 (Chase's notation wins; old -> new): momentum source P -> M^sf; mass to liquid mdot_l -> R^c_l;
+Vdot_l -> V^sf_l + V^c_l; heat to liquid -> E^q_l; specific total energy script-E_k -> E_k; extensive internal energy
+E_l -> U_l (Etil_l -> Util_l); phase mass fraction Z_k -> Y_k (coexists with Y_v); curvature kappa_c -> kappa; rates
+R_M,R_T,R_C -> r_M,r_T,r_C (user choice; bold R = diag(r) kept; eta only in app_nasg = Pelanti-Shyue q_k). Chase's conductivity K_k NOT used (clashes with stiffness).
+Filter macros \kbar \ktilde \kptilde \Ibar in notation.tex.
+
+Backups: scratchpad/relaxation_framework_backup_20261218.tgz (before any 12-18 edit), governing_pre_entmove.tex,
+maxent_pre_entmove.tex, maxent_pre_dC.tex, sections_pre_r_ext/ (scratchpad = /private/tmp/claude-501/s/203686774066/scratchpad, may be gone).
+Build: main.pdf rebuilt 2026-12-18; one undefined ref (gI in coupled.tex), overfulls pre-existing only.
+Sandbox: shell writes to ~/Desktop are blocked; copies into this folder ran with the sandbox disabled (user informed).
+
+
+## START HERE block retired 2026-12-18 (session 4), verbatim
+## START HERE (2026-12-18, session 2: body audited against Lee et al. and reordered)
+Next session: read this block, then wait for the user's instruction (the user picks the next item from OPEN below).
+Binding (user 2026-12-18): the framework follows Chase Lee's volume-filtered equations
+(~/Desktop/Chase_Solver_Paper/Compressible_Multiphase_Solver.tex, Sec. 2 l.267-434, relaxation l.663-740, App. 6equation
+l.1357-1450; bib Lee2026), and the relaxation closes their interfacial-exchange RHS terms. Mass leaves at the liquid
+state: d_C=[-v_l,-e_l,-1]; F̂=[p_l-p_g-p_j, T_l-T_g, mu_{l|g}-mu_v], mu_{l|g}=e_l+(p_g+p_j)v_l-T_g s_l;
+C=diag(1/T_M,1/(T_lT_g),1/T_g); rate law dx̃/dt=R F̂, R=diag(r_M,r_T,r_C), extensive (cell volume V). No theta, no mu_I.
+
+Session 3 (2026-12-18, after session 2): added sections/nomenclature.tex (unnumbered "Nomenclature", longtable, input in
+main.tex before intro, \usepackage{longtable}); built clean in a scratch copy (0 undefined, 1 overfull in the table,
+then first column widened to 0.24\textwidth, not rebuilt). notation_table.md rewritten to the current notation (one
+symbol table with old names, clashes resolved, open items); its NASG/nucleation/phase-variable row is a placeholder.
+When a symbol changes, update nomenclature.tex and notation_table.md together. Desktop is read-only in the Bash
+sandbox: edit with the file tools, build in a scratch copy.
+
+Section order now (main.tex): intro, governing, thermo (NEW), linear (NEW), maxent, coupled, algorithm, verification,
+conclusions, appendices.
+- governing.tex: filtered eqs, one-velocity eqs, relaxation system (relax_sys, relax_sys_g, state_I, xt_terms, vec_sys).
+- thermo.tex: sec_entropy; sec_entprod (dSl_dt, dSg_dt, dSdt_gov, mulg, rate_P10, rate_law, units, entropy constants);
+  sec_entmax "Thermodynamic force and equilibrium" + sec_sigma; sec_transfer (dirs, choice of directions, x_rot, dS_f);
+  sec_conj (F̃=CF̂); sec_dSdt "Entropy production in the forces" (dSdt, dS_phase); sec_muI (state carried by the mass,
+  literature, choice); sec_inst_eq (inst_P11 + roadmap).
+- linear.tex: sec_newton, sec_transfer_K (df_rot, newton_X), sec_newton_hat, sec_stiff, sec_entries (dirs_lg..dvs_phase).
+- maxent.tex: sec_stages (sequential steps, step_F), sec_seq (M/T/C steps, dilute vapor, updates, iteration, complete
+  condensation, mech_newton), sec_pelanti.
+- coupled.tex: force ODE, frozen solution, props, sec_inst_limit (+ "Dependence on the state carried by the mass",
+  + p_I sentence), sec_ratelaw now titled "Dilute vapor".
+All old labels kept; new labels sec_thermo, sec_linear, sec_transfer_K, sec_entries, sec_stages, sec_inst_eq; the
+duplicate `jump` in coupled renamed jump_I. Build: 0 undefined, 0 multiply defined, 5 overfull.
+
+Audit 2026-12-18 (by hand, no new numerics; the 12-18 FD drivers chase_entropy_check / chase_dC_check still cover the
+K entries): relax_sys_g, dSl/dSg/dSdt_gov, F̃=CF̂, Fhat_def, dFhat with 𝒦^F, J_cols, dM/dT/dC_phase, J_MT_block, PiTh,
+S_C, pivot_K, dS_phase, update_frozen consistent. F̂ of the rate law = F̂ of the entropy-maximum part. Fixes: duplicate
+label; sec_props S_lin (C𝒦 symmetric only at equilibrium, S_lin defined along the path); seq_C written in F̂_C;
+entropy-constants paragraph kept once (thermo); coupled rewritten for Chase (dSdt with T_g, dS_phase, frozen p_I,v_l,e_l,
+update_frozen mass terms, sec_muI without theta, Linga weight 1/T_g); maxent Pelanti remark on mu_l-mu_v vs mu_{l|g}.
+
+p_I decision (user 2026-12-18): p_I=p* for a finite mechanical transfer REJECTED (p* is the end state of the
+instantaneous step, not a state of the cell during a finite transfer). Finite M uses a start-state p_I: p_l, p_g+p_j,
+mean, impedance (= code pI_liquid, pI_gas, pI_mean, pI_impedance). New maxent paragraph "Closures of p_I and the
+finite-rate limit" + sentence in coupled sec_inst_limit: start-state p_I => r_M->inf gives the instantaneous stage with
+the same p_I; with p_I=p* (pI_end) in the instantaneous stage the end states differ at 2nd order in F̂_M^0 (energy split).
+Not quantified for the impedance p_I (verification has only Pelanti-Shyue's mean: 2.3e-2 in liquid energy).
+
+OPEN, in order:
+1. algorithm.tex: still Pelanti d_C=[0,-mu_I,-1], mu_I=mu_l (l.55-74, step 5); OPEN flag on line 1.
+2. verification.tex l.45, 299, 358 (mu_I); its numbers come from drivers on the old d_C/F̂_C -> re-run after the code
+   moves to the new d_C (only on the user's word).
+3. app_phase (phase-variable derivation, old d_C).
+4. intro framing (Chase-based model), CODE_NOTES.md (nomenclature.tex and notation_table.md done, session 3).
+5. User read-through of the reordered text; joints written this session: thermo intro + sec_inst_eq roadmap, linear
+   intro, maxent intro, coupled intro, "Dependence on the state carried by the mass".
+6. NGA2 code (only on the user's word): relax_igmix_max_ent_finite uses d_C=[0,-mu_l,-1], F̂_C=mu_l-mu_v; inst classes
+   unaffected in end state. AIAA paper equations (only on the user's word).
+
+Notation map 2026-12-18 (Chase's notation wins; old -> new): momentum source P -> M^sf; mass to liquid mdot_l -> R^c_l;
+Vdot_l -> V^sf_l + V^c_l; heat to liquid -> E^q_l; specific total energy script-E_k -> E_k; extensive internal energy
+E_l -> U_l (Etil_l -> Util_l); phase mass fraction Z_k -> Y_k (coexists with Y_v); curvature kappa_c -> kappa; rates
+R_M,R_T,R_C -> r_M,r_T,r_C (user choice; bold R = diag(r) kept; eta only in app_nasg = Pelanti-Shyue q_k). Chase's conductivity K_k NOT used (clashes with stiffness).
+Filter macros \kbar \ktilde \kptilde \Ibar in notation.tex.
+
+Backups (scratchpad, may be gone): /private/tmp/claude-501/s/994711603859/scratchpad/
+relaxation_framework_pre_reorder_20261218.tgz (sections + main.tex before the reorder), reorder.py + joints.py (the
+reorder), PAPER_HANDOFF_pre_update.md. Older 12-18 backups: history, retired START HERE blocks.
+Sandbox: shell writes to ~/Desktop are blocked; copies and builds in this folder ran with the sandbox disabled.
+Session 2 built in the folder itself (latexmk), against the working method below: next time build in a scratch copy.
+Previous START HERE (session 1, 2026-12-18) -> history, "START HERE block retired 2026-12-18 (session 2, ...)".
+
+
+
+## START HERE block retired 2026-12-18 (session 5), verbatim
+### START HERE (2026-12-18, session 4: paper restructured; next = algorithm.tex)
+Next session: read this block, then do NEXT TASK below (the user set it). Restructure detail: RESTRUCTURE_PLAN.md.
+Binding (user 2026-12-18): the framework follows Chase Lee's volume-filtered equations
+(~/Desktop/Chase_Solver_Paper/Compressible_Multiphase_Solver.tex, Sec. 2 l.267-434, relaxation l.663-740, App. 6equation
+l.1357-1450; bib Lee2026), and the relaxation closes their interfacial-exchange RHS terms. Mass leaves at the liquid
+state: d_C=[-v_l,-e_l,-1]; F^=[p_l-p_g-p_j, T_l-T_g, mu_{l|g}-mu_v], mu_{l|g}=e_l+(p_g+p_j)v_l-T_g s_l;
+C=diag(1/T_M,1/(T_lT_g),1/T_g); rate law dx~/dt=R F^, R=diag(r_M,r_T,r_C), extensive (cell volume V). No theta, no mu_I.
+Central idea (user): interface equilibrium = maximum of the cell entropy (thermo sec_entmax); the rest follows from it.
+
+Section order (main.tex): intro, transport, thermo, stiffness, maxent, coupled, algorithm, verification, conclusions, apps.
+- transport.tex (was governing.tex; label sec_governing kept): filtered eqs, interface balances, one-velocity eqs with
+  phase change, NEW sec_frac "Fractional step and the relaxation step" (relax_vol, relax_vol_g per unit volume, derived
+  by hand, terms to close). No extensive state, D, closures or entropy here.
+- thermo.tex "Thermodynamics of interfacial exchanges": entropy of phases; sec_state (x_k, y_k); sec_entmax "Interface
+  equilibrium as the entropy maximum" (user's derivation, S_cell, dS_F_dx, equilibrium_condition + roadmap paragraph);
+  sec_sigma (dsigmaA, A_sigma, F_sigma, F_comp, inst_P11 = equilibrium); sec_relax_sys (relax_sys, relax_sys_g extensive);
+  sec_muI "Closures of the interface states" (state_I, literature, pI_w in pressures, ALL p_I closures + pI_imp);
+  sec_transfer (xt_terms, vec_sys, dirs, x_rot, dS_f); sec_conj (F^ defined in Fhat_vec, mulg, C_diag); sec_entprod
+  (dSdt_gov derived once from F~.dx~ + per-phase dSl_dt/dSg_dt); sec_dSdt "Rate law" (rate_P10, rate_law, dSdt,
+  dS_phase, units, entropy constants); sec_inst_eq (roadmap).
+- stiffness.tex "Response of the forces to the transfers" (was linear.tex; label sec_linear; title kept for now, user
+  may rename later — options given: Stiffness of the forces, Thermodynamic stiffness, ...): sec_concavity (stiffness,
+  K_sum, definiteness), sec_transfer_K, sec_Kforces (Fhat_def, dz_dy, dFhat, J_rel, K_eq), sec_stiff (dFhat_rows,
+  stage stiffnesses, Kprime, positivity), sec_entries, NEW sec_dilute. No Newton here.
+- maxent.tex "Instantaneous relaxation": sec_newton (F_taylor, newton_x, newton_X), sec_newton_hat (newton_hat,
+  elimination; schur_1 now = F^'_a only), sec_stages (+ "Choice of directions" BN remark), sec_seq, sec_pelanti.
+- coupled.tex: unchanged except sec_inst_limit gained "Limit of the finite mechanical transfer" (from maxent).
+Build (scratch copy): 0 undefined, 0 multiply defined, 5 overfull, 100 pages. Old sources:
+backups/relaxation_framework_pre_restructure_20261218.tgz. Desktop is read-only in the Bash sandbox: edit with the file
+tools, build in a scratch copy, copy back with the sandbox disabled.
+
+NEXT TASK (user 2026-12-18): bring algorithm.tex to the framework.
+- l.1 OPEN flag; step 5 (l.55-74): d_C=[0,-mu_I,-1], mu_I=mu_l, "p_I by pI_imp" -> d_C=[-v_l,-e_l,-1] (state_I), F^_C =
+  mu_{l|g}-mu_v, p_I a start-state closure of sec_muI (pI_imp or other); drop every mu_I (also l.74 update_frozen).
+- Check every \ref in algorithm.tex still points where it should after the restructure (sec_seq, sec_muI, sec_frozen,
+  sec_inst_limit, dirs_lg, update_frozen, conv_tol, R_tau).
+- Decide with the user first: the NGA2 code (relax_igmix_max_ent_finite) still uses d_C=[0,-mu_l,-1]; algorithm.tex
+  then describes the code after its move to the new d_C (item 6), not the current code. Say so, ask, then edit.
+- Then: user read-through of the restructured sections 2-6 (joints written in session 4: transport sec_frac, thermo
+  intro/sec_state/sec_entmax/sec_sigma/sec_relax_sys/sec_muI/sec_entprod/sec_dSdt/sec_inst_eq, stiffness intro/
+  sec_concavity/sec_stiff opening/sec_dilute, maxent intro/sec_newton opening, coupled limit paragraph).
+
+OPEN after that, in order:
+1. verification.tex l.45, 299, 358 (mu_I); numbers from drivers on the old d_C/F^_C -> re-run after the code moves to the
+   new d_C (only on the user's word).
+2. app_phase (phase-variable derivation, old d_C).
+3. intro framing (Chase-based model, new section order), CODE_NOTES.md.
+4. NGA2 code (only on the user's word): relax_igmix_max_ent_finite d_C=[0,-mu_l,-1], F^_C=mu_l-mu_v -> new d_C; inst
+   classes unaffected in end state. AIAA paper equations (only on the user's word).
+
+Notation map 2026-12-18 (Chase's notation wins; old -> new): momentum source P -> M^sf; mass to liquid mdot_l -> R^c_l;
+Vdot_l -> V^sf_l + V^c_l; heat to liquid -> E^q_l; specific total energy script-E_k -> E_k; extensive internal energy
+E_l -> U_l (Etil_l -> Util_l); phase mass fraction Z_k -> Y_k (coexists with Y_v); curvature kappa_c -> kappa; rates
+R_M,R_T,R_C -> r_M,r_T,r_C (user choice; bold R = diag(r) kept; eta only in app_nasg = Pelanti-Shyue q_k). Chase's
+conductivity K_k NOT used (clashes with stiffness). Filter macros \kbar \ktilde \kptilde \Ibar in notation.tex.
+Nomenclature: sections/nomenclature.tex + notation_table.md, update together when a symbol changes (no new symbols in
+session 4).
+Previous START HERE (session 2, 2026-12-18) -> history, "START HERE block retired 2026-12-18 (session 4)".
+
+## START HERE block retired 2026-12-21 (session 5, 2026-12-18), verbatim
+## START HERE (2026-12-18, session 5: algorithm.tex done; NGA2 code moved to the new d_C)
+Next session: read this block, then the user picks from REMAINING WORK. Binding framework, section order and notation
+map are unchanged from session 4 (history, "START HERE block retired 2026-12-18 (session 5)", verbatim): Chase/Lee
+equations, d_C=[-v_l,-e_l,-1], F^=[p_l-p_g-p_j, T_l-T_g, mu_{l|g}-mu_v], C=diag(1/T_M,1/(T_lT_g),1/T_g), dx~/dt=R F^.
+
+Done in session 5:
+- algorithm.tex brought to the framework (user: it describes the code after the move): step 5 F^_C=mu_{l|g}-mu_v,
+  p_I one start-state closure of sec_muI (pI_w or pI_imp), d_C by state_I; step 6 update with p_I, v_l, e_l; conv_tol
+  C magnitude max(|mu_{l|g}|,|mu_v|) + one sentence (C only in a block with M,T, so mu_{l|g}=mu_l at convergence; user
+  chose this over re-deriving the C rounding row). Every \ref checked after the restructure: all resolve and fit.
+- thermo.tex sec_conj, new paragraph "Other closures of the transferred mass", eq. FC_closure: T_g F~_C for any
+  (v_l^I,e_l^I); F^_C=mu_l-mu_v at every state iff v_l^I=0, e_l^I=mu_l (Pelanti g_I=g_l, the old d_C); every closure has
+  the same equilibrium. (Answer to the user's point that the finite-rate chemical force is not mu_l-mu_v.)
+- Build (scratch): 0 undefined, 0 multiply defined, 5 overfull, 101 pages; main.pdf copied back.
+- NGA2 (user's word, uncommitted): F^_C=mu_{l|g}-mu_v in get_state for all four max-ent classes (new field
+  phasic_state%glg); get_jac row C = J_cols (rows of mu_l-mu_v recombined by mulg + F^_T ds_l - F^_M dv_l);
+  force_tol C magnitude uses glg; relax_igmix_max_ent_finite%coupled_coefs(st,Pjump,D,K): K=-J^ along get_dir
+  (B, muI, pI removed). examples/eos_relax: test_coupled.f90 calls updated, test_max_ent.f90 tex_jac row 3 = J_cols.
+  Repo CLAUDE.md class rows updated.
+- Checks, old vs new sources in scratch: test_max_ent no FAIL, row C vs central differences 1e-9, vs tex J_cols 1e-15,
+  instantaneous end states unchanged to ~1e-14; cmp_nasg_maxent unchanged; test_coupled: only all-finite (MTC) runs
+  change, I={M,T} with C finite agrees to round-off; 1 FAIL, (e) order of MTC case 3: 0.80 at N_sub=16->32; with
+  N_sub=32..1024 (ref 32768) it is 1.02, first order as verification.tex states for all-finite. Test not changed.
+
+REMAINING WORK (in order; code and doc items only on the user's word):
+1. test_coupled (e): MTC case 3 is pre-asymptotic at N_sub<=32 (order 0.80); user decides: leave, or change the
+   check for the all-finite configuration.
+2. User read-through: sections 2-6 (session-4 joints, list in history block) + algorithm.tex + FC_closure.
+3. verification.tex: mu_I text l.45, 299, 358 -> new d_C; re-run the paper drivers and replace numbers/figures.
+   drivers/coupled/drv_verif.f90 uses its own prototype relax_igmix_max_ent_coupled_class.f90 (old d_C basis change
+   via B) built on the LIVE inst class, whose F^_C and get_jac row C are now new: its numbers are inconsistent until
+   it is moved to the repo class relax_igmix_max_ent_finite (coupled_coefs now 4 arguments; 4 call sites).
+4. app_phase.tex (phase-variable derivation, old d_C).
+5. intro framing (Chase-based model, new section order); conclusions.tex (stub); CODE_NOTES.md (code after the move).
+6. nomenclature.tex + notation_table.md: v_l^I, e_l^I (state_I, FC_closure) are missing.
+7. AIAA paper equations; real-case check of relax_igmix_max_ent_finite in an example (after the local-rate work).
+Previous START HERE (session 4, 2026-12-18) -> history, "START HERE block retired 2026-12-18 (session 5)".
+
+## START HERE block retired 2026-12-21 (session 6, 2026-12-21), verbatim except the last paragraph (condensed)
+### Done in session 6
+- New sections/thermal_rate.tex (\input after verification in main.tex), ported from ~/Desktop/local_rates
+  (sections/lr_*.tex) and updated to the repo code: purpose + fixed-tau mesh dependence; resolved flux (eq. tr_resolved,
+  r_T=A h); modeled flux (d_g,eff, ell of Froessling/flat plate, tab_tr_frossling); LSQ fit (frame, u_n 2D/3D,
+  tab_tr_un, samples, safeguards); heat step with the CURRENT owner/receiver faces (M5 of 2026-12-19, interface_heat_rate.f90:
+  tr_HF, tr_H_IP, tr_H_II, parts A/B, tr_beta, new boundedness proof over the 2-ring, receiver lag); C_v vs S_T; open
+  item r_T into the coupled scheme; implementation map (files, keys Heat rate/Heat step, passes); decisions 1-24
+  (labels tr_dec_*; 24 = owner/receiver, 16 = new caps); verification; validation status; chemical outlook rewritten
+  for the new d_C (eq. tr_rC_nu: r_C=V nu; old law differs only through F^_C = mu_l-mu_v-v_l F^_M+s_l F^_T, eq. mulg).
+  Labels: macro \reslab{derived|verified: check|hypothesis} added to notation.tex. ref.bib: HeatFluxNote2026 (advisor
+  note), Bergman2011. nomenclature.tex: block "Thermal rate". Build (scratch): 0 errors, 0 undefined, 124 pp, 4 small
+  overfull (<12 pt) in the new section; main.pdf copied back.
+- local_rates/sections/lr_coupling.tex still has the OLD cap (lr_Hf); thermal_rate.tex supersedes the whole local_rates
+  tex. Removing ~/Desktop/local_rates is the user's call (its drivers s1_checks, s2_drivers, s3_drivers are cited).
+- Notation changes made in the port, NOT yet confirmed by the user: U_s -> u_s (U_k = internal energy), r_t -> bold s
+  (r_T = rate), kappa_c -> kappa, Sigma -> A/V, R_T per volume -> r_T extensive (code field R_T = r_T/V), Q -> dU~_l,
+  r_c (osculating radius) -> r_kappa. New symbols: H^F_{k,f} (uncapped face conductance), H_{k,f}, H_I=r_T dt,
+  beta_low_k, face sets IP(i), own_k(i), rec_k(i), T^A (part-A temperature), alpha_g^th (gas thermal diffusivity).
+### Status found in session 6 (verified in code)
+- In `Heat step : implicit` (all validated runs) the thermal exchange does NOT use the coupled scheme: the case sets
+  R_T=R_C=0 in relax_igmix_nasg_max_ent_finite (mechanical only, I={M}) and apply_heat_step does exchange + face
+  conduction. `Heat step : off` passes the per-cell R_T to the coupled scheme (2D only), but that path loses 22-99 %
+  of the heat (transport conduction, s3_drivers) and the split-remix reactor saturates: not a wiring problem.
+- In implicit mode NO vapour diffusion crosses a face that touches an interfacial cell (transport skips those faces,
+  the heat step moves energy only).
+- Validation numbers: thermal_rate.tex sec_tr_validation; live state in NGA2 examples/gas_over_liq_drop/validation_handoff.md.
+### Decision of session 6 (user, 2026-12-21): next task = chemical rate (option 2), in a fresh chat
+(SUPERSEDED in session 7: thermal coupled mode first, chemical rate parked.) Rate r_C: Sherwood analogue (sec_tr_chemical),
+k_m = D_v/d_eff, r_C from RC_film or rate_secant, get_mass_rate next to get_heat_rate; verify vs Stefan problem, d^2 law.
+Vapour transport across interfacial-cell faces (missing in implicit mode). Option 1 = implicit face terms inside the
+frozen exponential step (now done as a draft in session 7, sections/coupled_faces.tex).
+
+## START HERE block retired 2026-12-21 (session 7, end), verbatim
+## START HERE (2026-12-21, session 7: face conduction inside the coupled step, draft + drivers rounds 1-3)
+Next session: read this block, then sections/coupled_faces.tex by label (cf_*, sec_cf_closed first). Session 6 block (thermal_rate.tex port,
+status of the Heat step modes): history, "START HERE block retired 2026-12-21 (session 6, 2026-12-21)".
+
+### Decisions (user, 2026-12-21, session 7)
+- Order: FIRST the coupled framework with I={M}, F={T}, r_T from the resolved/modeled flux, run in gas_over_liq_drop;
+  THEN the chemical rate by the same route (finite MTC with computed rates). Chemical rate parked until then.
+- Rejected for r_C: interface at saturation (film models); the framework must do heat and mass transfer at
+  disequilibrium. Lead idea, not discussed: r_C as series conductance on F^_C (gas-layer diffusion + interface kinetics).
+- Cells with little of a phase: non-local treatment (advisor's), every interfacial cell relaxed WHOLE, no split-remix in
+  the coupled mode; split-remix kept for the other cases; a future non-local M could remove it (sec_cf_choice).
+- The validation runs combined split-remix (VF band 0.45: VF outside (0.05,0.95) to the reactor) with the heat step;
+  noted in sec_cf_choice, effect not measured. Do NOT rerun gas_over_liq_drop.
+- Symbols of coupled_faces.tex approved: B_l, B_g, r_{B_k}, F^_{B_k}, U~_{B_k}, T^B_k, F_k(i), x~^B, F^^B, R^B, K^B,
+  S^B, C^B, <T_k>, dQ_{k,f}, K_iso, C_{p,k}. Not yet in nomenclature.tex.
+
+### Done in session 7
+- sections/coupled_faces.tex, DRAFT, not \input (scratch build after thermal_rate: 0 errors, 0 undefined, 132 pp):
+  choice of treatment; face transfers (cf_rate); extended system cf_vec/cf_ode/cf_KB (rank 3, null [0,1,1,-1]); I={M}
+  Schur cf_SB(_entries), S^B_TT=S_T, 1/C_p <= S^B_kk <= 1/C_v (cf_cap); frozen step cf_step, face heats from the step
+  mean <T_k> (cf_dQ), 5-step sequence; limits, steady series flux cf_steady, entropy cf_dS, fixed-V bound cf_fixedV,
+  condition cf_metzler; open items and verification list.
+- Driver round 1 in drivers/coupled_faces/ (SPEC_CF.md, sources, Makefile, results_cf.txt, notes_cf.txt). Lead-checked:
+  - PASS: entries vs EOS finite differences 4.8e-9; S^B_TT=S_T 2e-12; cap bounds 0 violations (23661 states); no faces =
+    class coupled_step to 3e-15; networks T1-T3 CF-M5 <= 0.07 points, energy <= 4e-13; small gas next to liquid (gas
+    fraction to 1e-5): CF within 0.12 K of a sub-stepped reference, heat-step order (fixed V, then M) off 3-4.5 K (40 K
+    when stiffest; CF worst 4.3 K); random extreme states: range excess CF max 110 K, M5+M 3e4 K. Faults F1-F5 caught.
+  - P1 (expm/phi1_step rounding, up to 2.9 of range at s=1e12-1e14; phi1_step row scaling blows up for a round-off
+    force, same code in relax_igmix_max_ent_finite): solved for the faces by the closed form (part 2); P2, P3 below.
+
+### Done in session 7, part 2 (closed form; lead re-evaluated the Sonnet-led part under Opus)
+- sec_cf_closed in coupled_faces.tex REWRITTEN (labels cf_cl_ode, cf_cl_S, cf_cl_eig, cf_cl_sol, cf_cl_Tinf, cf_cl_fun,
+  cf_cl_eval, cf_cl_update); scratch build with figures: 0 errors, 0 undefined, 136 pp. New symbols listed in the file's
+  line-2 comment, pending approval (σ, μ, κ, φ, L, A avoided: clashes).
+- Content: dT/dt = Ŝ(h^B − 𝓛T); eigenvalues NOT always real (Ŝ non-symmetric): real if cf_metzler holds, else complex
+  pair or non-diagonalisable possible; solution in w = T∞ − T0 (the form in u = M̂w loses ε·ω̄: round 2, 7e-3 at 1e13);
+  Cayley–Hamilton N² = ϖ²I gives υ_n, 𝒫_n, evaluated by regime (cf_cl_eval); the exchange heat is not formed: cell update
+  by the net heats Δt h̄ = Ŝ^{-1}(T(Δt)−T0), δṼ_l = −(K_{M,Bl}Δt h̄_l + K_{M,Bg}Δt h̄_g)/K_MM (column relation).
+- Drivers (drivers/coupled_faces, SPEC_CF2.md, SPEC_CF3.md, results_cf2/3.txt, notes_cf2/3.txt; python prototypes in the
+  session scratch, may be gone: cf_unified.py logic is ported in cf_tools.f90 cf_closed2). Round 3 lead-checked:
+  closed form vs real(16) ≤ 8.3e-14 of |w|·max(1,|N|/ω̄) on all sets to ω̄=1e13 (complex, Jordan incl.); V1(a) 2e-16 vs
+  class to Δt/τ=1e8; energy 5e-13; complex pairs at EOS states: 2 of 209k (V4b), 0 in V0, V3. Faults H1, H2 caught, H3
+  (c0 without expm1) not caught at the criterion (absolute error ε only).
+- Unchanged by the closed form (open design items, user decides): P2 receiver cap: T4 CF3 (tr_beta cap) 25/20 bound
+  violations (max 2.5e-2/1.4e-2 of range), CF-0 cap 0/0; CF-0 binds on 4.3e-2 of interfacial–interfacial faces, holds back
+  0.19 of their heat (2D T4; CF 0.17), round-2 numbers. P3 ierr=5 (frozen linear volume update): 4776 of 209k V4(b) states,
+  N_sub 1→32 leaves 4777→3189; CF-nov (volume to the restore) 64 fail but range excess 3e4 K: rejected. V3 small-gas
+  deviation from the sub-stepped reference 4.34 K at N_sub=1, 6.6e-3 K at 32 (frozen coefficients, metzler false 56/60).
+
+### NEXT (proposed, wait for the user's go)
+1. User: read sec_cf_closed; approve symbols; decide P2 (tr_beta vs CF-0 cap) and P3 (N_sub, or a nonlinear volume step).
+2. Class phi1_step scaling (relax_igmix_max_ent_finite): same ε·μ weakness class; change only on the user's word.
+3. Then solver mode `Heat step : coupled` (amrmpcompstag + gas_over_liq_drop, relax_whole_cell) after "implement",
+   with cf_closed2 as the core math; runs only on the user's word. 4. Later the chemical rate (vapour face transfer + r_C).
+
+### REMAINING WORK on the document (from session 5; code and doc items only on the user's word)
+1. test_coupled (e): MTC case 3 pre-asymptotic at N_sub<=32 (order 0.80); user decides.
+2. User read-through: sections 2-6, algorithm.tex, FC_closure, thermal_rate.tex + its unconfirmed notation changes
+   (history, session 6 block), coupled_faces.tex (draft).
+3. verification.tex: mu_I text l.45, 299, 358 -> new d_C; re-run paper drivers (drv_verif.f90 still on the prototype
+   class, inconsistent until moved to relax_igmix_max_ent_finite, coupled_coefs 4 args, 4 call sites).
+4. app_phase.tex (old d_C).
+5. intro framing (now also the thermal-rate section); conclusions.tex (stub); CODE_NOTES.md.
+6. nomenclature.tex + notation_table.md: v_l^I, e_l^I missing; notation_table.md lacks the thermal-rate symbols.
+7. AIAA paper equations; real-case check of relax_igmix_max_ent_finite in an example.
+
+## START HERE block retired 2026-12-21 (session 8), verbatim
+### START HERE (2026-12-21, end of session 7: coupled face conduction + receiver cap done; next = implementation)
+Next session: read this block; the user reads PDFs, not tex: coupled_faces_draft.pdf (Section 10 only, 15 pp), or
+sections/coupled_faces.tex by label (sec_cf_cap, sec_cf_closed, sec_cf_step). Session-7 detail (driver rounds 1-3, P1-P3
+numbers): history, "START HERE block retired 2026-12-21 (session 7, end)".
+
+#### State
+- sections/coupled_faces.tex = Section 10, DRAFT, NOT \input in main.tex; PDFs from a scratch copy with it \input after
+  thermal_rate (main_with_coupled_faces.pdf; coupled_faces_draft.pdf = pp 93-107). main.tex / main.pdf unchanged.
+- Scheme in plain words: conduction through the faces of an interfacial cell = two extra finite-rate thermal transfers
+  B_l, B_g (force T^B_k - T_k, rate r_Bk = sum_f H_kf / dt, neighbours = reservoirs at their start T), solved together with
+  the exchange r_T and instantaneous M in one frozen step, exact closed form (sec_cf_closed; code cf_closed2 in
+  drivers/coupled_faces/cf_tools.f90); neighbours get -dQ (exact conservation); every interfacial cell relaxed whole (no
+  split-remix in this mode). r_T and face conductances unchanged from thermal_rate.tex.
+
+#### Decisions (user, 2026-12-21, session 7)
+- Thermal coupled mode first, chemical rate after (r_C not from saturated-interface film models). Do NOT rerun
+  gas_over_liq_drop for the split-remix + heat-step mix of the validation runs.
+- Interfacial-interfacial faces: owner rule kept; joint non-local solve of neighbouring interfacial cells not now.
+- Receiver cap = exact weight + one uniform factor (sec_cf_cap; eqs cf_beta, cf_beta_stiff, cf_Hrec): beta_k =
+  [exp(-M^)]_kk with the receiver's owned faces uncapped (set 0 if negative); all faces received by r scaled by
+  min(1, beta C_v / sum_rec H^F). Proven at fixed volume; with M it needs cf_metzler.
+- Sub-steps: user undecided -> default N_sub = 1; count ierr=5 in the real case; design a nonlinear volume update only if
+  real cells hit it. Not written in the tex.
+- sec_cf_closed symbols (line-2 comment of coupled_faces.tex) still pending approval; the cap adds none.
+- ~/Desktop/local_rates retired: needed files copied here (Files), repo pointers moved; the user deletes the folder.
+
+#### Round 4 (drivers/coupled_faces: test_cf_net4.f90, results_cf4.txt; numbers also in sec_cf_cap "Verification")
+- T4 networks: 0/0 out of range (tr_beta cap 25/20); held-back heat 14 %/6 % (CF-0 19 %/10 %); energy 4e-13; planted
+  fault caught (37/55). T2 D=0.1: E -9.67 % (CF-0 -9.89 %).
+
+#### NEXT (proposed; the user asked "implementation?": wait for an explicit go)
+0. Driver round 5 (scratch): receiver cap on EOS states with M (cf_metzler true/false); ierr=5 counts on states like
+   interfacial cells of gas_over_liq_drop.
+1. Scratch prototype `Heat step : coupled` in amrmpcompstag (mirror tree, make NGA_HOME=<mirror>): get_heat_rate and the
+   face code unchanged; new pass per interfacial cell: S^ from the EOS, cf_closed2, face heats, receiver cap cf_Hrec
+   (beta_low and sum_rec H^F exchanged with face neighbours before the pass), receivers' mechanical relaxation;
+   `implicit` stays the default. Start from interface_heat_rate.f90, apply_heat_step, relax_whole_cell.
+2. Validate from scratch copies: still drop cpd 10/25 vs exact, implicit (-2.56/-0.48 %) and
+   advisor (-2.06/-0.48 %); Re 1000 stream; cost per step; cap-binding and ierr=5 counts.
+3. Repo only after coupled >= implicit, energy conserved, and the user's approval.
+4. Later: receiver lag redone with <T_k> (open item 2 of sec_cf_open); chemical rate (vapour face transfer + r_C);
+   class phi1_step scaling in relax_igmix_max_ent_finite (only on the user's word).
+
+
+## START HERE block retired 2026-12-21 (session 9, chemical rate), verbatim
+### START HERE (2026-12-21, session 8: `Heat step : coupled` in the repo, Re 0 cpd 10 cf done (-2.24 %); title changed)
+Next session: read this block. Session-7 block (decisions on the cap, round 4, the old NEXT list): history, "START HERE
+block retired 2026-12-21 (session 8)". The user reads PDFs: main.pdf, Section 10 (sections/coupled_faces.tex).
+
+### State
+- coupled_faces.tex is \input in main.tex after thermal_rate (main.pdf 139 pp, clean build); the draft PDFs are deleted.
+  sec_cf_cap has the round-5 verification (two paragraphs); sec_cf_props hypothesis label -> measured; open item 1 updated.
+- Round 5 (drivers/coupled_faces SPEC_CF5.md, results_cf5.txt, notes_cf5.txt): cf_beta2 vs real(16) 1.1e-11; with M and
+  cf_metzler true: weights >= 0, 0<=beta<=1, beta monotone in r_Bk; false: weights to -5.6, beta<0 in 42 %. Cap removes the
+  received-heat excess; the rest comes from the own step with M (not a bound). ierr=5: 0.96 % of random states, all from
+  the end relax_M; 0 in the real cells (7 plotfiles, Re0 cpd10 + Re1000 cpd25) at dt x1, x10, x100; cap binds on 0 faces
+  at dt x1. Real-cell faces: wetted fraction = min phase fraction (no PLIC in plotfiles).
+- Repo (uncommitted, SPEC_REPO_CF.md): relax_igmix_max_ent_finite coupled_face_step / coupled_face_beta (ports of
+  cf_cell_step_cl3 / cf_beta2); interface_heat_rate apply_heat_step(...,stats(4),coupled); gas_over_liq_drop `Heat step :
+  coupled` (relax_whole_cell, 'Failed cells' monitor column, label tag cf); input_Re0_cpd10_cf (only Heat step differs).
+  implicit bit-for-bit unchanged; 40-step smoke: 0 failed cells, Nu 6.607 vs implicit 6.577, energy drift -2.3e-11,
+  0.087 s/step. Heat-step residual of coupled includes the work p_j dV_l (round 5: 1.4e-16 with it).
+- eos_relax `make coupled` check (e) fails identically with the HEAD class (predates the change).
+
+- Title changed 2026-12-21 (user): "Entropy-based coupled finite-rate and non-local relaxation for compressible
+  liquid--gas flows with phase change and arbitrary equations of state" (main.tex l.13; main.pdf NOT rebuilt yet).
+  Key aspects behind it (user + Claude): entropy view, transfer coordinates, coupled finite-rate (inst. as limit),
+  non-local (face conduction in the step, local-flux rates), any EOS, phase change. Abstract/intro still to match.
+- Real-case result (2026-12-21): Re 0 cpd 10 cf mean Nu error -2.24 % (implicit -2.56 %, advisor -2.0/-2.06 %),
+  0 failed cells in 5400 steps, energy drift as implicit, same cost. Detail + figure: gas_over_liq_drop
+  validation_handoff.md START HERE, overlay/fig_cf.pdf.
+
+### NEXT
+1. DONE Re 0 cpd 10 cf (above). RUNNING Re1000_cpd25_mod_cf (compare with implicit _mod, see the case handoff);
+   then input_Re0_cpd25_cf (made), input_Re1000_cpd25_mod_cf_iso (made, deferred).
+2. Later items 4 of the old NEXT (history, session-8 retired block).
+
+### Scheme (session 7)
+- Scheme in plain words: conduction through the faces of an interfacial cell = two extra finite-rate thermal transfers
+  B_l, B_g (force T^B_k - T_k, rate r_Bk = sum_f H_kf / dt, neighbours = reservoirs at their start T), solved together with
+  the exchange r_T and instantaneous M in one frozen step, exact closed form (sec_cf_closed; code cf_closed2 in
+  drivers/coupled_faces/cf_tools.f90); neighbours get -dQ (exact conservation); every interfacial cell relaxed whole (no
+  split-remix in this mode). r_T and face conductances unchanged from thermal_rate.tex.
+
+### Decisions (user, 2026-12-21, session 7)
+- Thermal coupled mode first, chemical rate after (r_C not from saturated-interface film models). Do NOT rerun
+  gas_over_liq_drop for the split-remix + heat-step mix of the validation runs.
+- Interfacial-interfacial faces: owner rule kept; joint non-local solve of neighbouring interfacial cells not now.
+- Receiver cap = exact weight + one uniform factor (sec_cf_cap; eqs cf_beta, cf_beta_stiff, cf_Hrec): beta_k =
+  [exp(-M^)]_kk with the receiver's owned faces uncapped (set 0 if negative); all faces received by r scaled by
+  min(1, beta C_v / sum_rec H^F). Proven at fixed volume; with M it needs cf_metzler.
+- Sub-steps: user undecided -> default N_sub = 1; count ierr=5 in the real case; design a nonlinear volume update only if
+  real cells hit it. Not written in the tex.
+- sec_cf_closed symbols (line-2 comment of coupled_faces.tex) still pending approval; the cap adds none.
+- ~/Desktop/local_rates retired: needed files copied here (Files), repo pointers moved; the user deletes the folder.
+
+### REMAINING WORK on the document (from session 5; code and doc items only on the user's word)
+1. test_coupled (e): MTC case 3 pre-asymptotic at N_sub<=32 (order 0.80); user decides.
+2. User read-through: sections 2-6, algorithm.tex, FC_closure, thermal_rate.tex + its unconfirmed notation changes
+   (history, session 6 block), coupled_faces.tex (draft).
+3. verification.tex: mu_I text l.45, 299, 358 -> new d_C; re-run paper drivers (drv_verif.f90 still on the prototype
+   class, inconsistent until moved to relax_igmix_max_ent_finite, coupled_coefs 4 args, 4 call sites).
+4. app_phase.tex (old d_C).
+5. intro framing (now also the thermal-rate section); conclusions.tex (stub); CODE_NOTES.md.
+6. nomenclature.tex + notation_table.md: v_l^I, e_l^I missing; notation_table.md lacks the thermal-rate symbols.
+7. AIAA paper equations; real-case check of relax_igmix_max_ent_finite in an example.
+
+
+## START HERE block retired 2026-12-21 (session 10, modeled diffusion layer), verbatim
+### (2026-12-21, session 9: chemical rate r_C derived, verified on a 1D slab, written as Section 11)
+Next session: read this block. Session-8 block (cf step validated Re 0 cpd 10, title change, decisions on the cap, old NEXT
+and REMAINING WORK lists): history, "START HERE block retired 2026-12-21 (session 9, chemical rate)". The user reads PDFs.
+
+### State (session 9)
+- NEW sections/chemical_rate.tex = Section 11 of main.pdf (\input after coupled_faces; main.pdf rebuilt, 146 pp, clean;
+  the title change of session 8 is now in the PDF). One-line pointers added in thermo.tex (after the dSdt paragraph: second
+  law rests on C R symmetric PSD) and thermal_rate.tex (start of sec_tr_chemical: replaced by Section 11).
+- Content: plane model (latent heat at the PLIC plane, taken at T_l), entropy split cr_split -> plane force F_{C,I}; laws
+  cr_laws (Upsilon_l = k_l/d_l, Upsilon_g = k_g/d_g or d_g,eff, mdot = Upsilon_C F_{C,I}); elimination of T_I -> T-C block
+  cr_block (r_TC = T_l r_CT, off-diagonal); R no longer diagonal (cr_R); C R symmetric PSD at every state (cr_det);
+  decay-rate argument of sec_props carries over; limits. Mass conductance: series kinetics (Hertz-Knudsen-Schrage, eps)
+  + diffusion (secant on p_v^e = p_v exp(F_C/(R_v T_g)), Fick on Y_v as the solver; density-based Fick is inconsistent,
+  ~6 %); modeled flux with Sc = hypothesis. Verification sec_cr_verification + tab_cr_slab. Open items sec_cr_open.
+- Drivers: drivers/chemical_rate/ (DESIGN_CR1.md with outcome section, SPEC_CR1.md, SPEC_CR2.md, elim.py, elim_Tl.py;
+  cr1/ cr2/ cr2b/ cr2c/ = Python slab test: resolved reference vs one coarse interfacial cell; cr2c = final block).
+  Key numbers (dx 0.05 mm, alpha 0.5, mass err at 10 s, diagonal R / block): A evap 1.8e-2 / 2.6e-5, B hot gas 3.2e-3 /
+  7.1e-5, C cond 1.8e-2 / 1.1e-5, D pure vapour 6.7e-3 / 5.2e-4, E pure-vapour cond 0.13 / 7.6e-4. Block order 1.4-1.9
+  (E ~1), diagonal ~1. Latent heat at T_g instead of T_l: C R indefinite at 1547/20000 random states (rejected).
+
+### Pending user decisions
+1. Approve the new symbols (line-2/3 comment of chemical_rate.tex): Upsilon_{l,g,C,dif,kin}, Q_l, Q_g (per area),
+   mdot_I, F^_{C,I}, r_TC, r_CT, D_v, eps (accommodation; sigma is surface tension), p_v^e, x_v^e, Y_v^e, d_{v,eff}, ell_v.
+   Then add them to nomenclature.tex.
+2. HKS citation (not in ref.bib): find in Zotero, extract, check the quoted form.
+
+### NEXT (user's order, session 9)
+1. Sub-grid (modeled) diffusion conductance with Sc (d_{v,eff}); verify (hypothesis now).
+2. Code (only on the user's word): phi1_step / alg_step with a full R_F (code passes Rv=[R_M,R_T,R_C] in coupled_step of
+   relax_igmix_max_ent_finite_class.f90), s_v from the partial enthalpy (get_hk_from_p_T) and mu_v, Upsilon_C from D_v
+   (rhoDG in amrmpcompstag) and eps; R_tau not for a full T-C block.
+3. Open items sec_cr_open: p_v^e >= p_g with air; Stefan blowing; vapour face transfer (analogue of B_g in sec_cf).
+4. On hold (user, session 9): gas_over_liq_drop Re1000_cpd25_mod_cf comparison vs Re1000_cpd25_mod (case
+   validation_handoff.md START HERE, "Running / queued" item 1; run finished, not yet analysed) and input_Re0_cpd25_cf.
+5. Session-8 REMAINING WORK list (history): verification.tex d_C, app_phase.tex, intro/abstract to match the title,
+   conclusions, nomenclature, test_coupled (e).
+
+## START HERE block retired 2026-12-21 (session 11, handoff cleanup), verbatim
+## START HERE (2026-12-21, session 10: modeled diffusion layer, HKS citation, symbols approved)
+Next session: read this block. Session-9 block (chemical rate derivation, slab numbers, old pending decisions): history,
+"START HERE block retired 2026-12-21 (session 10, modeled diffusion layer)". The user reads PDFs. main.pdf rebuilt, 149 pp, clean.
+
+### State (session 10)
+- Symbols of Section 11 APPROVED (user, 2026-12-21) and in nomenclature.tex (new block "Chemical rate"; Pr, Sc added;
+  R entry mentions r_TC, r_CT).
+- HKS citation DONE: Vaartstra2022 (J. Heat Transfer 144, 080802; Zotero 6626; extract lit_extracts/Vaartstra2022_6626.md)
+  in ref.bib. Kinetics paragraph cites its eq. (7) (explicit Schrage, 2eps/(2-eps)); source writes p_e/sqrt(T_L) -
+  p_v/sqrt(T_v), both = T_I at the plane (stated); accuracy: overpredicts 16-25 % at eps=1, ~10 % for eps<0.5 (quotes checked).
+- Heat-mass analogy: Bergman2011 (Zotero 6974; extract lit_extracts/Bergman2011_6974.md): Sec. 6.7.1 p. 410 "replacing Nu
+  with Sh and Pr with Sc", eq. 7.26 Sh_x = 0.332 Re^1/2 Sc^1/3; low-rate condition fn. 7 p. 396 (quotes checked).
+- Modeled diffusion (derived): chemical_rate.tex "Modeled flux": eq. cr_dif_mod (Upsilon_dif with d_v,eff = ell_v G(2d_g/ell_v)),
+  eq. cr_ellv (tr_ell with Sc), a,u_s,L from the thermal fit, Sc = mu_g/(rho_g D_v) (solver: rhoDG field), bound keeps cr_det.
+  DECISION (user): diffusion mode follows the `Heat rate` key (resolved/modeled), no new key.
+- Verification (verified, drivers/chemical_rate/cr3/: SPEC_CR3.md, cr3.py, results_cr3.txt, cr3_table.csv; round 1 files
+  *_r1 are INVALID: density-based Fick, spec error): new subsection sec_cr_verification_mod + tab_cr_mod. Exact similarity
+  layers (planar/axisym stagnation, flat plate) vs one coarse cell. mdot error, planar: resolved -5 % at 2d_g/ell=1, -71..-80 %
+  at 10; modeled +22..28 % at 1; nonlinear plane with modeled conductances +3..6 % at 10.
+  Two errors: (a) profile shape: exponential profile's d_eff 20 % short near 2d_g/ell=1 (flux ~+25 %), limits -2d_g/(3 ell)
+  and ~ell/(2d_g); SAME error in the thermal modeled flux. (b) linearization of cr_block in dry gas: +2.6 pts at ratio 1,
+  +11 pts at 3, +29 pts at 10 (secants ~1/F_C, so the (s_v-s_l)theta correction vanishes as Y_v -> 0).
+- DECISIONS (session 10): (a) advisor's exponential profile KEPT (user); note added in thermal_rate.tex sec_tr_subgrid
+  ("Note on the profile") + sec_cr_open. (b) block KEPT without iteration (lead, user delegated); open item: secants at
+  the plane temperature (fixed point) if a case runs at 2d_g/ell >~ 3 in dry gas. Lead estimate (hypothesis, not in tex):
+  Re 1000 drop at cpd 25 sits at 2d_g/ell ~ 0.7-1.5 (ell ~ D/37 from a = 6U/D); Re 1e4-1e5 at cpd 25 likely >= 3.
+
+### Pending user decisions
+- None open from session 10.
+
+### NEXT (user's order)
+1. Code (only on the user's word "implement"): phi1_step / alg_step with the full R_F (code passes Rv=[R_M,R_T,R_C] in
+   coupled_step of relax_igmix_max_ent_finite_class.f90; T-C block cr_block), s_v from the partial enthalpy (get_hk_from_p_T)
+   and mu_v, Upsilon_C = series(Upsilon_kin from eps, Upsilon_dif from rhoDG) with d_g or d_v,eff per the Heat rate key
+   (ell_v from cr_ellv with the same fit a,u_s,L), R_tau not for a full T-C block. NOTE: `Heat step : implicit` currently
+   sets r_C=0 (thermal_rate.tex key table) - how r_C enters with the implicit heat step must be designed first.
+2. Open items sec_cr_open: p_v^e >= p_g with air; Stefan blowing; vapour face transfer (analogue of B_g in sec_cf);
+   linearization fix if thin dry layers appear.
+3. On hold (user, session 9): gas_over_liq_drop Re1000_cpd25_mod_cf vs Re1000_cpd25_mod (case validation_handoff.md
+   START HERE, "Running / queued" item 1; run finished, not analysed) and input_Re0_cpd25_cf.
+4. Session-8 REMAINING WORK list (history): verification.tex d_C, app_phase.tex, intro/abstract to match the title,
+   conclusions, nomenclature (v_l^I, e_l^I), test_coupled (e).
+## Implementation status (NGA2, branch thermo, uncommitted)
+- relax_igmix_max_ent_finite = coupled scheme on d_C=[-v_l,-e_l,-1], F^_C=mu_{l|g}-mu_v (session 5; eos_relax make coupled:
+  1 FAIL, (e) order MTC case 3, see START HERE); earlier detail in history "Retired from the handoff 2026-12-18 (2)".
+
+## Standing decisions B1, B4 moved 2026-12-21 (session 11), verbatim
+- B1 (2026-12-15; d_C, 𝓔_k and the NGA2 remark SUPERSEDED 2026-12-18 by Chase): bold τ_k stress, scalar τ_M,T,C; 𝓔_k specific total energy; ONE direction matrix D with
+  d_C=[0,−μ̂_I,−1] (maxent says once that the NGA2 inst class iterates with d_C=[−v_l,−e_l,−1]); C diagonal; no B, b,
+  D₀, Ĵ; Newton systems K δx=F, K̃ δx̃=F̃, 𝒦 δx̃=F̂; stage stiffnesses 𝒦_MM, 𝒮_T, 𝒮_C with intermediates 𝒦'_ab, F̂'_a,
+  F̂''_C; positivity via pivot_K; impedance ρ_k c_k; nucleation and phase-variable derivation → appendices (B4).
+- B4 (2026-12-16): complete evaporation added (app_nucleation, derived, not checked numerically); quadratic
+  coefficients a_2,a_1,a_0; free volumes V_l^f, V^f; χ (thermal expansion), K_iso (isothermal bulk modulus); full
+  symbol list in history "Body session B4".
+
+## START HERE block retired 2026-12-21 (session 12), verbatim
+### (retired) START HERE (2026-12-21, session 11)
+Next session: read this block. Older blocks are in the history file: session 10, "START HERE block retired 2026-12-21
+(session 11, handoff cleanup)"; session 9, "(session 10, modeled diffusion layer)". The user reads PDFs.
+
+### Goal (user's choice, option 2)
+Coupled, finite-rate, NON-LOCAL relaxation for heat AND mass: the local interphase rates (r_T, r_C) plus the transfers
+across the faces of interfacial cells, all inside one coupled step. Option 1 (an advisor-style implicit chemical step)
+is NOT pursued. **THE MODEL IS INCOMPLETE: heat is non-local and coupled; mass has the local r_C and the face transfer
+B_v only with C OFF (theory). No code before the theory items in NEXT are done and the user says "implement".**
+
+### State (checked in tex and code, session 11)
+| Part | Theory (main.pdf) | NGA2 code |
+|---|---|---|
+| Coupled M-T-C step, local | coupled, algorithm: done | `coupled_step` (diagonal R), uncommitted; eos_relax `make coupled` 1 FAIL, test (e), not rerun |
+| Local thermal rate r_T | thermal_rate: done | `get_heat_rate` + implicit `apply_heat_step`, committed 4e356413 |
+| Face conduction in the step (non-local heat) | coupled_faces: done, **written with C off**; 2x2 closed form for I={M} | `coupled_face_step`, `coupled_face_beta`, `cf_closed2`, `Heat step : coupled`, uncommitted |
+| Local chemical rate r_C (T-C block, Upsilon_C) | chemical_rate: done, local only | **none**; coupled mode forces R_C=0 (gas_over_liq_drop simulation.f90 l.954) |
+| Vapour across the faces of interfacial cells (non-local mass) | vapor_faces.tex = Section 12 (sec_vf): B_v with **C off** done (session 11); C on NOT derived | **none**; transport skips those faces (`conduct_mixed=.false.`, amrmpcompstag l.1992-2006; heat step forces conduct_band=.true.) |
+
+Results (from records): the generic exponential step failed at the face-step stiffness (results_cf.txt, ~3e-2 at
+1e12-1e14), so the face step uses a closed form. Re 0 cpd 10 cf: Nu error -2.24 % (implicit -2.56 %, advisor -2.06 %),
+0 failed cells. Re1000_cpd25_mod_cf finished, NOT analysed; Re0_cpd25_cf not run (gas_over_liq_drop validation_handoff.md).
+
+### Session 11 result: Section 12 (sections/vapor_faces.tex, \input after chemical_rate; main.pdf 155 pp, clean)
+- Gas state [V_g,U_g,m_v,m_a] (air moves only by B_v). Fick swap: vapour in, equal air out, energy h^B per unit
+  (one value per cell, G-weighted face mean of h_v-h_a at face-mean T). Faces/owners/receivers/caps of the gas heat,
+  m_g in place of C_v (vf_HF, vf_Hrec). Rate law vf_rate: F^_Bv = Y_v^B - Y_v, r_Bv = sum H_v,f / dt.
+- dY_v = delta/m_g EXACT; K column vf_K = eps^B x column B_g + (R_v-R_a)T_g/V_g in row M + 1/m_g in row B_v; Schur
+  column s^_v (vf_S). C off: Y_v exact exponential (x_3 = r_Bv dt/m_g, vf_Y); temperatures = 2x2 closed form + forcing
+  (vf_sol, divided differences vf_dd); face fluxes vf_dm; update vf_update; bounds of Y_v exact (beta_v = e^{-x_3}).
+- Verified (drivers/vapor_faces/vf1, igmix of the case): entries vs EOS FD 2e-9/4e-10; entropy sigma_f (vf_dS) vs EOS
+  2e-5; sign right at equal T,p in all 1e4 draws; with dT<=30 K or dp<=5 % wrong only where |dY|<~1e-3.
+- PENDING user approval: symbols (B_v, m~_Bv, F^_Bv, r_Bv, Y_v^B, h^B, eps^B, H_v,f, dm_v,f, mu^_a, x_3, s^_v, beta_v);
+  choices: owners of gas faces = conduction's; one h^B per cell (departure marked); harmonic mean of rho_g D_v
+  (NGA2 transport uses arithmetic).
+
+### NEXT (do 2 FIRST: C changes the frozen system that the evaluation in 1 must handle; then 1, 3, 4, 5)
+1. DONE session 11 for C off (Section 12). Remaining of it: cancellation-free evaluation of vf_sol (x_3 near an
+   eigenvalue, stiff) + high-precision driver, as cf_cl_eval / test_cf_closed3.
+2. Theory: C inside the coupled face system, in Section 12 (sec_vf_open item 1): C changes m_v AND m_g, so Y_v is no
+   longer decoupled. T-C block (cr_block) in R^B, C row/column in K^B and S^B, null vectors.
+   The frozen step becomes 3x3 or larger: the 2x2 closed form does not cover it and the generic step fails at this
+   stiffness, so derive a closed form or a stable reduction. Hardest item. Read sec_vf (vapor_faces.tex) first.
+3. Driver (drivers/coupled_faces style): entries vs finite differences; mass, energy, entropy; stiffness sweep; a
+   Stefan / d^2-law test that passes only if vapour leaves the interfacial cell.
+4. Code (only on "implement"): per-cell mass-rate routine next to get_heat_rate (Upsilon_C = kinetics in series with
+   diffusion from rhoDG; s_v from get_hk_from_p_T; mu_v; d_g or d_v,eff per the `Heat rate` key, ell_v from cr_ellv),
+   the extended face step, R_C=0 removed in coupled mode.
+5. Validation: an evaporating drop in gas_over_liq_drop.
+
+### Open (decide when reached)
+- p_v^e >= p_g with air in the cell: diffusion conductance undefined (hot / boiling cells).
+- Stefan (blowing) correction untested; linearization of the T-C block at 2d_g/ell >~ 3 in dry gas (sec_cr_open).
+- Receiver lag with <T_k> (sec_cf_open 2); faces between two interfacial cells: owner rule, no joint solve.
+- Non-local M (sec_cf_choice: future): does "complete" include it? Ask the user.
+
+### Thermal side, not closed
+- Analyse Re1000_cpd25_mod_cf vs Re1000_cpd25_mod; run Re0_cpd25_cf; then decide cf vs implicit.
+- eos_relax `make coupled` test (e) FAIL.
+
+### Document
+verification.tex d_C, app_phase.tex, intro/abstract/conclusions to match the title, nomenclature (v_l^I, e_l^I).
+
+## START HERE block retired 2026-12-22 (session 13), verbatim
+## START HERE (2026-12-21, session 12)
+Next session: read this block, then sections/vapor_faces.tex sec_vf_C (grep the label; ~120 lines) and sec_cf_closed
+(coupled_faces.tex, cf_cl_eval) for the 2x2 closed form being generalised. Older blocks in the history file: session 11,
+"START HERE block retired 2026-12-21 (session 12)"; session 10, "(session 11, handoff cleanup)". The user reads PDFs.
+
+### Goal (user's choice, option 2)
+Coupled, finite-rate, NON-LOCAL relaxation for heat AND mass: local interphase rates (r_T, r_C, T-C block cr_block) plus
+the transfers across the faces of interfacial cells (B_l, B_g, B_v), all in one coupled step. Option 1 (advisor-style
+implicit chemical step) NOT pursued. No code before the theory items below are done and the user says "implement".
+
+### State (checked in tex and code, session 12)
+| Part | Theory (main.pdf, 160 pp) | NGA2 code |
+|---|---|---|
+| Coupled M-T-C step, local | coupled, algorithm: done | `coupled_step` (diagonal R), uncommitted; eos_relax `make coupled` 1 FAIL, test (e), not rerun |
+| Local thermal rate r_T | thermal_rate: done | `get_heat_rate` + implicit `apply_heat_step`, committed 4e356413 |
+| Face conduction (non-local heat) | coupled_faces: done (C off); 2x2 closed form for I={M} | `coupled_face_step`, `cf_closed2`, `Heat step : coupled`, uncommitted |
+| Local chemical rate r_C (T-C block) | chemical_rate: done, local only | none; coupled mode forces R_C=0 (gas_over_liq_drop simulation.f90 l.954) |
+| Vapour across faces (non-local mass) B_v | vapor_faces.tex Sec 12: C off done (s11); **C on: system derived (s12), frozen-step evaluation OPEN** | none; transport skips those faces (amrmpcompstag l.1992-2006) |
+
+### Session 12 result: sec_vf_C (vapor_faces.tex, before sec_vf_open)
+- Six transfers M,T,C,B_l,B_g,B_v; R^B = r_M + cr_R block (T,C) + diag(r_Bl,r_Bg,r_Bv). New K^B entries: col C rows B
+  (0, d_C T_g, (1-Y_v)/m_g); row C cols B (vfc_rowC) with slope (dmu_v/dY_v)_{p,T} = R_vT_g(1-x_v)/(Y_v(1-Y_v)) (vfc_dmu);
+  composition part of rows C,B_v x cols C,B_v is rank one. Relations col/row T = B_g - B_l survive; single null combination.
+- Reduction (vfc_ode, vfc_L): Xi=[T_l,T_g,-F_C,Y_v], J=[h_l,h_g,mdot_l,mdot_Bv], dXi/dt = S_Xi (J^B - L_Xi Xi), S_Xi = block of
+  S^B on (B_l,B_g,C,B_v); L_Xi BLOCK DIAGONAL (3x3 plane/heat + r_Bv); Y_v couples only through S_Xi.
+- Steady state (vfc_inf): Y_v=Y_v^B, F_C=-(r_CT/r_C)F_T (plane at F_C,I=0), T by cf_cl_Tinf with Ah = r_T - r_TC r_CT/r_C;
+  det L_Xi = r_Bv r_C [r_Bl r_Bg + Ah(r_Bl+r_Bg)]. No mass transfer at steady state (B_v cannot remove gas mass).
+- Update vfc_update (conservative). Entropy, limits stated. Y_v no longer convex: m_v, m_a >= 0 by the end-state check.
+- Verified: vf2 (drivers/vapor_faces/vf2, NASG + vapour-air, 1e4 states): new entries vs EOS FD <= 5.6e-7 (K_CBl 1.8e-6 = FD
+  floor); relations 3e-13; rank-one block 4e-11; slope 2e-8. vfc_red.py: reduction eigenvalues 4e-14, steady state 5e-16.
+- Why the generic step fails (written, "Evaluation of the frozen step"): (i) scaling-and-squaring holds slow modes as 1-small;
+  (ii) forming L_Xi sums r_Bk + r_T and loses the slow eigenvalue for ANY algorithm on the formed matrix. 2x2 avoided both.
+- User 2026-12-21 (end s12): symbols Xi, J, S_Xi, L_Xi, J^B, M_Xi, w_Xi APPROVED FOR NOW; secant slope of mu_v in Y_v
+  (over the C-off change of Y_v, vf_Y) OK FOR NOW (dry cell next to humid gas: frozen slope gives 20x too much drop of F_C);
+  evaluation method: "whatever" = lead's choice.
+
+### NEXT (in order)
+1. Evaluation of the 4x4 frozen step (sec_vf_open item 1). Lead's plan: comparison driver (driver-dev, spec in
+   drivers/vapor_faces/SPEC_VFC_EVAL.md, protocol of drivers/coupled_faces/test_cf_closed3: real(16) references, w-form, error
+   relative to |w|, stiffness 1e-4..1e14, EOS states of vf2 + random rates incl. near-pure cells) of two candidates:
+   (A) expm1-form scaling and squaring in TRANSFER (force) space, matrix S^B R^B (rates never summed): Phi = I - e^{-X/2^s} by
+       Taylor, doubling Phi <- Phi(2I-Phi), Gbar <- Gbar + (I-Gbar)Phi/2 (mean); net transfers from S_Xi^{-1}(Xi(dt)-Xi0),
+       never r_T<F_T>. Hypothesis: column grading by rates keeps slow columns relative-accurate; residual losses ~ capacity
+       ratio and ~Upsilon_l/Upsilon_g (T-C cross terms cancel when gas-limited).
+   (B) CRAM order 16 rational approx of e^{-x} in w-form, solves (theta I + M_Xi)^{-1} w via Woodbury in transfer space,
+       (theta (dt R)^{-1} + S^B) x = G^T w; phi1 via the augmented matrix. Complex arithmetic.
+   Pick by measurement, then write the chosen evaluation + verification into sec_vf_C (replace the open item).
+2. Write the secant slope into sec_vf_C (decision above) and test it in the driver (dry cell, x_3>>1).
+3. Remaining Section 12 items: receiver bound of Y_v with C on (open item 2); cancellation-free evaluation of vf_sol (C off)
+   is subsumed by 1 if the general method covers it.
+4. Driver: Stefan / d^2-law test that passes only if vapour leaves the interfacial cell; mass, energy, entropy; stiffness sweep.
+5. Code (only on "implement"): per-cell mass-rate routine next to get_heat_rate, extended face step, R_C=0 removed in coupled mode.
+6. Validation: evaporating drop in gas_over_liq_drop.
+
+### Open (decide when reached)
+- p_v^e >= p_g with air in the cell: diffusion conductance undefined (hot / boiling cells).
+- Stefan (blowing) correction untested; linearization of the T-C block at 2d_g/ell >~ 3 in dry gas (sec_cr_open).
+- Receiver lag with <T_k> (sec_cf_open 2); faces between two interfacial cells: owner rule, no joint solve.
+- Non-local M (sec_cf_choice: future): does "complete" include it? Ask the user.
+- Still pending approval from s11: B_v symbols (m~_Bv, F^_Bv, r_Bv, Y_v^B, h^B, eps^B, H_v,f, dm_v,f, mu^_a, x_3, s^_v, beta_v);
+  owners of gas faces = conduction's; one h^B per cell; harmonic mean of rho_g D_v.
+
+### Thermal side, not closed
+- Analyse Re1000_cpd25_mod_cf vs Re1000_cpd25_mod; run Re0_cpd25_cf; then decide cf vs implicit.
+- eos_relax `make coupled` test (e) FAIL.
+
+### Document
+verification.tex d_C, app_phase.tex, intro/abstract/conclusions to match the title, nomenclature (v_l^I, e_l^I; add the
+sec_vf_C symbols).

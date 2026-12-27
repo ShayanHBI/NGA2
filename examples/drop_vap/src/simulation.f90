@@ -656,6 +656,7 @@ contains
          if (ndim.eq.2) amr%nz=1
          call param_read('Max level',amr%maxlvl)
          call param_read('AMReX blocking factor',amr%nbloc,default=8)
+         call param_read('AMReX max grid size',amr%nmax,default=32)
          amr%xlo=0.0_WP; amr%xhi=L
          amr%ylo=0.0_WP; amr%yhi=L
          amr%zlo=0.0_WP; amr%zhi=L

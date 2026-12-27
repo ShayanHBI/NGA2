@@ -1,0 +1,48 @@
+RESULTS CF3 (SPEC_CF3.md), 2026-12-21. Raw outputs: BUILD/out3_{closed,eos,net,faults}.txt, BUILD/results_cf3_raw.txt
+BUILD = /private/tmp/claude-501/s/804938502396/scratchpad/cf_build ; build/run: make -f <dir>/Makefile BUILD=$B results3  (targets closed3 eos3 net3 faults3)
+Run times (foreground): closed3 64 s, eos3 2.5 s, net3 ~95 s, faults3 ~12 s (quick), results3 total 175 s. Stray .mod check: empty.
+
+Answer to the question on cf_ref16 (round 2): it built L and q0 from the double RATES converted to real(16): L11=real(rBl)+real(rT), ... and
+q0=[real(rBl)*real(TBl), real(rBg)*real(TBg)]-matmul(L,T0) in real(16); S entries a,b,c,d are the double inputs converted exactly. It did NOT use
+rounded double entries of L or q0. cf_ref16b (round 3) is the same construction, returning means and ends.
+
+== R3a closed form (cf_closed2 vs cf_ref16b), 2e5 draws per set, error = max over means and ends |CF-ref|/range{T0,TB}; scaled = error/max(1,max|N|/sigma)
+set  draws valid d2<0   max err (|mu|<1e14)  max scaled err   |mu|>=1e14 scaled  NaN  pass
+A    2e5   2e5   0      3.7e-14              3.3e-14          4.4e-15            0    T
+B    2e5   199933 3     2.4e-11              5.5e-14          0                  0    T   (67 draws with all rates 0 skipped; negative trace left out: 0)
+C    2e5   2e5   0      3.8e-14              3.8e-14          0                  0    T
+R    2e5   2e5   0      3.3e-14              3.3e-14          0                  0    T   (extra set of round 2: exactly repeated eigenvalue)
+D1   2e5   2e5   0      2.1e-14              1.6e-14          4.7e-15            0    T
+D2   2e5   2e5   0      1.4e-10              4.7e-14          0                  0    T
+D3   2e5   2e5   0      0                    0                0                  0    T
+J    2e5   2e5   99761  8.3e-14 (scaled only)                                      0    T   (function level; kinds general/complex/jordan/switch, sigma 10^U(-4,13))
+Scaled error < 1e-12 in every |mu| decade of every set (per-bin tables in out3_closed.txt). The unscaled error exceeds 1e-12 in B and D2 (2.4e-11, 1.4e-10)
+only where max|N|/sigma is large (non-normal M), consistent with the scaling of the prototype.
+Round 2 for comparison (cf_closed, means only): A 7.4e-3, B 3.3e-1, D1 1.5e-2, D2 2.9e-1 (max error, |mu1|<1e14).
+d2<0 draws: B 3 of 199933 (bins [1e4,1e5), [1e8,1e9), [1e10,1e11)); A, C, R, D1-D3: 0; J 99761 of 2e5 by construction.
+
+== Planted faults (quick, 1e4 draws per set; out3_faults.txt)
+H1 (21) sign of b1:            caught by A, B, C, D1, D2, J (R, D3 pass: N=0 or w=0)
+H2 (22) no Jordan series:      caught by J only (all frozen-step sets pass: errors multiply the tiny N)
+H3 (23) c0 = 1-a0 (no expm1):  not caught by any set at the 1e-12 criterion (absolute-range error); visible only in the diagnostic relative error of (I-exp(-M))w
+                               in J: sigma=1e-4 decade 3.8e-12 (fault) vs 2.4e-15 (no fault), sigma=1e-3: 2.7e-13 vs 2.7e-15
+
+== R3b EOS (cf_cell_step_cl3; net heats Q_l,Q_g; dV=-(K_{M,Bl}Q_l+K_{M,Bg}Q_g)/K_MM; residual to the phase of smaller S^B_kk)
+V1(a): max rel state difference vs class apply 2.1e-16 at dt/tau = 1e-2,1,1e2,1e4,1e8 (round 2: 6e-10 at 1e4, 2.6e-2 at 1e8)  pass (<1e-12)
+V3 (60 cases): ierr 0 in all 60 (old class 2); max|CF-ref(1e5)| 4.34 K (same as round-2 closed; 56 of 60 cf_metzler false); max excess over [300,350] K 0.118 K;
+   energy error 3.4e-16; d2<0 in 0 of 60.
+V4(a) 2e4 draws: ierr/=0 0 (all four methods); energy 8.1e-15 (round-2 closed 1.0e-13); excess>1e-3 K: unified 2467 (max 5.18 K), round-2 closed 2607 (29.9 K),
+   old class 2467 (5.18 K), M5 4343 (20.2 K); cap-consistent subset (r_Bk dt/C<=1/6, 772 states): unified 0, round-2 closed 16 (25.7 K), old class 0, M5 0;
+   d2<0 in 0 states; cf_metzler true 0.689.
+V4(b) 2.4e5 draws (209298 in scope): ierr 0 204521, code 3 1, code 5 4776 (unified = round-2 closed = old class; M5 0 failures); energy 4.8e-13 (round-2 2.3e-13);
+   excess>1e-3 K: unified 16206 (max 110.7 K), round-2 closed 17106 (199 K), old class 16206 (110.7 K), M5 34836 (3.07e4 K);
+   cap-consistent subset 8781 states: ierr 0 for all; excess>1e-3 K: unified 20 (7.94 K), round-2 closed 119 (112.5 K), old class 20 (7.94 K), M5 21 (25.7 K);
+   d2<0 in 2 states (0 with ierr/=0); cf_metzler true 0.596.
+V0 states (23661 in scope, V4(a) random rates and faces): d2<0 in 0 (1078 with ierr/=0).
+
+== R3b networks (cf_net CF3=12, CF03=13; Q_sum=0, no exchange heat)
+Energy (T1-T3 runs, T4 steps): CF3 4.3e-13, CF03 4.3e-13, CF 4.3e-13, M5 3.5e-12 (fails 1e-12 as in rounds 1-2). VERDICT energy CF3/CF03 <=1e-12: pass.
+E[%] T1: CF3 = CF(r1) to 3.3e-16 in T; max |CF3-M5| 0.067 %; T2: CF3 = CF(r1) to 1.1e-15 (offset means identical to 3 decimals), max |CF3-M5| 0.068 %,
+   CF03 differs at D=0.1 (cap binds on 0.167 of ii-faces, E -9.891 vs -9.785 at N=1); T3: max |CF3-M5| 0.086 %, no range violation (hi/lo 0) for any method.
+max |T(CF3)-T(CF r1)| over cells: T1-T3 1.4e-11 (T3), T4 2.0e-8.
+T4 bound violations (20 seeds): CF3 25 (dim2) / 20 (dim3), max excess/range 2.5e-2 / 1.4e-2 = CF round 1 (25/20); CF03 0/0 = CF-0 round 1; M5 0/0.

@@ -1,0 +1,448 @@
+results_t5d.txt: task N1b (real(16) integration of the frozen 4x4 system, variants V_lin V_C V_B V_CB). Seed 20261221, Le Metayer 2016 NASG water (as vfc_t4s_lm). See notes_t5d.txt for definitions, settings and departures.
+Runs: vfc_t5d.exe C ; E 50000 100 c 2 (c=1,2) then E 50000 100 -1 2 ; D 50000 100 c 5 (c=1..5) then D 50000 100 -1 5 ; X 20000   (stride of subset (b) = 100)
+
+=================== FIRST CHECK ===================
+FIRST CHECK, set 100 draws (V6 data, every ok draw): max over draws of max_k|dXi_row-S_row|_k / max_k|S_row|_k
+  dY_ex/dxi (V_B row 4) vs S(4,:): analytic   2.56E-16 ; central difference   2.56E-16
+  dXi_3/dxi (V_C row 3) vs S(3,:): analytic   2.21E-16 ; central difference   2.55E-16
+
+=================== SET E ===================
+SET E draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; sampler+references time     28.2 s
+excluded: V6-unstable (b) = 52 ; non-finite reference = 0 ; truth-unreliable = 727 ; evaluated (stable, reliable) = 49221
+R2 violates strict = 7687 (m_v<0: 5228 ; m_a<0: 5176) ; tol 1e-9 m_g0 = 7686 ; keeping draws = 41534
+integrated: (a) R2-violating = 7687 ; (b) every 100th keeping = 415 draws x 4 variants
+integrator: Radau IIA order 5 real(16), rtol 1e-12, atol 1e-14*(m_v0+m_a0) (masses), 1e-14*T0/|S_kk| (heats); per variant (V_lin V_C V_B V_CB):
+  mean time per integration [ms] (one thread) =      62.30    317.19    225.27    298.70
+  mean steps (attempts)              =     3098.9    3797.8    3328.3    3614.1
+  max steps                          =     12394.    20001.     9382.    20001.
+  mean rejected steps                =       0.14    112.66     12.87    112.45
+  integrator failures                =          0      1921      1878      1950
+  of which ierr 4 (m_g<1e-8 m_g0, no state at dt) =          0      1479      1878      1534
+  failures with m_v<0 or m_a<0 at the last accepted state =          0      1270      1092       432
+  failed draw numbers variant 2 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 5 group 1 ierr 4 steps 2777 x,fr   9.43E-08 -8.91E-02
+    draw 87 group 1 ierr 4 steps 8826 x,fr   6.56E-01 -1.49E-12
+    draw 174 group 1 ierr 4 steps 4676 x,fr   5.76E-01 -1.64E-03
+    draw 201 group 1 ierr 4 steps 2829 x,fr   5.09E-06 -4.81E-01
+    draw 221 group 1 ierr 4 steps 2159 x,fr   4.35E-03 -1.78E-01
+    draw 247 group 1 ierr 4 steps 3473 x,fr   2.23E-04 -4.06E-01
+    draw 253 group 1 ierr 2 steps 2746 x,fr   2.14E-10 -1.08E-18
+    draw 255 group 1 ierr 4 steps 6354 x,fr   5.92E-08  6.19E-14
+    draw 324 group 1 ierr 4 steps 3230 x,fr   3.80E-03  1.79E-12
+    draw 340 group 1 ierr 4 steps 2771 x,fr   7.53E-03 -1.11E-01
+    draw 351 group 1 ierr 4 steps 3091 x,fr   6.35E-01  6.70E-13
+    draw 420 group 1 ierr 4 steps 3200 x,fr   7.91E-09 -1.18E-01
+    draw 462 group 1 ierr 4 steps 3917 x,fr   4.84E-04 -2.25E-02
+    draw 584 group 1 ierr 4 steps 5050 x,fr   1.66E-03  3.92E-11
+    draw 599 group 1 ierr 4 steps 5120 x,fr   3.22E-03 -4.20E-02
+    draw 646 group 1 ierr 4 steps 2884 x,fr   8.51E-02 -3.55E-02
+    draw 661 group 1 ierr 4 steps 3261 x,fr   1.29E-03  2.00E-11
+    draw 674 group 1 ierr 4 steps 8317 x,fr   1.32E-06  8.47E-10
+    draw 675 group 1 ierr 2 steps 6134 x,fr   3.96E-01 -8.45E-17
+    draw 748 group 1 ierr 2 steps 1370 x,fr   6.29E-06 -2.49E-18
+    draw 853 group 1 ierr 4 steps 3326 x,fr   6.27E-06 -1.02E-01
+    draw 854 group 1 ierr 4 steps 4346 x,fr   5.28E-04 -1.36E-02
+    draw 865 group 1 ierr 4 steps 3565 x,fr   2.59E-05  6.45E-12
+    draw 876 group 1 ierr 4 steps 2977 x,fr   6.07E-01  3.82E-12
+    draw 920 group 1 ierr 4 steps 2678 x,fr   1.14E-01 -8.14E-02
+    draw 969 group 1 ierr 4 steps 1837 x,fr   6.64E-03  3.28E-13
+    draw 1001 group 1 ierr 2 steps 3197 x,fr   9.35E-02 -2.11E-17
+    draw 1063 group 1 ierr 4 steps 4290 x,fr   8.69E-07  1.73E-11
+    draw 1144 group 1 ierr 4 steps 4092 x,fr   4.24E-04  1.17E-09
+    draw 1176 group 1 ierr 2 steps 3086 x,fr   5.20E-05 -3.61E-17
+  failed draw numbers variant 3 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 27 group 1 ierr 4 steps 4889 x,fr   9.37E-08 -5.29E-10
+    draw 78 group 1 ierr 4 steps 4802 x,fr   4.12E-05 -2.02E-01
+    draw 82 group 1 ierr 4 steps 3190 x,fr   2.06E-01  2.64E-13
+    draw 87 group 1 ierr 4 steps 5366 x,fr   8.59E-01  5.70E-13
+    draw 89 group 1 ierr 4 steps 3367 x,fr   2.09E-01  1.32E-09
+    draw 154 group 1 ierr 4 steps 2592 x,fr   3.43E-03  7.33E-15
+    draw 156 group 1 ierr 4 steps 2785 x,fr   1.13E-02 -2.20E-10
+    draw 161 group 1 ierr 4 steps 3820 x,fr   8.93E-01  7.33E-12
+    draw 201 group 1 ierr 4 steps 3151 x,fr   2.54E-06  6.79E-10
+    draw 203 group 1 ierr 4 steps 1649 x,fr   1.50E-03 -3.12E-12
+    draw 244 group 1 ierr 4 steps 4811 x,fr   8.50E-06 -1.37E-01
+    draw 251 group 1 ierr 4 steps 1411 x,fr   5.21E-03  8.21E-12
+    draw 254 group 1 ierr 4 steps 4998 x,fr   4.60E-05 -7.57E-04
+    draw 255 group 1 ierr 4 steps 3018 x,fr   6.21E-08  2.46E-12
+    draw 321 group 1 ierr 4 steps 1580 x,fr   4.23E-10 -8.62E-01
+    draw 334 group 1 ierr 4 steps 5618 x,fr   1.19E-03 -1.91E-01
+    draw 339 group 1 ierr 4 steps 5759 x,fr   1.27E-01 -5.18E-02
+    draw 340 group 1 ierr 4 steps 2875 x,fr   4.42E-03  1.02E-09
+    draw 351 group 1 ierr 4 steps 5693 x,fr   2.10E-02 -9.69E-02
+    draw 371 group 1 ierr 4 steps 2458 x,fr   7.97E-04 -3.80E-01
+    draw 396 group 1 ierr 4 steps 3841 x,fr   2.14E-05 -2.62E-10
+    draw 416 group 1 ierr 4 steps 2447 x,fr   6.05E-05  7.22E-12
+    draw 434 group 1 ierr 4 steps 5486 x,fr   2.87E-01 -6.67E-02
+    draw 461 group 1 ierr 4 steps 2812 x,fr   6.80E-05  8.69E-14
+    draw 462 group 1 ierr 4 steps 3959 x,fr   1.18E-04  1.71E-10
+    draw 507 group 1 ierr 4 steps 4564 x,fr   4.57E-08 -9.36E-10
+    draw 584 group 1 ierr 4 steps 4011 x,fr   1.76E-03  5.16E-11
+    draw 593 group 1 ierr 4 steps 5281 x,fr   4.93E-01 -1.44E-02
+    draw 654 group 1 ierr 4 steps 1523 x,fr   6.14E-03 -8.38E-01
+    draw 661 group 1 ierr 4 steps 4527 x,fr   1.10E-03 -1.73E-03
+  failed draw numbers variant 4 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 5 group 1 ierr 4 steps 2579 x,fr   1.64E-07  9.39E-10
+    draw 78 group 1 ierr 4 steps 3446 x,fr   7.81E-03  4.46E-12
+    draw 87 group 1 ierr 4 steps 8212 x,fr   7.35E-01  2.32E-13
+    draw 89 group 1 ierr 4 steps 3427 x,fr   2.26E-01  1.12E-09
+    draw 201 group 1 ierr 4 steps 2902 x,fr   5.21E-06  8.29E-10
+    draw 221 group 1 ierr 4 steps 2114 x,fr   6.96E-03  1.39E-09
+    draw 247 group 1 ierr 4 steps 3561 x,fr   2.54E-04  3.02E-09
+    draw 253 group 1 ierr 2 steps 4902 x,fr   2.17E-10 -1.59E-16
+    draw 254 group 1 ierr 4 steps 5130 x,fr   1.20E-03  1.94E-18
+    draw 255 group 1 ierr 4 steps 4983 x,fr   3.98E-08  8.38E-13
+    draw 324 group 1 ierr 4 steps 3027 x,fr   4.19E-03  2.95E-12
+    draw 340 group 1 ierr 4 steps 2673 x,fr   7.60E-03  3.52E-10
+    draw 351 group 1 ierr 4 steps 2963 x,fr   3.84E-01  3.98E-13
+    draw 416 group 1 ierr 4 steps 4044 x,fr   2.93E-02  1.14E-12
+    draw 420 group 1 ierr 4 steps 3317 x,fr   1.40E-08  1.02E-09
+    draw 461 group 1 ierr 4 steps 2930 x,fr   2.78E-04  7.70E-14
+    draw 462 group 1 ierr 4 steps 3691 x,fr   4.93E-04  1.72E-10
+    draw 584 group 1 ierr 4 steps 4723 x,fr   1.65E-03  3.53E-11
+    draw 646 group 1 ierr 4 steps 2383 x,fr   1.11E-01  3.12E-10
+    draw 661 group 1 ierr 4 steps 3259 x,fr   1.25E-03  4.47E-10
+    draw 674 group 1 ierr 4 steps 4889 x,fr   7.44E-06  1.33E-11
+    draw 675 group 1 ierr 2 steps 11833 x,fr   4.02E-01 -5.34E-17
+    draw 684 group 1 ierr 4 steps 3650 x,fr   1.82E-04  2.37E-14
+    draw 695 group 1 ierr 4 steps 2796 x,fr   4.71E-02  2.11E-10
+    draw 742 group 1 ierr 2 steps 4347 x,fr   7.02E-05 -2.17E-15
+    draw 746 group 1 ierr 4 steps 3642 x,fr   4.41E-05  9.29E-14
+    draw 748 group 1 ierr 2 steps 1370 x,fr   6.29E-06 -7.10E-18
+    draw 853 group 1 ierr 4 steps 3373 x,fr   8.50E-06  1.02E-09
+    draw 865 group 1 ierr 4 steps 3916 x,fr   1.26E-04  6.66E-12
+    draw 876 group 1 ierr 4 steps 2967 x,fr   5.60E-01  7.59E-11
+ACCEPTANCE V_lin vs R2 (scale of notes_t4 def. 4; e_xi = max_k|xi-xi_R2|_k/sc_k, e_Xi = max_k|S xi-(Xi_R2-Xi0)|_k/s_k), limit 1e-9:
+  max e_xi (a),(b) =   5.380E-10  8.837E-11 ; max e_Xi (a),(b) =   1.472E-09  1.615E-10 ; draws above 1e-9 (a),(b) =     1.    0.
+GROUP (a): R2 violates; 7687 draws. Counts per variant (V_lin V_C V_B V_CB), failed runs counted at their last accepted state when a bound is violated there, other failures excluded:
+  m_v<0 strict      =     5228     438    2833     432
+  m_a<0 strict      =     5176     839       0       0
+  m_v<-1e-9 m_g0    =     5227       0    2590       0
+  m_a<-1e-9 m_g0    =     5176     839       0       0
+  co-violation matrix (draws where variants i and j both violate a bound, strict; diagonal = violators); rows/cols V_lin V_C V_B V_CB:
+        5727     589    2543     392
+         589     589     346     348
+        2543     346    2543     385
+         392     348     385     392
+  pattern of variants keeping both bounds (strict): V_C V_B V_CB (K keeps, x violates) ; all / R2 m_v only / R2 m_a only / R2 both
+    K K K    2938     269    1959     710
+    K K x       3       0       0       3
+    K x K    2156    1879       0     277
+    K x x      41       1       0      40
+    x K K     239       8     130     101
+    x K x       4       0       1       3
+    x x K       2       2       0       0
+    x x x     344     179       0     165
+GROUP (b): R2 keeps; 415 draws. Counts per variant (V_lin V_C V_B V_CB):
+  m_v<0 strict      =        0       0       0       0
+  m_a<0 strict      =        0       1       0       0
+  m_v<-1e-9 m_g0    =        0       0       0       0
+  m_a<-1e-9 m_g0    =        0       1       0       0
+  co-violation matrix (draws where variants i and j both violate a bound, strict; diagonal = violators); rows/cols V_lin V_C V_B V_CB:
+           0       0       0       0
+           0       1       0       0
+           0       0       0       0
+           0       0       0       0
+  pattern of variants keeping both bounds (strict): V_C V_B V_CB (K keeps, x violates) ; all / R2 m_v only / R2 m_a only / R2 both
+    K K K     414       0       0       0
+    K K x       0       0       0       0
+    K x K       0       0       0       0
+    K x x       0       0       0       0
+    x K K       1       0       0       0
+    x K x       0       0       0       0
+    x x K       0       0       0       0
+    x x x       0       0       0       0
+ERROR |xi-xi_R2|/sc variant 2 (2=V_C 3=V_B 4=V_CB) group 1 : max   1.749E+01 median   1.721E-01 n 5767
+ERROR |xi-xi_R2|/sc variant 3 (2=V_C 3=V_B 4=V_CB) group 1 : max   3.120E+10 median   1.072E-01 n 5809
+ERROR V_CB group 1 per decade of mu_C=|S_CC| r_C : decade, n, max, median  (n=5737)
+  1e  -3      7  2.010E-01  5.183E-06
+  1e  -2     30  2.205E+00  8.694E-05
+  1e  -1     85  2.750E+00  2.066E-04
+  1e   0    150  1.896E+00  9.581E-04
+  1e   1    229  4.804E+00  4.915E-03
+  1e   2    302  6.285E+00  1.150E-02
+  1e   3    347  5.647E+00  2.002E-02
+  1e   4    370  1.102E+01  8.410E-02
+  1e   5    384  6.481E+00  2.400E-01
+  1e   6    369  6.701E+00  3.110E-01
+  1e   7    395  9.209E+00  2.496E-01
+  1e   8    399  7.603E+00  4.653E-01
+  1e   9    395  6.397E+00  5.741E-01
+  1e  10    372  6.764E+01  4.089E-01
+  1e  11    390  9.248E+00  4.423E-01
+  1e  12    347  4.619E+00  5.274E-01
+  1e  13    339  5.581E+00  4.859E-01
+  1e  14    244  3.026E+00  4.795E-01
+  1e  15    583  9.319E+00  5.713E-01
+ERROR V_CB group 1 per decade of Y_v0 : decade, n, max, median
+  1e  -6   1282  3.515E+00  5.037E-01
+  1e  -5   1154  1.530E+00  4.860E-01
+  1e  -4    966  6.293E+00  3.004E-01
+  1e  -3    854  3.219E+00  6.151E-03
+  1e  -2    891  6.701E+00  2.203E-02
+  1e  -1    590  6.764E+01  1.580E-01
+ERROR |xi-xi_R2|/sc variant 4 (2=V_C 3=V_B 4=V_CB) group 1 : max   6.764E+01 median   2.103E-01 n 5737
+ERROR |xi-xi_R2|/sc variant 2 (2=V_C 3=V_B 4=V_CB) group 2 : max   1.797E+00 median   3.727E-06 n 414
+ERROR |xi-xi_R2|/sc variant 3 (2=V_C 3=V_B 4=V_CB) group 2 : max   1.348E+09 median   7.316E-13 n 415
+ERROR V_CB group 2 per decade of mu_C=|S_CC| r_C : decade, n, max, median  (n=415)
+  1e  -8    128  1.325E-03  1.359E-17
+  1e  -7      4  1.261E-08  2.074E-10
+  1e  -6      7  3.360E-09  7.889E-10
+  1e  -5     14  1.251E-05  7.120E-10
+  1e  -4     12  6.403E-03  1.854E-07
+  1e  -3      9  7.028E-05  3.456E-10
+  1e  -2     19  7.215E-01  2.037E-08
+  1e  -1     16  2.719E-02  1.197E-05
+  1e   0     13  5.687E-02  2.839E-05
+  1e   1      9  1.441E+00  2.995E-04
+  1e   2     15  3.359E-01  3.048E-03
+  1e   3     11  1.281E+00  2.173E-03
+  1e   4     12  3.567E+00  1.792E-03
+  1e   5     15  4.616E+00  7.359E-03
+  1e   6     12  8.427E-01  1.909E-02
+  1e   7     22  1.537E+00  5.650E-02
+  1e   8     15  1.465E+00  8.396E-03
+  1e   9     18  1.854E+00  7.738E-03
+  1e  10      3  2.737E-01  6.491E-03
+  1e  11     10  1.850E+00  2.170E-02
+  1e  12     12  3.933E+00  4.738E-02
+  1e  13     12  3.223E-01  4.111E-02
+  1e  14      9  4.850E-01  4.222E-02
+  1e  15     18  2.628E+00  7.098E-04
+ERROR V_CB group 2 per decade of Y_v0 : decade, n, max, median
+  1e  -6     82  1.769E+00  1.103E-06
+  1e  -5     74  1.441E+00  5.628E-06
+  1e  -4     87  1.850E+00  4.141E-06
+  1e  -3    104  3.933E+00  1.317E-03
+  1e  -2     54  3.567E+00  4.372E-07
+  1e  -1     14  4.616E+00  7.475E-08
+ERROR |xi-xi_R2|/sc variant 4 (2=V_C 3=V_B 4=V_CB) group 2 : max   4.616E+00 median   3.826E-06 n 415
+5 WORST R2 VIOLATIONS: S SB Y_v0 Y^B VF log10mu_C log10mu_Bv | min(m_v,m_a)/m_g0 R2 V_C V_B V_CB (failed runs: last accepted state) | F_C(dt)/(R_v T_g0) R2 V_CB | ierr of V_C V_B V_CB | draw#
+   1.37E-04 3.98E+00 4.777E-06 1.84E-01  0.99998   7.86   8.98 | -4.68E+06 -1.84E-01  4.77E-05  6.60E-11 | -3.31E+03 -1.07E+00 | ierr(C,B,CB)  4 0 4 | 5656
+   7.76E-04 1.80E+00 6.588E-05 2.09E-01  0.99999   9.17   9.96 | -7.73E+05  3.17E-01  5.14E-04  1.87E+00 |  1.95E-02  1.13E-03 | ierr(C,B,CB)  0 0 0 | 28332
+   2.36E-04 3.25E+00 1.871E-05 4.72E-01  0.99999   8.01   6.18 | -6.46E+05  5.00E-01  2.38E-04  1.23E+02 | -3.10E+02  1.24E+00 | ierr(C,B,CB)  0 0 0 | 16965
+   1.64E-04 3.71E+00 7.090E-06 2.24E-01  0.99986  13.57   9.50 | -6.30E+05  6.07E-13  1.28E-09 -1.22E-12 |  7.35E-05 -6.50E-01 | ierr(C,B,CB)  4 4 4 | 19325
+   1.23E-04 2.53E+00 1.310E-07 2.71E-03  0.99986  16.24  12.14 | -5.20E+05 -1.14E-03  1.29E-06  1.02E-11 |  2.32E-11 -1.32E-01 | ierr(C,B,CB)  4 0 4 | 24446
+
+=================== SET D ===================
+SET D draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; sampler+references time     29.3 s
+excluded: V6-unstable (b) = 3 ; non-finite reference = 0 ; truth-unreliable = 1750 ; evaluated (stable, reliable) = 48247
+R2 violates strict = 20022 (m_v<0: 9798 ; m_a<0: 19593) ; tol 1e-9 m_g0 = 20022 ; keeping draws = 28225
+integrated: (a) R2-violating = 20022 ; (b) every 100th keeping = 282 draws x 4 variants
+integrator: Radau IIA order 5 real(16), rtol 1e-12, atol 1e-14*(m_v0+m_a0) (masses), 1e-14*T0/|S_kk| (heats); per variant (V_lin V_C V_B V_CB):
+  mean time per integration [ms] (one thread) =      60.49    313.45    229.21    296.24
+  mean steps (attempts)              =     3076.8    3925.2    3476.0    3799.3
+  max steps                          =     10456.    20001.     7641.    20001.
+  mean rejected steps                =       0.10     45.97      3.87     48.02
+  integrator failures                =          0      6809      1218      5082
+  of which ierr 4 (m_g<1e-8 m_g0, no state at dt) =          0      6354      1218      4670
+  failures with m_v<0 or m_a<0 at the last accepted state =          0      4310       425       477
+  failed draw numbers variant 2 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 2 group 1 ierr 4 steps 2735 x,fr   4.08E-06 -1.67E-01
+    draw 3 group 1 ierr 4 steps 3418 x,fr   2.73E-05 -4.85E-02
+    draw 5 group 1 ierr 4 steps 3758 x,fr   1.88E-07 -5.38E-03
+    draw 8 group 1 ierr 4 steps 2192 x,fr   9.65E-06  7.72E-12
+    draw 17 group 1 ierr 4 steps 3162 x,fr   7.37E-04  5.51E-12
+    draw 39 group 1 ierr 4 steps 3436 x,fr   1.63E-01 -2.00E-01
+    draw 48 group 1 ierr 4 steps 4935 x,fr   2.85E-08  1.20E-09
+    draw 67 group 1 ierr 4 steps 3210 x,fr   2.71E-03 -7.19E-02
+    draw 87 group 1 ierr 4 steps 4809 x,fr   1.78E-01 -6.82E-01
+    draw 118 group 1 ierr 4 steps 3223 x,fr   1.34E-08  3.45E-12
+    draw 130 group 1 ierr 4 steps 4607 x,fr   4.81E-02  1.02E-09
+    draw 135 group 1 ierr 4 steps 3455 x,fr   8.20E-02 -2.66E-01
+    draw 147 group 1 ierr 4 steps 3481 x,fr   2.23E-01  7.74E-10
+    draw 155 group 1 ierr 4 steps 3670 x,fr   2.46E-07  5.45E-10
+    draw 157 group 1 ierr 4 steps 4285 x,fr   7.23E-02 -2.72E-01
+    draw 161 group 1 ierr 4 steps 4802 x,fr   9.99E-01 -6.71E-03
+    draw 164 group 1 ierr 4 steps 4177 x,fr   8.86E-08  5.40E-10
+    draw 168 group 1 ierr 4 steps 4762 x,fr   9.64E-07  7.10E-10
+    draw 170 group 1 ierr 4 steps 2819 x,fr   3.81E-04 -2.99E-01
+    draw 177 group 1 ierr 4 steps 3122 x,fr   3.97E-07 -5.88E-04
+    draw 186 group 1 ierr 4 steps 3302 x,fr   1.15E-02  5.79E-10
+    draw 189 group 1 ierr 4 steps 3990 x,fr   5.57E-10 -1.06E-11
+    draw 193 group 1 ierr 4 steps 2735 x,fr   3.65E-09 -9.69E-02
+    draw 196 group 1 ierr 4 steps 7434 x,fr   9.16E-01 -8.14E-03
+    draw 207 group 1 ierr 4 steps 2512 x,fr   1.18E-07 -4.15E-02
+    draw 218 group 1 ierr 4 steps 2301 x,fr   1.55E-12 -3.46E-02
+    draw 230 group 1 ierr 4 steps 3318 x,fr   1.18E-03 -4.33E-02
+    draw 237 group 1 ierr 2 steps 3887 x,fr   5.90E-06 -2.24E-16
+    draw 241 group 1 ierr 4 steps 2166 x,fr   1.51E-01  2.91E-13
+    draw 244 group 1 ierr 2 steps 3757 x,fr   2.02E-10 -3.56E-17
+  failed draw numbers variant 3 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 3 group 1 ierr 4 steps 3147 x,fr   8.37E-06  3.57E-10
+    draw 8 group 1 ierr 4 steps 2509 x,fr   3.21E-02  2.17E-10
+    draw 39 group 1 ierr 4 steps 3111 x,fr   1.82E-01  1.46E-09
+    draw 151 group 1 ierr 4 steps 3464 x,fr   7.50E-01  1.71E-09
+    draw 193 group 1 ierr 4 steps 1524 x,fr   9.45E-09  2.48E-09
+    draw 218 group 1 ierr 4 steps 2166 x,fr   2.07E-12  1.63E-09
+    draw 230 group 1 ierr 4 steps 3080 x,fr   4.25E-04  3.98E-10
+    draw 244 group 1 ierr 4 steps 4238 x,fr   9.34E-01 -2.72E-04
+    draw 311 group 1 ierr 4 steps 2691 x,fr   4.06E-06  5.48E-12
+    draw 326 group 1 ierr 4 steps 2719 x,fr   2.35E-06  4.29E-11
+    draw 327 group 1 ierr 4 steps 4960 x,fr   3.33E-03 -2.19E-03
+    draw 390 group 1 ierr 4 steps 2330 x,fr   1.56E-02  9.05E-12
+    draw 400 group 1 ierr 4 steps 2223 x,fr   4.48E-09  2.95E-10
+    draw 407 group 1 ierr 4 steps 3292 x,fr   1.71E-03  1.47E-09
+    draw 490 group 1 ierr 4 steps 3049 x,fr   1.87E-06  5.17E-11
+    draw 665 group 1 ierr 4 steps 4087 x,fr   1.07E-01 -3.34E-05
+    draw 678 group 1 ierr 4 steps 2780 x,fr   1.52E-01 -7.30E-06
+    draw 679 group 1 ierr 4 steps 4431 x,fr   3.47E-03 -2.18E-05
+    draw 703 group 1 ierr 4 steps 3890 x,fr   4.94E-03 -3.06E-04
+    draw 709 group 1 ierr 4 steps 2869 x,fr   4.68E-05  9.77E-11
+    draw 714 group 1 ierr 4 steps 2625 x,fr   9.77E-01  2.34E-11
+    draw 743 group 1 ierr 4 steps 2910 x,fr   3.68E-02  1.31E-10
+    draw 748 group 1 ierr 4 steps 2830 x,fr   8.07E-03  9.96E-11
+    draw 760 group 1 ierr 4 steps 2708 x,fr   4.11E-02  2.04E-10
+    draw 803 group 1 ierr 4 steps 4384 x,fr   6.33E-04 -1.24E-03
+    draw 817 group 1 ierr 4 steps 2885 x,fr   1.64E-04  1.02E-09
+    draw 846 group 1 ierr 4 steps 4641 x,fr   5.85E-01 -7.34E-05
+    draw 892 group 1 ierr 4 steps 4887 x,fr   1.63E-01 -3.14E-03
+    draw 911 group 1 ierr 4 steps 3290 x,fr   4.47E-03  6.98E-11
+    draw 996 group 1 ierr 4 steps 4268 x,fr   8.04E-03  7.72E-11
+  failed draw numbers variant 4 (first 30 of the list; all in failed_<set>.txt; ierr 1 step limit, 2 step<1e-45, 3 invalid start, 4 m_g<1e-8 m_g0) ; last accepted time, min(m_v,m_a)/m_g0 there :
+    draw 2 group 1 ierr 4 steps 2547 x,fr   5.09E-06  1.29E-09
+    draw 3 group 1 ierr 4 steps 3187 x,fr   2.85E-05  3.82E-10
+    draw 5 group 1 ierr 4 steps 3158 x,fr   3.46E-07  4.92E-11
+    draw 8 group 1 ierr 4 steps 2169 x,fr   9.82E-06  1.49E-10
+    draw 17 group 1 ierr 4 steps 3001 x,fr   8.18E-04  1.55E-12
+    draw 39 group 1 ierr 4 steps 3361 x,fr   1.73E-01  1.70E-09
+    draw 67 group 1 ierr 4 steps 2985 x,fr   4.23E-03  6.30E-10
+    draw 118 group 1 ierr 4 steps 3178 x,fr   1.70E-08  3.75E-12
+    draw 135 group 1 ierr 4 steps 3472 x,fr   1.50E-01  1.93E-09
+    draw 147 group 1 ierr 4 steps 3215 x,fr   2.79E-01  9.21E-10
+    draw 155 group 1 ierr 4 steps 3424 x,fr   3.18E-07  4.83E-10
+    draw 164 group 1 ierr 4 steps 4014 x,fr   1.17E-07  5.00E-10
+    draw 170 group 1 ierr 4 steps 2880 x,fr   5.31E-04  2.33E-09
+    draw 177 group 1 ierr 4 steps 2424 x,fr   1.40E-06  4.60E-12
+    draw 193 group 1 ierr 4 steps 2788 x,fr   4.30E-09  7.89E-10
+    draw 207 group 1 ierr 4 steps 2033 x,fr   1.48E-07  3.85E-10
+    draw 218 group 1 ierr 4 steps 2143 x,fr   1.70E-12  6.02E-10
+    draw 230 group 1 ierr 4 steps 3275 x,fr   1.28E-03  3.56E-10
+    draw 237 group 1 ierr 2 steps 3887 x,fr   5.90E-06 -2.24E-16
+    draw 241 group 1 ierr 4 steps 2191 x,fr   1.65E-01  1.29E-12
+    draw 244 group 1 ierr 2 steps 2853 x,fr   2.04E-10 -2.64E-17
+    draw 255 group 1 ierr 4 steps 4042 x,fr   5.01E-01  6.68E-10
+    draw 269 group 1 ierr 4 steps 2369 x,fr   2.70E-04  1.44E-11
+    draw 282 group 1 ierr 4 steps 3069 x,fr   4.52E-04  1.33E-10
+    draw 308 group 1 ierr 4 steps 2892 x,fr   7.64E-02  4.25E-11
+    draw 309 group 1 ierr 4 steps 2115 x,fr   1.05E-06  1.14E-11
+    draw 311 group 1 ierr 4 steps 2678 x,fr   7.50E-06  6.02E-12
+    draw 322 group 1 ierr 4 steps 2947 x,fr   5.87E-05  9.15E-12
+    draw 323 group 1 ierr 4 steps 2161 x,fr   8.78E-06 -3.75E-13
+    draw 325 group 1 ierr 4 steps 2864 x,fr   5.89E-02  2.23E-12
+ACCEPTANCE V_lin vs R2 (scale of notes_t4 def. 4; e_xi = max_k|xi-xi_R2|_k/sc_k, e_Xi = max_k|S xi-(Xi_R2-Xi0)|_k/s_k), limit 1e-9:
+  max e_xi (a),(b) =   5.048E-09  3.659E-11 ; max e_Xi (a),(b) =   5.278E-09  7.518E-11 ; draws above 1e-9 (a),(b) =    11.    0.
+GROUP (a): R2 violates; 20022 draws. Counts per variant (V_lin V_C V_B V_CB), failed runs counted at their last accepted state when a bound is violated there, other failures excluded:
+  m_v<0 strict      =     9798     534     850     475
+  m_a<0 strict      =    19593    3817       0       2
+  m_v<-1e-9 m_g0    =     9798       0     814       0
+  m_a<-1e-9 m_g0    =    19593    3816       0       0
+  co-violation matrix (draws where variants i and j both violate a bound, strict; diagonal = violators); rows/cols V_lin V_C V_B V_CB:
+       14662    1574     712     411
+        1574    1574     390     410
+         712     390     712     391
+         411     410     391     411
+  pattern of variants keeping both bounds (strict): V_C V_B V_CB (K keeps, x violates) ; all / R2 m_v only / R2 m_a only / R2 both
+    K K K   12766       0    8481    4285
+    K K x       0       0       0       0
+    K x K     321     317       0       4
+    K x x       1       1       0       0
+    x K K    1164       0     400     764
+    x K x      20       0       5      15
+    x x K       0       0       0       0
+    x x x     390     101       0     289
+GROUP (b): R2 keeps; 282 draws. Counts per variant (V_lin V_C V_B V_CB):
+  m_v<0 strict      =        0       0       0       0
+  m_a<0 strict      =        0       0       0       0
+  m_v<-1e-9 m_g0    =        0       0       0       0
+  m_a<-1e-9 m_g0    =        0       0       0       0
+  co-violation matrix (draws where variants i and j both violate a bound, strict; diagonal = violators); rows/cols V_lin V_C V_B V_CB:
+           0       0       0       0
+           0       0       0       0
+           0       0       0       0
+           0       0       0       0
+  pattern of variants keeping both bounds (strict): V_C V_B V_CB (K keeps, x violates) ; all / R2 m_v only / R2 m_a only / R2 both
+    K K K     282       0       0       0
+    K K x       0       0       0       0
+    K x K       0       0       0       0
+    K x x       0       0       0       0
+    x K K       0       0       0       0
+    x K x       0       0       0       0
+    x x K       0       0       0       0
+    x x x       0       0       0       0
+ERROR |xi-xi_R2|/sc variant 2 (2=V_C 3=V_B 4=V_CB) group 1 : max   1.731E+00 median   6.647E-01 n 13213
+ERROR |xi-xi_R2|/sc variant 3 (2=V_C 3=V_B 4=V_CB) group 1 : max   1.302E+00 median   7.037E-01 n 18804
+ERROR V_CB group 1 per decade of mu_C=|S_CC| r_C : decade, n, max, median  (n=14940)
+  1e  -2      1  3.748E-05  3.748E-05
+  1e  -1     14  9.507E-01  3.518E-07
+  1e   0     99  9.789E-01  5.790E-04
+  1e   1    410  1.027E+00  1.637E-03
+  1e   2    838  1.590E+00  6.271E-03
+  1e   3   1097  1.125E+00  1.932E-02
+  1e   4   1142  1.151E+00  5.185E-02
+  1e   5   1083  1.175E+00  2.998E-01
+  1e   6   1012  1.471E+00  6.775E-01
+  1e   7    973  1.405E+00  8.144E-01
+  1e   8    992  1.487E+00  8.345E-01
+  1e   9    922  1.626E+00  8.847E-01
+  1e  10    939  1.182E+00  8.992E-01
+  1e  11    891  1.085E+00  8.923E-01
+  1e  12    871  1.536E+00  9.125E-01
+  1e  13    893  1.292E+00  9.339E-01
+  1e  14    787  1.177E+00  9.136E-01
+  1e  15   1976  1.493E+00  9.094E-01
+ERROR V_CB group 1 per decade of Y_v0 : decade, n, max, median
+  1e  -6   7015  1.493E+00  6.593E-01
+  1e  -5   5279  1.626E+00  7.401E-01
+  1e  -4   2478  1.536E+00  7.114E-01
+  1e  -3    168  1.590E+00  6.555E-01
+ERROR |xi-xi_R2|/sc variant 4 (2=V_C 3=V_B 4=V_CB) group 1 : max   1.626E+00 median   6.984E-01 n 14940
+ERROR |xi-xi_R2|/sc variant 2 (2=V_C 3=V_B 4=V_CB) group 2 : max   1.142E+00 median   1.189E-08 n 282
+ERROR |xi-xi_R2|/sc variant 3 (2=V_C 3=V_B 4=V_CB) group 2 : max   1.412E-01 median   7.352E-15 n 282
+ERROR V_CB group 2 per decade of mu_C=|S_CC| r_C : decade, n, max, median  (n=282)
+  1e  -8    117  3.659E-11  2.660E-17
+  1e  -6      7  1.198E-05  7.376E-12
+  1e  -5      6  1.557E-03  2.631E-09
+  1e  -4      3  3.720E-04  7.336E-08
+  1e  -3     11  2.634E-05  2.215E-08
+  1e  -2     18  5.727E-02  1.741E-07
+  1e  -1     15  4.804E-01  1.743E-06
+  1e   0     19  5.118E-01  5.742E-05
+  1e   1      7  9.386E-01  3.680E-04
+  1e   2     10  3.571E-03  4.937E-04
+  1e   3      8  9.539E-01  2.669E-04
+  1e   4      4  3.268E-01  2.342E-04
+  1e   5      7  1.118E+00  2.023E-04
+  1e   6      5  5.484E-03  1.570E-04
+  1e   7      3  3.489E-01  2.928E-03
+  1e   8      4  1.352E-01  9.636E-04
+  1e   9      6  1.528E-01  5.243E-03
+  1e  10      3  1.500E-01  1.819E-04
+  1e  11      5  1.441E-01  6.836E-03
+  1e  12      3  3.044E-03  1.804E-04
+  1e  13      1  5.146E-03  5.146E-03
+  1e  14      2  8.154E-01  4.394E-01
+  1e  15     18  2.464E-01  5.654E-04
+ERROR V_CB group 2 per decade of Y_v0 : decade, n, max, median
+  1e  -6    139  9.539E-01  3.214E-08
+  1e  -5     94  1.118E+00  3.246E-08
+  1e  -4     46  2.464E-01  2.490E-09
+  1e  -3      3  3.944E-02  1.320E-05
+ERROR |xi-xi_R2|/sc variant 4 (2=V_C 3=V_B 4=V_CB) group 2 : max   1.118E+00 median   1.189E-08 n 282
+5 WORST R2 VIOLATIONS: S SB Y_v0 Y^B VF log10mu_C log10mu_Bv | min(m_v,m_a)/m_g0 R2 V_C V_B V_CB (failed runs: last accepted state) | F_C(dt)/(R_v T_g0) R2 V_CB | ierr of V_C V_B V_CB | draw#
+   1.32E-04 3.90E+00 7.465E-06 3.63E-01  0.99998   8.98   8.17 | -5.90E+06 -3.62E-01  2.86E-05  3.01E-09 |  3.19E+01 -2.87E+00 | ierr(C,B,CB)  4 0 4 | 28550
+   1.45E-04 3.73E+00 2.464E-06 7.15E-02  0.99999  11.11  13.14 | -5.86E+06 -7.15E-02  1.62E-05  4.64E-10 | -9.46E-10 -3.60E+00 | ierr(C,B,CB)  4 0 4 | 12216
+   1.68E-04 3.30E+00 3.036E-06 6.67E-02  0.99999  12.25  11.87 | -5.45E+06 -6.67E-02  2.67E-05  5.05E-10 |  3.12E+02 -4.04E-01 | ierr(C,B,CB)  4 0 4 | 32960
+   2.61E-04 4.97E+00 3.407E-06 7.34E-02  0.99999   9.40  10.14 | -5.06E+06  8.29E-02  4.80E-05  6.40E+01 | -4.83E-03 -4.83E-03 | ierr(C,B,CB)  0 0 0 | 1939
+   1.34E-04 4.01E+00 1.586E-06 5.18E-02  0.99998  11.05   9.23 | -3.68E+06 -5.14E-02  4.02E-10  4.15E-10 |  6.17E-05 -1.48E+00 | ierr(C,B,CB)  4 4 4 | 11023
+
+=================== SET X (R2 vs R2d vs cf_closed2) ===================
+SET X (C off, r_Bv=0) draws used=20000 skipped scope=0 get_state fail=0 ; V6-unstable/non-finite-reference draws skipped=0
+max |T_k-diff| / range(Tl0,Tg0,TBl,TBg), end and mean of both phases (limit 1e-10):
+  R2  vs cf_closed2 =   2.060E-10     F
+  R2d vs cf_closed2 =   2.303E-10     F
+  R2  vs R2d        =   7.422E-11
+worst draw: VF T_l0 T_g0 max|lam(M)| d2/sig^2 sigma d2 S_TT r_T r_Bl r_Bg diff
+  worst R2d vs cf_closed2:   1.000E+00  3.353E+02  3.645E+02  9.380E+12  1.000E+00  4.690E+12  2.200E+25  1.411E+00  4.019E-06  3.326E+19  0.000E+00  2.303E-10
+  worst R2  vs cf_closed2:   1.000E+00  3.353E+02  3.645E+02  9.380E+12  1.000E+00  4.690E+12  2.200E+25  1.411E+00  4.019E-06  3.326E+19  0.000E+00  2.060E-10
+  worst R2d draw: VF =   9.99954211137396E-01 ; 1-VF =   4.57888626043124E-05

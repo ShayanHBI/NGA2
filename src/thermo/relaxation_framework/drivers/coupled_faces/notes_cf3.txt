@@ -1,0 +1,31 @@
+NOTES CF3 (SPEC_CF3.md), 2026-12-21: departures, readings of ambiguous items, files.
+
+Files (all in ~/Desktop/relaxation_framework/drivers/coupled_faces/):
+ cf_tools.f90   + cf_ref16b, cf_rphi, cf_cphi, cf_gj, cf_coefs (port of coefs), cf_closed2 (port of closed; optional outputs d2, sigma, max|N|); faults 21-23
+ cf_eos.f90     + cf_cell_step_cl3
+ cf_net.f90     + methods CF3=12, CF03=13 (part A by cf_closed2 with a=1/C_l, d=1/C_g, b=c=0, S_T=1/C_l+1/C_g, net-heat update)
+ test_cf_closed3.f90, test_cf_eos3.f90, test_cf_net3.f90, Makefile (closed3 eos3 net3 faults3 results3), results_cf3.txt, this file.
+ Round-1/2 routines and programs untouched and still build.
+
+Port details (literal from cf_unified.py): N from M entries (N11=(M11-M22)/2, N12=M12, N21=M21, N22=-N11), d2=N11^2+M12*M21, sigma=dt*(a*rBl+d*rBg+rT*S_T)/2,
+det=dt^2*detS*detL; branches and thresholds (d2>1 real exponential, sinh/sin series below 1e-4, dmin=1e-3*max(1,sigma), g_j series for sigma<=1 / upward recursion,
+phi_n series 25 terms for |z|<1) as the prototype. Complex phi_n with complex(WP); real phi_n with real arithmetic (same formulas).
+
+Readings of ambiguous items (literal reading taken):
+ 1. "cell update U_l+=Q_l, U_g+=Q_g": Q_l, Q_g are the net heats of the phases (Q=S^-1 (T(dt)-T0), as the old dUBl-dUT, dUBg+dUT). The work terms of the old update are kept:
+    Q(3)+=Q_l-p_I dV, Q(4)+=Q_g+(p_I-Pjump) dV, since K_{M,T}=K_{M,Bg}-K_{M,Bl} makes dV of the old update equal to -(K_{M,Bl}Q_l+K_{M,Bg}Q_g)/K_MM.
+ 2. The volume change uses Q_l, Q_g before the conservation residual; the residual r=(dUBl+dUBg)-(Q_l+Q_g) goes to the energy of the phase with the smaller S^B_kk (EOS: S(2,2) vs S(3,3);
+    nets: S_kk=1/C_vk, i.e. the phase with the larger C_v).
+ 3. T_inf branch detL=0 and rT>0 uses (T_l0,T_l0) as written in the spec; it is not equal to the equilibrium of the exchange.
+ 4. Set B uses the prototype generator (kappa 10^U(2,12), eps U(0,0.99), C 10^U(-6,4), T_k U(280,600) for b,c; rates 10^U(-3,13)*C with min(1/a,1/d); zeros 0.08/0.08/0.05;
+    draws with all rates zero skipped); sets A, C, R, D1-D3 use the round-2 rate draws; D draws take S of A or the new B at random. dt=1. Negative-trace draws would be left out (0 occurred).
+    Set R (round 2) kept as an extra set. max|mu| = sigma+sqrt(d2) (d2>=0) or sqrt(det) (d2<0); bins as round 2 (decade, ib=floor(log10)+9).
+ 5. J: kinds drawn uniformly (2e5 draws), M entries from sigma+x etc. in double, N=M-sigma*I in double, det=sigma^2-d2 as the prototype, reference real(16) 3x3 exponential [[-M,w],[0,0]]
+    (Taylor 30, scaling and squaring); scale = max|w|*max(1,max|N|/sigma). Added a diagnostic relative error of (I-exp(-M))w per sigma decade (not a criterion; shows H3).
+ 6. "cap-consistent subset" of V4: states with r_Bk dt/C_vk <= 1/6 for both phases (the receiver cap C/(2 dim) of the nets at dim=3); the spec does not define it.
+ 7. V0: states of the V0 draws of round 1 in scope (stored during the burn of the V0 random numbers, so V4 sees the round-1 draws), rates as V4(a) drawn after V4.
+ 8. Nets: CF3/CF03 have no exchange heat, so Q_sum=0 and the liquid-energy-loss-minus-sum-Q budget is not defined for them; the T5 energy line for them is the total energy change only.
+    |CF3-CF round 1| is reported as a number, no pass threshold (the spec gives none).
+ 9. T4 reuses the seed and structure of round 2 (same networks and temperatures as round 1/2); CF-0 round 1 is run in T4 only.
+
+Run times (foreground, single run each): closed3 64 s, eos3 2.5 s, net3 ~95 s, faults3 ~12 s.

@@ -1,0 +1,4 @@
+# Bounded face value: the one 2D test on new cases (written before the run, 2026-12-24)
+Method, frozen: bval.py. Thickness from two values, the cell U and the gas sampled at 2.5 to 3.5 dx (weights 1-|ds|/2.5); y_f=y_s<Theta>_f/<Theta>_s; if y_U is not between plane and sample: y_f=y_U. Corrected mass flux, laminar fit in the liquid frame, profile conduction as in ../excess/full.py. Row "r=1 low": cells that need the end value at CFL 0.035 give their own value to all outflow faces.
+New cases: angles 5 16 30 45 58 73, positions (k+1/4)/4, r = 0.8 1.7 2.5 4.0, flows S and P, slowdown b = 0 and 0.25.
+PASS if both hold for "r=1 low" with the fit: (1) |flux error|, mean over the 4 positions, below 12 % in every combination; (2) largest scalar of the interfacial and first gas cells in the windows at most 1.005 (present value: about 1.10). For information: present value on the same cases.

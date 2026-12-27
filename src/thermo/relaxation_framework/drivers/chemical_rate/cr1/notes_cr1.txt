@@ -1,0 +1,11 @@
+notes_cr1.txt
+Timing (this machine, 12 cores, 10 worker processes inside one foreground command): matrix.py (144 runs: 48 references at N=2000/mm + 96 coarse) 10.9 s wall; mesh.py (4 cases x 5 levels) 2.5 s; steady.py (case A to 3000 s, N=2000/1000/500) 82.6 s + 0.8 s + 0.4 s. Full matrix is far below the 20 min limit, so everything ran in one pass (no case-A-first split needed).
+Problems / departures:
+1. scipy BDF's internal finite-difference Jacobian overflowed (factor growth on the all-zero columns of the 4 accumulator states: m, int mdot h_l, int Qb, int Vb) and made N=500..2000 runs 10-100x slower; replaced by own grouped forward-difference Jacobian (cr1.make_jac). Results of the first (pre-fix) mesh study agreed with the post-fix ones to ~1e-7 rel.
+2. numpy imported before cr1 in a script lets Accelerate run multi-threaded (cr1 sets *_NUM_THREADS=1 at import, only effective if imported first); one N=2000/3000 s steady run was slow for this reason. Scripts now import cr1 first.
+3. beta = 2 sigma/(2-sigma) taken literally (sigma=1 -> beta=2). The first steady-state check mistakenly used beta=1 and showed a 2.4e-4 K mismatch; with beta=beta_of(1) it is 2.7e-9 K (bug in the check, not in the model).
+4. Case A is NOT steady at t_end=40 s (tau ~ 100 s; T_l(40 s)=295.40 K vs steady 285.73 K); check 3 used t=3000 s. The tables' "dTend" is <T_l>(40 s) - ref, not a steady value.
+5. Check 4 energy scale: the spec's "initial-energy-scale" was taken as E0 = rho_l c_l H_l T0. Against the largest energy actually exchanged the worst reference run (case B, N=2000) gives 7.8e-7 (> 1e-7); all coarse runs are < 8e-11. The drift is time-integration error of BDF, not a flux inconsistency.
+6. Reference mesh errors are at the level of the time-integration tolerance (1e-8) for the finest levels; Richardson order of the three finest levels is therefore noisy in some entries (e.g. A sigma 0.04, Tl(40 s): 0.29); the coarser trio 125/250/500 gives order ~2.0 for m.
+7. Check 2 uses the spec's expression q F_T/(T_l T_g)+mdot F_C/T_g with random T_l != T_g (|T_l-T_g| <= 30 K), not the Onsager form with 1/T_g^2.
+8. Case B: the liquid stays at ~300.00003 K for 40 s (latent cooling balances the heat from the 350 K gas), so the T_l errors there are differences of near-constant curves.

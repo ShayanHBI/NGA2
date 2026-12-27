@@ -1,0 +1,311 @@
+diff --color -ru a/examples/amrcomp_impact/src/simulation.f90 b/examples/amrcomp_impact/src/simulation.f90
+--- a/examples/amrcomp_impact/src/simulation.f90	2026-12-26 14:14:48
++++ b/examples/amrcomp_impact/src/simulation.f90	2026-12-26 14:14:48
+@@ -41,6 +41,13 @@
+    real(WP) :: rx_loc(2)=0.0_WP
+    type(monitor) :: hsfile,msfile
+ 
++   !> Modeled gas supply of the interfacial cells before the heat step
++   logical :: supply_on=.false.       !< Gas supply step
++   logical :: profile_on=.false.      !< Gas face conductances from the layer profile
++   logical :: cell_layer_on=.false.   !< Layer thickness of the convected face values from the cell and the outer gas
++   real(WP), dimension(54), target :: sp_mon=0.0_WP
++   type(monitor) :: spfile
++
+    !> Previous sub-iterate, for the convergence monitor
+    type(amrdata) :: Qprev,rhoUprev
+ 
+@@ -770,6 +777,25 @@
+          ! Relaxation and build_plic keep the transported VF
+          fs%reset_vf=.false.
+          ! Create flow solver
++         ! Gas supply step: off (default) or modeled; it needs the convected gas fluxes of the solver
++         gas_supply_mode: block
++            character(len=str_medium) :: opt
++            call param_read('Gas supply',opt,default='off')
++            select case (trim(opt))
++            case ('off');     supply_on=.false.
++            case ('modeled'); supply_on=.true.
++            case default; call die('[simulation_init] Gas supply must be off or modeled')
++            end select
++            fs%keep_gas_conv=supply_on
++            call param_read('Profile conduction',profile_on,default=.false.)
++            call param_read('Face layer',opt,default='fit')
++            select case (trim(opt))
++            case ('fit');  cell_layer_on=.false.
++            case ('cell'); cell_layer_on=.true.
++            case default; call die('[simulation_init] Face layer must be fit or cell')
++            end select
++            if (profile_on.and..not.supply_on) call die('[simulation_init] Profile conduction requires Gas supply modeled')
++         end block gas_supply_mode
+          call fs%initialize(amr=amr,name=trim(case_name))
+          ! Set surface tension coefficient
+          fs%sigma=1.0_WP/Weber
+@@ -796,6 +822,7 @@
+             case ('coupled'); heat_coupled=.true.
+             case default; call die('[simulation_init] Heat step must be local or coupled')
+             end select
++            if (supply_on.and..not.heat_coupled) call die('[simulation_init] Gas supply modeled requires Heat step coupled')
+             if (.not.heat_coupled) exit heat_step_setup
+             if (trim(relaxation_type).ne.'pTg') call die('[simulation_init] Heat step coupled requires Relaxation type pTg')
+             if (.not.fs%calculate_curv) call die('[simulation_init] Heat step coupled requires the surface density (calculate_curv)')
+@@ -805,6 +832,31 @@
+             case ('modeled');  heat_rate=HR_MODELED
+             case default; call die('[simulation_init] Heat rate must be resolved or modeled')
+             end select
++            if (supply_on.and.heat_rate.ne.HR_MODELED) call die('[simulation_init] Gas supply modeled requires Heat rate modeled')
++            ! Layer profile of the effective gas distance, its shape, and the outer flow fit that gives 1/ell
++            layer_options: block
++               use interface_heat_rate, only: hr_profile,hr_outer_fit,HR_EXPONENTIAL,HR_LEVEQUE,HR_ERF,HR_LAMINAR
++               use gas_supply_tools,    only: gs_curved
++               call param_read('Layer profile',hmode,default='exponential')
++               select case (trim(hmode))
++               case ('exponential'); hr_profile=HR_EXPONENTIAL
++               case ('leveque');     hr_profile=HR_LEVEQUE
++               case default; call die('[simulation_init] Layer profile must be exponential or leveque')
++               end select
++               call param_read('Outer flow fit',hmode,default='erf')
++               select case (trim(hmode))
++               case ('erf');     hr_outer_fit=HR_ERF
++               case ('laminar'); hr_outer_fit=HR_LAMINAR
++               case default; call die('[simulation_init] Outer flow fit must be erf or laminar')
++               end select
++               call param_read('Layer shape',hmode,default='flat')
++               select case (trim(hmode))
++               case ('flat');   gs_curved=.false.
++               case ('curved'); gs_curved=.true.
++               case default; call die('[simulation_init] Layer shape must be flat or curved')
++               end select
++               if (gs_curved.and.(hr_profile.ne.HR_LEVEQUE.or.(supply_on.and..not.cell_layer_on))) call die('[simulation_init] Layer shape curved requires Layer profile leveque and Face layer cell')
++            end block layer_options
+             call param_read('Interface plane',hmode,default='linear')
+             select case (trim(hmode))
+             case ('linear');    relax_model%plane_nonlinear=.false.
+@@ -1088,6 +1140,33 @@
+             call hsfile%add_column(hs_fallback,'Fallback fraction')
+             call hsfile%add_column(hs_layer,'Mean 2dg/ell')
+             if (.not.app) call hsfile%write()
++            if (supply_on) then
++               app=restart_monitor(trim(case_name)//'_supply')
++               spfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_supply',restart=app)
++               call spfile%add_column(time%t,'Time')
++               call spfile%add_column(time%n,'Step')
++               call spfile%add_column(sp_mon(1),'Interfacial')
++               call spfile%add_column(sp_mon(2),'No fit')
++               call spfile%add_column(sp_mon(3),'No T_I')
++               call spfile%add_column(sp_mon(4),'Donor cells')
++               call spfile%add_column(sp_mon(5),'Low-gas cells')
++               call spfile%add_column(sp_mon(8),'Unconverged')
++               call spfile%add_column(sp_mon(9),'Net dM max')
++               call spfile%add_column(sp_mon(10),'dM max')
++               call spfile%add_column(sp_mon(12),'dVapor')
++               call spfile%add_column(sp_mon(13),'dEnergy')
++               call spfile%add_column(sp_mon(14),'Sum|dVapor|')
++               call spfile%add_column(sp_mon(15),'Sum|dEnergy|')
++               call spfile%add_column(sp_mon(16),'Tg min')
++               call spfile%add_column(sp_mon(17),'Tg max')
++               call spfile%add_column(sp_mon(18),'Yv min')
++               call spfile%add_column(sp_mon(19),'Yv max')
++               call spfile%add_column(sp_mon(36),'Cont. residual')
++               call spfile%add_column(sp_mon(51),'Profile faces')
++               call spfile%add_column(sp_mon(52),'Two-point')
++               call spfile%add_column(sp_mon(53),'Factor max')
++               if (.not.app) call spfile%write()
++            end if
+             app=restart_monitor(trim(case_name)//'_massstep')
+             msfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_massstep',restart=app)
+             call msfile%add_column(time%t,'Time')
+@@ -1186,6 +1265,7 @@
+             ms_mon=msum; ms_acc=ms_acc+msum(1)
+             call hsfile%write()
+             call msfile%write()
++            if (supply_on) call spfile%write()
+          end if
+ 
+          ! Stop on nonfinite or negative state
+@@ -1238,6 +1318,7 @@
+    !> Coupled step of a sub-iteration: mechanical relaxation (with nucleation), heat and mass step, mechanical relaxation again
+    subroutine coupled_relaxation()
+       use interface_heat_rate, only: get_heat_rate,apply_heat_step
++      use gas_supply,          only: apply_gas_supply,gs_gface
+       use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
+       use parallel,            only: MPI_REAL_WP
+       implicit none
+@@ -1252,7 +1333,13 @@
+       call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+       call HR%setval(val=0.0_WP)
+       call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=1.0_WP/Reynolds,diag=HR,rates=RA,mu_field=mu_gas)
+-      call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=.true.,rates=RA,mstats=msum)
++      ! Gas supply correction of the vapor and gas energy, before the heat step
++      if (supply_on) then
++         call apply_gas_supply(fs=fs,dt=time%dt,time=time%t,mu_g=1.0_WP/Reynolds,rates=RA,profile=profile_on,cell_layer=cell_layer_on,stats=sp_mon,mu_field=mu_gas)
++         call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++      end if
++      ! gs_gface is unallocated without profile conduction, so the argument is then absent
++      call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=.true.,rates=RA,mstats=msum,gface=gs_gface)
+       call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+       call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
+       rx_loc(1)=rx_loc(1)+fs%cnt%nrelax_fail
+diff --color -ru a/src/amrmpsolvers/gas_supply.f90 b/src/amrmpsolvers/gas_supply.f90
+--- a/src/amrmpsolvers/gas_supply.f90	2026-12-26 14:14:48
++++ b/src/amrmpsolvers/gas_supply.f90	2026-12-26 14:14:48
+@@ -30,7 +30,7 @@
+ contains
+ 
+    !> Correct the vapor and gas energy of the finest level for the modeled gas supply (L eqs. N, amp, Yb, up, Tb)
+-   subroutine apply_gas_supply(fs,dt,time,mu_g,rates,profile,cell_layer,stats)
++   subroutine apply_gas_supply(fs,dt,time,mu_g,rates,profile,cell_layer,stats,mu_field)
+       use amrdata_class,   only: amrdata
+       use igmix_class,     only: igmix
+       use relax_igmix_max_ent_finite_class, only: relax_igmix_max_ent_finite
+@@ -47,6 +47,7 @@
+       logical, intent(in) :: profile                           !< Conductances of the modeled faces from the layer profile
+       logical, intent(in) :: cell_layer                        !< Layer thickness of the face values from the cell and the outer gas, else from the fit
+       real(WP), dimension(gs_nstat), intent(out) :: stats
++      type(amrdata), intent(in), optional :: mu_field          !< Gas viscosity per cell, used in place of mu_g
+       type(amrex_multifab) :: Cg,PL,CD,PD,YT,DN
+       type(amrex_multifab), dimension(3) :: Ug,Vf,Mf,FD,dMg
+       class(relax_igmix_max_ent_finite), pointer :: rlx
+@@ -56,7 +57,7 @@
+       real(WP), dimension(3) :: plo
+       real(WP), dimension(2) :: gcv,gcp,gq,gR
+       integer, dimension(3) :: dlo,dhi
+-      logical, dimension(3) :: rlo,rhi
++      logical, dimension(3) :: rlo,rhi,per
+       integer :: lvl,ierr,d
+       ! Sums, maxima and minima over the ranks
+       real(WP), dimension(34) :: ssum
+@@ -77,11 +78,12 @@
+       lvl=fs%amr%maxlvl
+       dx=fs%amr%dx(lvl); dxi=1.0_WP/dx
+       if (abs(fs%amr%dy(lvl)-dx).gt.1.0e-10_WP*dx.or.abs(fs%amr%dz(lvl)-dx).gt.1.0e-10_WP*dx) call die('[gas_supply] cubic cells required')
+-      if (fs%amr%xper.or.fs%amr%yper.or.fs%amr%zper) call die('[gas_supply] periodic directions are not supported')
+       if (.not.fs%keep_gas_conv) call die('[gas_supply] keep_gas_conv must be set before the solver is initialized')
+       plo=[fs%amr%xlo,fs%amr%ylo,fs%amr%zlo]
+       dlo=fs%amr%geom(lvl)%domain%lo; dhi=fs%amr%geom(lvl)%domain%hi
+-      rlo=fs%lo_bc.eq.BC_REFLECT; rhi=fs%hi_bc.eq.BC_REFLECT
++      per=[fs%amr%xper,fs%amr%yper,fs%amr%zper]
++      if (any(per.and.dhi-dlo+1.lt.2*nghost)) call die('[gas_supply] a periodic direction needs at least 2*nghost cells')
++      rlo=fs%lo_bc.eq.BC_REFLECT.and..not.per; rhi=fs%hi_bc.eq.BC_REFLECT.and..not.per
+       select type (g=>fs%gas)
+       class is (igmix)
+          gcv=g%cv(1:2); gcp=g%cp(1:2); gq=g%q(1:2); gR=g%R(1:2)
+@@ -229,6 +231,32 @@
+          call fs%amr%mfiter_destroy(mfi_m)
+       end subroutine mirror_ghosts
+ 
++      !> Shift the positions in the ghosts of periodic directions by the domain length: pos(c)=dd if component c is a position along dd
++      subroutine shift_ghosts(mf,pos)
++         type(amrex_multifab), intent(inout) :: mf
++         integer, dimension(:), intent(in) :: pos
++         type(amrex_mfiter) :: mfi_s
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: p
++         integer, dimension(3) :: ind
++         integer :: ii,jj,kk,c,len
++         if (.not.any(per).or.all(pos.eq.0)) return
++         call fs%amr%mfiter_build(lvl,mfi_s,tiling=.false.)
++         do while (mfi_s%next())
++            p=>mf%dataptr(mfi_s)
++            do c=1,size(pos)
++               if (pos(c).eq.0) cycle
++               if (.not.per(pos(c))) cycle
++               len=dhi(pos(c))-dlo(pos(c))+1
++               do kk=lbound(p,3),ubound(p,3); do jj=lbound(p,2),ubound(p,2); do ii=lbound(p,1),ubound(p,1)
++                  ind=[ii,jj,kk]
++                  if (ind(pos(c)).lt.dlo(pos(c))) p(ii,jj,kk,c)=p(ii,jj,kk,c)-real(len,WP)
++                  if (ind(pos(c)).gt.dhi(pos(c))) p(ii,jj,kk,c)=p(ii,jj,kk,c)+real(len,WP)
++               end do; end do; end do
++            end do
++         end do
++         call fs%amr%mfiter_destroy(mfi_s)
++      end subroutine shift_ghosts
++
+       !> Intra-level ghosts, then the mirrored ones
+       subroutine fill_ghosts(mf,cdir,sg,pos)
+          type(amrex_multifab), intent(inout) :: mf
+@@ -236,6 +264,7 @@
+          real(WP), dimension(:,:), intent(in) :: sg
+          integer, dimension(:), intent(in) :: pos
+          call mf%fill_boundary(fs%amr%geom(lvl))
++         call shift_ghosts(mf,pos)
+          call mirror_ghosts(mf,cdir,sg,pos)
+       end subroutine fill_ghosts
+ 
+@@ -330,7 +359,7 @@
+ 
+       !> Spec step 2: liquid velocity, laminar outer-flow fit and plane values of each interfacial cell
+       subroutine interfacial_data()
+-         real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pCurv,pSD,pDiffG,pRHOG,pPG,pTG,pQ,pRhoD,pRA
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pCurv,pSD,pDiffG,pRHOG,pPG,pTG,pQ,pRhoD,pRA,pMU
+          real(WP), dimension(:,:,:,:), contiguous, pointer :: pU,pV,pW,pCgh,pCD,pUm1,pUm2,pUm3
+          real(WP), dimension(3,gs_nsmax) :: xf
+          integer, dimension(gs_nsmax) :: ef
+@@ -341,7 +370,7 @@
+          real(WP), dimension(2) :: y,mk
+          real(WP), dimension(fs%nQ+3) :: qc
+          integer, dimension(3) :: ic,lb
+-         real(WP) :: nn2,kappa,Sigma,dg,kg,trL,qu,nu,rhoD,T0,eps,cp,Pr,L,ie,iev,Kc,Pj,UC,mdot,TI,Ql,YI,Yv
++         real(WP) :: nn2,kappa,Sigma,dg,kg,trL,qu,nu,mu_c,rhoD,T0,eps,cp,Pr,L,ie,iev,Kc,Pj,UC,mdot,TI,Ql,YI,Yv
+          integer :: i,j,k,ns,nfit,ierr_c
+          logical :: ok
+          call fs%amr%mfiter_build(lvl,mfi,tiling=.false.)
+@@ -351,6 +380,7 @@
+             pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi)
+             pQ=>fs%Q%mf(lvl)%dataptr(mfi); pRhoD=>fs%rhoDG%mf(lvl)%dataptr(mfi); pRA=>rates%mf(lvl)%dataptr(mfi)
+             pUm1=>fs%U%mf(lvl)%dataptr(mfi); pUm2=>fs%V%mf(lvl)%dataptr(mfi); pUm3=>fs%W%mf(lvl)%dataptr(mfi)
++            if (present(mu_field)) pMU=>mu_field%mf(lvl)%dataptr(mfi)
+             pCgh=>Cg%dataptr(mfi); pCD=>CD%dataptr(mfi)
+             pU=>Ug(1)%dataptr(mfi); pV=>Ug(2)%dataptr(mfi); pW=>Ug(3)%dataptr(mfi)
+             lb=[lbound(pCgh,1),lbound(pCgh,2),lbound(pCgh,3)]
+@@ -385,17 +415,18 @@
+                Yv=y(1)
+                ok=.false.; ie=0.0_WP; iev=0.0_WP
+                if (kg.gt.0.0_WP.and.pRHOG(i,j,k,1).gt.0.0_WP.and.pTG(i,j,k,1).gt.0.0_WP) then
+-                  nu=mu_g/pRHOG(i,j,k,1)*dxi
++                  mu_c=mu_g; if (present(mu_field)) mu_c=pMU(i,j,k,1)
++                  nu=mu_c/pRHOG(i,j,k,1)*dxi
+                   call gs_candidates(ic,lb,pCgh(:,:,:,CG_VF),pU(:,:,:,1),pV(:,:,:,1),pW(:,:,:,1),VFlo,ns,xf,ef,uf)
+                   call gs_fit(ns,xf(:,1:ns),ef(1:ns),uf(1:ns),ul,n,xIi,kappa,nu,Us,La,trL,qu,nfit,ok)
+                   if (ok) then
+                      T0=pTG(i,j,k,1); eps=1.0e-6_WP
+                      cp=(fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP+eps),y=y)-fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP-eps),y=y))/(2.0_WP*eps*T0)
+-                     Pr=mu_g*cp/kg
++                     Pr=mu_c*cp/kg
+                      L=lr_L(kappa,1.0_WP,3)
+                      ie=lr_inv_ell(max(trL,0.0_WP),sqrt(sum(Us**2)),nu,Pr,L,3)
+                      rhoD=pRhoD(i,j,k,1)
+-                     if (rhoD.gt.0.0_WP) iev=lr_inv_ell(max(trL,0.0_WP),sqrt(sum(Us**2)),nu,mu_g/rhoD,L,3)
++                     if (rhoD.gt.0.0_WP) iev=lr_inv_ell(max(trL,0.0_WP),sqrt(sum(Us**2)),nu,mu_c/rhoD,L,3)
+                   end if
+                end if
+                if (ok) then
+diff --color -ru a/src/thermo/relax_igmix_max_ent_finite_class.f90 b/src/thermo/relax_igmix_max_ent_finite_class.f90
+--- a/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-26 14:14:48
++++ b/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-26 14:14:48
+@@ -669,7 +669,7 @@
+       end associate
+    end function plane_A
+ 
+-   !> Temperature (zero if outside 100..5000 K) and force of the plane at the flux m, from its heat balance
++   !> Temperature (zero if not positive) and force of the plane at the flux m, from its heat balance
+    subroutine plane_state(this,c,m,TI,AI)
+       implicit none
+       class(relax_igmix_max_ent_finite), intent(in)  :: this
+@@ -681,7 +681,7 @@
+       TI=0.0_WP; AI=0.0_WP
+       if (den.le.0.0_WP) return
+       TI=(c%AUl*c%st%Tl+b*c%st%Tg-m*(this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v))/den
+-      if (.not.(TI.gt.100.0_WP.and.TI.lt.5000.0_WP)) then
++      if (TI.le.0.0_WP) then
+          TI=0.0_WP
+          return
+       end if
+@@ -1435,7 +1435,7 @@
+          plane: block
+             real(WP) :: TI,AI,dxm
+             call plane_state(this,c,x,TI,AI)
+-            ! Outside the temperature window the sign of x says on which side the root is
++            ! Without a positive T_I the sign of x says on which side the root is
+             if (TI.le.0.0_WP) then
+                r=sign(big,x)
+             else

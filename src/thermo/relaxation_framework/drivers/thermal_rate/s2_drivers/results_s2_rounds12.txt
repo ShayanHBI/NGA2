@@ -1,0 +1,325 @@
+=== A1: lr_H vs quad reference, 200 log points x in [1e-12,1e4]
+max rel err =  2.734E-16 at x =  6.593E-01  (  1.23 eps)
+lr_H(0)  =   5.0000000000000000E-01  expected 0.5: err =   0.0000000000000000E+00
+=== A2: limits and bounds
+inv_ell=0: d_eff.eq.dg bit-exact:  T   d_eff-dg =   0.0000000000000000E+00
+inv_ell=0: lr_rate bit-exact vs resolved formula:  T
+thin x= 1.000E+08  d_eff=  9.9999999000000002E-09  ref=  9.9999999000000002E-09  rel err= 0.000E+00
+thick x= 1.000E-08  d_eff/dg-1= -3.333333E-09  -x/3= -3.333333E-09  -x/6= -1.666667E-09
+   rel dev from -x/3:  1.613E-08   rel dev from -x/6:  1.000E+00
+random 1e5: violations of d_eff<=min(dg,ell): strict 0  with 4eps slack 0
+random 1e5: violations of R_T>=R_T(resolved):  strict 0  with 4eps slack 0
+=== A3: planar slab, modeled R_T (inv_ell=0) vs two linear profiles
+     f        kl/kg      R_T*(Tl-Tg)       profile flux      rel err
+   0.0010      0.01   1.819836215E+00   1.819836215E+00   1.22E-16
+   0.0010      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.0010     25.00   2.001921845E+00   2.001921845E+00   0.00E+00
+   0.0010    100.00   2.001981962E+00   2.001981962E+00   0.00E+00
+   0.0100      0.01   1.005025126E+00   1.005025126E+00   0.00E+00
+   0.0100      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.0100     25.00   2.019386107E+00   2.019386107E+00   2.20E-16
+   0.0100    100.00   2.019997980E+00   2.019997980E+00   0.00E+00
+   0.3000      0.01   6.514657980E-02   6.514657980E-02   0.00E+00
+   0.3000      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.3000     25.00   2.808988764E+00   2.808988764E+00   0.00E+00
+   0.3000    100.00   2.844950213E+00   2.844950213E+00   0.00E+00
+   0.5000      0.01   3.960396040E-02   3.960396040E-02   0.00E+00
+   0.5000      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.5000     25.00   3.846153846E+00   3.846153846E+00   1.15E-16
+   0.5000    100.00   3.960396040E+00   3.960396040E+00   0.00E+00
+   0.9000      0.01   2.219755827E-02   2.219755827E-02   1.56E-16
+   0.9000      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.9000     25.00   1.470588235E+01   1.470588235E+01   0.00E+00
+   0.9000    100.00   1.834862385E+01   1.834862385E+01   0.00E+00
+   0.9990      0.01   2.001981962E-02   2.001981962E-02   0.00E+00
+   0.9990      1.00   2.000000000E+00   2.000000000E+00   0.00E+00
+   0.9990     25.00   4.882812500E+01   4.882812500E+01   1.46E-16
+   0.9990    100.00   1.819836215E+02   1.819836215E+02   0.00E+00
+A3 max rel err =  2.199E-16
+dg=0 (f=1): R_T =   5.000000E+01  expected kl/dl =   5.000000E+01
+dl=0 (f=0): R_T =   2.000000E+00  expected kg/dg =   2.000000E+00
+dg=0 with inv_ell=1e3: R_T =   5.000000E+01  (finite)
+dl=0 with inv_ell=1e3: R_T =   1.001001E+03  expected kg/d_eff =   1.001001E+03
+=== A4: lr_inv_ell and lr_L
+c_F Pr^n_F (2D) =   0.495791  spec 0.49587  rel dev   0.000158
+c_F Pr^n_F (3D) =   0.470435  spec 0.47049  rel dev   0.000116
+dim 2: U_s* =  4.95026E+01  below: stagnation branch  T
+        above: plate branch (value exceeds stagnation)  T
+dim 3: U_s* =  4.45687E+01  below: stagnation branch  T
+        above: plate branch (value exceeds stagnation)  T
+lr_L (dx=1):  kappa_c      2D          3D
+              0.00  1.7977+308  1.7977+308
+              0.10  1.0000E+01  2.0000E+01
+             -0.10  1.0000E+01  2.0000E+01
+             10.00  1.0000E+00  1.0000E+00
+            -10.00  1.0000E+00  1.0000E+00
+=== B: continuity of the model field, max |div u|/|D| (FD 4th order, step 1e-3 dx)
+ dim   R   sigma   kappa_c   max|div|/D (model)   control: max|div|/D   control: max|div|/|du_n/deta|
+   2   5.0     1.    0.2000         1.213E-09                  n/a                      n/a
+   2   5.0    -1.   -0.2000         5.367E-08                  n/a                      n/a
+   2  10.0     1.    0.1000         1.233E-09                  n/a                      n/a
+   2  10.0    -1.   -0.1000         2.162E-09                  n/a                      n/a
+   3   5.0     1.    0.4000         4.515E-12            1.499E-01                  6.185E-01
+   3   5.0    -1.   -0.4000         1.095E-11            9.184E+07                  1.117E+07
+   3  10.0     1.    0.2000         7.993E-12            1.612E-01                  3.617E-01
+   3  10.0    -1.   -0.2000         1.347E-11            2.622E+00                  1.134E+00
+--- control detail, 3D convex: per eta, max over 5 positions of |div|/|du_n/deta| and of |u_n(2D form)-u_n(3D)|/|u_n(3D)|
+    R      eta=0.1    0.5      1.0      1.5      2.0      2.5   |  max over eta of |du_n|/|u_n|
+   5.0   0.0385   0.1684   0.2965   0.4057   0.5095   0.6185   |   0.2965
+  10.0   0.0196   0.0912   0.1686   0.2372   0.3005   0.3617   |   0.2032
+  20.0   0.0099   0.0477   0.0912   0.1316   0.1697   0.2062   |   0.1243
+=== C0: sanity checks of the exact flow (before the fit tests)
+ 3D variant 0 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  5.334E-13
+ 3D variant 1 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  4.519E-13
+ 3D variant 2 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  8.014E-13
+ 2D variant 0 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  5.736E-13
+ 2D variant 1 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  7.487E-13
+ 2D variant 2 (0 potential,1 primary,2 secondary): max |div u| over 300 points =  1.676E-12
+ 3D potential at r=R: max |U_s - exact|,|u_r| =  5.209E-16   max |-du_r/dr - tr_Lambda_ex| =  2.378E-13
+ 2D potential at r=R: max |U_s - exact|,|u_r| =  2.220E-16   max |-du_r/dr - tr_Lambda_ex| =  5.875E-13
+3D G quadrature, panel 0.5 vs 0.02 at eta=3.7: abs diff =  1.421E-14  G =   4.38754443877389E+01
+2D G quadrature, panel 0.5 vs 0.02 at eta=3.7: abs diff =  3.553E-15  G =   3.85507307959666E+00
+=== C1: self-consistency, faces sampled from the model flow itself (random U, Lambda per cell); expect round-off
+ 3D R= 3.0  cells 158  fallbacks 0  max |U_s raw err|  8.88E-16  max |trLambda raw err|/wind  5.55E-16  max |Usvec err|  1.20E-15
+ 3D R= 5.0  cells 423  fallbacks 0  max |U_s raw err|  1.33E-15  max |trLambda raw err|/wind  1.30E-15  max |Usvec err|  1.52E-15
+ 3D R= 8.0  cells 1090  fallbacks 0  max |U_s raw err|  1.78E-15  max |trLambda raw err|/wind  5.18E-15  max |Usvec err|  4.61E-15
+ 2D R= 3.0  cells 23  fallbacks 0  max |U_s raw err|  2.22E-16  max |trLambda raw err|/wind  5.00E-16  max |Usvec err|  2.48E-16
+ 2D R= 5.0  cells 39  fallbacks 0  max |U_s raw err|  4.44E-16  max |trLambda raw err|/wind  1.11E-15  max |Usvec err|  5.55E-16
+ 2D R= 8.0  cells 63  fallbacks 0  max |U_s raw err|  6.66E-16  max |trLambda raw err|/wind  1.33E-15  max |Usvec err|  6.94E-16
+=== C: velocity fit on sphere/circle, dx=1, exact flow in the drop frame, lab shift V_d
+cols: nint nskip nfb nfit(min,mean) | final: max e_U, max e_a | raw: max e_U, max e_a | max |Usvec err|
+--- 3D PRIMARY (slowed layer, divergence-free, stream along axis)
+R= 3.0   172    14     0  102  114.3 | 5.02E-01 7.39E-01 | 4.17E-01 2.71E-01 | 4.17E-01  | theta of worst e_U,e_a (deg):   83.9 173.1
+R= 5.0   476    53     0   87  104.0 | 4.92E-01 6.68E-01 | 2.13E-01 1.73E-01 | 2.13E-01  | theta of worst e_U,e_a (deg):   85.5 176.1
+R= 8.0  1206   116     0   72   98.2 | 4.47E-01 6.15E-01 | 1.26E-01 1.02E-01 | 1.26E-01  | theta of worst e_U,e_a (deg):   87.3 177.6
+--- 3D SECONDARY (literal psi_potential*P, report only)
+R= 3.0   172    14     0  102  114.3 | 4.91E-01 6.32E-01 | 1.29E+00 2.93E-01 | 1.29E+00  | theta of worst e_U,e_a (deg):  156.9 173.1
+R= 5.0   476    53     0   87  104.0 | 3.78E-01 5.00E-01 | 1.19E+00 6.56E-01 | 1.19E+00  | theta of worst e_U,e_a (deg):   21.4 176.1
+R= 8.0  1206   116     0   72   98.2 | 2.95E-01 4.39E-01 | 1.12E+00 7.48E-01 | 1.12E+00  | theta of worst e_U,e_a (deg):  161.5 140.2
+--- 3D PRIMARY with tilted stream axis
+R= 3.0   172    14     0  102  114.3 | 6.89E-01 7.71E-01 | 4.15E-01 2.43E-01 | 4.15E-01  | theta of worst e_U,e_a (deg):   96.2 179.4
+R= 5.0   476    53     0   87  104.0 | 6.62E-01 6.92E-01 | 2.26E-01 1.43E-01 | 2.26E-01  | theta of worst e_U,e_a (deg):   87.7 175.1
+R= 8.0  1206   116     0   72   98.2 | 6.32E-01 6.14E-01 | 1.31E-01 9.86E-02 | 1.31E-01  | theta of worst e_U,e_a (deg):  108.2 170.0
+--- 2D PRIMARY (slowed layer, divergence-free, stream along axis)
+R= 3.0    24     1     0   16   18.1 | 8.68E-01 6.87E-01 | 2.47E-01 3.90E-01 | 2.47E-01  | theta of worst e_U,e_a (deg):   84.2 177.3
+R= 5.0    40     1     0   14   16.9 | 7.52E-01 6.10E-01 | 1.51E-01 3.10E-01 | 1.51E-01  | theta of worst e_U,e_a (deg):   86.6 178.4
+R= 8.0    64     1     0   13   16.3 | 6.48E-01 5.05E-01 | 9.84E-02 1.91E-01 | 9.84E-02  | theta of worst e_U,e_a (deg):   87.9 179.0
+--- 2D SECONDARY (literal psi_potential*P, report only)
+R= 3.0    24     1     0   16   18.1 | 5.28E-01 5.06E-01 | 1.62E+00 2.99E-01 | 1.62E+00  | theta of worst e_U,e_a (deg):   26.3 177.3
+R= 5.0    40     1     0   14   16.9 | 3.63E-01 4.16E-01 | 1.48E+00 5.09E-01 | 1.48E+00  | theta of worst e_U,e_a (deg):   26.4  98.3
+R= 8.0    64     1     0   13   16.3 | 2.98E-01 4.77E-01 | 1.41E+00 6.26E-01 | 1.41E+00  | theta of worst e_U,e_a (deg):   14.4 150.0
+--- 2D PRIMARY with tilted stream axis
+R= 3.0    24     1     0   16   18.1 | 9.18E-01 6.05E-01 | 2.62E-01 3.87E-01 | 2.62E-01  | theta of worst e_U,e_a (deg):   92.4 171.2
+R= 5.0    40     1     0   14   16.9 | 7.97E-01 5.70E-01 | 1.69E-01 2.94E-01 | 1.69E-01  | theta of worst e_U,e_a (deg):  119.8 175.2
+R= 8.0    64     1     0   13   16.3 | 8.11E-01 3.38E-01 | 1.14E-01 1.84E-01 | 1.14E-01  | theta of worst e_U,e_a (deg):  116.0 179.9
+=== C acceptance, 3D primary: max e_U <= 0.21,0.09,0.05 ; max e_a <= 0.15,0.15,0.12 ; no fallback except skipped
+R= 3.0  e_U= 5.02E-01 limit  2.10E-01 pass  F   e_a= 7.39E-01 limit  1.50E-01 pass  F   nfallback=0 pass  T
+R= 5.0  e_U= 4.92E-01 limit  9.00E-02 pass  F   e_a= 6.68E-01 limit  1.50E-01 pass  F   nfallback=0 pass  T
+R= 8.0  e_U= 4.47E-01 limit  5.00E-02 pass  F   e_a= 6.15E-01 limit  1.20E-01 pass  F   nfallback=0 pass  T
+=== C dimensional check, 3D primary R=5: dx=1e-4 (positions x1e-4, velocities unchanged) vs dx=1
+cells 423 vs 423 (must match)
+max |U_s raw diff| =  1.554E-15   max |trLambda*dx diff| =  3.331E-16
+max |U_s limited diff| =  2.220E-16   max |a*dx limited diff| =  3.053E-16
+pass (all <= 1e-12):  T
+=== MUT: mutation table (label dim R #cells #fallback | final e_U e_a | raw e_U e_a | C1 = fit of model-generated faces, errors of raw U_s, trLambda)
+spec criterion: 3D e_U <= 0.21,0.09,0.05 and e_a <= 0.15,0.15,0.12 at R=3,5,8, else caught (or any fallback); C1 caught if any C1 error > 1e-8
+--- clean module for reference
+clean  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  4.2E-01  2.7E-01 | C1 err  8.9E-16  5.6E-16 | caught(spec,3D)= T caught(C1)= F
+clean  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  2.1E-01  1.7E-01 | C1 err  1.3E-15  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+clean  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  1.3E-01  1.0E-01 | C1 err  1.8E-15  5.2E-15 | caught(spec,3D)= T caught(C1)= F
+clean  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  2.5E-01  3.9E-01 | C1 err  2.2E-16  5.0E-16 | caught(spec,3D)= T caught(C1)= F
+clean  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  1.5E-01  3.1E-01 | C1 err  4.4E-16  1.1E-15 | caught(spec,3D)= T caught(C1)= F
+clean  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  9.8E-02  1.9E-01 | C1 err  6.7E-16  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+clean 3D any radius: caught by spec criterion  T ; caught by C1 consistency  F
+M1  3D R= 3.0   158   158 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1  3D R= 5.0   423   423 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1  3D R= 8.0  1090  1090 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1  2D R= 3.0    23    23 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1  2D R= 5.0    39    39 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1  2D R= 8.0    63    63 | final -1.0E+00 -1.0E+00 | raw -1.0E+00 -1.0E+00 | C1 err -1.0E+00 -1.0E+00 | caught(spec,3D)= T caught(C1)= T
+M1 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M1 driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  4.515E-12
+   R=5.0 sigma=-1.  1.095E-11
+   R=10.0 sigma=1.  7.993E-12
+   R=10.0 sigma=-1.  1.347E-11
+M2  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  3.2E-01  5.8E-01 | C1 err  4.9E-01  2.5E-01 | caught(spec,3D)= T caught(C1)= T
+M2  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  2.7E-01  4.5E-01 | C1 err  3.6E-01  3.5E-01 | caught(spec,3D)= T caught(C1)= T
+M2  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  2.1E-01  3.3E-01 | C1 err  2.5E-01  4.2E-01 | caught(spec,3D)= T caught(C1)= T
+M2  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  6.3E-01  6.2E-01 | C1 err  3.7E-01  6.5E-01 | caught(spec,3D)= T caught(C1)= T
+M2  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  4.7E-01  5.0E-01 | C1 err  2.6E-01  7.8E-01 | caught(spec,3D)= T caught(C1)= T
+M2  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  3.4E-01  3.6E-01 | C1 err  1.9E-01  9.3E-01 | caught(spec,3D)= T caught(C1)= T
+M2 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M2 driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  4.515E-12
+   R=5.0 sigma=-1.  1.095E-11
+   R=10.0 sigma=1.  7.993E-12
+   R=10.0 sigma=-1.  1.347E-11
+M3  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  1.7E-01  4.3E-01 | C1 err  3.8E-01  9.3E-02 | caught(spec,3D)= T caught(C1)= T
+M3  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  3.0E-01  3.7E-01 | C1 err  4.0E-01  1.3E-01 | caught(spec,3D)= T caught(C1)= T
+M3  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  3.5E-01  3.2E-01 | C1 err  3.6E-01  1.9E-01 | caught(spec,3D)= T caught(C1)= T
+M3  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  4.5E-01  5.2E-01 | C1 err  2.8E-01  3.3E-01 | caught(spec,3D)= T caught(C1)= T
+M3  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  4.9E-01  4.5E-01 | C1 err  2.7E-01  5.3E-01 | caught(spec,3D)= T caught(C1)= T
+M3  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  5.0E-01  4.0E-01 | C1 err  2.6E-01  7.6E-01 | caught(spec,3D)= T caught(C1)= T
+M3 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M3 driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  2.238E-01
+   R=5.0 sigma=-1.  5.203E-01
+   R=10.0 sigma=1.  2.663E-01
+   R=10.0 sigma=-1.  3.978E-01
+M4  3D R= 3.0   158     0 | final  7.9E-01  5.4E-01 | raw  1.7E+00  5.7E-01 | C1 err  1.4E+00  6.9E-01 | caught(spec,3D)= T caught(C1)= T
+M4  3D R= 5.0   423     0 | final  7.8E-01  7.4E-01 | raw  1.3E+00  1.1E+00 | C1 err  1.2E+00  1.1E+00 | caught(spec,3D)= T caught(C1)= T
+M4  3D R= 8.0  1090     0 | final  7.1E-01  1.2E+00 | raw  1.1E+00  1.6E+00 | C1 err  1.0E+00  1.5E+00 | caught(spec,3D)= T caught(C1)= T
+M4  2D R= 3.0    23     0 | final  1.1E+00  5.9E-01 | raw  6.8E-01  5.3E-01 | C1 err  7.9E-01  3.6E-01 | caught(spec,3D)= T caught(C1)= T
+M4  2D R= 5.0    39     0 | final  9.5E-01  6.6E-01 | raw  6.5E-01  6.6E-01 | C1 err  6.7E-01  5.6E-01 | caught(spec,3D)= T caught(C1)= T
+M4  2D R= 8.0    63     0 | final  8.5E-01  7.9E-01 | raw  5.9E-01  9.6E-01 | C1 err  6.1E-01  8.6E-01 | caught(spec,3D)= T caught(C1)= T
+M4 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M4 driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  4.515E-12
+   R=5.0 sigma=-1.  1.095E-11
+   R=10.0 sigma=1.  7.993E-12
+   R=10.0 sigma=-1.  1.347E-11
+M5a  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  4.2E-01  5.9E-01 | C1 err  1.8E-02  4.9E-02 | caught(spec,3D)= T caught(C1)= T
+M5a  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  2.1E-01  5.0E-01 | C1 err  3.6E-02  9.8E-02 | caught(spec,3D)= T caught(C1)= T
+M5a  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  1.3E-01  4.1E-01 | C1 err  3.6E-02  2.5E-01 | caught(spec,3D)= T caught(C1)= T
+M5a  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  2.6E-01  5.4E-01 | C1 err  7.4E-02  6.6E-02 | caught(spec,3D)= T caught(C1)= T
+M5a  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  1.6E-01  4.4E-01 | C1 err  7.0E-02  2.3E-01 | caught(spec,3D)= T caught(C1)= T
+M5a  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  9.2E-02  3.7E-01 | C1 err  1.3E-01  7.0E-01 | caught(spec,3D)= T caught(C1)= T
+M5a 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M5a driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  4.515E-12
+   R=5.0 sigma=-1.  1.095E-11
+   R=10.0 sigma=1.  7.993E-12
+   R=10.0 sigma=-1.  1.347E-11
+M5b  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  4.2E-01  3.0E-01 | C1 err  1.3E-15  7.2E-16 | caught(spec,3D)= T caught(C1)= F
+M5b  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  2.1E-01  1.6E-01 | C1 err  1.8E-15  1.0E-15 | caught(spec,3D)= T caught(C1)= F
+M5b  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  1.3E-01  1.8E-01 | C1 err  1.8E-15  4.9E-15 | caught(spec,3D)= T caught(C1)= F
+M5b  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  2.5E-01  3.9E-01 | C1 err  2.2E-16  5.0E-16 | caught(spec,3D)= T caught(C1)= F
+M5b  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  1.5E-01  3.1E-01 | C1 err  4.4E-16  1.1E-15 | caught(spec,3D)= T caught(C1)= F
+M5b  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  9.8E-02  1.9E-01 | C1 err  6.7E-16  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+M5b 3D any radius: caught by spec criterion  T ; caught by C1 consistency  F
+M5b driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  1.499E-01
+   R=5.0 sigma=-1.  9.184E+07
+   R=10.0 sigma=1.  1.612E-01
+   R=10.0 sigma=-1.  2.622E+00
+M5c  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  4.2E-01  3.3E-01 | C1 err  1.8E-15  5.1E-16 | caught(spec,3D)= T caught(C1)= F
+M5c  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  2.1E-01  2.4E-01 | C1 err  1.1E-15  1.1E-15 | caught(spec,3D)= T caught(C1)= F
+M5c  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  1.3E-01  1.7E-01 | C1 err  1.6E-15  5.5E-15 | caught(spec,3D)= T caught(C1)= F
+M5c  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  2.5E-01  3.9E-01 | C1 err  2.2E-16  5.0E-16 | caught(spec,3D)= T caught(C1)= F
+M5c  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  1.5E-01  3.1E-01 | C1 err  4.4E-16  1.1E-15 | caught(spec,3D)= T caught(C1)= F
+M5c  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  9.8E-02  1.9E-01 | C1 err  6.7E-16  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+M5c 3D any radius: caught by spec criterion  T ; caught by C1 consistency  F
+M5c driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  3.309E-01
+   R=5.0 sigma=-1.  2.978E+00
+   R=10.0 sigma=1.  2.382E-01
+   R=10.0 sigma=-1.  6.618E-01
+M8  3D R= 3.0   158     0 | final  5.0E-01  7.4E-01 | raw  1.1E+00  8.6E-02 | C1 err  4.6E-01  9.5E-02 | caught(spec,3D)= T caught(C1)= T
+M8  3D R= 5.0   423     0 | final  4.9E-01  6.7E-01 | raw  6.6E-01  1.6E-01 | C1 err  3.5E-01  1.1E-01 | caught(spec,3D)= T caught(C1)= T
+M8  3D R= 8.0  1090     0 | final  4.5E-01  6.1E-01 | raw  4.1E-01  1.3E-01 | C1 err  2.4E-01  1.2E-01 | caught(spec,3D)= T caught(C1)= T
+M8  2D R= 3.0    23     0 | final  8.7E-01  6.9E-01 | raw  2.5E-01  3.9E-01 | C1 err  2.2E-16  5.0E-16 | caught(spec,3D)= T caught(C1)= F
+M8  2D R= 5.0    39     0 | final  7.5E-01  6.1E-01 | raw  1.5E-01  3.1E-01 | C1 err  4.4E-16  1.1E-15 | caught(spec,3D)= T caught(C1)= F
+M8  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  9.8E-02  1.9E-01 | C1 err  6.7E-16  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+M8 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M8 driver B (3D rows, max|div|/D model):
+   R=5.0 sigma=1.  4.515E-12
+   R=5.0 sigma=-1.  1.095E-11
+   R=10.0 sigma=1.  7.993E-12
+   R=10.0 sigma=-1.  1.347E-11
+--- caller mutations (clean module)
+M6a  3D R= 3.0   158     0 | final  5.1E-01  7.4E-01 | raw  4.4E-01  3.4E-01 | C1 err  2.4E-01  5.5E-02 | caught(spec,3D)= T caught(C1)= T
+M6a  3D R= 5.0   423     0 | final  4.9E-01  6.6E-01 | raw  2.6E-01  2.6E-01 | C1 err  2.6E-01  1.3E-01 | caught(spec,3D)= T caught(C1)= T
+M6a  3D R= 8.0  1090     0 | final  4.5E-01  5.9E-01 | raw  2.0E-01  2.3E-01 | C1 err  2.8E-01  2.7E-01 | caught(spec,3D)= T caught(C1)= T
+M6a  2D R= 3.0    23     0 | final  8.7E-01  6.3E-01 | raw  3.2E-01  4.1E-01 | C1 err  4.1E-01  1.6E-01 | caught(spec,3D)= T caught(C1)= T
+M6a  2D R= 5.0    39     0 | final  7.5E-01  5.3E-01 | raw  2.5E-01  2.8E-01 | C1 err  5.0E-01  2.8E-01 | caught(spec,3D)= T caught(C1)= T
+M6a  2D R= 8.0    63     0 | final  6.5E-01  4.5E-01 | raw  2.1E-01  2.9E-01 | C1 err  5.2E-01  4.3E-01 | caught(spec,3D)= T caught(C1)= T
+M6a 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M6b  3D R= 3.0   158     0 | final  5.3E-01  7.5E-01 | raw  6.3E-01  3.2E-01 | C1 err  2.6E-01  1.2E-01 | caught(spec,3D)= T caught(C1)= T
+M6b  3D R= 5.0   423     0 | final  5.1E-01  6.9E-01 | raw  4.6E-01  2.8E-01 | C1 err  2.1E-01  2.4E-01 | caught(spec,3D)= T caught(C1)= T
+M6b  3D R= 8.0  1090     0 | final  4.9E-01  6.4E-01 | raw  3.8E-01  2.7E-01 | C1 err  2.7E-01  4.8E-01 | caught(spec,3D)= T caught(C1)= T
+M6b  2D R= 3.0    23     0 | final  8.7E-01  7.1E-01 | raw  4.2E-01  3.4E-01 | C1 err  9.9E-02  2.0E-01 | caught(spec,3D)= T caught(C1)= T
+M6b  2D R= 5.0    39     0 | final  8.2E-01  6.4E-01 | raw  3.8E-01  3.2E-01 | C1 err  1.5E-01  4.9E-01 | caught(spec,3D)= T caught(C1)= T
+M6b  2D R= 8.0    63     0 | final  6.5E-01  5.0E-01 | raw  3.4E-01  2.7E-01 | C1 err  1.8E-01  1.1E+00 | caught(spec,3D)= T caught(C1)= T
+M6b 3D any radius: caught by spec criterion  T ; caught by C1 consistency  T
+M7  3D R= 3.0   158     0 | final  5.5E-01  7.9E-01 | raw  4.4E-01  2.6E-01 | C1 err  8.9E-16  6.1E-16 | caught(spec,3D)= T caught(C1)= F
+M7  3D R= 5.0   423     0 | final  5.0E-01  7.7E-01 | raw  2.6E-01  1.7E-01 | C1 err  1.3E-15  1.5E-15 | caught(spec,3D)= T caught(C1)= F
+M7  3D R= 8.0  1090     0 | final  4.8E-01  7.8E-01 | raw  1.7E-01  1.1E-01 | C1 err  2.0E-15  5.8E-15 | caught(spec,3D)= T caught(C1)= F
+M7  2D R= 3.0    23     0 | final  8.7E-01  7.0E-01 | raw  4.0E-01  2.6E-01 | C1 err  3.3E-16  3.3E-16 | caught(spec,3D)= T caught(C1)= F
+M7  2D R= 5.0    39     0 | final  8.2E-01  6.7E-01 | raw  2.4E-01  1.7E-01 | C1 err  4.4E-16  8.3E-16 | caught(spec,3D)= T caught(C1)= F
+M7  2D R= 8.0    63     0 | final  7.4E-01  6.2E-01 | raw  1.3E-01  1.5E-01 | C1 err  4.4E-16  1.3E-15 | caught(spec,3D)= T caught(C1)= F
+M7 3D any radius: caught by spec criterion  T ; caught by C1 consistency  F
+=== NOTES (deviations from SPEC_S2.md and findings)
+1. A2 thick limit: the spec value -x/6 is inconsistent with its own formulas (d_eff/dg-1 = -x/3 since 2*H(x)=1-x/3+...); checked against -x/3 (rel dev 1.6e-8); -x/6 shown for reference (rel dev 1.0).
+2. A4: c_F*Pr^n_F at Pr=0.7 is 0.495791 (2D) and 0.470435 (3D). The spec/tex values 0.49587/0.47049 are the similarity-solution coefficients; the Froessling-fit values differ by the fit errors -1.5e-4/-1.2e-4 of the tex table.
+3. Added public lr_deff(dg,inv_ell)=2*dg*lr_H(2*dg*inv_ell) to the module (lr_rate calls it) so d_eff itself is testable; also lr_psi/lr_width (private) so M3 is one replacement.
+4. PLIC offset: bisection on the sub-sample count (50 iterations), plane offset taken as the upper bracket.
+5. C: velocities of the fit are the frame-corrected Cartesian face components; the limiter u_max is therefore the largest single component, as specified. Acceptance (3D primary) FAILS for final and raw values; see C table. Driver checks that pass: C0 (div, potential values, G quadrature), C1 (fit of model-generated faces recovers U, trLambda to 1e-14), dimension check (3e-16).
+6. Mutation caught-criterion of the spec is vacuous here because the clean run already violates the acceptance limits; extra columns (raw errors, C1 consistency on model-generated faces, driver B with the mutated module) are given. Not caught by C1: M5b, M5c, M7 (C1 uses the same lr_un/stencil); M5b, M5c are caught by driver B (div); M7 is caught by neither C1 nor driver B, and in the sphere test it only shifts the errors (final 3D e_U 0.55/0.50/0.48 vs clean 0.50/0.49/0.45).
+7. Extra mutation M8: 3D tangential factor 1/(1+kappa*eta) instead of 1/(1+kappa*eta/2).
+8. B control: tex quotes 12/20/30 % at R=20/10/5 as |u_n(2D form)-u_n(3D)|/|u_n(3D)|; reproduced (0.124/0.203/0.297). Relative to |du_n/deta| (spec wording) the max over eta<=2.5 is 0.21/0.36/0.62. Concave control at R=5 is singular (1+kappa*eta=0 at eta=2.5).
+=== Diagnostic round 2
+Rows: icoord (0 fixed projection frame, 1 osculating sphere/circle) x ilim (0 u_max, a<=u_max/r_max; 1 divided by m at the samples; 2 none)
+Entries per R=3,5,8: max e_U, max e_a (final), #fallback, #cells with limiter active (of the processed cells)
+--- 3D primary, stream along axis
+ icoord=0 ilim=0 |  0.502  0.739    0  149 |  0.492  0.668    0  403 |  0.447  0.615    0 1059 |  score(max err/limit)=   8.94
+ icoord=0 ilim=1 |  0.417  0.492    0    7 |  0.213  0.460    0   23 |  0.123  0.445    0  138 |  score(max err/limit)=   3.71
+ icoord=0 ilim=2 |  0.417  0.271    0    0 |  0.213  0.169    0    0 |  0.126  0.102    0    0 |  score(max err/limit)=   2.52
+ icoord=1 ilim=0 |  0.528  0.702    0  143 |  0.460  0.624    0  391 |  0.420  0.615    0 1054 |  score(max err/limit)=   8.41
+ icoord=1 ilim=1 |  0.174  0.419    0   19 |  0.094  0.390    0   20 |  0.044  0.453    0   36 |  score(max err/limit)=   3.77
+ icoord=1 ilim=2 |  0.174  0.065    0    0 |  0.094  0.039    0    0 |  0.044  0.031    0    0 |  score(max err/limit)=   1.05
+--- 2D primary, stream along axis
+ icoord=0 ilim=0 |  0.868  0.687    0   20 |  0.752  0.610    0   36 |  0.648  0.505    0   58 |  score(max err/limit)=  12.96
+ icoord=0 ilim=1 |  0.247  0.385    0    1 |  0.151  0.364    0    4 |  0.098  0.286    0   22 |  score(max err/limit)=   2.57
+ icoord=0 ilim=2 |  0.247  0.283    0    0 |  0.151  0.310    0    0 |  0.098  0.182    0    0 |  score(max err/limit)=   2.07
+ icoord=1 ilim=0 |  0.868  0.590    0   18 |  0.752  0.530    0   35 |  0.648  0.505    0   58 |  score(max err/limit)=  12.96
+ icoord=1 ilim=1 |  0.040  0.194    0    1 |  0.032  0.236    0    1 |  0.074  0.294    0   10 |  score(max err/limit)=   2.45
+ icoord=1 ilim=2 |  0.040  0.050    0    0 |  0.032  0.039    0    0 |  0.013  0.023    0    0 |  score(max err/limit)=   0.36
+check: var(icoord=0,ilim=0) reproduces lr_fit (max |dU|,|da*dx|,|dnfit|, ok flag) over all cells above:
+ 3D max diff =   0.00E+00
+ 2D max diff =   0.00E+00
+=== Best combination per dim (score = max over R of err/limit; 3D limits used for 2D as a yardstick)
+3D best: icoord=1 ilim=2 score=  1.05
+ cols: nint nskip nfb nfit(min,mean) | final e_U e_a | raw e_U e_a | Usvec err | theta of worst e_U, e_a (deg)
+ primary
+  R= 3.0   172    14     0  187  203.7 | 1.74E-01 6.48E-02 | 1.74E-01 6.48E-02 | 1.74E-01 | 100.5 153.1
+  R= 5.0   476    53     0  123  154.8 | 9.42E-02 3.95E-02 | 9.42E-02 3.95E-02 | 9.43E-02 |  96.6 147.6
+  R= 8.0  1206   116     0  103  128.6 | 4.36E-02 3.09E-02 | 4.36E-02 3.09E-02 | 4.36E-02 |  87.4  94.3
+ secondary (jet)
+  R= 3.0   172    14     0  187  203.7 | 9.83E-01 6.26E-01 | 9.83E-01 6.34E-01 | 9.83E-01 |  83.7 173.1
+  R= 5.0   476    53     0  123  154.8 | 9.33E-01 6.48E-01 | 9.33E-01 6.48E-01 | 9.33E-01 |  86.2 176.1
+  R= 8.0  1206   116     0  103  128.6 | 9.19E-01 6.56E-01 | 9.19E-01 6.56E-01 | 9.19E-01 |  94.6 177.6
+ primary, tilted axis
+  R= 3.0   172    14     0  187  203.7 | 1.67E-01 5.57E-02 | 1.67E-01 6.57E-02 | 1.67E-01 |  72.8 154.6
+  R= 5.0   476    53     0  123  154.8 | 9.48E-02 4.68E-02 | 9.48E-02 4.68E-02 | 9.48E-02 |  90.5 128.4
+  R= 8.0  1206   116     0  103  128.6 | 4.86E-02 2.72E-02 | 4.86E-02 3.28E-02 | 4.86E-02 |  86.8 112.4
+2D best: icoord=1 ilim=2 score=  0.36
+ cols: nint nskip nfb nfit(min,mean) | final e_U e_a | raw e_U e_a | Usvec err | theta of worst e_U, e_a (deg)
+ primary
+  R= 3.0    24     1     0   21   22.9 | 4.03E-02 5.02E-02 | 4.03E-02 6.55E-02 | 4.03E-02 | 120.8 141.8
+  R= 5.0    40     1     0   14   19.8 | 3.25E-02 3.93E-02 | 3.25E-02 3.93E-02 | 3.25E-02 | 112.5 148.6
+  R= 8.0    64     1     0   14   17.9 | 1.28E-02 2.29E-02 | 1.28E-02 3.11E-02 | 1.28E-02 | 123.4 127.5
+ secondary (jet)
+  R= 3.0    24     1     0   21   22.9 | 1.33E+00 7.46E-01 | 1.33E+00 7.58E-01 | 1.33E+00 |  84.2 177.3
+  R= 5.0    40     1     0   14   19.8 | 1.31E+00 7.19E-01 | 1.31E+00 7.19E-01 | 1.31E+00 |  86.6 178.4
+  R= 8.0    64     1     0   14   17.9 | 1.30E+00 6.97E-01 | 1.30E+00 6.97E-01 | 1.30E+00 |  87.9 179.0
+ primary, tilted axis
+  R= 3.0    24     1     0   21   22.9 | 4.96E-02 6.95E-02 | 4.96E-02 6.95E-02 | 4.96E-02 | 102.2 115.3
+  R= 5.0    40     1     0   14   19.8 | 3.41E-02 4.13E-02 | 3.41E-02 4.13E-02 | 3.41E-02 |  85.9 101.7
+  R= 8.0    64     1     0   14   17.9 | 1.53E-02 2.63E-02 | 1.53E-02 2.97E-02 | 1.53E-02 |  96.9 100.3
+=== C2: nfit vs brute-force count over all faces of the box (both cells pure gas, 0<eta<=2.5, |r_t|<=2.5), icoord=0 definitions
+    stencil  dim  R   cells  #mismatch  max|nfit-nbrute|
+  +-3 (clean)  3D R=  3.0    158       35         7
+  +-3 (clean)  3D R=  5.0    423       92         6
+  +-3 (clean)  3D R=  8.0   1090      283         6
+  +-3 (clean)  2D R=  3.0     23        5         2
+  +-3 (clean)  2D R=  5.0     39        6         2
+  +-3 (clean)  2D R=  8.0     63       10         2
+  +-2 (M7)     3D R=  3.0    158      158        70
+  +-2 (M7)     3D R=  5.0    423      423        66
+  +-2 (M7)     3D R=  8.0   1090     1090        65
+  +-2 (M7)     2D R=  3.0     23       23        12
+  +-2 (M7)     2D R=  5.0     39       39        10
+  +-2 (M7)     2D R=  8.0     63       63        11
+C2 note: the clean mismatches are stencil truncation. With the stencil widened to +-4 (scratch run, same driver) the mismatch is 0 for all dims and R. Missing faces on the clean stencil: up to 7 (3D) and 2 (2D) per cell, in 22-26 % (3D) and 17-22 % (2D) of the cells. M7 (+-2) mismatches in every cell (up to 70 faces).
+Diagnostic notes: var(icoord=0,ilim=0) reproduces lr_fit exactly (0 difference, all cells). icoord=1 changes the sample set (window on the surface coordinate), nfit min/mean 187/204, 123/155, 103/129 (3D R=3,5,8) vs 102/114, 87/104, 72/98 for icoord=0. Variants live in heat_rate_tools_var.f90 (module heat_rate_tools_var, lr_fit_var); driver test_fit_diag.f90; make target diag.

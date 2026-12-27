@@ -1,0 +1,19 @@
+\section{Conclusions}\label{sec_conclusions}
+The relaxation step of a compressible liquid--gas model with phase change was derived from the maximum of the mixture entropy, for an arbitrary equation of state of the liquid and a gas made of the vapor and a noncondensable component.
+The transfers of volume, heat and mass are treated in one system. A leading set of them may be instantaneous and the others finite, and the step reduces to the instantaneous relaxation and to the sequential finite-rate steps in the respective limits.
+
+\begin{itemize}
+\item \emph{Local step.} In the single-cell tests no completed step decreases the entropy, over steps from a small fraction to $10^3$ relaxation times, and mass and energy are conserved to rounding. Repeated steps converge to the solution of the relaxation equations.
+\item \emph{Coupling with the neighbours.} Conduction and vapor diffusion across the faces of an interfacial cell act inside the same step. A cell that holds little of a phase then takes its state from its neighbours, and the rates of the interfacial cells need neither a sub-cell reactor nor
+a global solve.
+\item \emph{Rates.} The rates follow from the interface geometry when the gas layer is resolved, and from a laminar layer whose thickness is computed from the surrounding flow when it is not. With the L\'ev\^eque profile the flux of the layer model is within $2\,\%$ of the similarity
+solutions for any ratio of cell size to layer thickness. The balance at the interface plane can be solved without linearization, which is needed when the gas is much hotter than the liquid.
+\item \emph{Convection next to the interface.} On a mesh that does not resolve the layer, the rate alone is not sufficient: the gas next to the interface is too slow, and the face values and the conduction between the cells do not follow the profile of the layer. Correcting the three
+with one value per mesh edge and the same profile keeps a uniform gas uniform and conserves vapor and energy.
+\item \emph{Validation.} The interface of the Stefan problem agrees with the reference that includes the inertia of the liquid, and the lifetime of a drop evaporating in still air within $0.6\,\%$ with the model that uses the gas density of the equation of state; against the constant-density model
+of the literature the drop is 2.5 to $7.7\,\%$ late. For an evaporating drop in a stream, 10 cells per diameter give the Sherwood number within $4\,\%$ of that with 25 cells at $\mathrm{Re}=100$ and $1000$.
+\end{itemize}
+
+The method has limits. The layer model is laminar and attached, and it is tested up to $\mathrm{Re}=1000$; at $\mathrm{Re}=10^4$ only one mesh was computed. When the resolved rate is used on a mesh that does not resolve the layer, the exchange is too low.
+The mechanical transfer remains local and instantaneous. The area of the interface planes of a receding drop is 13 to $20\,\%$ too small, which affects every conductance. The evaporation behind a shock was computed in two dimensions only, as a comparison of models without a reference; in a first three-dimensional run the correction of the convection produced small negative vapor mass fractions, which is not resolved (Section~\ref{sec_gf_small}).
+Strong evaporation, condensation in the flow, conduction in the liquid at a moving interface and evaporation behind a shock have not been validated; the cases for them are listed in Section~\ref{sec_val_planned}.

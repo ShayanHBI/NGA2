@@ -1,0 +1,29 @@
+similarity: planar F''(0)=1.232588 g=0.481471 | plate F''(0)=0.332059 g=0.285028
+check 1: 20 random cut faces (from 384), max |psi flux - quadrature| = 6.34e-13, max relative = 5.15e-13
+check 1: largest |div| of the exact fluxes over region cells, all geometries = 1.78e-15
+check 2: S, exact velocity, resolved, weno; flux error [%] (mean over offsets), H=8 lam
+   r=0.2   A=0   H=19 S-front +0.369 (offsets +0.315..+0.470)  S-side +0.371 (offsets +0.317..+0.472)
+   r=0.2   A=30  H=19 S-front -1.780 (offsets -4.129..+0.573)  S-side -1.633 (offsets -4.069..+0.742)
+   r=0.1   A=0   H=39 S-front +0.097 (offsets +0.090..+0.111)  S-side +0.099 (offsets +0.092..+0.113)
+   r=0.1   A=30  H=39 S-front -1.290 (offsets -3.687..+1.111)  S-side -1.255 (offsets -3.722..+1.092)
+   r=0.05  A=0   H=77 S-front +0.017 (offsets +0.016..+0.019)  S-side +0.018 (offsets +0.017..+0.019)
+   r=0.05  A=30  H=77 S-front -1.206 (offsets -3.610..+1.201)  S-side -1.206 (offsets -3.677..+1.140)
+check 3: S, A=0, b=0, weno: flux/exact per interfacial cell, window s in [-2.5,7.5]: mean, max-min, std
+   r=0.66 offset=0.126 NS conv in 471 its; Leveque 0.7369 3.48e-03 9.74e-04 | exponential 0.7618 3.75e-03 1.05e-03 |
+   r=0.66 offset=0.501 NS conv in 62 its; Leveque 0.8744 2.01e-03 5.71e-04 | exponential 0.8870 2.08e-03 5.90e-04 |
+   r=1.8  offset=0.126 NS conv in 107 its; Leveque 0.4011 1.11e-03 3.70e-04 | exponential 0.4259 1.09e-03 3.66e-04 |
+   r=1.8  offset=0.501 NS conv in 192 its; Leveque 0.5109 8.77e-04 2.95e-04 | exponential 0.5349 9.79e-04 3.31e-04 |
+   r=5.3  offset=0.126 NS conv in 134 its; Leveque 0.1692 1.45e-04 5.12e-05 | exponential 0.1719 1.30e-04 4.57e-05 |
+   r=5.3  offset=0.501 NS conv in 54 its; Leveque 0.2071 9.58e-05 2.97e-05 | exponential 0.2131 1.00e-04 3.09e-05 |
+check 4: |plane flux - net inflow through the region boundary|/plane flux
+   S r=0.66 A=30: max over 102 solves = 1.04e-14; NS its [(0.0, 170, ''), (0.25, 1190, '')]; energy non-converged 0
+   S r=5.3 A=75: max over 102 solves = 2.59e-13; NS its [(0.0, 49361, ''), (0.25, 194, '')]; energy non-converged 0
+   P r=1.8 A=45: max over 102 solves = 1.38e-13; NS its [(0.0, 124, ''), (0.25, 211, '')]; energy non-converged 0
+   P r=5.3 A=5: max over 102 solves = 8.21e-13; NS its [(0.0, 2238, ''), (0.25, 112, '')]; energy non-converged 0
+extra: NS with b=1, tangential speed over exact (interfacial, layer 1, layer 2), A=0 and 30
+   S r=0.66 | A=0 S-front 1.000 0.995 0.998 | A=0 S-side 1.000 0.993 0.996 | A=30 S-front 1.000 1.023 1.001 | A=30 S-side 1.000 0.993 0.999
+   S r=1.8 | A=0 S-front 1.000 0.997 1.001 | A=0 S-side 1.000 0.996 1.000 | A=30 S-front 1.000 1.023 0.990 | A=30 S-side 1.000 1.012 1.016
+   S r=5.3 | A=0 S-front 1.000 1.000 1.000 | A=0 S-side 1.000 1.000 1.000 | A=30 S-front 1.000 1.012 0.989 | A=30 S-side 1.000 1.019 1.018
+   P r=0.66 | A=0 P 1.000 0.996 0.984 | A=30 P 1.000 0.947 0.954
+   P r=1.8 | A=0 P 1.000 0.982 0.996 | A=30 P 1.000 0.987 0.993
+   P r=5.3 | A=0 P 1.000 0.997 0.999 | A=30 P 1.000 0.997 0.998

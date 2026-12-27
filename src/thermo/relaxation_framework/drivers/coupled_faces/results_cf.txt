@@ -1,0 +1,60 @@
+RESULTS cf (SPEC_CF.md).  Raw program output (full tables, 48 KB) in
+/private/tmp/claude-501/s/148261005707/scratchpad/cf_build/out_{units,net,eos,faults}.txt
+Run times (foreground): units 3 s, net 93 s, eos (full, 240000 draws x 2 scalings) 4 s, faults 5 x (units+net quick+eos quick) 33 s.
+Stray .mod check (find ~/Repositories/NGA2/src -name '*.mod' -newer <exe>): empty.
+
+===== V0 (EOS entries), 24000 states: 23661 in scope (19996 mid, 1665 gas-minor, 2000 liquid-minor), 339 out of scope, 0 class/EOS failures
+ (i)   K^B vs central FD (general p_I)        max rel 4.8e-9   (<1e-5)  pass
+ (ii)  column/row relation T-(B_g-B_l)        0.0 (structural: K^B transcribed with the relation built in; not an independent check)  pass
+ (iii) S^B_TT vs S_T 2.1e-12, vs class KT 2.1e-12 (<1e-10)  pass;  S^B entries vs cf_SB_entries 1.8e-11
+ (iv)  1/Cp <= S_BB <= 1/Cv                   0 violations of 2*23661 (1e-12 relative slack)  pass
+===== V1(a) isolated cell VF=0.5, p=1e5, T_l=300, T_g=350, Y_v=0.02, r_B=0, I={M}, F={T}: CF vs class apply, dt=1
+ dt/tau_T^V   1e-2     1e0      1e2      1e4      1e8
+ max rel diff 1.1e-16  4.9e-16  2.3e-15  1.0e-15  3.0e-15      ierr 0/0, dT_l 0      pass (<1e-12)
+===== V1(b) cf_fixedV_step vs exact 2x2 (real(16)), 1e5 cases, class scaling |F_k| per row
+ s=max((rT+rBl)dt/Cl,(rT+rBg)dt/Cg)  cases  nonfin  err>1e-6  max|Tk(dt)-ex|/range  max|<Tk>-ex|/range  max C|dT|/(|dUT|+|dUB|)
+ s<1e4            8688     0      0       1.7e-9     4.3e-9    1.7e-8
+ 1e4..1e8        15233     0      3       9.2e-7     4.0e-6    1.5e-6
+ 1e8..1e12       26022     0   7438       3.5e-2     2.8e-2    4.7e-2
+ 1e12..1e14      14400     0  10546       2.9        2.8e1     1.6
+ 1e14..1e16      13685     1  11030       overflow   overflow  4.9e1
+ 1e16..1e18      11236    58   9532       overflow   overflow  1.1e4
+ >=1e18          10736  2390   7105       overflow   overflow  8.2e5
+ non-finite total 2449 of 1e5.   VERDICT: FAIL as specified (<=1e-10, all finite); fails already for s>=1e4.
+ Diagnostic uniform max|F| scaling (cf_uscale, not the class): s<1e4 2.8e-12, 1e4..1e8 2.5e-8, 1e8..1e12 2.8e-4, 1e12..1e14 3.1e-2, 1e14.. 53 and up; 2105 non-finite. Also FAIL.
+ Cause: scaling-and-squaring rounding grows ~eps*s (expm copied verbatim from the class); spec range s up to 1e22 exceeds the stiffness range of the tex (<=1e14).
+
+===== V2 networks (M5 = thermal_rate.tex sec_tr_heat; CF = same faces/caps/owners, part A -> cf_fixedV_step; CF-0 = receiver weight exp(-(R_T+r_B)dt/C))
+ T1 aligned slab: max |CF-M5| 0.067 % (a=0.9,N=2,D=0.1: M5 -0.046, CF 0.021); e.g. a=0.5 N=2,4,8 D=1e-3: M5=CF=-1.746,-0.444,-0.118 %; far-end dev <=5e-11
+ T2 tilted slab 1:2: max |CF-M5| of offset means 0.068 %
+ T3 gas-minor: M5=CF=CF-0 to 3 decimals, 0 range violations, 0 DIV, max|CF-M5| 0.000 %;  liquid-minor: max |CF-M5| 0.009 %, 0 violations, 0 DIV
+ T5 energy (81 runs, up to 6.4e5 steps): CF 4.3e-13 pass (<=1e-12); CF-0 4.3e-13; M5 3.5e-12 FAIL of the 1e-12 limit (accumulates ~5e-18/step; same as s3 M4)
+ T4 random periodic networks, 20 seeds, one step, face diffusion number up to 1e5, dt/tau_T^V >= 1e8; bound = range of start T of both phases in the cell and cells within two faces
+   dim=2 (64^2): 114797 cell-phases:  M5 0 viol, energy 5.1e-18 | CF 25 viol (15/20 seeds) max excess 2.4e-2, 3.6e-18 | CF-0 0 | CFu 25 (same) | CF0u 0
+   dim=3 (24^3): 386709 cell-phases:  M5 0 viol | CF 20 viol (14/20 seeds) max excess 1.3e-2, 1.9e-18 | CF-0 0 | CFu 20 | CF0u 0
+   T4 energy (M5, CF, CF-0 <=1e-12) pass;  T4 CF bounds (0 violations) FAIL (CF, CFu); CF-0 and M5 pass.
+
+===== V3 small gas volume (p=1e5, T_l=T_g=300, Y_v=0.02, T^B_l=300, T^B_g=350, r_Bl dt/Cvl=1e-2, dt=1; x_g=r_Bg dt/C_vg, y=dt/tau_T^V, 60 cases a_gas 1e-1..1e-5)
+ reference = explicit sub-steps with M held; |ref(1e4)-ref(1e5)| max 8.3e-4 K; energy err CF <=3.5e-16, |pl-pg|/p <=4.5e-12
+ class scaling: max |CF-ref| 29 K, max excess CF 4.0 K; FV+M max |dev| 6.5e6 K (a=1e-3,1e-4,1e-5 at x=1e4,y=1e4); CF ierr=5 in 2 cases (a=1e-2, 1e-4 at x_g=1e4,y=1e4); cf_metzler false in 56 of 60
+ uniform scaling: CF ierr 0, max |CF-ref| 4.3 K (a=1e-2? rows x_g=1e2,1e4 at y=1e4; others <=0.75 K, mostly <=0.12 K), max excess CF 0.12 K; FV+M max dev 40 K, 24 K excess
+ Small a_gas<=1e-4 (uniform scaling): CF deviation ~5e-3 K, FV+M 4.5-4.7 K  -> CF much closer to the reference than FV+M for a small gas volume
+ Cause of the class-scaling failures: F_T ~ 1e-14 (EOS round-off at T_l=T_g) makes the per-row |F_k| scaling blow up the augmented matrix norm (>1e18).
+
+===== V4 random states with random faces (r_Bk dt/C_vk 10^U(-2,4), T^B_k U(280,400))
+ (a) V1a state, 20000 draws  class scaling: ierr CF 0 / M5 0, energy CF 8.1e-14 M5 6.1e-14, cf_metzler true 0.689; excess>1e-3 K: CF 2467 (max 5.2 K) M5 4343 (max 20.2 K); CF excess with metz false 1111
+     cap-consistent subset (x_l alpha_l<=1, x_g alpha_g<=1) 2914 states: ierr CF 0 M5 0, excess CF 8 (3.9 K) M5 8 (3.3 K)
+     uniform scaling: energy CF 1.5e-14, excess CF 2476 (5.4 K) M5 4409 (20.2 K); subset 3012 states excess CF 5 (1.6 K) M5 5 (1.4 K)
+ (b) 240000 random states: class scaling in scope 209298 (30702 out of scope): ierr=5 CF 4776 (+1 ierr=3), M5 0; energy CF 4.8e-13 M5 1.3e-13; metz true 0.596
+     excess>1e-3 K: CF 16206 (max 1.1e2 K) M5 34836 (max 3.1e4 K); subset 32885 states: ierr/=0 CF 74 M5 0, excess CF 179 (max 42 K) M5 315 (max 6.2e3 K)
+     uniform scaling: in scope 209046; ierr=5 CF 5078, M5 0; energy CF 3.5e-13 M5 2.8e-13; excess CF 16302 (max 1.3e2 K) M5 35334 (3.3e4 K); subset 32270: ierr/=0 CF 93 M5 0, excess CF 194 (62 K) M5 344 (3.7e3 K)
+ Failure mode (ierr=5): frozen-K volume update dV=-K_{M,F}dx/K_MM overshoots when a face heat greatly exceeds the compressibility budget (e.g. liquid receiving 3e8 J, x_l=2.3, dV=0.22 -> VF>1); not scaling-related.
+
+===== Planted faults (F1 S^B=K^B_FF; F2 sign of K_{M,Bg}; F3 neighbours use T_k(dt) not <T_k>; F4 T^B unweighted mean; F5 sign of -dQ for neighbours)
+ fault run (units + net quick + eos quick)         caught by
+ F1  V0(iii) F (S^B_TT 1e-1-class), V1(a) 5.4e-5 F, V4 (energy ok, metz fraction 1.00 instead of 0.69), V3 differs (CF vs ref 36 K vs 29 K)
+ F2  V0(i) F, V0(ii) F, V0(iv) F; V4 ierr=5 576/1464 vs 0/462 (changed), V3 excess 9.4 K vs 4.0 K; V1(a) pass (r_B=0), V2 pass
+ F3  V2-T5 energy of CF F (M5 pass), V2-T4 energy F; V0, V1a pass
+ F4  V2-T4 energy F; T5 pass; V0, V1a pass
+ F5  V2-T5 energy of CF F and M5 F, V2-T4 energy F; V0, V1a pass
+ V1(b) and V2-T4 CF bounds fail independent of the fault (baseline failures) so they discriminate nothing.

@@ -1,0 +1,62 @@
+\section{Convection next to the interface}\label{sec_gf}
+The modeled conductances of Sections~\ref{sec_thermal_rate} and~\ref{sec_chemical_rate} describe the exchange between the interface and the gas of the cell. The heat and the vapor must also be carried to and from that cell by the flow. On a mesh that does
+not resolve the layer this supply has two errors. The gas next to the interface is too slow, because its velocity is that of a mixed cell or is slowed over the first cells. The convected face values are too high on faces oblique to the interface, because the profile of the layer is not
+linear across a cell. The errors have opposite signs and can hide each other. The conduction between the cells of the layer has the second error as well. This section corrects them in the gas of the interfacial cells and their neighbours. Mass, momentum and volume fraction of the flow solver are not changed.
+
+\subsection{Corrected mass flux}\label{sec_gf_flux}
+\paragraph{Condition}
+Let $\dot{M}_f$ be the gas mass flux of the flow solver through the face $f$ and $\dot{M}_f^{\mathrm{c}}$ the corrected one, which only carries heat and vapor. If the gas is uniform, every face value is equal, and the gas stays uniform if and only if
+\begin{equation}\label{gf_div}
+\sum_{f}\pm\bigl(\dot{M}_f^{\mathrm{c}}-\dot{M}_f\bigr)=0\qquad\text{in every cell},
+\end{equation}
+the sum running over the faces of the cell with the sign of the outward flux. \reslab{derived} A correction confined to the faces of the interfacial cells violates \eqref{gf_div} in their neighbours. Convecting the missing flux relative to a reference value moves the error from one of the two cells to the other and does not remove it. \reslab{derived}
+
+\paragraph{One value per edge}
+Condition \eqref{gf_div} holds identically if the correction is the circulation of one value per edge $e$ of the mesh, because each edge enters two faces of a cell with opposite signs:
+\begin{equation}\label{gf_Mc}
+\dot{M}_f^{\mathrm{c}}=\dot{M}_f+\rho_g\sum_{e\in\partial f}\pm\,\varsigma_e\bigl(\dot{V}_e^{\mathrm{mod}}-\dot{V}_e\bigr).
+\end{equation}
+Here $\dot{V}_e$ is the volume of gas that the solver moves per unit time, relative to the liquid, through the strip that hangs from the edge along the interface normal down to the liquid. $\dot{V}_e^{\mathrm{mod}}$ is the same volume flux in the model flow, the laminar velocity \eqref{tr_lam} of the
+least-squares fit. The factor $\varsigma_e$ is 1 up to the height $2\Delta x$ and falls linearly to 0 at $4\Delta x$, so that the correction ends outside the layer. These two heights are a choice.
+
+\paragraph{The flux through the strip}
+In each cell let the gas velocity relative to the liquid vary linearly along each axis between the values of the two opposite faces. Give each node of the mesh one normal, a weighted mean over the interfacial cells near it. The strips of the edges that meet at a node then share the line through that node, and a face closes a volume with the strips of its
+edges whose lower end lies in the liquid. By the divergence theorem the sum of $\pm\dot{V}_e$ over the edges of a face is the volume flux of the solver through that face, less the divergence of the gas flow in the volume below it. \reslab{derived} The slow flow of the solver therefore cancels in \eqref{gf_Mc} below the height $2\Delta x$, whatever its profile is,
+and the flow of the model remains. The evaluation is local, and the curvature of the interface causes no error. Expansion and the outflow of vapor are directed along the normal, do not cross the strips, and stay in $\dot{M}_f$. \reslab{derived for a plane; on a curved interface the tilt between neighbouring normals is neglected}
+
+\subsection{Convected values}\label{sec_gf_value}
+Let $y$ be $Y_v-Y_v^I$ or $T-T_I$ in the gas, $y_U$ its value in the cell the gas comes from, and $\langle\vartheta\rangle_U$ and $\langle\vartheta\rangle_f$ the means of the layer profile \eqref{tr_profile} over the gas of that cell and over the gas part of the face, the latter weighted with the speed of the model flow. The face value
+\begin{equation}\label{gf_yf}
+y_f=y_U\,\frac{\langle\vartheta\rangle_f}{\langle\vartheta\rangle_U}
+\end{equation}
+is the exact one if the profile and its thickness are exact. With the thickness of the fit it can leave the range of the gas: a cell whose outflow faces lie below its mean gives away less than its own value and rises, and nothing in \eqref{gf_yf} knows the value of the outer gas. The thickness is therefore taken from the solution. With $y_s$ the mean of the gas between the heights $2.5\Delta x$ and
+$3.5\Delta x$ near the cell and $\langle\vartheta\rangle_s$ the profile at the heights of these samples, the thickness $\ell_U$ of the cell is the solution of
+\begin{equation}\label{gf_ell}
+\frac{\langle\vartheta\rangle_U(\ell_U)}{\langle\vartheta\rangle_s(\ell_U)}=\frac{y_U}{y_s}\qquad\text{for }0<\frac{y_U}{y_s}<1 .
+\end{equation}
+If $y_U$ is not between the value of the plane and $y_s$, there is no layer to describe and $y_f=y_U$; both cases join continuously. Since $y_s$ is a mean of cell values, no face value exceeds the largest value in the gas, and a cell at an extremum gives away its own value, so that the extremum cannot grow. \reslab{derived} This holds without a limiter. It does not cover the faces further out, which keep the
+values of the flow solver.
+
+\subsection{Conduction between the cells of the layer}\label{sec_gf_cond}
+The conduction across a gas face between two cells of the layer is computed so far from the difference of the cell values over their distance, a straight line. The convected values follow the curved profile, so
+the two are not consistent. For the profile \eqref{tr_profile} the flux per unit gas area through the face $f$ with normal $\bm{e}_f$, between the cells $i$ and $j$ on its lower and upper side, is $-k_g$ times
+\begin{equation}\label{gf_K}
+G_f\,(y_j-y_i),\qquad
+G_f=\frac{(\bm{n}\cdot\bm{e}_f)\,\langle\vartheta'\rangle_f}{\ell_f\,\bigl(\langle\vartheta\rangle_j-\langle\vartheta\rangle_i\bigr)},\qquad \vartheta'(x)=e^{-c_\vartheta x^3},
+\end{equation}
+with $\langle\vartheta'\rangle_f$ the mean of $\vartheta'$ over the gas part of the face and $\ell_f$ the mean of the thicknesses of the two cells. $G_f$ takes the place of the inverse distance of the two cells; for the vapor, $\rho_gD_v$ and $\ell_v$ take the place of $k_g$ and $\ell$.
+It is exact for the profile, returns the inverse distance for a thick layer in pure cells, and is the same seen from both cells, so heat and vapor are conserved. \reslab{derived}
+Between two cells with a plane, $G_f$ is the mean of the values of the two planes. If it is negative, or if $|\langle\vartheta\rangle_j-\langle\vartheta\rangle_i|<10^{-6}$, the inverse distance is kept.
+On the faces of the interfacial cells $G_f$ enters the face conductance of the coupled step before its caps (Sections~\ref{sec_cf_faces} and~\ref{sec_vf_faces}); between two pure cells the difference to the flux of the flow solver is added explicitly.
+
+\subsection{Cells with little gas}\label{sec_gf_small}
+An interfacial cell can pass more gas in a time step than it holds. With its start value it would then give away more vapor than it has. A cell for which the outflow of the step, with each face weighted by the larger of 1 and its amplification in \eqref{gf_yf} and \eqref{gf_ell}, exceeds the gas mass at the start or at the end of the step takes the value at the end of the step instead, on all its outflow faces:
+\begin{equation}\label{gf_end}
+\bar{Y}_i=\frac{m_{v,i}^{\mathrm{r}}+\Delta t\sum_{\mathrm{in}}\dot{M}_f^{\mathrm{c}}\,Y_f}{m_i+\Delta t\sum_{\mathrm{out}}\dot{M}_f^{\mathrm{c}}} .
+\end{equation}
+$m_i$ is the gas mass of the cell after the flow step and $m_{v,i}^{\mathrm{r}}$ its vapor mass without the convection through the corrected faces. If all gas faces of the cell are corrected, $\bar{Y}_i$ is a mean of the start value and the inflowing values with weights that sum to one, for any gas mass. The temperature follows from the same balance for the energy, the faces carrying enthalpy.
+Cells that feed each other are solved by repeated evaluation, which is exact after as many passes as the chain has cells. \reslab{derived}
+
+\subsection{Update}\label{sec_gf_update}
+The correction follows the flow step and precedes the coupled step of Section~\ref{sec_vf_C}. The convection of the solver through the corrected faces is taken back, and $\dot{M}_f^{\mathrm{c}}Y_f$ and $\dot{M}_f^{\mathrm{c}}h_f$ are applied instead, with $h_f$ the enthalpy of the gas at the face values. One value per face is given by one cell and received by the other, so vapor and energy are conserved. The kinetic energy carried by the
+difference of the mass fluxes is neglected. \reslab{derived; assumption: low Mach number of the gas next to the interface}

@@ -1,0 +1,304 @@
+\section{Validation}\label{sec_validation}
+% STATUS 2026-12-24 (session 29): new section, replaces the former validation subsection of thermal_rate.tex. Results on disk on 2026-12-24.
+% Rule (user): the conventional reference is always shown; a modified reference comes on top of it, never in its place. No results of the heat-flux note.
+% Figures: examples/stefan/plot_stefan.py, examples/drop_vap/plot_d2.py, examples/gas_over_liq_drop/plot_still.py and plot_Sh.py (copied to figures/).
+Four problems are computed with the flow solver NGA2, with every interfacial cell relaxed as a whole cell: a drop heated in
+still gas (conduction in both phases, no phase change), the Stefan problem (phase change limited by conduction in pure
+vapor), a drop that evaporates completely in air (heat and vapor diffusion together), and drops in a gas stream without and
+with evaporation (forced convection, resolved and modeled layers). The mechanical transfer is instantaneous. Heat and mass
+are exchanged in the coupled step of Sections~\ref{sec_cf} and~\ref{sec_vf}, with the conductances of
+Sections~\ref{sec_thermal_rate} and~\ref{sec_chemical_rate} and one sub-step. In the runs with evaporation, the receiver of
+a face between two interfacial cells enters with the state that its own step gives when the faces to other interfacial cells
+are closed, instead of its start state. The runs without evaporation were made before this change. The modeled layers of these runs use the exponential
+profile \eqref{tr_exp} and the fit with $\Psi$, and the convection next to the interface is not corrected; the last paragraph of Section~\ref{sec_val_stream} repeats two of them with
+the profile \eqref{tr_profile}, the fit \eqref{tr_lam} and the correction of Section~\ref{sec_gf}.
+
+Every problem is compared with its conventional reference solution or correlation. Where the gas density of the runs departs
+from the assumption of that reference, a second reference with the density of the equation of state is added.
+
+\subsection{Drop in still gas}\label{sec_val_still}
+A liquid drop of diameter $D=1$~mm at 293.15~K is placed in air at $T_\infty=303.15$~K, without flow, gravity or phase
+change. One octant is computed in a cube of side $6.4D$. The conductances are the resolved ones \eqref{tr_resolved}. For a
+sphere at constant temperature in an unbounded gas, the Nusselt number is
+\begin{equation}\label{val_still}
+\mathrm{Nu}=2+\frac{1}{\sqrt{\pi t^*}},\qquad t^*=\frac{\alpha_g^{\mathrm{th}}t}{D^2},
+\end{equation}
+with $\alpha_g^{\mathrm{th}}$ the thermal diffusivity of the gas. The Nusselt number of the runs is formed with $T_\infty-T_s$,
+where $T_s$ is the area-weighted mean over the interfacial cells of the plane temperature \eqref{tr_TI}.
+
+Figure~\ref{fig_still} compares two meshes with \eqref{val_still}. Over $0.1\le t^*\le2$ the mean error is $-2.24\,\%$ at 10
+cells per diameter and $-0.16\,\%$ at 25. The Nusselt number oscillates about its mean as the interface changes its position
+in the cells. With the uncoupled heat step of Section~\ref{sec_tr_heat} the errors are $-2.56$ and $-0.48\,\%$, and at 10
+cells per diameter they grow as the time step is reduced: $-2.58$, $-2.81$ and $-2.92\,\%$ at $\Delta t=5$, $2.5$ and
+$1.25\times10^{-8}$~s over $0.8\le t^*\le1.5$, about $-3.0\,\%$ as $\Delta t\to0$. The part of the error that remains as
+$\Delta t\to0$ is not explained. \reslab{verified: runs \texttt{Re0\_cpd10\_res\_cf}, \texttt{Re0\_cpd25\_res\_cf},
+\texttt{Re0\_cpd10\_res\_imp}, \texttt{Re0\_cpd25\_res\_imp} and restarts}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_val_still.pdf}
+\caption{Drop in still gas: (a) Nusselt number and (b) its error against the exact solution \eqref{val_still}. Each marker is the
+mean of the run over one interval of a uniform division of $\log t^*$.}
+\label{fig_still}
+\end{figure}
+
+\subsection{Stefan problem}\label{sec_val_stefan}
+A wall at $T_w=T_{\mathrm{sat}}+5$~K heats a layer of pure vapor that lies between the wall and its liquid at
+saturation~\cite{Welch2000}. The liquid evaporates at the interface and is pushed away from the wall. The fluid has
+$\rho_l=200$ and $\rho_v=5$~kg/m$^3$, $c_{p,l}=400$ and $c_{p,v}=200$~J/(kg\,K), $k_g=1$~W/(m\,K), a latent heat
+$h_{lv}=10^4$~J/kg and $T_{\mathrm{sat}}=500$~K at $1.0135\times10^5$~Pa. The liquid does not conduct, and the accommodation
+coefficient is $1.999$, which removes the kinetic resistance. The domain is $1.2$~mm long, and the runs start from the exact
+solution at a layer thickness $x_I=0.4$~mm, at $t=0.826$~ms. The conventional reference is the exact solution at constant
+vapor density,
+\begin{equation}\label{val_stefan}
+x_I=2\lambda\sqrt{\alpha_v^{\mathrm{th}}t},\qquad
+\lambda e^{\lambda^2}\mathrm{erf}(\lambda)=\frac{c_{p,v}(T_w-T_{\mathrm{sat}})}{\sqrt{\pi}\,h_{lv}},
+\end{equation}
+with $\alpha_v^{\mathrm{th}}=k_g/(\rho_vc_{p,v})$ and $\lambda$ the constant that the second relation defines. The second
+reference is the one-dimensional numerical solution with $\rho_vT$ constant, the density of the ideal gas at the pressure of the
+problem. The third adds to the second the momentum of the liquid, which the first two leave out. The interface slows down as
+$t^{-1/2}$, so the liquid between the interface and the outlet, of length $L_l$ and velocity $u_l$, is decelerated, and the
+pressure $p_I$ at the interface lies below the outlet pressure $p_{\mathrm{out}}$. For an incompressible liquid,
+\begin{equation}\label{val_inertia}
+\rho_lL_l\frac{du_l}{dt}=p_I-p_{\mathrm{out}},\quad
+u_l=\frac{dx_I}{dt}-\frac{\dot{m}_I}{\rho_l},\quad
+T_I=T_{\mathrm{sat}}+\frac{dT_{\mathrm{sat}}}{dp}(p_I-p_{\mathrm{out}}),
+\end{equation}
+with $\dot{m}_I$ the evaporated mass flux, $T_I$ the temperature of the interface and
+$dT_{\mathrm{sat}}/dp=T_{\mathrm{sat}}(1/\rho_v-1/\rho_l)/h_{lv}=0.0097$~K/Pa. Equations \eqref{val_inertia} are solved together with
+the conduction in the vapor, from the start state of the runs. This reference uses no data of the runs.
+
+Figure~\ref{fig_stefan} shows the thickness of the layer, the heat given by the wall, the temperature of the vapor and the
+velocity of the interface. A run with 32 cells ends at $1.5$~ms and is not drawn. At 5~ms the thickness exceeds the constant-density solution by
+$0.51\,\%$ with 16 cells and $0.47\,\%$ with 128, and the solution with $\rho_vT$ constant by $0.31$ and $0.26\,\%$. This
+offset does not decrease with the mesh: at $1.5$~ms the thickness is above the second reference by $2.9$, $2.8$ and $2.7$~\textmu m
+with 16, 32 and 128 cells. It builds up in the first millisecond and then stays nearly constant. The third reference has a
+similar offset, $3.2$~\textmu m above the second at both $1.5$ and 5~ms, and the runs agree with it within $0.02\,\%$ (16 cells) and
+$0.06\,\%$ (128 cells) of the thickness at 5~ms.
+
+\paragraph{Origin of the offset}
+The offset from the second reference is thus mostly the inertia of the liquid. The lower pressure lowers the temperature of
+the interface and raises the heat flux. In the third reference the pressure falls within about $0.2$~ms of the start to $20$~Pa
+below the outlet pressure, which lowers $T_I$ by $0.19$~K, $4\,\%$ of the wall superheat, and then recovers. In the runs it
+falls by $16$~Pa at the same time. The rest is small and of opposite sign: the runs lie below the third reference, by at most
+$0.7$~\textmu m or $0.11\,\%$ of the thickness. It does not decrease with the mesh either ($0.35$, $0.42$ and
+$0.53$~\textmu m at $1.5$~ms with 16, 32 and 128 cells) and is not explained. The pressure is part of it: with $p_I$ taken from the run
+with 128 cells instead of \eqref{val_inertia}, the run lies above the solution, by $0.4$~\textmu m at $1.5$~ms and
+$0.9$~\textmu m at 5~ms. \reslab{verified: \texttt{chk\_inertia\_coupled.py} and, with $p_I$ of the run, \texttt{ref\_inertia.py}, in
+\texttt{drivers/stefan}}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_val_stefan.pdf}
+\caption{Stefan problem: (a) thickness of the vapor layer, (b) heat given by the wall per unit area, (c) temperature of the
+vapor at 5~ms against the distance from the wall, (d) velocity of the interface. Solid line: exact solution \eqref{val_stefan}
+at constant vapor density; dashed line: $\rho_vT$ constant; dotted line: $\rho_vT$ constant and the interface at
+$T_{\mathrm{sat}}(p_I)$, with the momentum of the liquid \eqref{val_inertia}.}
+\label{fig_stefan}
+\end{figure}
+
+\paragraph{Reach of the test}
+The gas is pure vapor and the liquid does not conduct, so the problem tests the conduction in the gas, the latent heat and the
+motion of the interface. It does not test the vapor diffusion or the coupling \eqref{cr_block} of the two rates. In the run with
+128 cells the coupled step returned a cell unchanged 496 times in $4.9\times10^5$ steps, in short bursts while the interface
+passed from one cell to the next.
+
+\subsection{Evaporating drop in still air}\label{sec_val_d2}
+A drop of initial diameter $d_0=300$~\textmu m evaporates completely in air at 573~K. The conventional reference is the transient
+one-dimensional model of Pathak and Raessi~\cite{Pathak2018}: conduction in the liquid and in the gas, diffusion of the vapor
+with the Stefan flow, and constant properties, the gas density included, in a gas sphere of finite radius $1.5d_0$. The fluid
+is chosen to shorten the life of the drop to about $0.2$~ms: density ratio $1.5$, latent heat 80~kJ/kg, Lewis number one,
+liquid conductivity $0.75$ times that of the gas. The drop starts at its wet-bulb temperature, 367.17~K, where the mass fraction
+of the vapor at the interface is $0.72$, so the Stefan flow is strong. One octant is computed, with the reference solution
+imposed at the outer boundary and as the start state at $2$~\textmu s, on one mesh with 37 cells per initial radius. The second
+reference is the same model with the gas density of the equation of state, $\rho_g(p,T,Y_v)$: the gas near the drop is lighter than
+the constant value, by a quarter at the interface.
+
+Figure~\ref{fig_d2} gives the square of the diameter, the interface temperature and the radial profiles, and
+Table~\ref{tab_d2} the times at which the drop reaches given sizes. Against the constant-density model the drop is
+late, by $7.7\,\%$ of the elapsed time at $(d/d_0)^2=0.7$ and by $2.5\,\%$ at $0.02$, and $(d/d_0)^2$ is higher by at most $0.021$. Against the model with the
+density of the equation of state the times agree within $0.6\,\%$ for $0.02\le(d/d_0)^2\le0.7$; earlier the run is ahead by up to
+$1.7\,\%$. The interface temperature stays within $0.3$~K of both references between 10 and
+200~\textmu s. No cell was returned unchanged.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_val_d2.pdf}
+\caption{Evaporating drop in still air: (a) square of the diameter, (b) temperature of the interface, (c) temperature and (d) vapor
+mass fraction against the radius at 20, 70 and 140~\textmu s; $R_0=d_0/2$. Solid lines: model of~\cite{Pathak2018} with constant gas density;
+dashed lines: the same model with the density of the equation of state.}
+\label{fig_d2}
+\end{figure}
+\begin{table}[!htbp]\centering
+\caption{Evaporating drop in still air: time to reach a given $(d/d_0)^2$, and its difference to the two references.}
+\label{tab_d2}
+\begin{tabular}{lccccc}
+\hline
+$(d/d_0)^2$ & 0.7 & 0.5 & 0.1 & 0.05 & 0.02\\
+\hline
+run [\textmu s] & 19.28 & 51.57 & 166.22 & 189.15 & 205.90\\
+against $\rho_g$ constant & $+7.7\,\%$ & $+7.6\,\%$ & $+3.7\,\%$ & $+3.0\,\%$ & $+2.5\,\%$\\
+against $\rho_g(p,T,Y_v)$ & $-0.5\,\%$ & $-0.2\,\%$ & $+0.1\,\%$ & $+0.1\,\%$ & $+0.2\,\%$\\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Reach of the test}
+Only one mesh was run. The area of the interface planes is 13 to 20\,\% smaller than that of a sphere of the
+same volume during most of the run, because cells that the receding surface has just entered do not follow it; this area enters every
+conductance of the plane. The agreement therefore shows that the gas layer around the drop controls the rate, not that the exchange at
+the plane is accurate. At the start a smaller time step lowers the evaporated mass, by 4\,\% in the first $0.35$~\textmu s at half
+the step, so part of the early agreement is an error of the time step. \reslab{verified: run \texttt{drp\_b16\_l2};
+\texttt{drivers/drop\_vap/AREA\_LOSS.md}} The density ratio of $1.5$ also leaves the fast recession at a high density ratio untested.
+
+\subsection{Drop in a gas stream}\label{sec_val_stream}
+A drop of diameter $D=1$~mm is held by surface tension (Weber number one) in a stream of air of velocity $U$, Mach number $0.15$
+and $\mathrm{Pr}=0.7$. A quarter of the domain is computed, with two symmetry planes, in a cube of side $10.24D$ at 25 cells per diameter and
+$12.8D$ at 10. The results are compared with the correlations of Ranz and Marshall~\cite[eq.~(7.57)]{Bergman2011} and of
+Whitaker~\cite[eq.~(7.56)]{Bergman2011},
+\begin{equation}\label{val_corr}
+\begin{aligned}
+\mathrm{Nu}&=2+0.6\,\mathrm{Re}^{1/2}\mathrm{Pr}^{1/3},\\
+\mathrm{Nu}&=2+\bigl(0.4\,\mathrm{Re}^{1/2}+0.06\,\mathrm{Re}^{2/3}\bigr)\mathrm{Pr}^{0.4},
+\end{aligned}
+\end{equation}
+with $\mathrm{Re}=UD/\nu_g$, and with $\mathrm{Sh}$ and $\mathrm{Sc}$ in place of $\mathrm{Nu}$ and $\mathrm{Pr}$ for the vapor. The
+range given for the first one in~\cite{LiaoLucas2018} ends at $\mathrm{Re}=450$. The two differ by 4 to 12\,\% in the conditions of this section.
+
+\paragraph{Heat transfer without evaporation}
+The drop is 10~K colder than the stream. Table~\ref{tab_stream_heat} gives the Nusselt numbers at 25 cells per diameter. At
+$\mathrm{Re}=1000$ the heat of a second run with the drop at the temperature of the stream, 4 to 5\,\% from viscous heating, is
+subtracted; at $\mathrm{Re}=100$ it was not computed. In these runs the liquid started with part of the velocity of the stream, and the
+drops drifted by about $0.2D$.
+\begin{table}[!htbp]\centering
+\caption{Drop in a gas stream without evaporation, 25 cells per diameter: mean Nusselt number over two time intervals, and the
+correlations \eqref{val_corr}.}
+\label{tab_stream_heat}
+\begin{tabular}{llcccc}
+\hline
+$\mathrm{Re}$ & layer & \multicolumn{2}{c}{NGA2, $tU/D$} & Ranz--Marshall & Whitaker\\
+ & & 6.3--8.4 & 8.4--10.5 & & \\
+\hline
+100 & resolved & 7.34 & 7.36 & 7.33 & 6.59\\
+1000 & modeled & 18.20 & 18.01 & 18.85 & 18.17\\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Evaporating drop}
+Water at its wet-bulb temperature, near 300~K, evaporates into dry air at 373.15~K, with $\mathrm{Sc}=0.6$ and the liquid at rest at the
+start. The drop loses less than $0.04\,\%$ of its mass during the runs, $20\,D/U$. With $\dot{m}$ the evaporated mass per unit time and
+$Y_{v,s}$ the mass fraction of the saturated vapor at the mean temperature of the liquid, the Sherwood number is
+\begin{equation}\label{val_Sh}
+\mathrm{Sh}=\frac{\dot{m}}{\pi D\rho_gD_v\ln\bigl[1/(1-Y_{v,s})\bigr]} .
+\end{equation}
+The Nusselt number follows from the energy balance of the drop, the latent heat of $\dot{m}$ plus the heat that warms the liquid, divided
+by $\pi Dk_g(T_\infty-\langle T_l\rangle)$ with $\langle T_l\rangle$ the mean temperature of the liquid. It is formed between the field
+outputs at $tU/D=8.1$ and $16.3$; the drop warms by less than $3$~mK in this time, which gives 3 to 14\,\% of the heat.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_val_stream.pdf}
+\caption{Evaporating drop in a gas stream at $\mathrm{Re}=100$ (a, b), $1000$ (c, d) and $10^4$ (e, f). (a, c, e) Sherwood number
+\eqref{val_Sh} against time, with the correlations of Ranz and Marshall (solid) and Whitaker (dashed). (b, d, f) Mass fraction of the
+vapor in the symmetry plane at $tU/D=19.8$, with 25 cells per diameter in (b, d) and 10 cells and the modeled layer in (f); the line is the
+interface.}
+\label{fig_stream}
+\end{figure}
+\begin{table}[!htbp]\centering\small
+\caption{Evaporating drop in a gas stream: Sherwood number over $12\le tU/D\le14$, Nusselt number over $8.1\le tU/D\le16.3$, and their
+differences to the correlations of Ranz and Marshall (R--M) and Whitaker (W), \eqref{val_corr}.}
+\label{tab_stream_evap}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lllcccccc}
+\hline
+$\mathrm{Re}$ & $D/\Delta x$ & layer & $\mathrm{Sh}$ & R--M & W & $\mathrm{Nu}$ & R--M & W\\
+\hline
+100 & 25 & resolved & 6.64 & $-6.0\,\%$ & $+5.1\,\%$ & 7.06 & $-3.6\,\%$ & $+7.2\,\%$\\
+100 & 10 & resolved & 6.11 & $-13.5\,\%$ & $-3.3\,\%$ & 6.49 & $-11.4\,\%$ & $-1.4\,\%$\\
+1000 & 25 & modeled & 18.16 & $+0.9\,\%$ & $+5.6\,\%$ & 19.53 & $+3.6\,\%$ & $+7.5\,\%$\\
+1000 & 10 & modeled & 16.12 & $-10.5\,\%$ & $-6.3\,\%$ & 17.70 & $-6.1\,\%$ & $-2.6\,\%$\\
+1000 & 10 & resolved & 13.39 & $-25.6\,\%$ & $-22.1\,\%$ & 14.59 & $-22.6\,\%$ & $-19.7\,\%$\\
+$10^4$ & 10 & modeled & 52.27 & $-0.6\,\%$ & $-8.8\,\%$ & 60.86 & $+10.1\,\%$ & $0.0\,\%$\\
+$10^4$ & 10 & resolved & 28.09 & $-46.6\,\%$ & $-51.0\,\%$ & 34.30 & $-37.9\,\%$ & $-43.6\,\%$\\
+\hline
+\end{tabular}
+\end{table}
+Figure~\ref{fig_stream} and Table~\ref{tab_stream_evap} give the results. After the start-up, about $4\,D/U$, the Sherwood number changes
+slowly; with the modeled layer it still falls at the end of the runs. The drops stay within 14\,\% of their initial length, and no cell was
+returned unchanged. From 25 to 10 cells per diameter the Sherwood number falls by $8\,\%$ with the resolved layer at
+$\mathrm{Re}=100$ and by $11\,\%$ with the modeled layer at $\mathrm{Re}=1000$. The results are not converged with the mesh.
+
+Figure~\ref{fig_NuRe} shows the Nusselt numbers of Tables~\ref{tab_stream_heat} and~\ref{tab_stream_evap} against the Reynolds
+number; the Nusselt number against time is given for the drop in still gas, in Figure~\ref{fig_still}. At 25 cells per diameter the
+runs lie within $5\,\%$ of the correlation of Ranz and Marshall, with and without evaporation. From 25 to 10 cells per diameter the
+Nusselt number falls by $8\,\%$ at $\mathrm{Re}=100$ and, with the modeled layer, by $9\,\%$ at $\mathrm{Re}=1000$; the two correlations differ there by
+$10$ and $4\,\%$.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_val_NuRe.pdf}
+\caption{Drop in a gas stream: (a) Nusselt number against the Reynolds number for the meshes and gas layers of the runs, (b) its
+difference to the correlation of Ranz and Marshall. Lines: correlations \eqref{val_corr}. Colored symbols: evaporating drop, mean over
+$8.1\le tU/D\le16.3$; gray symbols: without evaporation, mean over $8.4\le tU/D\le10.5$.}
+\label{fig_NuRe}
+\end{figure}
+
+\paragraph{What the runs show about the modeled layer}
+At 10 cells per diameter the same drop is computed with the resolved and with the modeled layer. The modeled layer raises the
+Sherwood number by $20\,\%$ at $\mathrm{Re}=1000$ and by $86\,\%$ at $\mathrm{Re}=10^4$, and the Nusselt number by $21$ and $77\,\%$. With the
+resolved layer the exchange is too low, the more so the larger the Reynolds number: the Sherwood number is $26$ and $47\,\%$ below the
+correlation of Ranz and Marshall. With the modeled layer it is $11$ and $1\,\%$ below. At $\mathrm{Re}=10^4$ the mean of $2d_g/\ell$ over the
+interfacial cells is $3.5$, and the flow fit succeeded in every interfacial cell.
+
+The size of the effect can be estimated for a layer of uniform thickness $D/\mathrm{Sh}$, with the distances $d_g$ of a plane at random positions in a
+cell: replacing $d_g$ by $d_{g,\mathrm{eff}}$ with \eqref{tr_exp} raises the total flux by about 13\,\% at $\mathrm{Re}=1000$ and 75\,\% at
+$\mathrm{Re}=10^4$ with 10 cells per diameter, somewhat less than in the runs. At $\mathrm{Re}=1000$ with 25 cells it gives 3\,\%, and at $\mathrm{Re}=100$
+2\,\% or less, so those runs do not test the model.
+\reslab{estimate: \texttt{layer\_sensitivity.py} in
+\texttt{drivers/stream\_drop}}
+
+At $\mathrm{Re}=1000$ the modeled run with 10 cells per diameter remains $11\,\%$ below the run with 25 cells in the
+Sherwood number, so the model removes about $57\,\%$ of the difference between the two meshes. The rest is an error of the convection next to the interface, treated in the next paragraph. Two points stay open. At $\mathrm{Re}=10^4$ there is one mesh, and the
+correlations differ by $9\,\%$; the Sherwood number agrees with one and the Nusselt number with the other, so the accuracy there is not
+established. The ratio $\mathrm{Nu}/\mathrm{Sh}$ is $1.16$ in that run, against $1.05$ to $1.06$ in the correlations, which is not explained.
+
+\paragraph{Correction of the convection next to the interface}
+The runs at 10 cells per diameter are repeated with the correction of Section~\ref{sec_gf}, the profile \eqref{tr_profile} and the fit \eqref{tr_lam}, from the state at $8.7\,D/U$ to $14\,D/U$.
+Table~\ref{tab_stream_gf} gives the Sherwood numbers. The reference at $\mathrm{Re}=100$ is the run with 25 cells and the resolved layer of Table~\ref{tab_stream_evap}. At $\mathrm{Re}=1000$ it is a run with 25 cells,
+the same profile and fit, and without the correction; the run with 25 cells of Table~\ref{tab_stream_evap}, with the exponential profile, gives $18.16$.
+\begin{table}[!htbp]\centering\small
+\caption{Evaporating drop in a gas stream, 10 cells per diameter: Sherwood number over $12\le tU/D\le14$ without the correction of Section~\ref{sec_gf} (none), with the corrected convection only, and with
+the conduction \eqref{gf_K} in addition (both). In brackets the difference to the run with 25 cells per diameter; the value without correction at $\mathrm{Re}=1000$ is that of Table~\ref{tab_stream_evap} and is compared with the $18.16$ of the same method. R--M, W: difference of the last column to the correlations \eqref{val_corr}.}
+\label{tab_stream_gf}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\hline
+$\mathrm{Re}$ & 25 cells & none & convection & both & R--M & W\\
+\hline
+100 & 6.64 & 6.11 ($-8.0\,\%$) & 6.07 ($-8.6\,\%$) & 6.56 ($-1.2\,\%$) & $-7.1\,\%$ & $+3.9\,\%$\\
+1000 & 17.50 & 16.12 ($-11.2\,\%$) & 17.34 ($-0.9\,\%$) & 18.04 ($+3.1\,\%$) & $+0.2\,\%$ & $+4.9\,\%$\\
+\hline
+\end{tabular}
+\end{table}
+
+With both parts of the correction the runs with 10 cells lie within $4\,\%$ of those with 25 cells at both Reynolds numbers, and between the two correlations or within $1\,\%$ of the nearer one. The corrected convection alone does not
+raise the Sherwood number at $\mathrm{Re}=100$. There the layer reaches two to three cells into the gas, and the conduction between the cells makes the difference. No cell was returned unchanged, the vapor mass fraction stayed nonnegative, and the gas temperature did not
+exceed $374.8$~K, the stagnation temperature of the stream. At $\mathrm{Re}=10^4$ only the corrected convection was run, on one mesh: the Sherwood number is $51.0$, $3\,\%$ below the correlation of Ranz and Marshall and $11\,\%$ below that of Whitaker.
+
+The drop in still gas tests the conduction \eqref{gf_K} without a flow. The drop of Section~\ref{sec_val_still} is computed again from the start with 10 cells per diameter and the correction. Over $0.1\le t^*\le2$ the mean error of the Nusselt number against the
+exact solution \eqref{val_still} is $+0.63\,\%$, against $-2.24\,\%$ with the resolved conductances and the conduction from the distance of the cells on the same mesh, and $-0.16\,\%$ at 25 cells. The scatter about the mean, as the interface moves through the cells, is $2.2\,\%$ (root mean square), against $2.5\,\%$ without the correction.
+
+
+The references do not contain the correction, and each comparison is made on one coarse mesh. The value at $\mathrm{Re}=1000$ without the correction was obtained with the exponential profile, which raises the exchange, while the slow gas next to the
+interface lowers it; the two errors partly cancel in that value.
+\reslab{verified: runs in \texttt{drivers/gas\_supply/solver\_copy}}
+
+\subsection{Further cases}\label{sec_val_planned}
+% STATUS 2026-12-26 (session 38): list agreed with the user, none of the cases has been run. Published data and correlations are cited once their conditions are checked.
+The problems above cover weak evaporation at low Mach number. In the Stefan problem the vapor is pure and the liquid does not conduct, and in the stream the evaporation is too weak to change the layer. The following cases fill these gaps. None of them has been run.
+\begin{enumerate}
+\item \emph{Plane evaporation into air, and condensation from humid air.} One dimension, with the similarity solution that includes the flow induced by the phase change. It tests heat conduction and vapor diffusion together at a high mass flux, and the reverse direction of the mass transfer. Resolved layer.
+\item \emph{Plane phase change with conduction in both phases.} One dimension, pure vapor, with the similarity solution for a conducting liquid. It tests the conduction in the liquid and the balance at the interface. Resolved layer.
+\item \emph{Drop in a hot stream.} The gas is several hundred kelvin hotter than the drop, at $\mathrm{Re}$ of about $100$ to $1000$, and the reference is a published correlation that includes the effect of the vapor outflow on the transfer. It tests the modeled layer and the interface plane without linearization. The
+thickness of the modeled layer does not contain the effect of the outflow, so that a difference is to be expected.
+\item \emph{Small water drop behind a weak shock.} The Reynolds number is low enough for a resolved layer, and the reference is a measured evaporation history. It combines the compressible flow with phase change.
+\item \emph{Mesh study of the drop in a stream at $\mathrm{Re}=1000$} with 10, 25 and 50 cells per diameter, since the two correlations \eqref{val_corr} differ by more than the differences to be judged.
+\end{enumerate}
+The impact of a shock on a drop at high Mach number then serves as a demonstration, since no measurement of the evaporated mass is available for it.

@@ -1,0 +1,129 @@
+--- /private/tmp/claude-501/s/204226005702/scratchpad/new/examples/gas_over_liq_drop/src/simulation.f90	2026-12-22 15:50:28
++++ /private/tmp/claude-501/s/204226005702/scratchpad/blob_src/src/simulation.f90	2026-12-22 16:11:48
+@@ -34,6 +34,7 @@
+    type(amrdata) :: HQ     !< Heat given by the liquid per unit volume in the heat step, only with the implicit heat step
+    logical :: heat_implicit=.false.  !< Heat step: conduction through the interfacial-cell faces and the thermal exchange implicit in the cell, with the relaxation mechanical only
+    logical :: heat_coupled=.false.  !< Heat step coupled: the interfacial cells take the coupled step with the face conduction inside the cell (implies the implicit heat step setup)
++   real(WP) :: Yinf=0.0_WP,Rfac=1.0_WP,speck=0.0_WP
+    logical :: mass_step=.false.   !< Coupled heat step with the chemical transfer on and vapor diffusion through the gas faces of the interfacial cells
+    real(WP) :: Sc=1.0_WP          !< Schmidt number mu_g/(rho_g*D_v), only with the mass step
+    type(amrdata) :: RA            !< Conductances of the plane [Upsilon_l,Upsilon_g,rho_g*D_v/d_v] and Sigma, only with the mass step
+@@ -137,7 +138,7 @@
+       real(WP), intent(in) :: xyz(3),t
+       real(WP) :: G
+       if (ndim.eq.3) then
+-         G=0.5_WP*D-sqrt((xyz(1)-x_c)**2+(xyz(2)-y_c)**2+(xyz(3)-z_c)**2)
++         G=0.5_WP*D*Rfac-sqrt((xyz(1)-x_c)**2+(xyz(2)-y_c)**2+(xyz(3)-z_c)**2)
+       else
+          G=0.5_WP*D-hypot(xyz(1)-x_c,xyz(2)-y_c)
+       end if
+@@ -292,7 +293,7 @@
+       ! Nothing to do if the sponge is off
+       if (sig_spg.le.0.0_WP) return
+       ! Free-stream gas total energy
+-      rhoE=rhoG1*(gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[0.0_WP,1.0_WP])+0.5_WP*Uinf**2)
++      rhoE=rhoG1*(gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[Yinf,1.0_WP-Yinf])+0.5_WP*Uinf**2)
+       ! Loop over levels
+       do lvl=0,amr%clvl()
+          dx=amr%dx(lvl); dy=amr%dy(lvl); dz=amr%dz(lvl)
+@@ -314,7 +315,7 @@
+                pQ(i,j,k,2)=pQ(i,j,k,2)+fac*(rhoG1-pQ(i,j,k,2))
+                pQ(i,j,k,4)=pQ(i,j,k,4)+fac*(rhoE-pQ(i,j,k,4))
+                ! Free-stream gas is pure air: relax the vapor partial density toward zero
+-               pQ(i,j,k,fs%Yg_lo)=pQ(i,j,k,fs%Yg_lo)-fac*pQ(i,j,k,fs%Yg_lo)
++               pQ(i,j,k,fs%Yg_lo)=pQ(i,j,k,fs%Yg_lo)-fac*(pQ(i,j,k,fs%Yg_lo)-Yinf*rhoG1)
+             end do; end do; end do
+             ! Faces: relax the mixture momentum toward the free stream
+             bx=mfi%nodaltilebox(1)
+@@ -388,7 +389,7 @@
+       dx=solver%amr%dx(lvl); dy=solver%amr%dy(lvl); dz=solver%amr%dz(lvl)
+       ! Get internal energy of liquid
+       IEL=water%get_e_from_p_rho(p=pL1,rho=rhoL1,y=[1.0_WP])
+-      IEG=gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[0.0_WP,1.0_WP])
++      IEG=gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[Yinf,1.0_WP-Yinf])
+       ! Use passed ba/dm since grid is being constructed
+       call amrex_mfiter_build(mfi,ba,dm,tiling=.false.)
+       do while (mfi%next())
+@@ -406,6 +407,18 @@
+             call initialize_volume_moments(lo=[solver%amr%xlo+real(i  ,WP)*dx,solver%amr%ylo+real(j  ,WP)*dy,solver%amr%zlo+real(k  ,WP)*dz], &
+             &                              hi=[solver%amr%xlo+real(i+1,WP)*dx,solver%amr%ylo+real(j+1,WP)*dy,solver%amr%zlo+real(k+1,WP)*dz], &
+             &                              levelset=circle_levelset,time=time,level=nref,VFlo=VFlo,VF=myVF,BL=BL,BG=BG)
++            ! Isolated specks
++            if (lvl.eq.solver%amr%maxlvl.and.speck.gt.0.0_WP.and.myVF.eq.0.0_WP.and.mod(i,4).eq.2.and.mod(j,4).eq.2.and.mod(k,4).eq.2) then
++               speck_r: block
++                  real(WP) :: r
++                  r=sqrt(((real(i,WP)+0.5_WP)*dx)**2+((real(j,WP)+0.5_WP)*dy)**2+((real(k,WP)+0.5_WP)*dz)**2)
++                  if (r.gt.0.7_WP*D.and.r.lt.1.4_WP*D) then
++                     myVF=speck
++                     BG=[solver%amr%xlo+(real(i,WP)+0.5_WP)*dx,solver%amr%ylo+(real(j,WP)+0.5_WP)*dy,solver%amr%zlo+(real(k,WP)+0.5_WP)*dz]
++                     BL=BG-0.45_WP*dx
++                  end if
++               end block speck_r
++            end if
+             ! Store volume fraction
+             pVF(i,j,k,1)=myVF
+             ! Store barycenters
+@@ -420,8 +433,8 @@
+                else
+                   pg=potential_pressure(solver%amr%xlo+(real(i,WP)+0.5_WP)*dx-x_c,solver%amr%ylo+(real(j,WP)+0.5_WP)*dy-y_c)
+                end if
+-               rhog=gas%get_rho_from_p_T(p=pg,T=Tinf,y=[0.0_WP,1.0_WP])
+-               IEG=gas%get_e_from_p_rho(p=pg,rho=rhog,y=[0.0_WP,1.0_WP])
++               rhog=gas%get_rho_from_p_T(p=pg,T=Tinf,y=[Yinf,1.0_WP-Yinf])
++               IEG=gas%get_e_from_p_rho(p=pg,rho=rhog,y=[Yinf,1.0_WP-Yinf])
+             else
+                rhog=rhoG1
+             end if
+@@ -429,6 +442,7 @@
+             pQ(i,j,k,:)=0.0_WP
+             pQ(i,j,k,1)=(       myVF)*rhoL1
+             pQ(i,j,k,2)=(1.0_WP-myVF)*rhog
++            pQ(i,j,k,fs%Yg_lo)=Yinf*pQ(i,j,k,2)
+             pQ(i,j,k,3)=pQ(i,j,k,1)*IEL
+             pQ(i,j,k,4)=pQ(i,j,k,2)*IEG
+          end do; end do; end do
+@@ -502,7 +516,8 @@
+                case ('Q')
+                   p(i,j,k,:)=0.0_WP
+                   p(i,j,k,2)=rhoG1
+-                  p(i,j,k,4)=rhoG1*(gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[0.0_WP,1.0_WP])+0.5_WP*Uinf**2)
++                  p(i,j,k,fs%Yg_lo)=Yinf*rhoG1
++                  p(i,j,k,4)=rhoG1*(gas%get_e_from_p_rho(p=pG1,rho=rhoG1,y=[Yinf,1.0_WP-Yinf])+0.5_WP*Uinf**2)
+                end select
+             end do
+          end do
+@@ -763,6 +778,9 @@
+             Uref=Uinf
+          end if
+          call param_read('Gas temperature',Tinf)
++         call param_read('Vinf',Yinf,default=0.0_WP)
++         call param_read('Rfac',Rfac,default=1.0_WP)
++         call param_read('Speck',speck,default=0.0_WP)
+          call param_read('Drop temperature',Tdrop)
+          call param_read('Gas pressure',pG1)
+          ! The isothermal companion has the drop at the gas temperature
+@@ -806,13 +824,13 @@
+          call water%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='liquid')
+          water%brhomax=1e10_WP
+          ! Initial states: Laplace jump across the 2D drop (4 sigma/D for the sphere)
+-         rhoG1=gas%get_rho_from_p_T(p=pG1,T=Tinf,y=[0.0_WP,1.0_WP])
++         rhoG1=gas%get_rho_from_p_T(p=pG1,T=Tinf,y=[Yinf,1.0_WP-Yinf])
+          if (ndim.eq.3) then
+             ! Reference speed from the Mach number and the pure-air sound speed, surface tension from the Weber number
+             call param_read('Mach number',Ma)
+             call param_read('Weber number',We)
+             if (min(Ma,We).le.0.0_WP) call die('Require positive Mach and Weber numbers')
+-            Uref=Ma*gas%get_c_from_p_rho(p=pG1,rho=rhoG1,y=[0.0_WP,1.0_WP])
++            Uref=Ma*gas%get_c_from_p_rho(p=pG1,rho=rhoG1,y=[Yinf,1.0_WP-Yinf])
+             Uinf=0.0_WP; if (Reynolds.gt.0.0_WP) Uinf=Uref
+             sigma=rhoG1*Uref**2*D/We
+             pL1=pG1+4.0_WP*sigma/D
+@@ -854,7 +872,7 @@
+          else if ((R_spg+L_spg)*D.gt.min(0.5_WP*(amr%yhi-amr%ylo),x_c-amr%xlo)) then
+             call die('Sponge radius + length must fit inside the half-width and the upstream length of the domain')
+          end if
+-         c_inf=gas%get_c_from_p_rho(p=pG1,rho=rhoG1,y=[0.0_WP,1.0_WP])
++         c_inf=gas%get_c_from_p_rho(p=pG1,rho=rhoG1,y=[Yinf,1.0_WP-Yinf])
+          ! Log
+          write(message,'("[Sponge] R=",es12.5," L=",es12.5," sigma=",es12.5," c_inf=",es12.5)') R_spg,L_spg,sig_spg,c_inf; call log(message)
+          call water%print(); call gas%print()

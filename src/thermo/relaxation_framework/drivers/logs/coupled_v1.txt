@@ -1,0 +1,118 @@
+=== States
+   draws x p_j: 4400 states, VF=0.5, 0 without a start state (get_state fails, skipped)
+
+=== (a) Entropy forces, max relative error over states
+   states: 4400  (Romberg central FD, 3 levels, hrel=2e-3)
+   |Ftilde-C*Fhat|/|.|  (M,T,C)               :   1.673E-13  1.583E-13  8.199E-14
+   |dS/dx_k(FD)-Ftilde_k|/|Ftilde_k| (M,T,C)  :   8.729E-06  2.071E-05  7.537E-06
+   FD error in units of S round-off (|dF-dSd|*h/(eps*S)) (M,T,C)  :   9.243E+00  9.204E+00  1.128E+01
+
+=== (b) Kmat: formula -Jhat*B vs central FD of Fhat along columns of D, max relative error per entry (row a = force, column = transfer)
+   states: 4400  (entries floored at 1e-9 of the column max)
+      4.990E-13   2.116E-09   6.790E-08
+      3.017E-12   3.880E-12   5.350E-12
+      6.552E-12   3.632E-12   4.894E-12
+
+=== (c) Limits vs the former class
+   states: K_M 4400  K_T (after relax_M) 4400  K_C (after relax_MT) 4400
+   F={M}:        |K_MM - class K_M|/K_M                          :   0.000E+00
+   I={M},F={T}:  |Schur - class K_T|/K_T  formula Kmat:   9.261E-14   FD Kmat:   4.165E-12
+   I={M,T},F={C}:|Schur - class K_C|/K_C  formula Kmat:   1.864E-13   FD Kmat:   3.326E-10
+   class calls that failed (relax_M/relax_MT/apply), skipped: 0
+   dm_t of the note (I={M,T}, F={C}, jump+Schur) at the end of relax_MT vs class finite C step, per omega=1e-3,0.1,0.5,0.9
+   |dmt - class actual m_l change|/|dmt|           :   1.966E-07  1.793E-09  2.924E-10  1.279E-10
+   |dmt - omega*Fhat_C/K_C|/|dmt|                  :   6.468E-12  6.468E-12  6.468E-12  6.468E-12
+   states used: 4400  per omega:    4400   4400   3756   3298
+   scaled F-space exponential vs unscaled x-space augmented exponential, max rel diff:  1.274E-14
+
+=== (d) Random steps (VF=0.5), Dt=1e-4, omega_k=1-exp(-R_k Kmat_kk Dt) in 1e-3..0.95; entropy S from the EOS
+   config                              steps  S_end<S_start(>1e-12 rel)  S_end<S_start(any)  inadmissible_end
+   all finite, random omega             4400             0                     0                 0
+   all finite, omega=0.9                4400             0                     0                 0
+   R_M=0                                4400             0                     0                 0
+   R_T=0                                4400             0                     0                 0
+   R_C=0                                4400             0                     0                 0
+   R_M=huge                             4400             0                     0                 0
+   R_M=R_T=huge                         4400             0                     0                 0
+   R_M=huge,R_T=0                       4400             0                     0                 0
+   R_T=huge                             4400             0                     0                 0
+   R_C=huge                             4400             0                     0                 0
+   all huge                             4400            12                    12              1090
+   start states with F_C<0 (condensation): 1030 of 4400
+   inadmissible ends with m_v<0 per config:       0      0      0      0      0      0      0      0      0      0   1084
+   max fraction of the start vapor mass removed (-dm_t/m_v) per config:  4.6E-01 2.4E-01 4.8E-01 2.7E-01 0.0E+00 3.5E-01 2.3E-01 6.9E-01 3.3E-01 8.2E-01 4.4E+00
+   states skipped because a diagonal Kmat entry <=0: 0
+   totals: steps 48400  S decrease (>1e-12) 12  inadmissible 1090
+   max conservation error (V abs, mass rel, E_l+E_g+p_j*V_l rel):   0.000E+00  2.220E-16  4.415E-16
+   own update vs rl%transfer max |dQ|/|Q|:  2.480E-12   scaled vs unscaled exponential max rel diff:  5.431E-07
+
+=== (e) Convergence: n repeated steps of Dt/n to t=Dt; reference RK4 (N=20000, checked against N=40000) of the nonlinear ODE
+    ODE1 = note (Fhat_C, d_C=[0,-g_I,-1]); ODE2 = former class (Phi_C, d_C=[-v_l,-e_l,-1]); eF=max_k|F-Fref|/|F0_k|, ex=max over (V_l,E_l,m_l) of |x-xref|/|xref-x0|
+
+   case 1: p_l,p_g,T_l,T_g,Y_v,p_j =  2.00E+05 1.00E+05  320.  400.  0.05  0.0E+00  F0(M,T,C)=  1.000E+05 -8.000E+01  1.586E+06
+      omega_k (Kmat diag)=  0.30  0.50  0.70  Kmat diag=  5.216E+09  3.237E-03  3.468E+08  R=  6.84E-07  2.14E+06  3.47E-05
+      K*R*Dt (rows M,T,C; dimensionless in scaled forces diag=omega-rate, off-diagonal = coupling):
+           3.5667E-01  4.2689E+02 -1.1426E-02
+           4.8057E-08  6.9315E-01 -6.4295E-05
+          -3.1290E-04 -1.2662E+04  1.2040E+00
+      RK4 reference (20000 vs 40000 steps) differs by eF,ex =   3.69E-11  1.33E-10
+      ODE2 reference vs ODE1 reference at t=Dt: eF,ex =   2.75E-01  3.16E-01
+       n   coupled vs ODE1 (eF, ex)    class vs ODE1 (eF, ex)       class vs ODE2 (eF, ex)    ok(c,k)
+      1     6.418E-03  9.641E-03     2.651E-01  4.824E-01     6.276E-02  2.437E-01    T T
+      2     9.974E-04  1.752E-03     2.705E-01  4.028E-01     2.833E-02  1.274E-01    T T
+      4     1.971E-04  3.718E-04     2.730E-01  3.601E-01     1.347E-02  6.495E-02    T T
+      8     4.396E-05  8.505E-05     2.743E-01  3.381E-01     6.573E-03  3.277E-02    T T
+      observed order [last pair, mean of 3 pairs]: coupled vs ODE1 eF    2.16   2.40 ex    2.13   2.27   class vs ODE2 eF    1.04   1.09
+      class vs ODE2 ex    0.99   0.96   class vs ODE1 eF   -0.01  -0.02
+ ex    0.09   0.17
+
+   case 2: p_l,p_g,T_l,T_g,Y_v,p_j =  1.00E+05 1.20E+05  320.  350.  0.50  0.0E+00  F0(M,T,C)= -2.000E+04 -3.000E+01  2.991E+05
+      omega_k (Kmat diag)=  0.50  0.30  0.90  Kmat diag=  5.215E+09  2.567E-03  2.492E+08  R=  1.33E-06  1.39E+06  9.24E-05
+      K*R*Dt (rows M,T,C; dimensionless in scaled forces diag=omega-rate, off-diagonal = coupling):
+           6.9315E-01  2.8683E+02 -3.4189E-02
+           9.1317E-08  3.5667E-01 -1.3457E-04
+          -5.2673E-04 -6.0858E+03  2.3026E+00
+      RK4 reference (20000 vs 40000 steps) differs by eF,ex =   5.66E-10  1.48E-09
+      ODE2 reference vs ODE1 reference at t=Dt: eF,ex =   6.31E-01  1.56E+00
+       n   coupled vs ODE1 (eF, ex)    class vs ODE1 (eF, ex)       class vs ODE2 (eF, ex)    ok(c,k)
+      1     2.472E-03  3.656E-03     7.128E-01  1.801E+00     8.186E-02  4.227E-01    T T
+      2     3.009E-04  5.047E-04     6.721E-01  1.693E+00     4.113E-02  2.301E-01    T T
+      4     5.298E-05  9.553E-05     6.515E-01  1.630E+00     2.058E-02  1.197E-01    T T
+      8     1.114E-05  2.067E-05     6.412E-01  1.597E+00     1.029E-02  6.095E-02    T T
+      observed order [last pair, mean of 3 pairs]: coupled vs ODE1 eF    2.25   2.60 ex    2.21   2.49   class vs ODE2 eF    1.00   1.00
+      class vs ODE2 ex    0.97   0.93   class vs ODE1 eF    0.02   0.05
+ ex    0.03   0.06
+
+   case 3: p_l,p_g,T_l,T_g,Y_v,p_j =  5.00E+06 4.90E+06  400.  420.  0.10  0.0E+00  F0(M,T,C)=  1.000E+05 -2.000E+01  2.027E+05
+      omega_k (Kmat diag)=  0.90  0.60  0.40  Kmat diag=  4.571E+09  7.070E-05  7.709E+06  R=  5.04E-06  1.30E+08  6.63E-04
+      K*R*Dt (rows M,T,C; dimensionless in scaled forces diag=omega-rate, off-diagonal = coupling):
+           2.3026E+00  2.3926E+04 -3.3872E-01
+           3.8022E-07  9.1629E-01 -3.1000E-05
+          -2.6590E-03 -1.4879E+04  5.1083E-01
+      RK4 reference (20000 vs 40000 steps) differs by eF,ex =   3.87E-11  1.65E-09
+      ODE2 reference vs ODE1 reference at t=Dt: eF,ex =   1.27E-01  1.88E+00
+       n   coupled vs ODE1 (eF, ex)    class vs ODE1 (eF, ex)       class vs ODE2 (eF, ex)    ok(c,k)
+      1     3.590E-04  1.506E-03     2.100E+00  2.184E+00     2.028E+00  6.339E-01    T T
+      2     7.933E-05  2.988E-04     8.429E-01  2.046E+00     7.702E-01  2.379E-01    T T
+      4     1.962E-05  5.993E-05     4.095E-01  1.966E+00     3.369E-01  1.031E-01    T T
+      8     5.059E-06  1.057E-05     2.303E-01  1.923E+00     1.577E-01  5.164E-02    T T
+      observed order [last pair, mean of 3 pairs]: coupled vs ODE1 eF    1.96   2.05 ex    2.50   2.39   class vs ODE2 eF    1.10   1.23
+      class vs ODE2 ex    1.00   1.21   class vs ODE1 eF    0.83   1.06
+ ex    0.03   0.06
+
+   case 4: p_l,p_g,T_l,T_g,Y_v,p_j =  1.00E+06 1.00E+06  330.  400.  0.20  1.0E+03  F0(M,T,C)= -1.000E+03 -7.000E+01  8.302E+05
+      omega_k (Kmat diag)=  0.60  0.90  0.50  Kmat diag=  5.121E+09  3.345E-04  3.266E+07  R=  1.79E-06  6.88E+07  2.12E-04
+      K*R*Dt (rows M,T,C; dimensionless in scaled forces diag=omega-rate, off-diagonal = coupling):
+           9.1629E-01  1.3739E+04 -7.7900E-02
+           1.2832E-07  2.3026E+00 -4.1353E-05
+          -7.8079E-04 -3.8304E+04  6.9315E-01
+      RK4 reference (20000 vs 40000 steps) differs by eF,ex =   4.42E-08  1.99E-09
+      ODE2 reference vs ODE1 reference at t=Dt: eF,ex =   1.59E+01  2.91E+00
+       n   coupled vs ODE1 (eF, ex)    class vs ODE1 (eF, ex)       class vs ODE2 (eF, ex)    ok(c,k)
+      1     2.894E-02  3.062E-02     1.727E+02  4.073E+00     1.568E+02  8.439E-01    T T
+      2     7.438E-02  7.455E-03     7.646E+01  3.668E+00     6.052E+01  3.945E-01    T T
+      4     2.026E-02  1.743E-03     4.266E+01  3.339E+00     2.672E+01  2.228E-01    T T
+      8     4.892E-03  4.056E-04     2.851E+01  3.139E+00     1.257E+01  1.179E-01    T T
+      observed order [last pair, mean of 3 pairs]: coupled vs ODE1 eF    2.05   0.85 ex    2.10   2.08   class vs ODE2 eF    1.09   1.21
+      class vs ODE2 ex    0.92   0.95   class vs ODE1 eF    0.58   0.87
+ ex    0.09   0.13

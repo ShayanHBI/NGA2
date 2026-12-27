@@ -1,0 +1,803 @@
+\section{Thermal relaxation rate}\label{sec_thermal_rate}
+% SOURCE: ~/Desktop/local_rates (local_rates.tex, sections/lr_*.tex, s1_checks, s2_drivers, s3_drivers), ported 2026-12-21;
+% folder retired: advisor note + extract in refs/, drivers in drivers/thermal_rate/, old film-closure tex in refs/old_film_closure/;
+% heat step updated to the owner/receiver faces of NGA2 (interface_heat_rate.f90, 2026-12-19); validation from
+% NGA2/examples/gas_over_liq_drop/validation_handoff*.md.
+The relaxation takes the rates $r_M$, $r_T$, $r_C$ of \eqref{rate_P10} as inputs. This section derives the thermal rate
+$r_T$ of an interfacial cell, a cell crossed by the interface, from the interface geometry of the cell and from the gas
+flow around it, following the method of~\cite{HeatFluxNote2026}, and describes how NGA2 applies it. When the mesh
+resolves the thermal layer of the gas, the rate follows from the interface geometry alone (the resolved flux,
+Section~\ref{sec_tr_resolved}). When it does not, the distance over which the gas conducts is replaced by the thickness
+of a laminar thermal boundary layer (the modeled, or sub-grid, flux, Section~\ref{sec_tr_subgrid}), whose outer flow is
+obtained from a least-squares fit of the gas velocities around the cell (Section~\ref{sec_tr_fit}).
+Section~\ref{sec_tr_coupling} applies the rate in a heat step that also carries the conduction through the faces of the
+interfacial cells, Section~\ref{sec_tr_impl} maps the method onto the code, Section~\ref{sec_tr_decisions} lists the
+choices made where~\cite{HeatFluxNote2026} leaves a detail open, and
+Section~\ref{sec_tr_verification} gives the verification; the validation is in Section~\ref{sec_validation}. The method of~\cite{HeatFluxNote2026} has no phase change, and throughout
+Sections~\ref{sec_tr_resolved}--\ref{sec_tr_verification} $r_C=0$; Section~\ref{sec_tr_chemical} states how the same layer
+would give $r_C$. Each result carries one label: \reslab{derived} (derived here from the stated assumptions),
+\reslab{verified} (checked numerically; the check is named), or \reslab{hypothesis} (proposed, not tested).
+
+Let $A$ be the interface area in the cell, so that $A/V$ is the interface area per unit volume. Per unit interface area,
+the heat received by the liquid is, by \eqref{rate_P10}, $V\mathcal{E}^{\mathrm{q}}_l/A=(r_T/A)(T_g-T_l)$. A closure of the
+form
+\begin{equation}\label{tr_rT_h}
+r_T=A\,h
+\end{equation}
+therefore defines $r_T$ through a heat-transfer coefficient $h$, the heat flux per unit interface area and unit
+temperature difference, as in the Nusselt closures of~\ref{app_rates}. By \eqref{rate_law} the liquid gives the heat
+$\dot{\tilde{U}}_l=r_T(T_l-T_g)$.
+
+\paragraph{A fixed relaxation time depends on the mesh}
+A prescribed relaxation time $\tau_T$ sets $r_T=1/(\tau_T\mathcal{S}_T)$ by \eqref{seq_T}, and the heat flux per unit
+interface area is
+\begin{equation}\label{tr_flux_tau}
+\frac{\dot{\tilde{U}}_l}{A}=\frac{T_l-T_g}{A\,\tau_T\,\mathcal{S}_T}.
+\end{equation}
+$\mathcal{S}_T$ of \eqref{S_T} is proportional to $1/V$ at a given volume fraction and given phase states
+(Section~\ref{sec_dSdt}), so $A\,\mathcal{S}_T$ is proportional to $A/V$, which is of the order of $1/\Delta x$ in an
+interfacial cell of size $\Delta x$. At fixed $\tau_T$, \eqref{tr_flux_tau} therefore gives an interface heat flux
+proportional to $\Delta x/\tau_T$: it vanishes as the mesh is refined and contains no conductivity. The conductive flux
+through a resolved gas layer does not depend on $\Delta x$, so a single $\tau_T$ can match it on one mesh at most.
+\reslab{derived} In the instantaneous limit $r_T\to\infty$ the cell takes whatever heat equalizes $T_l$ and $T_g$, so
+the heat exchanged in a step is set by the heat that the transport step brings to the cell.
+
+\subsection{Resolved flux}\label{sec_tr_resolved}
+In an interfacial cell the interface is represented by a plane (the PLIC plane), whose area inside the cell is $A$. Let
+$d_l$ and $d_g$ be the distances from the barycentres of the liquid and the gas volumes of the cell to the plane, and
+$k_l$ and $k_g$ the thermal conductivities of the phases.
+
+\paragraph{Heat-transfer coefficient}
+Assume that in each phase the temperature is a linear function of the distance to the plane, with the value $T_I$ on
+the plane. The mean of a linear function over any volume equals its value at the barycentre of that volume, so the
+profile whose phase mean is $T_k$ takes the value $T_k$ at the distance $d_k$, and the conductive flux at the plane is
+$k_k(T_k-T_I)/d_k$ in phase $k$. Without phase change the interface stores no energy, so the heat that leaves the
+liquid enters the gas:
+\begin{equation}\label{tr_TI}
+\frac{k_l}{d_l}(T_l-T_I)=\frac{k_g}{d_g}(T_I-T_g),\qquad
+T_I=\frac{(k_l/d_l)\,T_l+(k_g/d_g)\,T_g}{k_l/d_l+k_g/d_g}.
+\end{equation}
+Eliminating $T_I$, the heat given by the liquid per unit interface area is $h(T_l-T_g)$ with
+\begin{equation}\label{tr_resolved}
+\frac1h=\frac{d_l}{k_l}+\frac{d_g}{k_g},\qquad r_T=A\,h,
+\end{equation}
+two conduction resistances in series. \reslab{derived} This is eq.~(1) of~\cite{HeatFluxNote2026}, written with the
+sign of \eqref{rate_P10}.
+
+\paragraph{Relaxation time at fixed phase volumes}
+At fixed phase volumes and masses the heat $\delta\tilde{U}_l$ given by the liquid lowers $T_l$ by
+$\delta\tilde{U}_l/C_{v,l}$ and raises $T_g$ by $\delta\tilde{U}_l/C_{v,g}$ (\eqref{incr_T} with $\delta\tilde{V}_l=0$),
+with the heat capacities $C_{v,l}=m_lc_{v,l}$ and $C_{v,g}=(m_v+m_a)\,c_{v,g}$ of the phases in the cell. With
+$\dot{\tilde{U}}_l=r_T(T_l-T_g)$,
+\begin{equation}\label{tr_tauV}
+\frac{d(T_l-T_g)}{dt}=-\frac{T_l-T_g}{\tau_T^V},\qquad
+\frac1{\tau_T^V}=r_T\,\mathcal{K}_{TT}=A\,h\Bigl(\frac1{C_{v,l}}+\frac1{C_{v,g}}\Bigr),
+\end{equation}
+with $\mathcal{K}_{TT}$ of \eqref{J_MT_block}. \reslab{derived} This is eq.~(2) of~\cite{HeatFluxNote2026}. The
+relaxation time $\tau_T=1/(r_T\mathcal{S}_T)$ of \eqref{seq_T} holds the phase pressures equal instead; $\mathcal{S}_T$
+differs from $\mathcal{K}_{TT}$ by the mechanical term of \eqref{S_T} (Section~\ref{sec_tr_cv}).
+
+\paragraph{Mesh dependence}
+On a sequence of meshes on which the plane cuts the cell at the same relative position, $d_k\propto\Delta x$ and
+$A/V\propto1/\Delta x$, so $h\propto1/\Delta x$ and $r_T/V\propto1/\Delta x^2$. At a given volume fraction
+$C_{v,k}/V$ does not change, and $\tau_T^V\propto\Delta x^2$: the relaxation time differs from cell to cell and falls
+as the mesh is refined, unlike a prescribed $\tau_T$. \reslab{derived}
+
+\paragraph{Validity}
+The linear profile assumes that the gas temperature varies over a length larger than $d_g$, which is of the order of
+$\Delta x/2$. When the thermal layer of the gas is thinner than $d_g$, the gas temperature changes more steeply near the
+plane than the linear profile, and \eqref{tr_resolved} underestimates the flux. Section~\ref{sec_tr_subgrid} corrects
+the gas side for this case. The liquid side keeps the distance $d_l$, as in~\cite{HeatFluxNote2026}.
+
+\subsection{Modeled flux: sub-grid thermal layer}\label{sec_tr_subgrid}
+When the gas flows along the interface, the gas temperature changes from $T_I$ to the outer value $T_\infty$ across a
+thermal boundary layer of thickness of order $\ell$. If $\ell$ is smaller than $d_g$, the resolved flux is too low.
+Following~\cite{HeatFluxNote2026}, $d_g$ in \eqref{tr_resolved} is replaced by an effective distance that gives the flux
+of a laminar layer of thickness $\ell$ with the same cell-mean gas temperature.
+
+\paragraph{Effective distance}
+Let $\eta$ be the height above the plane, measured into the gas. Represent the gas of the cell by a layer
+$0\le\eta\le2d_g$, whose barycentre is at the distance $d_g$ from the plane, and take the temperature profile
+\begin{equation}\label{tr_profile}
+T(\eta)=T_I+(T_\infty-T_I)\,\vartheta\Bigl(\frac{\eta}{\ell}\Bigr),\qquad
+\vartheta(x)=\int_0^{x}e^{-c_\vartheta\xi^3}\,d\xi .
+\end{equation}
+This is the profile of L\'ev\^eque~\cite{Leveque1928}. Close to the plane the gas speed along the plane grows in proportion to
+$\eta$. By continuity the velocity normal to the plane then grows in proportion to $\eta^2$, and the balance of convection and
+conduction normal to the plane gives $d\ln|dT/d\eta|/d\eta\propto-\eta^2$, whose solution with the slope $(T_\infty-T_I)/\ell$ at the plane is \eqref{tr_profile}.
+The constant $c_\vartheta=0.7121$, the cube of the gamma function at $4/3$, follows from $\vartheta(\infty)=1$. \reslab{derived}
+The mean of \eqref{tr_profile} over the layer is the cell-mean gas temperature,
+\begin{equation}\label{tr_mean}
+T_g-T_I=\frac{1}{2d_g}\int_0^{2d_g}\!\!(T-T_I)\,d\eta=(T_\infty-T_I)\,\mathcal{G}\Bigl(\frac{2d_g}{\ell}\Bigr),
+\quad \mathcal{G}(x)=\frac1x\int_0^x\vartheta(\xi)\,d\xi,
+\end{equation}
+and the conductive flux at the plane is $k_g(T_\infty-T_I)/\ell$. Eliminating $T_\infty$ with \eqref{tr_mean}, the flux is
+$k_g(T_g-T_I)/d_{g,\mathrm{eff}}$ with
+\begin{equation}\label{tr_deff}
+d_{g,\mathrm{eff}}=\ell\,\mathcal{G}\Bigl(\frac{2d_g}{\ell}\Bigr).
+\end{equation}
+\reslab{derived} Eq.~(4) of~\cite{HeatFluxNote2026} has the same form with another profile, see the note below. The modeled flux is \eqref{tr_resolved} with $d_g$ replaced
+by $d_{g,\mathrm{eff}}$:
+\begin{equation}\label{tr_modeled}
+\frac1h=\frac{d_l}{k_l}+\frac{d_{g,\mathrm{eff}}}{k_g},\qquad r_T=A\,h.
+\end{equation}
+Since $\mathcal{G}(x)=x/2-c_\vartheta x^4/20+O(x^7)$ and $\mathcal{G}(x)\to1$ as $x\to\infty$, $d_{g,\mathrm{eff}}\to d_g$ for a thick
+layer ($\ell\gg d_g$), which recovers the resolved flux, and $d_{g,\mathrm{eff}}\to\ell$ for a thin one ($\ell\ll d_g$).
+Moreover $\vartheta(x)\le1$ and $\vartheta(x)\le x$, so that $\mathcal{G}(x)\le1$ and $\mathcal{G}(x)\le x/2$; hence
+\begin{equation}\label{tr_deff_bound}
+d_{g,\mathrm{eff}}\le\min(d_g,\ell),
+\end{equation}
+and the modeled rate \eqref{tr_modeled} is never smaller than the resolved rate \eqref{tr_resolved}. \reslab{derived}
+The closed form of $\mathcal{G}$ in incomplete gamma functions agrees with the quadrature of \eqref{tr_mean} to a relative $2\times10^{-15}$ for $2d_g/\ell$ from
+$10^{-2}$ to $10^2$. \reslab{verified: \texttt{leveque\_check.py}} The resolved flux is the case $1/\ell=0$ of \eqref{tr_modeled}.
+
+\emph{Note on the profile.} Against the similarity solutions of the stagnation-point and flat-plate layers, with $\ell$ the exact
+conduction length of the layer, the flux from \eqref{tr_deff} is within $2\,\%$ for every $2d_g/\ell$ (Section~\ref{sec_cr_verification_mod}).
+The profile of~\cite{HeatFluxNote2026} is exponential, $\vartheta=1-e^{-x}$, for which
+\begin{equation}\label{tr_exp}
+\mathcal{G}_{\mathrm{e}}(x)=1-\frac{1-e^{-x}}{x}
+\end{equation}
+takes the place of $\mathcal{G}$. It is curved at the plane, where the gas is at rest and the laminar profiles are not curved, and
+it raises the modeled flux by up to about $25\,\%$. The runs of Section~\ref{sec_validation} that were made with it are marked there.
+\reslab{verified: \texttt{prof.py}, \texttt{cr3}}
+
+\paragraph{Layer thickness}
+$\ell$ is the thickness of the stronger of two laminar layers, a stagnation-point layer and a flat-plate
+layer~\cite[eq.~(5)]{HeatFluxNote2026}:
+\begin{equation}\label{tr_ell}
+\frac1\ell=\max\Bigl(c_F\,\mathrm{Pr}^{n_F}\sqrt{\frac{a}{\nu_g}},\;0.332\,\mathrm{Pr}^{1/3}\sqrt{\frac{u_s}{\nu_gL}}\Bigr).
+\end{equation}
+$\nu_g=\mu_g/\rho_g$ is the kinematic viscosity of the gas, $\mu_g$ its dynamic viscosity and
+$\mathrm{Pr}=\mu_gc_{p,g}/k_g$ its Prandtl number, with $c_{p,g}$ the specific heat of the gas at constant pressure.
+$u_s$ is the gas speed along the surface just outside the layer and $a\ge0$ the rate at which that flow spreads along
+the surface, the surface divergence of the outer tangential velocity; at an axisymmetric stagnation point it includes
+the hoop term, so that $a$ is twice the radial strain rate. Both are obtained from the fit of
+Section~\ref{sec_tr_fit}. $L$ is the radius of curvature of the interface and at least one cell. The curvature $\kappa$
+of the framework, in $p_j=\sigma\kappa$ and $dA=\kappa\,dV_l$ (Section~\ref{sec_sigma}), is the sum of the principal
+curvatures, and~\cite{HeatFluxNote2026} uses the mean curvature, which is $\kappa$ in two dimensions and $\kappa/2$ in
+three. Hence (decision~\ref{tr_dec_L})
+\begin{equation}\label{tr_L}
+L=\max\bigl(1/|\kappa|,\Delta x\bigr)\ \text{in 2D},\qquad L=\max\bigl(2/|\kappa|,\Delta x\bigr)\ \text{in 3D}.
+\end{equation}
+
+\emph{Stagnation-point branch.} Near a planar or an axisymmetric stagnation point, the laminar momentum and energy
+equations have self-similar solutions in which the conductive flux at the surface is $k_g(T_\infty-T_I)\sqrt{a/\nu_g}$
+times a coefficient that depends only on the Prandtl number and on the geometry; the conduction length is
+$\sqrt{\nu_g/a}$ divided by that coefficient. Fr\"ossling's fits $c_F\mathrm{Pr}^{n_F}$ of the coefficient give
+$c_F=0.5392$, $n_F=0.3825$ for an axisymmetric and $c_F=0.5707$, $n_F=0.3945$ for a planar stagnation
+point~\cite{HeatFluxNote2026}. Solving the two similarity problems numerically, with $a$ defined as above, and fitting
+$c_F\mathrm{Pr}^{n_F}$ over $0.6\le\mathrm{Pr}\le1$ reproduces these four constants to all printed digits;
+Table~\ref{tab_tr_frossling} gives the accuracy of the fits outside that range. \reslab{verified: \texttt{s1\_checks.py},
+check A}
+
+\begin{table}[!htbp]\centering
+\caption{Stagnation-point coefficient from the numerical similarity solutions and the relative error of the fit
+$c_F\mathrm{Pr}^{n_F}$. \reslab{verified: \texttt{s1\_checks.py}, check A}}\label{tab_tr_frossling}
+\begin{tabular}{rrrrr}
+\hline
+& \multicolumn{2}{c}{planar} & \multicolumn{2}{c}{axisymmetric}\\
+$\mathrm{Pr}$ & coefficient & fit error & coefficient & fit error\\
+\hline
+0.5 & 0.43336 & $+1.8\times10^{-3}$ & 0.41289 & $+1.8\times10^{-3}$\\
+0.7 & 0.49587 & $-1.5\times10^{-4}$ & 0.47049 & $-1.2\times10^{-4}$\\
+1.0 & 0.57047 & $+4.1\times10^{-4}$ & 0.53898 & $+4.1\times10^{-4}$\\
+2.0 & 0.74372 & $+8.7\times10^{-3}$ & 0.69735 & $+8.0\times10^{-3}$\\
+5.0 & 1.04343 & $+3.2\times10^{-2}$ & 0.97030 & $+2.9\times10^{-2}$\\
+\hline
+\end{tabular}
+\end{table}
+
+\emph{Flat-plate branch.} At the distance $L$ from the leading edge of a laminar flat plate, the local Nusselt number
+based on $L$ is $0.332\,(u_sL/\nu_g)^{1/2}\mathrm{Pr}^{1/3}$~\cite{Bergman2011}; the conduction length, $L$ divided by
+this Nusselt number, is the second branch of \eqref{tr_ell}. The radius of curvature stands for the distance the flow
+has run along the surface~\cite{HeatFluxNote2026}.
+
+\emph{Constants in NGA2.} Two-dimensional runs are planar and use the planar constants. In three dimensions the
+axisymmetric constants are used in every interfacial cell, as for the axisymmetric drops of~\cite{HeatFluxNote2026}.
+For a stagnation flow whose two principal surface strain rates differ, the coefficient lies between the planar and the
+axisymmetric values and depends on their ratio; this dependence is not included. \reslab{hypothesis: departure, open
+item; decision~\ref{tr_dec_consts}}
+
+\subsection{Outer flow from a least-squares fit}\label{sec_tr_fit}
+The speed $u_s$ and the spreading rate $a$ of \eqref{tr_ell} belong to the gas flow just outside the thermal layer. Next
+to the interface the computed flow is slowed by the numerical scheme over a few cells, a numerical layer that is not the
+physical boundary layer. Velocities read a fixed number of cells from the interface can fall inside it. Following
+\cite[eq.~(6)]{HeatFluxNote2026}, a model flow that contains this numerical layer is fitted to the gas velocities around
+the interfacial cell, and $u_s$ and $a$ are taken from the fitted outer flow.
+
+\paragraph{Local frame}
+Let $\bm{n}$ be the unit normal of the PLIC plane of the cell, pointing into the gas, and $\bm{x}_I$ the point of the plane
+nearest the cell centre; positions are written $\bm{x}$ with a subscript naming the point. The tangent plane at
+$\bm{x}_I$ is spanned by $\bm{t}$ in two dimensions and by an orthonormal pair $\bm{t}_1,\bm{t}_2$ in three. Since
+$p_l-p_g=p_j=\sigma\kappa$ at mechanical equilibrium \eqref{inst_P11}, $\kappa>0$ where the liquid is convex, as on a
+drop. Let $\kappa_1$ and $\kappa_2$ be the principal curvatures with the same sign convention, so that
+$\kappa=\kappa_1+\kappa_2$.
+
+Near $\bm{x}_I$ the interface is represented by the circle (2D) or the sphere (3D) that touches the plane at $\bm{x}_I$
+and has the mean curvature of the cell: its signed radius is $r_\kappa=1/\kappa$ in two dimensions and
+$r_\kappa=2/\kappa$ in three, and its centre is $\bm{x}_c=\bm{x}_I-r_\kappa\bm{n}$. A point $\bm{x}$ is located by its
+local normal $\bm{n}_x$, its height $\eta$ above the surface and its position $\bm{s}$ along the surface,
+\begin{equation}\label{tr_frame}
+\bm{n}_x=\mathrm{sgn}(r_\kappa)\frac{\bm{x}-\bm{x}_c}{|\bm{x}-\bm{x}_c|},\qquad
+\eta=\mathrm{sgn}(r_\kappa)\bigl(|\bm{x}-\bm{x}_c|-|r_\kappa|\bigr),\qquad
+\bm{s}=|r_\kappa|\,\vartheta\,\bm{e},
+\end{equation}
+where $\vartheta$ is the angle between $\bm{n}$ and $\bm{n}_x$ and $\bm{e}$ the unit vector along
+$\bm{n}_x-(\bm{n}\cdot\bm{n}_x)\bm{n}$ ($\bm{s}=\bm{0}$ if $\vartheta=0$): $\bm{s}$ lies in the tangent plane at
+$\bm{x}_I$, and its length is the arc length from $\bm{x}_I$ to the foot of $\bm{x}$ on the circle or sphere. Its
+components are $s=\bm{t}\cdot\bm{s}$ in two dimensions and $s_1=\bm{t}_1\cdot\bm{s}$, $s_2=\bm{t}_2\cdot\bm{s}$ in three.
+The tangent basis at $\bm{x}$, $\bm{t}_x$ or $\bm{t}_{1,x},\bm{t}_{2,x}$, is the basis at $\bm{x}_I$ rotated by
+$\vartheta$ about $\bm{n}\times\bm{n}_x$. For $\kappa=0$, $\bm{n}_x=\bm{n}$, $\eta=\bm{n}\cdot(\bm{x}-\bm{x}_I)$, $\bm{s}$ is
+the projection of $\bm{x}-\bm{x}_I$ on the plane, and the basis does not rotate. \reslab{decision~\ref{tr_dec_arc}}
+
+\paragraph{Model flow}
+The tangential gas velocity of the model is
+\begin{equation}\label{tr_ut}
+\begin{gathered}
+\bm{u}_t=\bigl(\bm{u}_s+\bm{\Lambda}\,\bm{s}\bigr)\frac{\Psi(\eta)}{1+\kappa\eta}\ \text{(2D)},\qquad
+\bm{u}_t=\bigl(\bm{u}_s+\bm{\Lambda}\,\bm{s}\bigr)\frac{\Psi(\eta)}{1+\kappa\eta/2}\ \text{(3D)},\\
+\Psi(\eta)=\mathrm{erf}\Bigl(\frac{\eta}{2\Delta x}\Bigr),
+\end{gathered}
+\end{equation}
+which is eq.~(6) of~\cite{HeatFluxNote2026} with its mean curvature written as $\kappa$ (2D) and $\kappa/2$ (3D).
+$\bm{u}_s$ is the outer tangential velocity at $\bm{x}_I$, parallel to the tangent plane, and $\bm{\Lambda}$ the surface
+gradient of the outer tangential velocity: a scalar $\Lambda$ in two dimensions, a symmetric $2\times2$ tensor acting in
+the tangent plane in three. The factor $\Psi$ represents the numerical layer and tends to one a few cells from the
+plane, so $\bm{u}_s$ and $\bm{\Lambda}$ describe the flow outside it. Then
+\begin{equation}\label{tr_us_a}
+u_s=|\bm{u}_s|,\qquad a=\max\bigl(0,\mathrm{tr}\,\bm{\Lambda}\bigr)
+\end{equation}
+enter \eqref{tr_ell}. At an axisymmetric stagnation point $\bm{\Lambda}$ is a multiple of the identity and
+$\mathrm{tr}\,\bm{\Lambda}$ is twice the radial strain rate, which includes the hoop term. The width $2\Delta x$ of
+$\Psi$ is the value of~\cite{HeatFluxNote2026}, set by the numerical layer of their solver; that it fits the numerical
+layer of NGA2 is an assumption that the validation measures. \reslab{hypothesis; decision~\ref{tr_dec_width}}
+
+\paragraph{Normal velocity from continuity}
+The gas is treated as incompressible over the few cells of the fit, and the velocities are taken relative to the
+interfacial cell (decision~\ref{tr_dec_frame}), so that the normal velocity vanishes on the plane. In two dimensions,
+let $s$ be the arc length along the interface; at height $\eta$ the length element along the interface is
+$(1+\kappa\eta)\,ds$, and continuity reads
+\begin{equation}\label{tr_cont2}
+\frac{\partial u_t}{\partial s}+\frac{\partial}{\partial\eta}\bigl[(1+\kappa\eta)\,u_n\bigr]=0,\qquad u_n(0)=0,
+\end{equation}
+with $u_t=\bm{t}\cdot\bm{u}_t$ and $u_n$ the velocity along $\bm{n}_x$. With \eqref{tr_ut},
+$\partial u_t/\partial s=\Lambda\Psi/(1+\kappa\eta)$ and
+\begin{equation}\label{tr_un2}
+u_n=-\frac{\Lambda}{1+\kappa\eta}\int_0^\eta\frac{\Psi(\eta')}{1+\kappa\eta'}\,d\eta'\qquad\text{(2D)},
+\end{equation}
+exact for a circular interface. \reslab{derived; verified: \texttt{s1\_checks.py}, check C1, symbolic residual 0} The
+integral has no closed form; six-point Gauss--Legendre quadrature on $[0,\eta]$ (decision~\ref{tr_dec_quad}) gives it
+to a relative $10^{-6}$ for $-0.2\le\kappa\Delta x\le1$ and $\eta\le2.5\Delta x$, and to $3\times10^{-2}$ at
+$\kappa\Delta x=-0.39$, close to the value $-0.4$ at which the model is singular at $\eta=2.5\Delta x$.
+\reslab{verified: \texttt{s1\_checks\_fit\_heat.py}, check D2}
+
+In three dimensions, take coordinates $s_1,s_2$ along the lines of curvature, on which the length elements at height
+$\eta$ are $(1+\kappa_1\eta)\,ds_1$ and $(1+\kappa_2\eta)\,ds_2$, and neglect the change of the curvatures over the
+stencil. Continuity,
+\begin{equation}\label{tr_cont3}
+\begin{gathered}
+\frac{\partial}{\partial s_1}\bigl[(1+\kappa_2\eta)u_1\bigr]+\frac{\partial}{\partial s_2}\bigl[(1+\kappa_1\eta)u_2\bigr]
++\frac{\partial}{\partial\eta}\bigl[(1+\kappa_1\eta)(1+\kappa_2\eta)u_n\bigr]=0,\\
+u_n(0)=0,
+\end{gathered}
+\end{equation}
+with $u_1,u_2$ the components of \eqref{tr_ut} along the lines of curvature, gives
+\begin{equation}\label{tr_un3_exact}
+u_n=-\frac{1}{(1+\kappa_1\eta)(1+\kappa_2\eta)}\int_0^\eta
+\bigl[(1+\kappa_2\eta')\Lambda_{11}+(1+\kappa_1\eta')\Lambda_{22}\bigr]\frac{\Psi(\eta')}{1+\kappa\eta'/2}\,d\eta',
+\end{equation}
+where $\Lambda_{11},\Lambda_{22}$ are the diagonal components of $\bm{\Lambda}$ along the two lines of curvature.
+\reslab{derived; verified: \texttt{s1\_checks.py}, check C2, symbolic residual 0} NGA2 provides only the sum $\kappa$.
+With $\kappa_1=\kappa_2=\kappa/2$, \eqref{tr_un3_exact} becomes
+\begin{equation}\label{tr_un3}
+\begin{aligned}
+u_n&=-\frac{\mathrm{tr}\,\bm{\Lambda}}{(1+\kappa\eta/2)^2}\int_0^\eta\Psi(\eta')\,d\eta'\\
+&=-\frac{\mathrm{tr}\,\bm{\Lambda}}{(1+\kappa\eta/2)^2}\Bigl[\eta\,\Psi(\eta)+\frac{2\Delta x}{\sqrt\pi}\Bigl(e^{-\eta^2/(4\Delta x^2)}-1\Bigr)\Bigr]
+\qquad\text{(3D)},
+\end{aligned}
+\end{equation}
+which NGA2 uses (decision~\ref{tr_dec_un3}). It is exact on a sphere. \reslab{derived; verified: \texttt{s1\_checks.py},
+check C3, to $10^{-16}$; the closed form of the integral, \texttt{s1\_checks\_fit\_heat.py}, check D1, to
+$5\times10^{-14}$} On a cylinder it departs from \eqref{tr_un3_exact} by the amounts of Table~\ref{tab_tr_un}; the error
+is largest when the trace of $\bm{\Lambda}$ is small compared with its components. Using instead the two-dimensional
+form \eqref{tr_un2} with $\kappa$ in place of the mean curvature violates continuity on a sphere by 12, 20 and 30\,\% of
+the normal velocity at radii of 20, 10 and 5 cells. \reslab{verified: \texttt{s1\_checks.py}, check C3}
+
+\begin{table}[!htbp]\centering
+\caption{Error of \eqref{tr_un3} against \eqref{tr_un3_exact} on a cylinder ($\kappa_2=0$): largest
+$|u_n-u_n^{\mathrm{exact}}|$ over $0<\eta\le2.5\Delta x$, divided by the largest $|u_n^{\mathrm{exact}}|$; the components
+of $\bm{\Lambda}$ are along the lines of curvature. \reslab{verified: \texttt{s1\_checks.py}, check C3}}\label{tab_tr_un}
+\begin{tabular}{rrrr}
+\hline
+radius $1/\kappa_1$ & $\bm{\Lambda}\propto\mathrm{diag}(1,1)$ & $\mathrm{diag}(1,0)$ & $\mathrm{diag}(1,-0.5)$\\
+\hline
+$10\,\Delta x$ & 0.012 & 0.066 & 0.27\\
+$5\,\Delta x$ & 0.040 & 0.11 & 0.61\\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Samples and frame}
+The samples are gas face velocities near the cell~\cite{HeatFluxNote2026}; NGA2 stores one velocity component per face.
+The set $\mathcal{N}$ contains every face $f$ within four cells of the interfacial cell whose two adjacent cells are pure
+gas and whose centre $\bm{x}_f$ satisfies $0<\eta_f\le2.5\Delta x$ and $|\bm{s}_f|\le2.5\Delta x$, with $\eta_f$ and
+$\bm{s}_f$ from \eqref{tr_frame}. Let $\bm{e}_f$ be the grid direction normal to face $f$. The sampled velocity $u_f$ is
+the face velocity minus $\bm{e}_f\cdot\bm{u}_i$, where $\bm{u}_i$ is the velocity of the interfacial cell $i$ (the mean
+of its two face velocities in each direction): the solver has one velocity per cell, so the interface moves with the
+cell, and the fit is made in its frame. \reslab{hypothesis: departure, decisions~\ref{tr_dec_samples}
+and~\ref{tr_dec_frame}}
+
+\paragraph{Least squares}
+With $u_n$ from \eqref{tr_un2} or \eqref{tr_un3}, the model velocity at a sample, $\bm{u}_t+u_n\bm{n}_f$ with $\bm{u}_t$
+expressed in the tangent basis at $\bm{x}_f$ and $\bm{n}_f=\bm{n}_{x_f}$, is linear in the unknowns: the component of
+$\bm{u}_s$ along $\bm{t}$ and $\Lambda$ in two dimensions (two unknowns); the two components of $\bm{u}_s$ and
+$\Lambda_{11},\Lambda_{12},\Lambda_{22}$ in the basis $\bm{t}_1,\bm{t}_2$ in three (five unknowns), the components of
+$\bm{s}$ on $\bm{t}_1,\bm{t}_2$ standing for the coordinates along the lines of curvature (decision~\ref{tr_dec_arc}).
+They minimize
+\begin{equation}\label{tr_lsq}
+\sum_{f\in\mathcal{N}}\Bigl[u_f-\bm{e}_f\cdot\bigl(\bm{u}_t(\bm{x}_f)+u_n(\bm{x}_f)\,\bm{n}_f\bigr)\Bigr]^2,
+\end{equation}
+a linear least-squares problem solved by its $2\times2$ or $5\times5$ normal equations (decision~\ref{tr_dec_lsq}). The
+five unknowns are the count of~\cite{HeatFluxNote2026}; they imply that $\bm{\Lambda}$ is symmetric. Its antisymmetric
+part, a rotation about $\bm{n}$, does not change $\mathrm{tr}\,\bm{\Lambda}$ and so does not enter $a$.
+\reslab{hypothesis: reading of~\cite{HeatFluxNote2026}, decision~\ref{tr_dec_sym}} The samples of the normal component
+constrain $\mathrm{tr}\,\bm{\Lambda}$ through $u_n$; those of the tangential components constrain all unknowns.
+
+\paragraph{Safeguards}
+According to~\cite{HeatFluxNote2026}, the fit may not imply more motion than the velocities it was given, and a cell
+with too few samples falls back to the resolved flux. The note gives no numbers. NGA2 uses the resolved flux
+\eqref{tr_resolved} in a cell if $|\mathcal{N}|$ is less than twice the number of unknowns (4 in 2D, 10 in 3D), if the
+normal equations are singular (a Cholesky pivot below $10^{-12}$ of the largest diagonal entry), or if the denominator of
+\eqref{tr_ut} vanishes inside the sample region, that is $\kappa\Delta x\le-0.4$ in 2D or $\kappa\Delta x\le-0.8$ in 3D.
+\reslab{hypothesis: departure, decision~\ref{tr_dec_fallback}} No limit is put on $u_s$ and $a$: on a convex interface
+the outer speed at the surface exceeds every sampled speed, since the samples lie in the slowed layer or where the outer
+flow has decayed, so a limit of $u_s$ by the sampled speeds removes correct values. \reslab{departure,
+decision~\ref{tr_dec_limits}; verified: \texttt{test\_fit\_sphere.f90}}
+
+\paragraph{Laminar profile in three dimensions}\label{par_tr_lam}
+$\Psi$ describes the slowed gas of a numerical scheme, not a laminar layer, and its width is that of another solver. In three dimensions the fit is therefore made
+with the laminar profile \eqref{tr_profile} of the thickness $\ell_u$ of the momentum layer,
+\begin{equation}\label{tr_lam}
+\begin{gathered}
+\bm{u}_t=\bigl(\bm{u}_s+\bm{\Lambda}\,\bm{s}\bigr)\,h_o(\eta)\,\vartheta\Bigl(\frac{\eta}{\ell_u}\Bigr),\\
+u_n=-\frac{\mathrm{tr}\,\bm{\Lambda}}{(1+\kappa\eta/2)^2}\int_0^\eta\Bigl(1+\frac{\kappa\eta'}2\Bigr)h_o(\eta')\,\vartheta\Bigl(\frac{\eta'}{\ell_u}\Bigr)d\eta',\\
+\frac1{\ell_u}=\max\Bigl(0.928\sqrt{\frac{a}{\nu_g}},\;0.332\sqrt{\frac{u_s}{\nu_gL}}\Bigr).
+\end{gathered}
+\end{equation}
+$h_o$ is the decay of the outer flow away from a convex interface, that of the potential flow past a sphere,
+$h_o=\tfrac23\bigl[1+\tfrac12(1+\kappa\eta/2)^{-3}\bigr]$ for $\kappa>0$, and $h_o=1$ otherwise. $\ell_u$ is \eqref{tr_ell} for the wall shear in place
+of the wall heat flux: 0.928 is the coefficient of the axisymmetric stagnation point, with $a$ defined as above, and 0.332 that of the flat plate. The samples lie at
+$1.5\Delta x<\eta\le3.5\Delta x$ and within $2.5\Delta x$ along the interface, and their velocities are relative to that of the liquid. Since $\ell_u$ depends on $a$ and $u_s$, the least-squares problem is
+solved repeatedly until $\ell_u$ no longer changes, starting from the fit with $\Psi$. With fewer than ten samples, or without convergence, the cell uses the resolved flux.
+\reslab{derived; the form of $h_o$ and the sample region are choices}
+
+\paragraph{Cost}
+In three dimensions the sample region holds 130 to 210 faces on spheres of radius 8 to 3 cells
+(\texttt{test\_fit\_sphere.f90}). Assembling the normal equations costs $|\mathcal{N}|$ times the square of the number
+of unknowns, about $10^2$ and $5\times10^3$ operations, and the stencil scanned has $9^2$ or $9^3$ cells. This is done in
+interfacial cells only. \reslab{derived (count)}
+
+\subsection{Coupling with the relaxation: the heat step}\label{sec_tr_coupling}
+The rate $r_T$ of \eqref{tr_resolved} or \eqref{tr_modeled} can enter the relaxation in two ways: as the input $r_T$ of
+the coupled scheme (Section~\ref{sec_coupled}), or through the heat step of~\cite{HeatFluxNote2026}, which exchanges heat
+between the phases together with the conduction to the neighbouring cells. NGA2 uses the heat step
+(decision~\ref{tr_dec_implicit}); the first way is an open item (Section~\ref{sec_tr_framework_mode}).
+
+\subsubsection{Sequence of a time step}\label{sec_tr_seq}
+As in~\cite{HeatFluxNote2026}, the mechanical relaxation comes first, because transport can leave a small liquid volume
+far from the pressure of its surroundings, and so at a wrong temperature; the heat step acts at fixed phase volumes and
+masses; a last mechanical relaxation restores equal pressure.
+\begin{enumerate}
+\item Transport. In phase $k$, conduction across a face that touches an interfacial cell is left to step~3
+(decision~\ref{tr_dec_faces}); all other faces conduct in the transport step as before.
+\item Mechanical relaxation: the coupled scheme with $\mathcal{I}=\{M\}$ and $r_T=r_C=0$ (Section~\ref{sec_alg_sets});
+nearly pure cells are relaxed in the split-remix reactor as before.
+\item Heat step (Section~\ref{sec_tr_heat}) on whole cells, nearly pure cells included, at fixed phase volumes and
+masses, with $r_T$ evaluated at the state after step~2.
+\item Mechanical relaxation as in step~2.
+\end{enumerate}
+The phase change of the framework is not used ($r_C=0$), as in~\cite{HeatFluxNote2026} (decision~\ref{tr_dec_rc0}).
+
+\subsubsection{Heat step}\label{sec_tr_heat}
+\paragraph{Energy at fixed volume}
+At fixed $V_k$ and fixed masses, the internal energy $U_k$ of phase $k$ changes by $C_{v,k}\Delta T_k$ when its
+temperature changes by $\Delta T_k$. This is exact for the NASG liquid, whose specific energy at fixed specific volume
+is $c_{v,l}T_l$ plus a constant (\ref{app_nasg}), and for the ideal-gas mixture, whose specific energy is linear in $T_g$
+at fixed composition. \reslab{derived} The step is written below in temperatures; the solver applies it as energy
+transfers $\Delta U_k$, so that energy is conserved for any equation of state (decision~\ref{tr_dec_energy}).
+
+\paragraph{Face conductance}
+Let $i$ be a cell, $f$ one of its faces, $i_f$ the neighbour across $f$, $A_f$ the area of the face (per unit depth in
+two dimensions), and $T_{k,i}^0$, $C_{v,k,i}$ the start temperature and the heat capacity of phase $k$ in cell $i$. In
+phase $k$, the two-point Fourier conductance of face $f$ over the step is
+\begin{equation}\label{tr_HF}
+\mathcal{H}^{\mathrm{F}}_{k,f}=\frac{\Delta t\,k_{k,f}\,w_{k,f}\,A_f}{d_{k,f}},
+\end{equation}
+the heat that crosses the face during $\Delta t$ per unit temperature difference. $w_{k,f}$ is the fraction of the face
+wetted by phase $k$, the smaller of the values given by the PLIC planes of the two cells (1 or 0 for a pure cell);
+$d_{k,f}$ is the distance along $\bm{e}_f$ between the barycentres of phase $k$ in the two cells (the cell centre for a
+pure cell); $k_{k,f}$ is the harmonic mean of the conductivities of phase $k$ in the two cells
+(decisions~\ref{tr_dec_w}--\ref{tr_dec_k}). A face is used in phase $k$ only if $w_{k,f}>0$ and both cells hold
+phase $k$.
+
+The faces that touch an interfacial cell are of two kinds. A face between an interfacial cell $i$ and a pure cell $j$
+(an interfacial--pure face) is implicit in $i$, jointly with the exchange, and explicit in $j$; its conductance is
+capped by the pure cell,
+\begin{equation}\label{tr_H_IP}
+\mathcal{H}_{k,f}=\min\Bigl(\mathcal{H}^{\mathrm{F}}_{k,f},\ \frac{C_{v,k,j}}{2\dim}\Bigr),
+\end{equation}
+with $\dim$ the number of space dimensions. On a face between two interfacial cells (an interfacial--interfacial face),
+phase $k$ is owned by the cell with the smaller $C_{v,k}$, the owner $o$ (on a tie, the cell with the lower index along
+$\bm{e}_f$), and received by the other, the receiver $r$. The owner treats the face implicitly, with the receiver at its
+start temperature; the receiver takes the face heat explicitly, from the owner's solved temperature
+(decision~\ref{tr_dec_owner}). Its conductance is capped by the receiver,
+\begin{equation}\label{tr_H_II}
+\mathcal{H}_{k,f}=\min\Bigl(\mathcal{H}^{\mathrm{F}}_{k,f},\ \frac{\underline{\beta}_{k,r}\,C_{v,k,r}}{2\dim}\Bigr),
+\end{equation}
+where $\underline{\beta}_{k,r}\in(0,1]$ is a lower bound of the weight of the receiver's own start temperature in its
+solve, \eqref{tr_beta} below (decision~\ref{tr_dec_cap}). For an interfacial cell $i$ and phase $k$, let
+$\mathrm{IP}(i)$ be its interfacial--pure faces, $\mathrm{own}_k(i)$ the interfacial--interfacial faces it owns and
+$\mathrm{rec}_k(i)$ those it receives. The step has two parts for the interfacial cells, A and B, and one for the pure
+cells, each local to the face neighbours.
+
+\paragraph{Part A: implicit solve of each interfacial cell}
+In an interfacial cell the two temperatures $T_k^A$ solve eq.~(3) of~\cite{HeatFluxNote2026}, written with the sign of
+\eqref{rate_P10}, with its owned and interfacial--pure faces implicit and the neighbours across them at their start
+temperatures:
+\begin{equation}\label{tr_heat}
+\begin{aligned}
+C_{v,l}\bigl(T_l^A-T_l^0\bigr)&=\sum_{f\in\mathrm{own}_l\cup\mathrm{IP}}\mathcal{H}_{l,f}\bigl(T_{l,i_f}^0-T_l^A\bigr)
+-\mathcal{H}_I\bigl(T_l^A-T_g^A\bigr),\\
+C_{v,g}\bigl(T_g^A-T_g^0\bigr)&=\sum_{f\in\mathrm{own}_g\cup\mathrm{IP}}\mathcal{H}_{g,f}\bigl(T_{g,i_f}^0-T_g^A\bigr)
++\mathcal{H}_I\bigl(T_l^A-T_g^A\bigr),
+\end{aligned}
+\end{equation}
+with $\mathcal{H}_I=r_T\Delta t$ the exchange conductance over the step and the cell index $i$ dropped. Let
+\begin{equation}\label{tr_heat_ab}
+a_k=C_{v,k}+\sum_{f\in\mathrm{own}_k\cup\mathrm{IP}}\mathcal{H}_{k,f},\qquad
+b_k=C_{v,k}T_k^0+\sum_{f\in\mathrm{own}_k\cup\mathrm{IP}}\mathcal{H}_{k,f}\,T_{k,i_f}^0 .
+\end{equation}
+Then \eqref{tr_heat} reads $a_lT_l^A=b_l-\delta\tilde{U}_l$, $a_gT_g^A=b_g+\delta\tilde{U}_l$, with
+$\delta\tilde{U}_l=\mathcal{H}_I(T_l^A-T_g^A)$ the heat given by the liquid over the step, and subtracting the two after
+dividing by $a_l$ and $a_g$ gives
+\begin{equation}\label{tr_heat_sol}
+\delta\tilde{U}_l=\frac{b_l/a_l-b_g/a_g}{1/\mathcal{H}_I+1/a_l+1/a_g},\qquad T_l^A=\frac{b_l-\delta\tilde{U}_l}{a_l},\qquad
+T_g^A=\frac{b_g+\delta\tilde{U}_l}{a_g}.
+\end{equation}
+\reslab{derived} The energy change of part A is $C_{v,k}(T_k^A-T_k^0)$, the right-hand side of \eqref{tr_heat}. Without
+conduction, $a_k=C_{v,k}$, $b_k/a_k=T_k^0$, and the gap is multiplied by $1/(1+\Delta t/\tau_T^V)$, since
+$\mathcal{H}_I\mathcal{K}_{TT}=\Delta t/\tau_T^V$ by \eqref{tr_tauV}: the backward-Euler step of \eqref{tr_tauV} and the
+reference of~\cite{HeatFluxNote2026} for an isolated cell. The solver uses the closed form \eqref{tr_heat_sol}
+(decision~\ref{tr_dec_closed}) and not a generic solve of \eqref{tr_heat}: with $\mathcal{H}_I/C_{v,k}$ up to $10^{14}$,
+the closed form satisfies \eqref{tr_heat} to $4\times10^{-16}$ while a generic $2\times2$ solve departs from it by up to
+$4\times10^{-3}$ of the temperature. \reslab{verified: \texttt{s1\_checks\_fit\_heat.py}, check E1;
+\texttt{s3\_drivers}, check U1} The instantaneous exchange is the limit $\mathcal{H}_I\to\infty$ of
+\eqref{tr_heat_sol}, in which $T_l^A=T_g^A$.
+
+\paragraph{Weight of the start temperature}
+$T_k^A$ of \eqref{tr_heat_sol} is an affine function of the start temperatures in \eqref{tr_heat_ab}. Its coefficient of
+$T_k^0$ of the cell itself is
+\begin{equation}\label{tr_beta_exact}
+\beta_k=\frac{C_{v,k}}{a_k}\Bigl(1-\frac{1/a_k}{1/\mathcal{H}_I+1/a_k+1/a_{k'}}\Bigr)
+=\frac{C_{v,k}\,X}{a_kX+1},\qquad X=\frac1{\mathcal{H}_I}+\frac1{a_{k'}},
+\end{equation}
+with $k'$ the other phase, and $\beta_k=C_{v,k}/a_k$ if the cell has no exchange ($\mathcal{H}_I=0$ or no phase $k'$).
+\reslab{derived} $\beta_k$ decreases as $a_k$ or $a_{k'}$ grows. The receiver cap \eqref{tr_H_II} needs $\beta$ of the
+receiver before its own conductances are known, so it uses the bound obtained with the uncapped owned conductances,
+\begin{equation}\label{tr_beta}
+\underline{\beta}_k=\frac{C_{v,k}\,\underline{X}}{\bar{a}_k\underline{X}+1},\qquad
+\underline{X}=\frac1{\mathcal{H}_I}+\frac1{\bar{a}_{k'}},\qquad
+\bar{a}_k=C_{v,k}+\sum_{f\in\mathrm{own}_k}\mathcal{H}^{\mathrm{F}}_{k,f}+\sum_{f\in\mathrm{IP}}\mathcal{H}_{k,f}\ \ge a_k,
+\end{equation}
+so that $\underline{\beta}_k\le\beta_k$, computed by each interfacial cell from its own faces and exchanged with the
+face neighbours before part A. \reslab{derived}
+
+\paragraph{Part B: receivers}
+Each receiver adds the heat of its received faces with the owner's part-A temperature,
+\begin{equation}\label{tr_receive}
+\Delta U_{k,r}^{B}=\sum_{f\in\mathrm{rec}_k(r)}\mathcal{H}_{k,f}\bigl(T_{k,o(f)}^A-T_{k,r}^0\bigr),
+\end{equation}
+the negative of what the owner gave the face in \eqref{tr_heat}. The end temperature of an interfacial cell is
+$T_k^+=T_k^A+\Delta U_k^B/C_{v,k}$, with $\Delta U_k^B=0$ for a cell that receives no face.
+
+\paragraph{Pure cells}
+A pure cell $j$ receives, across each interfacial--pure face, the negative of what its interfacial neighbour $i$ gave it in
+\eqref{tr_heat}, $\mathcal{H}_{k,f}(T_{k,i}^A-T_{k,j}^0)$; it sums these over its faces and changes its energy by the sum.
+
+\paragraph{Conservation and boundedness}
+Every face heat and the exchange enter their two cells with opposite signs, so the step conserves the total energy
+exactly. After the step, the temperatures of an interfacial cell lie within the range of the start temperatures of both
+phases in the cell and in the cells within two faces of it, and those of a pure cell within the range taken over the
+interfacial cells next to it and their face neighbours, for any $\Delta t$. \reslab{derived} Proof: (i) by
+\eqref{tr_heat_ab}, $b_k/a_k$ is a convex combination of the start temperatures of phase $k$ in the cell and in its
+owned and interfacial--pure neighbours; (ii) by \eqref{tr_heat_sol},
+$T_l^A=b_l/a_l-(b_l/a_l-b_g/a_g)\,(1/a_l)/(1/\mathcal{H}_I+1/a_l+1/a_g)$, where the factor lies in $[0,1)$, and likewise
+for $T_g^A$, so each $T_k^A$ lies between $b_l/a_l$ and $b_g/a_g$ and is a convex combination, with nonnegative weights
+summing to one, of start temperatures of the cell and its face neighbours, the weight of $T_k^0$ being $\beta_k$;
+(iii) for a receiver, $T_k^+=T_k^A-\bigl(\sum g_f\bigr)T_k^0+\sum g_fT_{k,o(f)}^A$ with
+$g_f=\mathcal{H}_{k,f}/C_{v,k}\le\underline{\beta}_k/(2\dim)$ by \eqref{tr_H_II}; it has at most $2\dim$ faces, so
+$\sum g_f\le\underline{\beta}_k\le\beta_k$ by \eqref{tr_beta}, the weight $\beta_k-\sum g_f$ of $T_k^0$ stays
+nonnegative, and $T_k^+$ is a convex combination of start temperatures of its own neighbours and of $T^A$ of its owners,
+which lie in their ranges by (ii); (iv) a pure cell $j$ changes by
+$\sum_f(\mathcal{H}_{k,f}/C_{v,k,j})(T_{k,i_f}^A-T_{k,j}^0)$ with $\sum_f\mathcal{H}_{k,f}/C_{v,k,j}\le1$ by
+\eqref{tr_H_IP}, a convex combination of its start temperature and of $T^A$ of its interfacial neighbours. The bound
+needs the caps: without the receiver cap, a cell with a small capacity that receives from several owners can overshoot.
+
+The caps act only where the explicit side of a face holds little of phase $k$. Interfacial--pure faces are capped by the
+pure cell, whose capacity is that of a full cell, so in a cell nearly empty of one phase the heat reaches the neighbour
+through the exchange without loss. On an interfacial--interfacial face the owner is the cell with the smaller capacity,
+which takes the face implicitly, and the explicit receiver holds the larger capacity, so the cap
+\eqref{tr_H_II} binds only if both cells hold little of the phase. On the still-drop validation case at 10 cells per
+diameter it bound on none of the faces of four instants (Section~\ref{sec_val_still}). An earlier version treated
+the interfacial--interfacial faces explicitly in both cells with the cap $\min(C_{v,k,i},C_{v,k,i_f})/(2\dim)$; on the
+same case it bound on 39 of 117 gas faces, by up to a factor 18, held back 25\,\% of their heat, and gave a mean error of the Nusselt
+number of $-5.0\,\%$ instead of the $-3.4\,\%$ of the present scheme (both referenced to the mean liquid temperature).
+\reslab{verified: \texttt{gas\_over\_liq\_drop}, offline face counts}
+
+\paragraph{Lag of the receivers}
+In a time-invariant state the receivers make the step depart from the exact network: the implicit terms of a receiver
+in \eqref{tr_heat} are evaluated at $T^A$, which, by part B, exceeds its end temperature by its received heat over
+$C_{v,k}$. Eliminating $T^A$ shows that the step then equals the exact network with a series resistance $1/C_{v,k,r}$
+between each receiver and its received faces, a relative error $\mathcal{H}_{k,f}/C_{v,k,r}$ of the face flux, first
+order in $\Delta t$ and independent of the caps. \reslab{derived; verified on a chain of cells,
+\texttt{toy\_m5\_series.py}} Section~\ref{sec_ii_steady} treats this error in the coupled step. On the validation case this term was not the dominant time error
+(Section~\ref{sec_val_still}).
+
+\subsubsection{Heat capacity at fixed volume and at equal pressure}\label{sec_tr_cv}
+The heat step relaxes the gap with $\mathcal{K}_{TT}$, the stiffness at fixed phase volumes. The thermal step of the
+framework with $\mathcal{I}=\{M\}$ relaxes it at equal pressure with $\mathcal{S}_T$ of \eqref{S_T}, whose last term is
+positive when both Gr\"uneisen coefficients are positive, as for the NASG liquid and the ideal gas. Then
+$\mathcal{S}_T<\mathcal{K}_{TT}$, and the same $r_T$ gives $\tau_T=1/(r_T\mathcal{S}_T)$ of \eqref{seq_T} longer than
+$\tau_T^V$. \reslab{derived} In the heat step, the final mechanical relaxation moves volume after the exchange and
+reopens part of the gap, at most $3\times10^{-4}$ of it in an isolated cell (Section~\ref{sec_tr_verification}). NGA2 keeps
+$C_{v,k}$ in \eqref{tr_heat}, as~\cite{HeatFluxNote2026} does (decision~\ref{tr_dec_cv}); equal-pressure capacities are not
+examined here.
+
+\subsubsection{Open item: the rate as input of the coupled scheme}\label{sec_tr_framework_mode}
+Passing $r_T$ to the coupled scheme needs no heat step, but conduction then stays in the transport step and nearly pure
+cells are relaxed in the split-remix reactor, which holds a fraction of the cell volume. Since $r_T$ is proportional to
+the interface area of the cell, the reactor must receive $r_T$ of the whole cell; a rate scaled with the reactor volume
+multiplies the exchanged heat by that fraction. With the whole-cell rate the reactor reproduces the whole-cell heat to
+$0.1\,\%$ at all $\Delta t$ in cells with little gas. In cells with little liquid it saturates, because the reactor holds
+only part of the gas: at a liquid fraction of 0.02 and a step equal to the exchange time of the whole cell, it exchanges
+$3\,\%$ of the whole-cell heat. \reslab{verified: \texttt{s1\_checks/test\_sr\_rate.f90}, with the NASG max-ent finite
+class} On a flat interface with half-full interfacial cells, the transport-step conduction of the solver with $r_T$
+through the coupled scheme, or with instantaneous exchange, lost $22\,\%$ of the heat, and $99\,\%$ with gas filling
+$10^{-3}$ of the cell (Section~\ref{sec_tr_verification}). This mode is postponed (decision~\ref{tr_dec_implicit}).
+
+\subsection{Implementation in NGA2}\label{sec_tr_impl}
+% Code names do not hyphenate
+\sloppy
+\paragraph{Files and inputs}
+The method lives in two files of \texttt{src/amrmpsolvers}: \texttt{heat\_rate\_tools.f90} (pure functions) and
+\texttt{interface\_heat\_rate.f90} (\texttt{get\_heat\_rate}, \texttt{apply\_heat\_step}). They are used by the staggered
+solver \texttt{amrmpcompstag} through the case \texttt{gas\_over\_liq\_drop}. The code stores the rate
+per unit cell volume, $r_T/V$ (W\,m$^{-3}$\,K$^{-1}$), in the field \texttt{R\_T}, and the heat capacities and conductances
+of the heat step per unit cell volume; the formulas above are their products with $V$. The case keys are
+\begin{center}
+\begin{tabular}{lp{0.72\textwidth}}
+\hline
+key & values\\
+\hline
+\texttt{Heat rate} & \texttt{fixed} (input $r_T$ or $\tau_T$), \texttt{inst} ($r_T=\infty$), \texttt{resolved}
+\eqref{tr_resolved}, \texttt{modeled} \eqref{tr_modeled}\\
+\texttt{Heat step} & \texttt{off} ($r_T$ to the coupled scheme), \texttt{implicit} (Section~\ref{sec_tr_heat})\\
+\hline
+\end{tabular}
+\end{center}
+\texttt{implicit} requires \texttt{inst}, \texttt{resolved} or \texttt{modeled}, the film model off and
+\texttt{Conduction into mixed cells} false; it sets $r_T=r_C=0$ and the relaxation times unset in the relaxation class, the NASG
+coupled finite-rate class, which is then mechanical only, and enables the transport conduction of the
+faces between two pure cells inside the interface band. Three-dimensional runs require \texttt{implicit}.
+
+\paragraph{Rate (\texttt{get\_heat\_rate})}
+On the finest level, with cubic cells, in every cell with a PLIC plane and a positive interface area per unit volume
+$A/V$ (the surface density of the solver): $\bm{n}$ from the plane normal, oriented from the liquid barycentre to the gas
+barycentre; $\bm{x}_I$ the projection of the cell centre on the plane; $d_k=|\bm{n}\cdot(\bm{x}_k^{\mathrm{b}}-\bm{x}_I)|$
+with $\bm{x}_k^{\mathrm{b}}$ the barycentre of phase $k$; $k_l,k_g$ the cell conductivities (no rate if either is not
+positive). For \texttt{modeled}: the gas faces of the $\pm4$-cell stencil whose two cells have $\alpha<10^{-12}$ are
+collected from local copies of $\alpha$ and the face velocities with five ghost layers (ghosts that no valid cell fills
+read as liquid, so they never sample; symmetry boundaries are mirrored with the sign of their velocity condition);
+\texttt{lr\_fit} builds the frame \eqref{tr_frame}, the coefficients of \eqref{tr_lsq} with lengths scaled by $\Delta x$,
+and solves the normal equations by Cholesky. Then $c_{p,g}$ by a central difference of the gas enthalpy in $T$ at
+fixed $p_g$ and composition, $\nu_g=\mu_g/\rho_g$ with the case viscosity, $\mathrm{Pr}$, $L$ of \eqref{tr_L}
+(\texttt{lr\_L}) and $1/\ell$ of \eqref{tr_ell} (\texttt{lr\_inv\_ell}); on a fallback $1/\ell=0$. The rate
+(\texttt{lr\_rate}) is $(A/V)/(d_l/k_l+d_{g,\mathrm{eff}}/k_g)$, with $d_{g,\mathrm{eff}}$ of \eqref{tr_deff}, $\mathcal{G}$ from its series for
+$x\le1$ and from piecewise polynomials above (\texttt{gs\_G}), and $d_{g,\mathrm{eff}}=d_g$ at $1/\ell=0$. The exponential form \eqref{tr_exp} (\texttt{lr\_deff}) is an option. The ten diagnostics $A/V$, $d_l$, $d_g$, $1/\ell$, $d_{g,\mathrm{eff}}$, $u_s$, $a$,
+$|\mathcal{N}|$, the fallback flag and $h$ are written per cell.
+
+\paragraph{Heat step (\texttt{apply\_heat\_step})}
+On the finest level, for the cells with $10^{-12}\le\alpha\le1-10^{-12}$ (the interfacial cells of the heat step), in
+five passes over the boxes, each followed by a fill of the ghost cells where the next pass reads neighbours:
+(1) $C_{v,k}=\alpha_k\rho_kc_{v,k}(\rho_k,T_k)$ per unit volume, the conductivities and the start temperatures;
+(2) the bounds $\underline{\beta}_k$ of \eqref{tr_beta}; (3) part A, \eqref{tr_heat_sol} with \texttt{lr\_exchange};
+(4) part B, \eqref{tr_receive}; (5) the pure cells, then $\Delta U_l$ and $\Delta U_g$ added to the conserved phase
+internal energies $\alpha_l\rho_le_l$ and $\alpha_g\rho_ge_g$ and the levels below updated by restriction. The face
+quantities: $w_{k,f}$ from the PLIC plane of each cell by the exact area of the part of the face square on the liquid
+side (\texttt{lr\_face\_frac}), $d_{k,f}$ floored at $10^{-12}\Delta x$, $k_{k,f}$ by \texttt{lr\_kface}. The heat
+$\delta\tilde{U}_l$ per cell is written to the field \texttt{HQ}, and the number of interfacial cells, the sum of
+$\delta\tilde{U}_l$ and the conservation residual $\sum(\Delta U_l+\Delta U_g)$ to a monitor.
+
+\fussy
+\subsection{Decisions and departures}\label{sec_tr_decisions}
+This section lists every choice made where~\cite{HeatFluxNote2026} leaves a detail open, where NGA2 differs from it, or
+where the implementation fixes a detail of the method. No detail was requested from the author
+of~\cite{HeatFluxNote2026}: an item that the note leaves open is replaced if the author's code becomes available. Items
+1--23 were approved on 2026-12-17; item~\ref{tr_dec_owner} and the present form of item~\ref{tr_dec_cap} on
+2026-12-19.
+
+\paragraph{Sequence and scope}
+\begin{enumerate}
+\item\label{tr_dec_implicit} \emph{Heat step only.} $r_T$ enters through the heat step; the coupled scheme is used with
+$\mathcal{I}=\{M\}$ only (Section~\ref{sec_tr_seq}). Note: same sequence. The alternative, $r_T$ as input of the coupled
+scheme, is postponed (Section~\ref{sec_tr_framework_mode}). Validation runs in this mode only.
+\item\label{tr_dec_rc0} \emph{No phase change.} $r_C=0$. Note: none yet. The Sherwood analogue of
+Section~\ref{sec_tr_chemical} is not implemented.
+\end{enumerate}
+
+\paragraph{Rate and sub-grid layer}
+\begin{enumerate}\setcounter{enumi}{2}
+\item\label{tr_dec_consts} \emph{Stagnation constants.} Planar constants in two dimensions, axisymmetric constants in
+every three-dimensional cell. Note: gives the two sets, no general three-dimensional value. Open: dependence on the ratio
+of the principal surface strain rates.
+\item\label{tr_dec_L} \emph{Radius of curvature.} $L$ of \eqref{tr_L}, from the framework curvature $\kappa$ (sum of the
+principal curvatures) and the note's mean curvature. Note: ``the radius of curvature of the interface, at least one
+cell''.
+\end{enumerate}
+
+\paragraph{Velocity fit}
+\begin{enumerate}\setcounter{enumi}{4}
+\item\label{tr_dec_width} \emph{Width of the numerical layer.} $\Psi=\mathrm{erf}(\eta/2\Delta x)$ as in the note. Note:
+value for its own solver. The validation measures the slowed gas layer of NGA2; the width is not tuned on the target
+simulation.
+\item\label{tr_dec_lam} \emph{Laminar profile.} The L\'ev\^eque profile for the effective distance and, in three dimensions, the laminar fit
+\eqref{tr_lam} (user, 2026-12-25). Note: exponential layer and $\Psi$ in every case. The two-dimensional fit keeps $\Psi$.
+\item\label{tr_dec_un3} \emph{Normal velocity in 3D.} Sphere form \eqref{tr_un3}, since NGA2 provides only $\kappa$.
+Note: normal velocity ``from mass conservation'', formula not given. Error on a cylinder: Table~\ref{tab_tr_un}.
+\item\label{tr_dec_quad} \emph{Quadrature in 2D.} The integral of \eqref{tr_un2} by six-point Gauss--Legendre (check D2).
+\item\label{tr_dec_arc} \emph{Coordinates of a sample.} Height, arc length and local tangent and normal directions on
+the circle or sphere of the cell's mean curvature that touches the PLIC plane at $\bm{x}_I$ \eqref{tr_frame}; in 3D the
+components of $\bm{s}$ on $\bm{t}_1,\bm{t}_2$ stand for the coordinates along the lines of curvature. Note: $s$ ``the
+position along the surface'', $\eta$ the height above it. Basis: the projections on the tangent plane, approved first,
+gave larger errors in $u_s$ on spheres.
+\item\label{tr_dec_samples} \emph{Sample set.} Faces within four cells of the interfacial cell whose two adjacent cells
+are pure gas, with $0<\eta_f\le2.5\Delta x$ and $|\bm{s}_f|\le2.5\Delta x$. Note: ``faces between two pure-gas cells,
+within 2.5 cells of the interface''; the lateral extent and the stencil are not given. Four cells, not three: the
+region reaches past three cells when $\bm{x}_I$ is away from the cell centre.
+\item\label{tr_dec_frame} \emph{Frame.} Face velocities minus the velocity $\bm{u}_i$ of the interfacial cell. Note: not
+stated. Basis: one velocity per cell, so the interface moves with the cell.
+\item\label{tr_dec_sym} \emph{Unknowns.} $\bm{\Lambda}$ symmetric: five unknowns in 3D, two in 2D. Note: ``5 in 3D''.
+\item\label{tr_dec_lsq} \emph{Least squares.} Unweighted sum \eqref{tr_lsq}, solved by its normal equations. Note:
+``least-squares fit'', weights not given.
+\item\label{tr_dec_fallback} \emph{Fallback to the resolved flux.} If $|\mathcal{N}|$ is less than twice the number of
+unknowns, if the normal equations are singular, or if $\kappa\Delta x\le-0.4$ (2D) or $\le-0.8$ (3D). Note: ``with too
+few samples, the cell falls back to the resolved flux''; no number.
+\item\label{tr_dec_limits} \emph{No limit on the fitted flow.} Note: ``the fit may not imply more motion than the
+velocities it was given''; no formula. Basis: the limits first approved, $u_s$ by the largest sampled speed and $a$ by
+that speed over the largest $|\bm{s}_f|$, and a limit of the speed the model implies at the samples, removed correct
+values on spheres.
+\end{enumerate}
+Test of items~\ref{tr_dec_width}--\ref{tr_dec_limits}: fit against an exact flow past a sphere of radius 3, 5 and 8 cells
+that is not built from \eqref{tr_ut}, and planted mistakes that
+must each fail the test (Section~\ref{sec_tr_verification}).
+
+\paragraph{Heat step}
+\begin{enumerate}\setcounter{enumi}{14}
+\item\label{tr_dec_explicit} \emph{Interfacial--pure faces.} Implicit in the interfacial cell, jointly with the exchange
+\eqref{tr_heat}, and explicit in the pure cell. Note: face heat ``implicit in $\delta_k$''. Basis: the explicit
+treatment of all faces lost up to $99\,\%$ of the heat through cells nearly empty of one phase
+(Section~\ref{sec_tr_verification}).
+\item\label{tr_dec_cap} \emph{Caps of the face conductance.} $C_{v,k}/(2\dim)$ of the pure cell on interfacial--pure
+faces \eqref{tr_H_IP}; $\underline{\beta}_{k,r}C_{v,k,r}/(2\dim)$ of the receiver on interfacial--interfacial faces
+\eqref{tr_H_II}. Note: ``the conductance of a face is capped so that this needs no global solve'', value not given.
+Basis: the bounds of Section~\ref{sec_tr_heat}. Replaces (2026-12-19) the cap $\min(C_{v,k,i},C_{v,k,i_f})/(2\dim)$ with
+explicit interfacial--interfacial faces, which bound on a third of the gas faces of the validation case.
+\item\label{tr_dec_w} \emph{Wetted fraction.} $w_{k,f}$: the smaller of the values given by the PLIC planes of the two
+cells. Note: not given.
+\item\label{tr_dec_d} \emph{Distance across a face.} $d_{k,f}$ along $\bm{e}_f$ between the phase-$k$ barycentres (the
+cell centre in a pure cell). Note: not given.
+\item\label{tr_dec_k} \emph{Face conductivity.} Harmonic mean of the two cells. Note: not given.
+\item\label{tr_dec_faces} \emph{Faces conducted in the heat step.} Faces that touch an interfacial cell conduct in the
+heat step and not in transport. Basis: no face is conducted twice.
+\item\label{tr_dec_closed} \emph{Solve of the exchange.} Closed form \eqref{tr_heat_sol}, not a generic $2\times2$ solve
+(check E1).
+\item\label{tr_dec_energy} \emph{Energy update.} The step is applied as energy transfers, so energy is conserved for any
+equation of state; exact in temperature for the NASG liquid and the ideal-gas mixture.
+\item\label{tr_dec_cv} \emph{Heat capacities.} $C_{v,k}$ at fixed volume, as in the note, not $\mathcal{S}_T$
+(Section~\ref{sec_tr_cv}).
+\item\label{tr_dec_owner} \emph{Interfacial--interfacial faces.} Owned by the cell with the smaller capacity of the
+phase, implicit there with the receiver at its start temperature; explicit in the receiver with the owner's part-A
+temperature (parts A and B). Note: no rule for these faces; its step is local. Basis: local, conservative and bounded
+in two passes, without the global solve the note avoids; an implicit solve over the interfacial cells was not adopted
+for that reason.
+\end{enumerate}
+Test of items~\ref{tr_dec_explicit}--\ref{tr_dec_owner}: the slab, nearly empty cell and network tests
+of Section~\ref{sec_tr_verification}, and the same tests with the transport-step conduction and the
+coupled scheme, to measure whether the heat step is needed.
+
+\subsection{Verification}\label{sec_tr_verification}
+Each part of the method was verified in standalone drivers against exact references. Several tests were rerun with a
+deliberate mistake in the code, to confirm that the test then fails.
+
+\paragraph{Rate and fit}
+The functions of \eqref{tr_resolved}--\eqref{tr_modeled} reproduce their closed forms to round-off, the sub-grid
+distance tends to $d_g$ for a thick layer and to the layer thickness for a thin one, and the modeled rate never falls
+below the resolved one. The model flow of Section~\ref{sec_tr_fit} is divergence free to $10^{-11}$ in three dimensions
+and $5\times10^{-8}$ in two. Fitted to the exact potential flow past a sphere of radius 3, 5 and 8 cells, which is not
+built from \eqref{tr_ut}, the largest error in $u_s$ is $0.18$, $0.095$ and $0.045$ of the stream speed, and in $a$
+$0.06$, $0.04$ and $0.03$ of its windward value. All twelve planted mistakes were caught.
+\reslab{verified: \texttt{s2\_drivers}, drivers A, B, C}
+
+\paragraph{Heat step}
+The tests use water and air property ratios, $\rho c_{v,l}/\rho c_{v,g}=4855$ and $k_l/k_g=23.1$, fixed phase volumes,
+and the exact solution for two semi-infinite media in contact. $N$ is the number of cells per gas diffusion length
+$\sqrt{\alpha_g^{\mathrm{th}}t}$ at the end of the run, with $\alpha_g^{\mathrm{th}}=k_g/(\rho_gc_{p,g})$ the thermal
+diffusivity of the gas, and $D=\alpha_g^{\mathrm{th}}\Delta t/\Delta x^2$ the gas diffusion number of a step. Where the
+tests have no interfacial--interfacial faces (aligned interface, nearly empty cells), parts A and B reduce to the scheme
+with explicit interfacial--interfacial faces, and the numbers hold for both.
+\begin{itemize}
+\item Flat interface aligned with the mesh, interfacial cell half full: heat $-1.5$, $-0.29$ and $-0.03\,\%$ at
+$N=2,4,8$ ($D=10^{-2}$).
+\item Gas or liquid filling $10^{-3}$ to $10^{-5}$ of the interfacial cell: $-2.3$, $-0.6$ and $-0.17\,\%$ at
+$N=2,4,8$, independent of the filling and of $D$ from $10^{-4}$ to $10^{-2}$. With explicit fluxes on all faces and the smaller capacity in
+the cap, the same tests lost up to $99\,\%$ of the heat, which led to decision~\ref{tr_dec_explicit}.
+\item Interface tilted 1:2, mean over eight positions of the interface in the cell: with explicit
+interfacial--interfacial faces, $-6.7$, $-3.3$ and $-1.6\,\%$ at $N=2,4,8$ ($-0.8$ to $-3.8\,\%$ over the positions at
+$N=8$). Parts A and B differ from a
+fully implicit solve of the same face network by about $0.03$ point at $D=10^{-3}$, $0.1$ to $0.5$ at $D=10^{-2}$ and
+$1.1$ to $5.4$ at $D=10^{-1}$.
+\item Random two- and three-dimensional networks of up to $1.1\times10^5$ interfacial cells, with phase fractions down to
+$10^{-6}$, face diffusion numbers up to $10^5$ before the caps and $\Delta t/\tau_T^V$ above $10^8$: no temperature left
+the range of the boundedness statement, and energy was conserved to $4\times10^{-18}$; with the receiver cap removed, or
+with $\underline{\beta}=1$, the range was violated.
+\item Heat budget: the energy lost by the liquid equals the exchanged heat, and total energy is conserved, to
+$4\times10^{-12}$ of the initial liquid energy after up to $6.4\times10^{5}$ steps (round-off accumulated at
+$5\times10^{-18}$ per step).
+\item Isolated cell with the NASG liquid and the gas mixture of the validation case: the gap is multiplied by
+$1/(1+\Delta t/\tau_T^V)$ to $10^{-15}$ for $\Delta t/\tau_T^V$ from $10^{-2}$ to $10^{8}$; the final mechanical
+relaxation reopens at most $3\times10^{-4}$ of the initial gap.
+\item $240\,000$ random states through steps 3 and 4 of Section~\ref{sec_tr_seq}, $210\,000$ of them below the critical
+temperature: all admissible, no relaxation failure, energy to $2\times10^{-16}$ in each step.
+\item The transport-step conduction of the earlier solver with instantaneous exchange, or with $r_T$ through the coupled
+scheme, lost $22\,\%$ of the heat on the aligned interface with half-full cells and $99\,\%$ with gas filling $10^{-3}$
+of the cell.
+\end{itemize}
+Five of six planted mistakes in the heat step were caught; the cap without the factor $1/\dim$ on the interfacial--pure
+faces was not. \reslab{verified: \texttt{s3\_drivers}, tests T1--T7, U1--U2; the owner/receiver drivers of 2026-12-19
+were not kept} In a two-dimensional run of the solver, the conservation residual of the heat step was
+$5\times10^{-17}$ of the exchanged heat.
+
+\subsection{Chemical rate: outlook}\label{sec_tr_chemical}
+Section~\ref{sec_chemical_rate} replaces the proposal of this section.
+The method of~\cite{HeatFluxNote2026} has no phase change, and the heat step runs with $r_C=0$. This section states how
+the chemical rate law of the earlier local-rate work maps onto the framework, and how the sub-grid layer would give
+$r_C$. Nothing in it is implemented.
+
+\paragraph{The earlier rate law in the framework}
+The earlier work wrote the evaporated mass per unit volume as $\nu(g_l-g_v)$, with $g_l$ the specific Gibbs energy of the
+liquid at $(p_l,T_l)$, $g_v$ that of the vapor at $(p_v,T_g)$, and $\nu\ge0$, the mass leaving the liquid at its own
+specific volume and energy, the direction $\bm{d}_C=[-v_l,-e_l,-1]^T$ of the framework. The framework drives the same
+mass by $\hat{F}_C=\hat{\mu}_{l|g}-\hat{\mu}_v$, which by \eqref{mulg} is
+$\hat{\mu}_l-\hat{\mu}_v-v_l\hat{F}_M+s_l\hat{F}_T$. With
+\begin{equation}\label{tr_rC_nu}
+r_C=V\nu
+\end{equation}
+the two laws agree wherever $\hat{F}_M=\hat{F}_T=0$, in particular when $\mathcal{I}\supseteq\{M,T\}$; with a finite
+$r_T$ they differ by $\nu(-v_l\hat{F}_M+s_l\hat{F}_T)$, and only the framework form keeps the entropy production
+\eqref{dSdt} nonnegative at every state. \reslab{derived}
+
+\paragraph{Sherwood analogue}
+\cite{HeatFluxNote2026} points out that the same layer gives a Sherwood number, with the Schmidt number in place of the
+Prandtl number. Let $\mathrm{Sc}$ be the Schmidt number of the vapor in the gas, $\nu_g$ divided by the diffusivity of
+the vapor. For constant properties and a small mass flux, the vapor mass fraction obeys the equations of
+Section~\ref{sec_tr_subgrid} for the temperature with $\mathrm{Pr}$ replaced by $\mathrm{Sc}$, so the constants of
+\eqref{tr_ell} apply unchanged; for water vapor in air, $\mathrm{Sc}\approx0.6$ lies within the range of the fit
+(Table~\ref{tab_tr_frossling}). \reslab{derived} The proposal is: a vapor layer thickness from \eqref{tr_ell} with
+$\mathrm{Sc}$ in place of $\mathrm{Pr}$; an effective distance from \eqref{tr_deff} with that thickness; the
+mass-transfer coefficient $k_m$ as the diffusivity of the vapor divided by that distance; and $r_C$ from \eqref{RC_film}
+with $VA_I=A$, or the secant \eqref{rate_secant} of the film flux far from saturation. The liquid is pure, so it has no
+mass-transfer resistance. \reslab{hypothesis; not implemented, decision~\ref{tr_dec_rc0}} Open: the film models
+of~\ref{app_rates} set the interface at saturation at an interface temperature that couples heat and mass transfer. In
+the framework this coupling enters through the coupled scheme (the off-diagonal terms of $\Kc$), with $r_T$ and $r_C$ as
+separate inputs. Whether this reproduces the coupled film, for example the wet-bulb temperature of an evaporating drop,
+is untested; the blowing correction of the Stefan flow is not included.

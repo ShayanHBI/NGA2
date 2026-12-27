@@ -1,0 +1,77 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,bm,booktabs}\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\lab}[1]{\textsf{\small[#1]}}
+\newcommand{\Mc}{\dot{M}^{\mathrm{c}}}
+\begin{document}
+{\Large\bfseries A convected face value that stays in the range of the gas: derivation}\\[2pt]
+{\small 2026-12-24. Continues \texttt{modeled\_face\_flux.pdf} (N) and \texttt{low\_gas.pdf} (L). Nothing is changed in the repository. Labels: derived, verified (2D script), measured (solver copy), open.}
+
+\section{Why the present value leaves the range}
+Let $y=Y-Y_I$ be the vapor mass fraction of the gas less its value $Y_I$ at the plane; the temperature is treated in the same way with the plane temperature $T_I$. $U$ is the cell the gas of the face $f$ comes from, $\Mc_f\ge0$ the corrected mass flux of the face, $\Theta(\eta/\ell)$ the L\'ev\^eque profile at the height $\eta$ above the plane, $\ell$ the layer thickness, $\langle\Theta\rangle_f$ its mean over the face weighted with the speed and $\langle\Theta\rangle_U$ its mean over the cell. The present value is $y_f=r_f\,y_U$, $r_f=\langle\Theta\rangle_f/\langle\Theta\rangle_U$, with $\ell$ from the outer-flow fit. It uses the cell and the plane, and nothing else. In a steady cell
+\begin{equation}
+y_U\sum_{\mathrm{out}}\Mc_fr_f=\sum_{\mathrm{in}}\Mc_fr_f\,y_{U(f)}-(\text{exchange with the plane and conduction}),\qquad\sum_{\mathrm{out}}\Mc_f=\sum_{\mathrm{in}}\Mc_f .
+\end{equation}
+Faces below the cell mean carry $r_f<1$. The cell then gives away gas poorer than its own, keeps the rest, and rises. Only the loss to the plane stops it, and the outer value does not appear. If $\ell$ from the fit is not the thickness the solution has, $y_U$ passes the outer value. \lab{derived} Found: up to $13\,\%$ in 2D, $Y_v=-5.6\times10^{-4}$ and $377.9$\,K in the solver.
+
+\section{Thickness from two values}
+Let $y_s$ be the mean of the gas just outside the layer, sampled in the gas cells with a height between $2.5$ and $3.5\,\Delta x$ and a distance $a<2.5\,\Delta x$ along the surface, with the weights $1-a/2.5\,\Delta x$, and $\langle\Theta\rangle_s$ the mean of the profile at their height. If $y_U$ lies between the plane value $0$ and $y_s$, the two values fix the thickness $\ell_U$ of this cell,
+\begin{equation}\label{ell}
+\boxed{\;\frac{\langle\Theta\rangle_U(\ell_U)}{\langle\Theta\rangle_s(\ell_U)}=\frac{y_U}{y_s}\;}
+\end{equation}
+The left side falls from $1$ at $\ell_U\to0$ to the ratio of the heights at $\ell_U\to\infty$. For a smaller $y_U/y_s$ the limit $\ell_U\to\infty$ is used, a linear profile through the plane. The face value is that of the same profile,
+\begin{equation}\label{val}
+\boxed{\;y_f=g_f(y_U)=y_s\,\frac{\langle\Theta\rangle_f(\ell_U)}{\langle\Theta\rangle_s(\ell_U)}=y_U\,\frac{\langle\Theta\rangle_f(\ell_U)}{\langle\Theta\rangle_U(\ell_U)}\;}\qquad 0<y_U/y_s<1 .
+\end{equation}
+If $y_U$ is not between the plane and $y_s$, there is no layer between them to describe and $y_f=y_U$. With $g_f(0)=0$ and $g_f(y_s)=y_s$ the two cases join continuously. For the exact profile \eqref{val} gives the exact face value, for a layer much thicker than $\Delta x$ it is a linear interpolation. The fit keeps one task here, the speed profile in the weight of $\langle\Theta\rangle_f$. \lab{derived}
+
+\section{No new extremum}
+Let $y_{\max}$ be the largest value in the gas before the step. Every $y_s$ is a mean of cell values, so $y_s\le y_{\max}$ and all face values are $\le y_{\max}$. In a cell with $y_i=y_{\max}$ the second case holds, $y_f=y_i$ on its outflow faces, and by continuity its value cannot rise. The same holds for the smallest value. This needs no knowledge of the inflow value, and $Y_I$ may differ from cell to cell: at an extremum of $Y$ the cell value is never strictly between $Y_I$ and $Y_s$ unless the plane itself is the extremum. \lab{derived}
+
+\textbf{Time step.} With the start value $y_i^0$ in \eqref{val}, the gas masses $m_i^0$ and $m_i$ of the cell before and after the step, and $\Delta t$ the step,
+\begin{equation}
+m_i(y_{\max}-y_i)=m_i^0(y_{\max}-y_i^0)+\Delta t\sum_{\mathrm{in}}\Mc_f(y_{\max}-y_f)-\Delta t\sum_{\mathrm{out}}\Mc_f\bigl(y_{\max}-g_f(y_i^0)\bigr).
+\end{equation}
+For $g_f<y_i^0<y_s\le y_{\max}$,
+\begin{equation}\label{hat}
+\frac{y_{\max}-g_f}{y_{\max}-y^0_i}=1+\frac{y^0_i-g_f}{y_{\max}-y^0_i}\le\hat r_f,\qquad\hat r_f=\frac{y_s-g_f(y_i^0)}{y_s-y_i^0},
+\end{equation}
+so $y_i\le y_{\max}$ if $\Delta t\sum_{\mathrm{out}}\Mc_f\max(1,\hat r_f)\le m_i^0$, and $y_i\ge0$ if $\Delta t\sum_{\mathrm{out}}\Mc_fr_f\le m_i^0$. Together this is L, eq.~(amp), with $\max(1,r_f,\hat r_f)$. A cell that fails it takes the end value, which is a mean of the start and inflow values (L, eq.~(r1)). For $T$ the flux carries the enthalpy and the cell holds the internal energy, so the sum is multiplied with $c_p/c_v$. \lab{derived}
+
+\textbf{What is not covered.} Faces without a modeled value keep the WENO value of the solver, which can overshoot slightly (2D: $0.7\,\%$, two cells or more from the plane). A change of temperature made by the flow step itself (compression, a cell that has just lost its liquid) is not a convected value and is not bounded by \eqref{val}.
+
+\section{Two-dimensional test}
+Rule and cases fixed before the run (\texttt{bounded/SPEC.md}): 6 new angles, 4 positions, 4 thicknesses, both flows, gas at rest and at $0.25$ of its speed. Limits: flux error below $12\,\%$, scalar in the interfacial and first gas cells at most $1.005$. Largest values:
+\begin{center}\small
+\begin{tabular}{llccc}
+\toprule
+conduction & face value & front and side & plate & largest scalar\\
+\midrule
+profile (the test) & present & $7.0\,\%$ & $5.7\,\%$ & 1.088\\
+& equation \eqref{val} & $9.0\,\%$ & $6.8\,\%$ & 1.0004\\
+two-point & present & $9.3\,\%$ & $14.2\,\%$ & 1.129\\
+& equation \eqref{val} & $6.0\,\%$ & $14.6\,\%$ & 1.0003\\
+\bottomrule
+\end{tabular}
+\end{center}
+\lab{verified} The test is passed with profile conduction. The two-point rows were added afterwards, on the same cases, because of Section~\ref{sol}; there the plate at the smallest Reynolds number is above the limit with both face values. The iteration of the steady solution did not reach $10^{-6}$ in a tenth to a half of the cases, depending on the row; the change left is below $10^{-5}$ in $90\,\%$ of all cases and $3\times10^{-2}$ in the worst.
+
+\section{Solver copy}\label{sol}
+$\mathrm{Re}=1000$, 10 cells per diameter, 200 steps from the checkpoint at $3.5\times10^{-4}$\,s, first gas cells. The stagnation temperature of the stream is $374.8$\,K.
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+ & largest $T_g$ & smallest $Y_v$ & steps above $374.85$\,K\\
+\midrule
+present value, profile conduction & 377.9 & $-5.6\times10^{-4}$ & 164\\
+equation \eqref{val}, profile conduction & 374.7 & $>0$ & 0\\
+equation \eqref{val}, two-point & 374.7 & $>0$ & 0\\
+equation \eqref{val}, two-point, L\'ev\^eque distance & 374.7 & $>0$ & 0\\
+equation \eqref{val}, profile conduction, L\'ev\^eque distance & 377.5 & $>0$ & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+The two steps in the last row come from the flow step: it heats one cell from $373.6$ to $378.0$\,K while its gas mass grows by $4\,\%$ in one step, next to a cell that is losing its last liquid. The supply step lowers this value. \lab{measured}
+
+\textbf{Still drop}, 200 steps from the resolved checkpoint, $\mathrm{Nu}$ against the run without the supply step: $+0.03\,\%$ with two-point conduction, $+6.1$ to $+6.3\,\%$ with profile conduction. The convected value passes the limit of $0.1\,\%$, the profile conduction does not. It is therefore switched off. Without flow the thickness of the fit has no meaning, and the reason for the size of the change is \lab{open}.
+\end{document}

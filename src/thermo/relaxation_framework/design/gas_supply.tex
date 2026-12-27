@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,bm,booktabs}\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\lab}[1]{\textsf{\small[#1]}}
+\newcommand{\msup}{\dot{m}^{\mathrm{sup}}}
+\begin{document}
+{\Large\bfseries Gas supply of the interfacial cells: design note}\\[2pt]
+{\small 2026-12-24. Proposal only: no code and no text of the main document is changed. Equation and section numbers with ``main'' refer to \texttt{main.pdf}. Labels: derived, verified (with the script), assumption, open.}
+
+\section{Problem}
+At 10 cells per diameter the drops in a gas stream exchange too little heat and vapor: at $\mathrm{Re}=1000$ the Sherwood number is $26\,\%$ (resolved layer) and $11\,\%$ (modeled layer) below the 25-cell run. The likely cause, found in the stored fields, is the velocity of the gas next to the interface. Compared with the 25-cell run averaged over the same cells, on the front half of the drop the gas in the interfacial cells moves along the surface at $0.20$ to $0.39$ of the speed, in the first pure gas cells at $0.64$ to $0.87$, and in the second at $0.94$ to $1.00$. \lab{verified: \texttt{gas\_velocity/vel.py}}
+
+NGA2 stores one momentum per face for the two phases together. In a face volume that holds liquid, the liquid has nearly all the mass, so the gas moves with the liquid. \lab{supported; cells with less than $0.1\,\%$ liquid are slower than this alone gives} The slow gas does not carry fresh, dry and hot gas along the surface, and by continuity less gas comes down from the stream into the cell. The modeled layer (main, Section 9.2) sets the exchange \emph{inside} the cell and cannot replace what does not arrive.
+
+\section{What is missing, in equations}
+Let $\eta$ be the height above the interface, $\rho_g$ and $\nu_g$ the density and kinematic viscosity of the gas, and $a$ the rate at which the outer gas flow spreads along the surface (main, Section 9.3). Take a layer that is uniform along the surface, with the tangential velocity of the outer flow multiplied by a profile $\psi(\eta)$, $\psi(0)=0$, $\psi\to1$. Continuity gives the mass flux towards the interface at the height $\eta$,
+\begin{equation}\label{j}
+j(\eta)=\rho_g\,a\int_0^{\eta}\psi(\eta')\,d\eta' .
+\end{equation}
+The interfacial cell holds gas from $0$ to $w$; its outer face is face~1. If the solver delivers $j^{\mathrm{sol}}<j(w)$ there, the missing supply is
+\begin{equation}\label{msup}
+\msup=\max\bigl(0,\;j(w)-j^{\mathrm{sol}}\bigr).
+\end{equation}
+This gas would enter with the state of the neighbour across the face (index $i_f$) and leave along the surface with the state of the cell. Per unit area, the cell therefore lacks the vapor and energy
+\begin{equation}\label{lack}
+\msup\,(Y_{v,i_f}-Y_v),\qquad \msup\,(h_{i_f}-h)=\msup\bigl[c_{p,g}(T_{g,i_f}-T_g)+(h_v-h_a)(Y_{v,i_f}-Y_v)\bigr],
+\end{equation}
+with $Y_v$ the vapor mass fraction, $h$ the specific enthalpy of the gas, $h_v$ and $h_a$ those of vapor and air, and $c_{p,g}$ the specific heat at constant pressure, at mean values of the two cells. \lab{derived; upwind value, constant $c_p$ per species} The total mass of the cell does not change.
+
+\section{Three options}
+\textbf{A. Separate gas momentum.} The faces next to the interface store a gas and a liquid momentum. This removes the cause and also corrects the friction on the drop. It changes the momentum equations, the pressure solve, the band fluxes and the transport of the volume fraction, and needs a law for the friction between the phases.
+
+\textbf{B. Corrected transport velocity.} The species and the gas energy are transported with a reconstructed gas velocity; mass and momentum keep the present one. For a uniform gas to stay uniform, the correction must be free of divergence in every cell, for example the curl of a potential stored on the cell edges, which must also vanish in the liquid. Transport fluxes then differ from the mass fluxes of the solver.
+
+\textbf{C. Mass-neutral exchange.} The cell and its pure gas neighbour exchange equal masses of gas at the rate $\msup$. By \eqref{lack} this has the form of the two face laws that the coupled step already has, heat conduction (main, eq.~(194)) and vapor diffusion (main, eq.~(246)). For an interfacial--pure face $f$ with wetted area $w_{g,f}A_f$, barycentre distance $d_{g,f}$ and time step $\Delta t$ the conductances become
+\begin{equation}\label{H}
+\mathcal{H}_{g,f}=\Delta t\,w_{g,f}A_f\Bigl(\frac{k_{g,f}}{d_{g,f}}+\msup_f\,c_{p,g}\Bigr),\qquad
+\mathcal{H}_{v,f}=\Delta t\,w_{g,f}A_f\Bigl(\frac{(\rho_gD_v)_f}{d_{g,f}}+\msup_f\Bigr),
+\end{equation}
+before their present caps. No other equation of the step changes. The properties of the step carry over because they need only $\mathcal{H}\ge0$: conservation (what the cell gains, the neighbour loses), the bounds from the caps, and the entropy production of the face transfers (main, eq.~(206)). \lab{derived} Mass, momentum, volume fraction and the transport fluxes of the solver are not touched.
+
+\emph{Price of C.} The gas leaves the cell back to the same neighbour instead of along the surface. The neighbour is therefore somewhat too cold and moist, which lowers the flux.
+
+\section{Test in one dimension}
+Axisymmetric stagnation flow, exact similarity solution as reference, $\mathrm{Pr}=0.65$, coarse mesh with the plane at 6 to 10 positions in the cell, convection with the WENO of NGA2. ``Now'' is the worst case, gas of the interfacial cell at rest; in the drops it is slowed to about a quarter, so ``now'' loses more than the drops do. The three columns have the ratio of cell size to layer thickness of the 10-cell runs.
+\begin{center}\small
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{exponential (in code)} & \multicolumn{3}{c}{L\'ev\^eque}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\multicolumn{2}{l}{error of the flux, \%\hfill $\mathrm{Re}=$} & 100 & 1000 & $10^4$ & 100 & 1000 & $10^4$\\
+\midrule
+now & gas of the cell at rest & $-12$ & $-43$ & $-77$ & $-13$ & $-45$ & $-78$\\
+A & own gas momentum & $+9$ & $+20$ & $+16$ & $+6$ & $+7$ & $+2$\\
+B & exact supply & $+4$ & $+15$ & $+14$ & $+2$ & $+3$ & $+1$\\
+B & modeled supply & $+10$ & $+19$ & $+16$ & $+7$ & $+7$ & $+2$\\
+C & exact supply, face 1 & $-6$ & $+2$ & $+7$ & $-7$ & $-7$ & $-5$\\
+C & modeled supply, face 1 & $-5$ & $+5$ & $+9$ & $-7$ & $-4$ & $-3$\\
+C & \quad same, $a$ $20\,\%$ too low & $-7$ & $-2$ & $+3$ & $-8$ & $-10$ & $-8$\\
+C & \quad same, $a$ $20\,\%$ too high & $-4$ & $+10$ & $+13$ & $-5$ & $0$ & $+1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\lab{verified: \texttt{gas\_supply/supply.py}, \texttt{gas\_supply/exchange.py}}
+
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item All three recover most of the loss. With the modeled supply, B is not more accurate than C.
+\item Extending C to faces 1 and 2 changes the error by at most 5 points; face 1 is enough, and it is the only one inside the coupled step.
+\item With the supply repaired, the profile matters: the exponential one is then too high in A and B, as its shape error predicts. With the resolved layer the loss at $\mathrm{Re}=10^4$ stays at $-35\,\%$: supply and layer model are both needed.
+\item At 25 cells per diameter and $\mathrm{Re}=100$ C gains almost nothing ($-5.4$ to $-5.1\,\%$). That error comes from the displaced flow beyond face 1 and decreases with the mesh.
+\end{itemize}
+
+\section{Recommendation: C}
+It repairs the supply with two extra terms in conductances that exist, keeps every property of the step, and leaves the flow solver alone. A is the complete solution, but it is a new flow solver; it becomes worthwhile if the drag on the drop is needed at this resolution. B gives no accuracy that C lacks and changes the transport fluxes.
+
+\textbf{Supply in NGA2.} The fit gives the outer flow without the slow layer of the solver. The model velocity $\bm{u}^{\mathrm{mod}}$ is the one of the fit (main, eqs.~(186) and (192)) with its numerical profile $\Psi$ replaced by a laminar one of thickness $\ell_u$,
+\begin{equation}\label{lu}
+\psi(\eta)=\int_0^{\eta/\ell_u}e^{-\Gamma(4/3)^3\xi^3}d\xi,\qquad
+\frac1{\ell_u}=\max\Bigl(0.928\sqrt{\frac{a}{\nu_g}},\;0.332\sqrt{\frac{u_s}{\nu_gL}}\Bigr),
+\end{equation}
+with $u_s$ the outer speed along the surface and $L$ the length of main, eq.~(184). The constants are the wall slopes of the axisymmetric stagnation layer, $1.3119/\sqrt2$ (planar: $1.2326$), and of the flat plate. Against the exact stagnation flow the supply of \eqref{lu} is 8 to 16\,\% too high. \lab{verified: \texttt{supply.py}} On face $f$, with $\bm{e}_f$ the unit normal out of the interfacial cell and $\bm{u}_f$ the face velocity of the solver in the frame of the cell,
+\begin{equation}\label{face}
+\msup_f=\rho_g\max\bigl(0,\;-\bm{e}_f\cdot(\bm{u}^{\mathrm{mod}}(\bm{x}_f)-\bm{u}_f)\bigr).
+\end{equation}
+If the fit fails, $\msup_f=0$ and the cell works as today. Without a stream, $a$ and $u_s$ come only from parasitic currents and the supply is negligible. The term is used only with the modeled layer, which computes the fit.
+
+\section{Open points, to settle before or during the implementation}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item \emph{Oblique faces.} The test has the mesh aligned with the interface. On an oblique face \eqref{face} also contains the tangential velocity. This needs a two-dimensional test with an inclined plate before any code. It is the main risk.
+\item \emph{Evaporation.} The vapor leaving the interface pushes the gas outwards, and \eqref{face} would read this as missing supply. The outflow $\dot{m}_I/\rho_g$, with $\dot{m}_I$ the evaporated mass flux, must be added to the model velocity.
+\item \emph{Rear of the drop.} In the separated wake the fit is less reliable and the layer is not laminar and attached; where $a=0$ and $u_s$ is small C does nothing. \lab{assumption; not measured}
+\item \emph{Friction.} C does not correct the momentum: drag and deformation of the drop keep their error.
+\item \emph{Profile.} C and the L\'ev\^eque profile belong together: with the exponential one the errors of layer and supply partly cancel at $\mathrm{Re}=1000$, by chance.
+\end{enumerate}
+
+\section{Proposed steps and acceptance}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item Inclined flat plate and stagnation flow in two dimensions, standalone script: error below $10\,\%$ at all angles, otherwise stop.
+\item Prototype in a scratch copy of the solver. Runs with the resolved layer: identical to today. Still drop and Stefan problem with the modeled layer and the supply: change below $0.1\,\%$, since there is no stream.
+\item Drop in a stream, 10 cells per diameter, $\mathrm{Re}=100$, $1000$ and $10^4$, modeled layer, about 20 minutes each, with the exponential and then the L\'ev\^eque profile. Accept if the Sherwood number at $\mathrm{Re}=1000$ is within $5\,\%$ of the 25-cell run and the one at $\mathrm{Re}=100$ is not worse than in today's 10-cell run.
+\item Only then the repository and the main document.
+\end{enumerate}
+\end{document}

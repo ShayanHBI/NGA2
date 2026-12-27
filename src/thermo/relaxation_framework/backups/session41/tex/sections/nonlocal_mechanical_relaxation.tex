@@ -1,0 +1,355 @@
+% Standalone note. Compile twice with pdfLaTeX. All graphics are drawn in TikZ.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathpazo}
+\usepackage[scaled=0.91]{helvet}
+\usepackage{microtype}
+\usepackage[margin=0.94in,top=0.93in,bottom=0.92in,headheight=23pt,headsep=18pt,footskip=32pt]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{booktabs,tabularx,enumitem,fancyhdr,titlesec,lastpage}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{152F45}
+\definecolor{accent}{HTML}{006B70}
+\definecolor{quiet}{HTML}{495E70}
+\definecolor{linecol}{HTML}{A7BEC6}
+\definecolor{liquid}{HTML}{DAEBF7}
+\definecolor{gas}{HTML}{F9E9D2}
+\definecolor{warm}{HTML}{954D10}
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent,
+  pdftitle={Non-local mechanical relaxation},pdfsubject={Instantaneous interfacial pressure equilibrium with finite acoustic communication}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{1.06}
+\setlist{leftmargin=1.6em,topsep=3pt,itemsep=3pt,parsep=0pt}
+\setlist[enumerate]{label=\textcolor{accent}{\sffamily\bfseries\arabic*.}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{quiet}Multiphase flow\enspace / \enspace Mechanical relaxation}
+\fancyhead[R]{\small\sffamily\color{accent}Research note}
+\fancyfoot[L]{\small\sffamily\color{quiet}Instantaneous pressure equilibrium and finite acoustic propagation}
+\fancyfoot[R]{\small\sffamily\color{ink}\thepage\enspace / \enspace\pageref*{LastPage}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linecol}\leaders\hrule height .45pt\hfill}}
+\titleformat{\section}{\sffamily\bfseries\LARGE\color{ink}}{\textcolor{accent}{\thesection}}{.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{7pt}
+\titlespacing*{\subsection}{0pt}{10pt}{2pt}
+\newcommand{\Ck}{\mathcal C}
+\newcommand{\mflow}{Q_M}
+\newcommand{\adm}{\mathcal Y}
+\newcommand{\flux}{\boldsymbol{\mathcal F}}
+\newcommand{\state}{\boldsymbol X}
+\newcommand{\dt}{\Delta t}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\pstar}{p^\ast}
+\newcommand{\key}[1]{\par\smallskip\noindent
+  \begingroup\setlength{\fboxsep}{9pt}\colorbox{accent!6}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{ink}#1}}\endgroup\par}
+\newcommand{\lead}[1]{\textbf{\color{ink}#1}}
+\newcommand{\source}[1]{\hyperlink{src#1}{[#1]}}
+\raggedbottom
+\begin{document}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\pdfbookmark[1]{Non-local mechanical relaxation}{title}
+{\sffamily\bfseries\fontsize{25}{29}\selectfont\color{ink}Non-local mechanical relaxation\par}
+{\sffamily\large\color{accent}Coupling an interfacial cell to its neighbors through pressure and velocity\par}
+\medskip
+\lead{Proposed treatment.} Retain the closed-form mechanical equilibrium solve inside each interfacial cell. Let the pressure it returns determine the acoustic fluxes through the neighboring faces, and let those fluxes modify the state on which the equilibrium solve acts. This allows the surrounding fluid to respond during the same step.
+
+\subsection*{What happens to a thin layer of gas?}
+Consider a fixed cell of cross-sectional area $A$. A planar liquid--gas interface moves to the right at speed $u_I$. The gas occupies a thin layer connected to the pure gas in the next cell. For this example, neglect phase change, heat transfer, viscosity and surface tension.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,font=\sffamily\small]
+\fill[liquid] (0,0) rectangle (8.45,1.65);
+\fill[gas] (8.45,0) rectangle (14.6,1.65);
+\draw[quiet] (0,0) rectangle (14.6,1.65);
+\draw[quiet] (4.55,0)--(4.55,1.65) (9.85,0)--(9.85,1.65);
+\draw[accent,line width=1.4pt] (8.45,-.06)--(8.45,1.71);
+\draw[quiet] (4.55,1.86)--(4.55,2.00)--(9.85,2.00)--(9.85,1.86);
+\node[ink] at (7.2,2.27) {Interfacial cell $i$};
+\node[ink] at (2.275,2.02) {Cell $i-1$};
+\node[ink] at (12.225,2.02) {Cell $i+1$};
+\node[ink] at (2.275,.95) {Pure liquid};
+\node[ink] at (2.275,.48) {$p_L,\ u_L$};
+\node[ink] at (6.2,.90) {Liquid};
+\node[ink] at (6.2,.45) {$p_l$};
+\node[ink] at (9.15,.45) {$p_g$};
+\node[ink] at (12.55,.95) {Pure gas};
+\node[ink] at (12.55,.48) {$p_R,\ u_R$};
+\draw[->,accent,very thick] (7.73,1.05)--(9.09,1.05) node[midway,above,xshift=-10pt] {$u_I$};
+\draw[->,warm,very thick] (9.38,1.05)--(10.82,1.05) node[midway,above,xshift=6pt] {$u_f$};
+\draw[<->,quiet] (8.45,-.24)--(9.85,-.24) node[midway,below] {$d_g$};
+\draw[quiet] (8.45,-.03)--(8.45,-.33) (9.85,-.03)--(9.85,-.33);
+\node[accent,anchor=east] at (8.28,-.27) {Interface};
+\node[warm,anchor=west] at (10,-.27) {Fixed cell face};
+\end{tikzpicture}
+\end{center}
+
+The advancing liquid reduces the gas volume at rate $Au_I$. Gas leaves through the right face at speed $u_f$. With a uniform gas state and outward flow,
+\begin{equation}
+  \dot V_g=-Au_I,\qquad \dot m_g=-\rho_g Au_f,\qquad
+  \boxed{\dot\rho_g=\frac{\rho_g A}{V_g}(u_I-u_f).}
+  \label{eq:rho}
+\end{equation}
+An isolated relaxation step sets the gas mass flux to zero. If $u_f$ approaches $u_I$, the gas can leave as its volume shrinks. A sealed pocket and a thin layer connected to an open gas region therefore require different treatments. The interface speed in \eqref{eq:rho} is a physical speed. The subfilter volume transfer in the relaxation equations excludes any interface motion already represented by transport.
+
+\subsection*{Why pressure work alone is insufficient}
+At a fixed face the pressure contributions to the outward momentum and total energy fluxes are $p_f\boldsymbol n_f$ and $p_fu_{n,f}$ per unit area. In the one-velocity equations, the sum of the phasic pressure terms gives
+\begin{equation}
+ \boldsymbol u\cdot\nabla p+p\nabla\cdot\boldsymbol u
+ =\nabla\cdot(p\boldsymbol u).
+ \label{eq:work}
+\end{equation}
+The first term accounts for the pressure force in the kinetic energy balance. The second accounts for compression and expansion. Removing internal energy alone cannot change the density at prescribed mass and volume.
+
+\key{\lead{Design requirement.} Use one consistent face pressure and normal velocity for momentum, pressure work and the associated fluid displacement. Each shared face must contribute equal and opposite conservative fluxes to its two cells.}
+
+\newpage
+\section{What instantaneous relaxation removes}
+Write $p_j$ for the prescribed pressure jump due to surface tension. Define the mechanical force $\hat F_M=p_l-p_g-p_j$ and take $\mflow=\dot{\widetilde V}_l$ positive when liquid gains volume at the expense of gas. For the mechanical exchange alone,
+\begin{equation}
+\begin{aligned}
+ \dot V_l&= \mflow, & \dot U_l&=-p_I\mflow,\\
+ \dot V_g&=-\mflow, & \dot U_g&=(p_I-p_j)\mflow .
+\end{aligned}
+\label{eq:local}
+\end{equation}
+Here $U_k$ is phase internal energy. For constant $p_j$, the local exchange conserves $V_l+V_g$, each phase mass and $U_l+U_g+p_jV_l$.
+
+\subsection*{Why keep the nonlinear equilibrium solve?}
+The finite-rate law $\mflow=r_M\hat F_M$ and the stiffness
+$\mathcal K_{MM}=-\partial\hat F_M/\partial\widetilde V_l$ give the frozen update
+\begin{equation}
+ \delta\widetilde V_l=
+ \frac{\hat F_M^0}{\mathcal K_{MM}^0}
+ \left[1-\exp\!\left(-r_M\mathcal K_{MM}^0\dt\right)\right]
+ \ \xrightarrow{\,r_M\to\infty\,}\
+ \frac{\hat F_M^0}{\mathcal K_{MM}^0}.
+ \label{eq:newton}
+\end{equation}
+The limit is one Newton correction along the chosen transfer direction. It solves the linearization of $\hat F_M=0$. A large change in pressure or volume can make this correction inaccurate even if the exponential is evaluated exactly. Near equilibrium the same linearization may work well, even at a large rate.
+
+There is a second difference. The frozen update uses an initial interface pressure $p_I^0$ for the work. The closed-form mechanical solve takes $p_I=p_l^\ast=p_g^\ast+p_j$ at the end of the step. For a given volume change, the two liquid work increments differ in magnitude by $|(p_I^0-p_l^\ast)\delta\widetilde V_l|$. This affects the energy partition across a strong pressure jump.
+
+\subsection*{Two time scales matter}
+The characteristic mechanical time near equilibrium and the acoustic crossing time of a layer of thickness $d_k$ are
+\begin{equation}
+ \tau_M=\frac{1}{r_M\mathcal K_{MM}},\qquad
+ \tau_{\mathrm{ac},k}=\frac{d_k}{c_k}.
+ \label{eq:scales}
+\end{equation}
+The assumption $\tau_M\ll\tau_T,\tau_C$ motivates enforcing pressure equilibrium during thermal and chemical exchange. It does not determine the ordering of $\tau_M$ and $\tau_{\mathrm{ac},k}$. The acoustic time also becomes short as a layer thins.
+
+If $\tau_M\ll\tau_{\mathrm{ac},k}$ and the initial pressure jump is physical, the first readjustment can genuinely be local. If the transport split creates the jump, accepting that isolated state before asking the faces to respond can already produce the unwanted compression.
+
+\key{\lead{Working assumption.} Impose $p_l=p_g+p_j$ throughout the coupled step. Determine the volume transfer from this constraint and retain finite acoustic propagation between cells. The closed-form equilibrium solve remains available for every trial state.}
+
+\newpage
+\section{A pressure model for the open cell}
+\label{sec:linear}
+First consider small, isentropic disturbances at fixed composition, with $p_j=0$. Let $c_k$ be the sound speed and $K_{s,k}=\rho_k c_k^2$ the isentropic bulk modulus. For a material portion of phase $k$, $\dd p_k=-K_{s,k}\,\dd V_k/V_k$. Define its volumetric compliance
+\begin{equation}
+  \Ck_k=\frac{V_k}{K_{s,k}}=\frac{V_k}{\rho_k c_k^2}
+  \qquad [\mathrm{m^3/Pa}].
+\end{equation}
+A small compliance means that a small compression can produce a large pressure rise. Let $q_k$ denote the net inward volumetric flow through external faces of phase $k$ in a frame with the bulk translation removed. Positive $q_k$ compresses that phase. The linear pressure balances are
+\begin{equation}
+ \Ck_l\dot p_l=-\mflow+q_l,\qquad
+ \Ck_g\dot p_g=+\mflow+q_g .
+ \label{eq:pair}
+\end{equation}
+
+\subsection*{Eliminating the stiff mode}
+Under instantaneous relaxation $p_l=p_g=p$ and $\dot p_l=\dot p_g=\dot p$. Add the two equations in \eqref{eq:pair}, then substitute the common pressure derivative back into either balance.
+\begin{equation}
+ \boxed{\dot p=\frac{q_l+q_g}{\Ck_l+\Ck_g},\qquad
+ \mflow=\frac{\Ck_g q_l-\Ck_l q_g}{\Ck_l+\Ck_g}.}
+ \label{eq:eliminate}
+\end{equation}
+\lead{The pressure difference vanishes while the volume transfer can remain finite.}
+For example, if $q_l=-q_g$, pressure is constant and $\mflow=q_l$. An interface can move through a cell at constant pressure. This is the mechanical meaning of eliminating $M$ by a Schur complement.
+
+The combined compliance per unit volume recovers Wood's mixture compressibility for the pressure-equilibrium model \source{2}.
+\begin{equation}
+ \frac{\Ck_l+\Ck_g}{V}=
+ \frac{\alpha_l}{\rho_lc_l^2}+\frac{\alpha_g}{\rho_gc_g^2}
+ =\frac{1}{\rho c_W^2},\qquad
+ \rho=\alpha_l\rho_l+\alpha_g\rho_g .
+\end{equation}
+
+\subsection*{A first approximation for the neighboring fluid}
+For an outgoing plane wave entering a quiescent neighbor, the pressure perturbation and outward velocity satisfy $p'=Z u_n'$ with acoustic impedance $Z=\rho c$ \source{1}. Approximate the face pressure by the phase pressure in the interfacial cell. Let $a_{k,f}=w_{k,f}A_f$ be the area open to phase $k$, and let $p^0_{k,i_f}$ and $Z^0_{k,i_f}$ describe the neighbor. Then
+\begin{equation}
+ \adm_{k,f}=\frac{a_{k,f}}{Z^0_{k,i_f}},\qquad
+ q_k=\sum_f\adm_{k,f}(p^0_{k,i_f}-p)
+     =\adm_k(p_k^B-p).
+ \label{eq:admit}
+\end{equation}
+Here $\adm_k=\sum_f\adm_{k,f}$ and $p_k^B$ is the neighbor pressure weighted by $\adm_{k,f}$. If all apertures vanish, set $q_k=0$. This one-sided approximation describes outgoing waves. A reflected wave or a moving neighbor requires incoming velocity information.
+
+\newpage
+\section{What the acoustic model predicts}
+Set $\Ck=\Ck_l+\Ck_g$ and $\adm=\adm_l+\adm_g$. For $\adm>0$, inserting \eqref{eq:admit} into \eqref{eq:eliminate} gives a scalar equation for the pressure in the mixed cell,
+\begin{equation}
+ \Ck\dot p=\adm(p^B-p),\qquad
+ p^B=\frac{\adm_l p_l^B+\adm_g p_g^B}{\adm}.
+ \label{eq:scalar}
+\end{equation}
+With constant coefficients and fixed neighboring states, an initially equilibrated cell at $p^0$ has the reference solution
+\begin{equation}
+ p(t)=p^B+(p^0-p^B)\exp(-t/\tau_B),\qquad
+ \tau_B=\frac{\Ck}{\adm}.
+\end{equation}
+This exponential is useful for testing a linear implementation. For a large change in state, the nonlinear pressure solve in the next sections avoids freezing the mechanical stiffness.
+
+\subsection*{A thin gas layer driven by a piston}
+Isolate the gas equation of \eqref{eq:pair} and prescribe a compression rate $Au_I$ instead of solving for $\mflow$. For a uniform gas layer of thickness $d_g$, an open face of area $A$ and an identical gas beyond that face,
+\begin{equation}
+ \Ck_g=\frac{A d_g}{\rho_gc_g^2},\qquad
+ \adm_g=\frac{A}{\rho_gc_g},\qquad
+ \boxed{\frac{\Ck_g}{\adm_g}=\frac{d_g}{c_g}.}
+\end{equation}
+The acoustic crossing time follows from geometry and impedance. If $p_g^0=p_R$ and $u_I$ is constant, this lumped model gives
+\begin{equation}
+ p_g(t)-p_R=\rho_gc_g u_I
+ \bigl[1-\exp(-c_gt/d_g)\bigr].
+ \label{eq:piston}
+\end{equation}
+The small-storage limit gives the piston pressure $\rho_gc_g u_I$ above the ambient pressure. The exponential transient is an approximation to the layer average. A resolved acoustic wave has a finite travel time to the outer face.
+
+\subsection*{A second check using two stationary neighbors}
+For equal face areas $A$ and negligible storage on both sides, $\dot p=0$ implies $q_l=-q_g=\mflow$. With impedances $Z_L$ and $Z_R$, the resulting pressure and interface velocity are
+\begin{equation}
+ p=\frac{Z_Rp_L+Z_Lp_R}{Z_L+Z_R},\qquad
+ \frac{\mflow}{A}=\frac{p_L-p_R}{Z_L+Z_R}.
+ \label{eq:riemann}
+\end{equation}
+These are the linear acoustic Riemann values for initially stationary media \source{1}. The equal-area planar geometry and the removal of bulk translation are essential to interpreting $\mflow/A$ as the interface speed here.
+
+\key{\lead{Scope of these checks.} The reduced model transmits a disturbance into a prescribed exterior. A closed pocket has no such path. An incident shock or a reflected wave requires a face solution that represents the moving fluid on both sides.}
+
+\newpage
+\section{Eulerian pressure correction on a fixed grid}
+\label{sec:fixed}
+\lead{Preferred route for NGA2.} Start with the existing transport prediction. On each face touching an interfacial cell, determine how a mechanically equilibrated trial state changes that prediction. Apply only the difference in fluxes. This keeps pressure work, displacement and momentum tied to the same face solution.
+
+\subsection*{A face solution that includes velocity}
+Orient the face normal from the mixed cell toward the pure neighbor. The subscripts $a,b$ identify the states of the \emph{same phase} on the two sides of the face. Both velocities use that normal. For small disturbances the two-sided acoustic solution is \source{1}
+\begin{equation}
+\begin{aligned}
+ u_f^\ast&=\frac{Z_a u_a+Z_bu_b+p_a-p_b}{Z_a+Z_b},\\
+ p_f^\ast&=\frac{Z_b p_a+Z_a p_b+Z_aZ_b(u_a-u_b)}{Z_a+Z_b}.
+\end{aligned}
+\label{eq:two}
+\end{equation}
+Equation \eqref{eq:two} replaces the one-sided estimate \eqref{eq:admit} when both states are resolved. Using both on the same face would count its acoustic response twice. For strong shocks, the linear solver serves only as a reference.
+
+\subsection*{Reuse the closed-form mechanical solve}
+Let $\state_i^{\rm pred}$ denote the state after transport and $\mathcal P_M$ the liquid pressure returned by the local nonlinear equilibrium solve. In the simplest case, suppose a trial pressure $p$ determines all face states. For flux densities oriented outward from $i$, define
+\begin{equation}
+ \Delta\state_{B,i}(p)=-\sum_f A_f\int_0^{\dt}
+ \left[\flux_f^{\rm coupled}(p,t)-\flux_f^{\rm pred}(t)\right]\dd t .
+ \label{eq:correct}
+\end{equation}
+Use the same phase apertures and integration interval in both fluxes. The conservative components include mass, momentum and total energy. Reconstruct the phase volumes and internal energies consistently with the geometric transport and kinetic energy update.
+\begin{equation}
+ \boxed{R_i(p)=p-\mathcal P_M\!\left(\state_i^{\rm pred}
+                         +\Delta\state_{B,i}(p)\right)=0.}
+ \label{eq:outer}
+\end{equation}
+\begin{enumerate}
+ \item Use $\mathcal P_M(\state_i^{\rm pred})$ as an initial guess. Keep the predictor intact.
+ \item Compute trial faces and rebuild the trial state from the \emph{same} predictor at each iteration. Evaluate \eqref{eq:outer} with the closed-form solve.
+ \item Upon convergence, commit the equilibrated state. Apply the opposite integrated conservative flux correction to each neighbor exactly once.
+\end{enumerate}
+\lead{Open question.} A scalar solve is possible only if the trial pressure determines all required velocities and fluxes. If the velocity correction depends on other unknown pressures, include the equilibrium relation in the coupled pressure solve. Two interfacial cells that share a face must agree on a single flux through it.
+
+\newpage
+\section{A Lagrangian prototype with moving faces}
+\label{sec:lag}
+\lead{Preferred first derivation.} Temporarily follow the outer boundaries of a material volume during the acoustic step. Keep phase masses fixed and set $p_j=0$. Let $\Delta V_{B_k}$ be the external volume change of phase $k$, positive for expansion. This sign is opposite to the inward $q_k$ in \eqref{eq:pair}. With $D_M=\delta\widetilde V_l$ the internal volume transfer,
+\begin{equation}
+ \Delta V_l=\Delta V_{B_l}+D_M,\qquad
+ \Delta V_g=\Delta V_{B_g}-D_M .
+ \label{eq:lagvol}
+\end{equation}
+The internal exchange cancels in the sum. The total volume change must equal the displacement of the external boundaries.
+
+\subsection*{Use the existing end-pressure work approximation}
+Take a uniform end pressure $\pstar$ for the work on both phases, including external work in this prototype. Then $U_k^\ast=U_k^0-\pstar\Delta V_k$. For a Noble--Abel stiffened-gas liquid and a calorically perfect ideal-gas mixture at fixed composition, subtract the initial equation of state from its value at trial pressure $p$. This gives
+\[
+\begin{aligned}
+(p+\gamma_l p_\infty)(V_l^{f,0}+\Delta V_l)
+ &= (p_l^0+\gamma_l p_\infty)V_l^{f,0}-(\gamma_l-1)p\Delta V_l,\\
+p(V_g^0+\Delta V_g)&=p_g^0V_g^0-(\gamma_g-1)p\Delta V_g .
+\end{aligned}
+\]
+Collecting the volume changes gives
+\begin{equation}
+ \Delta V_l(p)=\frac{V_l^{f,0}(p_l^0-p)}{\gamma_l(p+p_\infty)},\qquad
+ \Delta V_g(p)=\frac{V_g^0(p_g^0-p)}{\gamma_g p}.
+ \label{eq:eos}
+\end{equation}
+Here $V_l^{f,0}=V_l^0-m_l b_l$ is the initial free liquid volume, $b_l$ is the covolume, and $\gamma_g=1+\Gamma_g$. The isolated mechanical solve sets the sum of \eqref{eq:eos} to zero. The proposed extension sets it equal to $\Delta V_B=\Delta V_{B_l}+\Delta V_{B_g}$.
+
+\subsection*{A scalar compatibility equation}
+For stationary neighbors with prescribed positive impedances, approximate $\Delta V_{B_k}=\dt\,\adm_k(p-p_k^B)$. The unknown end pressure solves
+\begin{equation}
+ \boxed{
+ f(p)=
+ \frac{V_l^{f,0}(p_l^0-p)}{\gamma_l(p+p_\infty)}
+ +\frac{V_g^0(p_g^0-p)}{\gamma_g p}
+ -\dt\sum_{k=l,g}\adm_k(p-p_k^B)=0 .}
+ \label{eq:cubic}
+\end{equation}
+Multiplication by $p(p+p_\infty)$ yields a cubic for nonzero total admittance. Closing all faces recovers the isolated quadratic. For positive free volumes, $p_g^0>0$, $p_l^0+p_\infty>0$, $p_\infty\geq0$ and nonnegative admittances,
+\begin{equation}
+ f'(p)=
+ -\frac{V_l^{f,0}(p_l^0+p_\infty)}{\gamma_l(p+p_\infty)^2}
+ -\frac{V_g^0p_g^0}{\gamma_g p^2}
+ -\dt(\adm_l+\adm_g)<0 .
+ \label{eq:der}
+\end{equation}
+For $p>0$, $f$ decreases from $+\infty$ to a negative limit or $-\infty$. A unique positive root follows. Bracket that root and apply safeguarded Newton iterations directly to \eqref{eq:cubic}. Recover $D_M=\Delta V_l(\pstar)-\Delta V_{B_l}$ and check the gas balance in \eqref{eq:lagvol}.
+
+\newpage
+\section{What to verify before using the model}
+\lead{Start with the moving-volume prototype in Section~\ref{sec:lag}.} Its single residual isolates the effect of external displacement. Then use the fixed-grid formulation in Section~\ref{sec:fixed} to determine whether the existing pressure solver can produce consistent face fluxes. The two formulations are alternatives for the same acoustic contribution.
+
+\subsection*{The conservation check that matters}
+The prototype assumes $\Delta U_l+\Delta U_g=-\pstar\Delta V_B$. A moving control volume with outward normal velocities $u_{n,f}^\ast$ instead receives total pressure work
+\begin{equation}
+ W_B=-\sum_f A_f\int_0^{\dt}p_f^\ast(t)u_{n,f}^\ast(t)\,\dd t .
+ \label{eq:budget}
+\end{equation}
+For the inviscid material step without surface tension, require
+$\Delta(U_l+U_g)+\Delta E_{\rm kin}=W_B$. If $p_f^\ast$ differs from $\pstar$, the work assumed in the scalar model can differ from the work implied by the face solution. Check this balance with the momentum update and then verify the conservative remap to the original grid. The cubic alone gives no such guarantee. Acoustic--transport splitting provides a useful precedent \source{3}.
+
+\subsection*{Verification sequence}
+{\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textsf{\textbf{Test}} & \textsf{\textbf{Quantity to check}}\\
+\midrule
+Closed faces & Recover the original isolated pressure and phase volumes.\\
+Uniform translation & Preserve pressure, velocity and a uniformly translating interface.\\
+Piston and weak waves & Recover $\Delta p=Zu_I$ in the thin-layer limit and the transmitted states in \eqref{eq:riemann}. Test a reflected wave separately.\\
+Vanishing phase & Reduce $V_g$ and then $V_l$ with an open face. Compare peak density, pressure and temperature with a resolved reference.\\
+Sealed pocket & Retain real compression when gas has no path to escape.\\
+Conservative update & Check phase masses, total momentum, total energy, volume closure and admissible states after the full step.\\
+\bottomrule
+\end{tabularx}}
+
+\subsection*{Return to the coupled framework}
+Keep $M$ in the instantaneous set. Heat and mass exchange may change the volume adjustment needed to maintain $p_l-p_g=p_j$. When evaporation is active, use the corrected face velocity consistently for gas and species advection. Binary diffusion alone carries no net gas mass. Reintroduce these terms only after the mechanical tests isolate the effects of the pressure correction.
+
+\medskip\hrule\smallskip
+{\small\raggedright
+\hypertarget{src1}{[1]} \href{https://www.clawpack.org/riemann_book/html/Acoustics_heterogeneous.html}{Clawpack, \emph{Acoustics in heterogeneous media}.} Linear pressure and velocity characteristics.\par
+\hypertarget{src2}{[2]} \href{https://doi.org/10.1016/j.jcp.2008.11.002}{Saurel, Petitpas and Berry (2009), \emph{J. Comput. Phys.} 228, 1678--1712.} Stiff pressure relaxation.\par
+\hypertarget{src3}{[3]} \href{https://doi.org/10.1016/j.jcp.2017.03.019}{Peluchon, Gallice and Mieussens (2017), \emph{J. Comput. Phys.} 339, 328--355.} Acoustic splitting.\par}
+\end{document}

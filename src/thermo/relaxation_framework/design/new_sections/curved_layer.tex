@@ -1,0 +1,16 @@
+\subsection{Layer on a curved interface}\label{sec_tr_curved}
+The layer profile of Section~\ref{sec_tr_subgrid} is that of a flat plane. On a drop that is a few cells in radius, the layer is not thin against the radius of curvature
+$2/\kappa$ (three dimensions), and without flow a flat layer of infinite thickness replaces a field that has the finite thickness $2/\kappa$. For steady conduction outside a sphere the temperature is linear not in the height $\eta$ but in
+\begin{equation}\label{tr_curved_eta}
+\frac{\eta}{1+\kappa\eta/2},\qquad \frac{d}{d\eta}\Bigl[\frac{\eta}{1+\kappa\eta/2}\Bigr]=\frac{1}{(1+\kappa\eta/2)^2}.
+\end{equation}
+\reslab{derived} The profile of the layer is therefore evaluated at \eqref{tr_curved_eta} in place of $\eta$. With the L\'ev\^eque profile, the temperature relative to the plane is proportional to
+\begin{equation}\label{tr_curved}
+\int_0^{\eta/(1+\kappa\eta/2)}\exp\Bigl[-\Gamma\bigl(\tfrac43\bigr)^3\Bigl(\frac{z}{\ell}\Bigr)^3\Bigr]dz ,
+\end{equation}
+with $\Gamma$ the gamma function. Two limits are exact: $\kappa=0$ is the flat layer, and $\ell\to\infty$ is the sphere without flow, whose Nusselt number is 2. No constant is added. The profile \eqref{tr_curved} enters in three places: the effective distance, the mean of \eqref{tr_curved}
+over the gas layer $0\le\eta\le2d_g$; the convected face values; and the conduction through the faces of the interfacial cells and of the first gas cells, the flux of \eqref{tr_curved} through the face over the difference of its means in the two cells. The same holds for the vapor with $\ell_v$. \reslab{hypothesis: between the two limits the form is an interpolation}
+
+\paragraph{Test}
+Steady axisymmetric flow around a sphere, resolved on a body-fitted grid, against the coarse mesh with the modeled fluxes, eight positions of the sphere in the mesh, at the pairs $(\mathrm{Re},\,2R/\Delta x)=(100,10)$, $(400,20)$ and $(1600,40)$, with $R$ the radius of the sphere. The error of the total flux is $-8.0$, $-6.8$ and $-8.0\,\%$ with
+the flat profile in the face values and two-point conduction, $-3.6$, $-3.0$ and $-4.2\,\%$ with the flat profile also in the conduction, and $+1.6$, $+0.2$ and $-2.1\,\%$ with \eqref{tr_curved}. Without flow the flux is that of the sphere within $0.2\,\%$, against $-2.6\,\%$ with two-point conduction. \reslab{measured: \texttt{drivers/gas\_supply/sphere/curved}}

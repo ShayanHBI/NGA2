@@ -1,0 +1,71 @@
+CHECKS (angles from the front; R=1; Sc=0.65)
+Re 0, FV conduction (c=1 on all of r_out) against 2/(1-1/r_out)
+  base   200x160 r_out 60: Sh 2.033890 exact 2.033898 err -0.0004 %  c [0, 1.000000]
+  fine   400x320 r_out 60: Sh 2.033896 exact 2.033898 err -0.0001 %  c [0, 1.000000]
+  xfine  600x480 r_out 60: Sh 2.033897 exact 2.033898 err -0.0000 %  c [0, 1.000000]
+
+Flow and scalar (grid, Re, Cd, Cd_p, Cd_f, sep deg, Sh, Sh 1-sided, c min, c max,
+  wake end r on rear axis, Newton residual, cells with r-1<=0.025)
+  base    200x160  r_out  60 Re  100 Cd 1.0913 0.5140 0.5773 sep 126.790 Sh 6.7543 6.7542 c 0 1.000082 wake 2.74 res 5.8e-11 nl 7
+  base    200x160  r_out  60 Re  400 Cd 0.5489 0.3337 0.2152 sep 106.371 Sh 12.0187 12.0189 c 0 1.003842 wake 4.91 res 5.8e-11 nl 7
+  base    200x160  r_out  60 Re 1600 Cd 0.2367 0.1760 0.0607 sep 86.975 Sh 21.2141 21.2176 c 0 1.025996 wake 5.99 res 5.8e-11 nl 7
+  fine    400x320  r_out  60 Re  100 Cd 1.0891 0.5124 0.5767 sep 126.780 Sh 6.7531 6.7531 c 0 1.000000 wake 2.71 res 2.3e-10 nl 14
+  fine    400x320  r_out  60 Re  400 Cd 0.5452 0.3310 0.2142 sep 106.306 Sh 12.0107 12.0107 c 0 1.000155 wake 4.84 res 2.3e-10 nl 14
+  fine    400x320  r_out  60 Re 1600 Cd 0.2352 0.1751 0.0600 sep 86.917 Sh 21.2377 21.2382 c 0 1.003591 wake 5.82 res 2.3e-10 nl 14
+  xfine   600x480  r_out  60 Re  100 Cd 1.0887 0.5121 0.5766 sep 126.778 Sh 6.7529 6.7529 c 0 1.000000 wake 2.72 res 4.7e-10 nl 21
+  xfine   600x480  r_out  60 Re  400 Cd 0.5446 0.3305 0.2141 sep 106.295 Sh 12.0092 12.0092 c 0 1.000004 wake 4.86 res 4.7e-10 nl 21
+  xfine   600x480  r_out  60 Re 1600 Cd 0.2350 0.1751 0.0599 sep 86.908 Sh 21.2482 21.2483 c 0 1.000946 wake 5.82 res 4.7e-10 nl 21
+  ro40    200x160  r_out  40 Re  100 Cd 1.0917 0.5142 0.5774 sep 126.790 Sh 6.7547 6.7547 c 0 1.000013 wake 2.70 res 2.9e-11 nl 8
+  ro40    200x160  r_out  40 Re  400 Cd 0.5492 0.3340 0.2152 sep 106.372 Sh 12.0192 12.0193 c 0 1.002984 wake 4.89 res 2.9e-11 nl 8
+  ro40    200x160  r_out  40 Re 1600 Cd 0.2366 0.1759 0.0606 sep 86.958 Sh 21.1954 21.1979 c 0 1.026190 wake 5.95 res 5.8e-11 nl 8
+  ro120   224x160  r_out 120 Re  100 Cd 1.0913 0.5140 0.5774 sep 126.797 Sh 6.7544 6.7544 c 0 1.000345 wake 2.72 res 2.9e-11 nl 7
+  ro120   224x160  r_out 120 Re  400 Cd 0.5496 0.3342 0.2154 sep 106.395 Sh 12.0214 12.0216 c 0 1.007637 wake 4.81 res 5.8e-11 nl 7
+  ro80f   420x320  r_out  80 Re 1600 Cd 0.2354 0.1752 0.0601 sep 86.934 Sh 21.2347 21.2352 c 0 1.004083 wake 5.87 res 2.3e-10 nl 14
+  Not converged: ro80 (224x160, started from base) Re 1600; ro120 (224x160, continuation)
+  stalls above Re 634. ro80f (420x320, started from fine) converges at r_out 80.
+
+Sh differences between grids (limit 0.5 %)
+  Re  100 base->fine -0.017 %  fine->xfine -0.003 %  -> pass
+  Re  400 base->fine -0.067 %  fine->xfine -0.012 %  -> pass
+  Re 1600 base->fine 0.112 %  fine->xfine 0.049 %  -> pass
+Cd(100) 1.0887 (1.09+-0.02): pass
+sep(100) 126.778 deg (126..128): pass
+Sh(100) 6.7529 (6.5..7.3): pass
+
+Wall vorticity sign changes, deg from front (xfine)
+  Re  100: [126.78]
+  Re  400: [106.29]
+  Re 1600: [86.91, 115.76, 135.22]
+
+Surface flux balance, xfine: wall flux (Sh) vs flux through far spheres (same normalisation)
+  Re  100 Sh 6.75289831 | r=2.00 6.75289831 (-1.7e-12)  r=10.00 6.75289831 (-4.9e-12)  r=30.31 6.75289831 (-1.0e-14)
+  Re  400 Sh 12.00923972 | r=2.00 12.00923972 (-1.1e-12)  r=10.00 12.00923972 (-5.2e-13)  r=30.31 12.00923972 (2.3e-11)
+  Re 1600 Sh 21.24819939 | r=2.00 21.24819939 (-6.8e-13)  r=10.00 21.24819939 (4.7e-12)  r=30.31 21.24819939 (9.7e-11)
+
+Odd-even noise count (4 alternating increments > 1e-4 max), r<=3: th<=90 | all th
+  base   Re  100 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  base   Re  400 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  base   Re 1600 omega/rho 0 | 119   c 0 | 0   rho*omega(th<=90) 125
+  fine   Re  100 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  fine   Re  400 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  fine   Re 1600 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  xfine  Re  100 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  xfine  Re  400 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+  xfine  Re 1600 omega/rho 0 | 0   c 0 | 0   rho*omega(th<=90) 0
+
+c > 1 location and psi minimum (xfine)
+  Re  100 cmax 1.000000 at r 3.41 th 73.9; c>1+1e-6 only for r>=none; psi min -1.127e-02; c max for r<=3: 1.00000000
+  Re  400 cmax 1.000004 at r 58.72 th 175.9; c>1+1e-6 only for r>=48.63; psi min -1.039e-01; c max for r<=3: 1.00000000
+  Re 1600 cmax 1.000946 at r 52.83 th 177.8; c>1+1e-6 only for r>=8.90; psi min -5.057e-01; c max for r<=3: 1.00000000
+
+Spline loader (xfine)
+  Re 0: Sh 2, q(1.0)=1, qint(0,pi)=2
+  Re  100 load 0.02s nodal rel err psi 5.0e-11 c 1.4e-15 | max|psi| on r=1 0.0e+00, axis 0.0e+00, |c| on r=1 0.0e+00
+          qint(0,pi) 6.752897 vs Sh 6.752898 (-1.9e-07); q(0) 5.9412 q(90) 3.3611 q(180) 1.5205 q min 1.2549
+          fine vs xfine splines, 1.001<=r<=3: max|dpsi| 1.7e-04 (th<=90 rel 2.5e-04) max|dc| 8.9e-05 max|dq/q| 5.9e-05
+  Re  400 load 0.02s nodal rel err psi 1.4e-09 c 2.0e-15 | max|psi| on r=1 0.0e+00, axis 0.0e+00, |c| on r=1 0.0e+00
+          qint(0,pi) 12.009228 vs Sh 12.009240 (-9.7e-07); q(0) 11.3830 q(90) 5.2179 q(180) 7.1804 q min 1.8564
+          fine vs xfine splines, 1.001<=r<=3: max|dpsi| 5.9e-04 (th<=90 rel 1.1e-03) max|dc| 7.8e-04 max|dq/q| 3.6e-04
+  Re 1600 load 0.02s nodal rel err psi 4.7e-11 c 3.6e-15 | max|psi| on r=1 0.0e+00, axis 0.0e+00, |c| on r=1 0.0e+00
+          qint(0,pi) 21.248163 vs Sh 21.248199 (-1.7e-06); q(0) 21.7509 q(90) 4.9407 q(180) 19.9438 q min 2.8286
+          fine vs xfine splines, 1.001<=r<=3: max|dpsi| 4.0e-03 (th<=90 rel 1.3e+00) max|dc| 8.3e-03 max|dq/q| 3.3e-03

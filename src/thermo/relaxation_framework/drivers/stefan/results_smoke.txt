@@ -1,0 +1,18 @@
+Stefan smoke tests, session 23 (2026-12-22). nx 50, ny 4, k_l=0, Y_v=1, eps 1.999, dt 2.5e-8 s, 3 sub-iterations, start 0.4 mm, unless noted.
+All runs were short (at most 4348 steps). No comparison with the exact solution over a useful time yet.
+Test (run to 0.834 ms unless noted)                    y pattern of VF in the interfacial row (max deviation from the row mean)
+base                                                   3.1e-3 and growing; at 0.9000 ms VF .0596/.1270/.0596/.1270
+old pTg mode, ny 4 (to 0.860 ms)                       3e-13
+heat+vapor faces between interfacial cells CLOSED      2e-11 (also with 4 sub-iterations)          <- noII.patch
+vapor faces closed only (Le 1e12)                      same as base
+N_sub 8                                                same as base (3.1e-3)
+eps 1                                                  3.1e-4
+dt 6.25e-9                                             1.2e-5
+ny 3 (to 0.860 ms)                                     2.4e-2
+sub-iterations 4 / 6                                   5e-7 / 5e-7, but P and TG still differ between columns by 3 Pa, 0.01 K
+sub-iterations 5 / 1                                   4.1e-3 and pressure blowing up / run aborted
+evaporation off (eps 1e-9)                             about 5e-6 or less
+Trace (trace_subit.patch): sub-iterations converge (6+ digits); columns differ by 3 to 5 Pa and 0.01 to 0.03 K from step 1, the sign flips between steps.
+x at 0.930 ms: +0.130 % (old pTg run with Interface distance conduction: +0.112 %). Start 0.1 mm: +8.5 % at 0.127 ms (liquid inertia, do not use).
+Step rate alone on the machine: nx50 np2 151/s, nx100 np4 133/s, nx200 np7 127/s (np4 89/s).
+Pitfall: make reuses objects copied with cp -R after the source; delete the .o of a patched file and check the exe md5.

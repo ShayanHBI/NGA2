@@ -1,0 +1,428 @@
+\section{Thermodynamics of interfacial exchanges}\label{sec_thermo}
+% RESTRUCTURE 2026-12-18 (session 4): entropy -> state/potentials -> equilibrium = entropy maximum -> exchange, closures, transfers, conjugate forces, entropy production, rate law
+The relaxation step \eqref{relax_vol}--\eqref{relax_vol_g} exchanges volume, energy and mass between the phases of a
+cell, and the transport equations do not fix its terms. They follow from the entropy of the phases. The interface
+carries no entropy, so the entropy of the cell is the sum of those of its phases, and the equilibrium of the interface
+is the state of maximum entropy over the exchanges that conserve the volume, the energy and the masses. This section
+starts from the entropy of each phase, introduces the extensive state and the potentials of a phase, and shows that
+the interface equilibrium is the maximum of the entropy of the cell. The force that vanishes at the maximum then gives,
+with the closures of the interface states, the forces conjugate to the three transfers of the relaxation step, its
+entropy production, and the rate law that closes it.
+
+\subsection{Entropy of the phases}\label{sec_entropy}
+Per unit mass of a substance, the first law of thermodynamics states that
+\begin{equation}\label{first_thermo_law}
+de=T\,ds-p\,dv ,
+\end{equation}
+with $s$ the specific entropy and $v$ the specific volume. The specific enthalpy and the specific Gibbs energy are
+\begin{equation}\label{hg}
+h\equiv e+pv,\qquad g\equiv h-Ts .
+\end{equation}
+Differentiating the definitions with the product rule and using \eqref{first_thermo_law},
+\begin{equation}\label{dh_dg}
+dh=de+p\,dv+v\,dp=T\,ds+v\,dp,\qquad dg=dh-T\,ds-s\,dT=v\,dp-s\,dT .
+\end{equation}
+With the extensive internal energy $U=me$, entropy $S=ms$ and volume $V=mv$ of a mass $m$, $dU=m\,de+e\,dm$, $dS=m\,ds+s\,dm$ and
+$dV=m\,dv+v\,dm$, so
+\begin{equation}
+\begin{aligned}
+T\,dS-p\,dV&=m\,(T\,ds-p\,dv)+(Ts-pv)\,dm\\
+&=dU-(e+pv-Ts)\,dm=dU-g\,dm,
+\end{aligned}
+\end{equation}
+that is, $dU=T\,dS-p\,dV+g\,dm$ for a single substance.
+
+For a phase made of $n$ species in thermal and mechanical equilibrium with each other,
+\begin{equation}\label{dE_mix}
+dU=T\,dS-p\,dV+\sum_{i=1}^n\hat{\mu}_i\,dm_i,\qquad \hat{\mu}_i\equiv\Bigl(\frac{\partial U}{\partial m_i}\Bigr)_{S,V,m_{j\neq i}},
+\end{equation}
+where $m_i$ is the mass of species $i$ and $\hat{\mu}_i$ its chemical potential per unit mass. With $G\equiv U+pV-TS$,
+\eqref{dE_mix} gives $dG=-S\,dT+V\,dp+\sum_i\hat{\mu}_i\,dm_i$, so $\hat{\mu}_i=(\partial G/\partial m_i)_{p,T,m_{j\neq i}}$. If
+the species are molecularly mixed and the mixture is ideal, its entropy and Gibbs energy are
+\begin{equation}
+S=\sum_{i=1}^nm_is_i(p,T)-R\sum_{i=1}^nN_i\ln x_i,\qquad G=\sum_{i=1}^nm_ig_i(p,T)+RT\sum_{i=1}^nN_i\ln x_i,
+\end{equation}
+where $s_i$ and $g_i$ are the specific entropy and Gibbs energy of the pure species at $(p,T)$, $N_i=m_i/M_i$ the
+number of moles, $M_i$ the molar mass, $x_i=N_i/\sum_jN_j$ the mole fraction and $R$ the universal gas constant; the
+second sums are the entropy and Gibbs energy of mixing. Differentiating $G$ with respect to $m_i$ at fixed $p$, $T$ and
+$m_{j\neq i}$, and using $\sum_jN_j\,\partial\ln x_j/\partial N_i=\sum_j(\delta_{ij}-N_j/\sum_kN_k)=0$,
+\begin{equation}\label{mu_mix}
+\hat{\mu}_i=g_i(p,T)+R_iT\ln x_i,\qquad R_i\equiv R/M_i .
+\end{equation}
+Rearranging \eqref{dE_mix} for the entropy,
+\begin{equation}\label{dS}
+dS=\frac pT\,dV+\frac1T\,dU-\sum_{i=1}^n\frac{\hat{\mu}_i}{T}\,dm_i .
+\end{equation}
+
+The liquid is a single substance, $\hat{\mu}_l=g_l(p_l,T_l)$, and
+\begin{equation}\label{dS_l}
+dS_l=\frac{p_l}{T_l}\,dV_l+\frac1{T_l}\,dU_l-\frac{\hat{\mu}_l}{T_l}\,dm_l .
+\end{equation}
+The gas is an ideal-gas mixture of vapor and air, and only the vapor is exchanged. For the vapor,
+$(\partial g_v/\partial p)_T=v_v=R_vT/p$ by \eqref{dh_dg} and the ideal-gas equation of state. Integrating at constant
+$T_g$ from the gas pressure $p_g$ to the vapor partial pressure $p_v=x_vp_g$,
+\begin{equation}
+g_v(p_v,T_g)-g_v(p_g,T_g)=\int_{p_g}^{p_v}\frac{R_vT_g}{p}\,dp=R_vT_g\ln x_v,
+\end{equation}
+so by \eqref{mu_mix} the chemical potential of the vapor in the gas is $\hat{\mu}_v=g_v(p_v,T_g)$, the specific Gibbs
+energy of the vapor at its partial pressure, and with $dm_a=0$
+\begin{equation}\label{dS_g}
+dS_g=\frac{p_g}{T_g}\,dV_g+\frac1{T_g}\,dU_g-\frac{\hat{\mu}_v}{T_g}\,dm_v .
+\end{equation}
+
+\subsection{State and potential vectors}\label{sec_state}
+The extensive state of phase $k$ is
+\begin{equation}\label{extensive_state}
+\bm{x}_k=[V_k,\;U_k,\;m_k]^T,
+\end{equation}
+where $m_k$ is in general the vector of the exchanged species masses; here it is the liquid mass $m_l$ for the liquid
+and the vapor mass $m_v$ for the gas, the air mass $m_a$ of the gas being fixed. By \eqref{dS_l} and \eqref{dS_g}, the
+entropy of each phase is a function $S_k(\bm{x}_k)$ of its extensive state, and its potentials are the derivatives
+\begin{equation}\label{potentials}
+\bm{y}_k\equiv\frac{\partial S_k}{\partial\bm{x}_k}=\left[\frac{p_k}{T_k},\;\frac1{T_k},\;-\frac{\hat{\mu}_k}{T_k}\right]^T,
+\end{equation}
+with $\hat{\mu}_g\equiv\hat{\mu}_v$, so that $dS_k=\bm{y}_k\cdot d\bm{x}_k$. The potentials are intensive: they depend on the
+specific state of the phase and do not change when $\bm{x}_k$ is scaled. Relaxation to equilibrium is the process in
+which, driven by the mismatch of the potentials of the phases, the extensive state is exchanged between them until the
+potentials equilibrate: volume (with the work it carries), heat and mass are transferred in the mechanical, thermal and
+chemical relaxation.
+
+\subsection{Interface equilibrium as the entropy maximum}\label{sec_entmax}
+The interface carries no entropy, so the entropy of the cell is
+\begin{equation}\label{S_cell}
+S=S_l(\bm{x}_l)+S_g(\bm{x}_g).
+\end{equation}
+Without surface tension, an exchange within the cell conserves the totals,
+\begin{equation}\label{x_conservation}
+d\bm{x}_l+d\bm{x}_g=0 .
+\end{equation}
+Let $\bm{\xi}\equiv\delta\bm{x}_l$ be the change of $\bm{x}_l$ that takes the initial state to the equilibrium state, so that
+$\delta\bm{x}_g=-\bm{\xi}$. By \eqref{potentials}, \eqref{S_cell} and \eqref{x_conservation}, an exchange changes the entropy by
+\begin{equation}\label{dS_F_dx}
+dS=\bm{y}_l\cdot d\bm{x}_l+\bm{y}_g\cdot d\bm{x}_g=\bm{F}\cdot d\bm{x}_l,\qquad \bm{F}\equiv\bm{y}_l-\bm{y}_g ,
+\end{equation}
+where $\bm{F}$ is the thermodynamic force: an exchange $d\bm{x}_l$ raises the entropy if $\bm{F}\cdot d\bm{x}_l>0$. The
+equilibrium of the interface is the state from which no exchange allowed by \eqref{x_conservation} raises the entropy,
+the maximum of $S$ over these exchanges; instantaneous relaxation to equilibrium takes the entropy to this maximum.
+With $\bm{x}_l$ as the free variable, the maximum is where
+\begin{equation}\label{equilibrium_condition}
+\frac{\partial S}{\partial\bm{x}_l}=\frac{\partial S_l}{\partial\bm{x}_l}+\frac{\partial S_g}{\partial\bm{x}_g}\frac{\partial\bm{x}_g}{\partial\bm{x}_l}=\bm{y}_l-\bm{y}_g=\bm{F}=0,
+\end{equation}
+the equilibration of the potentials: $1/T_l=1/T_g$, $p_l/T_l=p_g/T_g$ and $\hat{\mu}_l/T_l=\hat{\mu}_v/T_g$, that is, equal
+temperatures, pressures and chemical potentials. If $S$ is strictly concave in $\bm{x}_l$, which
+Section~\ref{sec_concavity} shows for the phases considered here, $\bm{\xi}=\bm{x}_l^{eq}-\bm{x}_l^0$ is the only maximizer, and
+the equilibrium reached from a given state is unique.
+
+The rest of this work follows from this maximum. The relaxation step moves the cell toward it with $dS/dt\ge0$
+(Section~\ref{sec_dSdt}); the instantaneous relaxation (Section~\ref{sec_maxent}) computes it, or the maximum over a
+subset of the exchanges; the stiffness of the forces (Section~\ref{sec_linear}) is the curvature of $S$ about it; and
+the finite-rate relaxation (Section~\ref{sec_coupled}) follows the rate law toward it.
+
+\subsection{Surface tension}\label{sec_sigma}
+The interface carries the energy $\sigma A$, with $A$ its area in the cell, and no entropy. When the liquid volume
+changes, $dA=\kappa\,dV_l$, so
+\begin{equation}\label{dsigmaA}
+d(\sigma A)=\sigma\kappa\,dV_l=p_j\,dV_l .
+\end{equation}
+The conserved energy is $U_l+U_g+\sigma A$, and the exchanges satisfy
+\begin{equation}
+dU_g=-dU_l-p_j\,dV_l,\qquad dV_g=-dV_l,\qquad dm_v=-dm_l ,
+\end{equation}
+or $d\bm{x}_g=-\bm{A}\,d\bm{x}_l$ with
+\begin{equation}\label{A_sigma}
+\bm{A}=\begin{bmatrix}1&0&0\\p_j&1&0\\0&0&1\end{bmatrix}.
+\end{equation}
+Substituting into $dS=\bm{y}_l\cdot d\bm{x}_l+\bm{y}_g\cdot d\bm{x}_g$,
+\begin{equation}\label{dS_sigma}
+dS=(\bm{y}_l-\bm{A}^T\bm{y}_g)\cdot d\bm{x}_l=\Bigl(\frac{p_l}{T_l}-\frac{p_g+p_j}{T_g}\Bigr)dV_l+\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)dU_l-\Bigl(\frac{\hat{\mu}_l}{T_l}-\frac{\hat{\mu}_v}{T_g}\Bigr)dm_l .
+\end{equation}
+With surface tension the force in \eqref{dS_F_dx} is therefore
+\begin{equation}\label{F_sigma}
+\bm{F}=\bm{y}_l-\bm{A}^T\bm{y}_g,
+\end{equation}
+which reduces to $\bm{y}_l-\bm{y}_g$ for $p_j=0$; below, $\bm{F}$ denotes \eqref{F_sigma}. Its components are the coefficients
+of $dV_l$, $dU_l$ and $dm_l$ in \eqref{dS_sigma},
+\begin{equation}\label{F_comp}
+F_1=\frac{p_l}{T_l}-\frac{p_g+p_j}{T_g},\qquad F_2=\frac1{T_l}-\frac1{T_g},\qquad F_3=-\frac{\hat{\mu}_l}{T_l}+\frac{\hat{\mu}_v}{T_g}.
+\end{equation}
+The maximum of $S$ is again $\bm{F}=0$, \eqref{equilibrium_condition} with $\bm{x}_g$ from $d\bm{x}_g=-\bm{A}\,d\bm{x}_l$: $F_2=0$
+gives $T_l=T_g$, and then $F_1=F_3=0$ give
+\begin{equation}\label{inst_P11}
+p_l=p_g+p_j,\qquad T_l=T_g,\qquad \hat{\mu}_l=\hat{\mu}_v ,
+\end{equation}
+the Laplace law, thermal equilibrium, and equal chemical potentials with the liquid chemical potential evaluated at the
+raised liquid pressure (Kelvin effect).
+
+\subsection{Exchange in the relaxation step}\label{sec_relax_sys}
+The relaxation step \eqref{relax_vol} is written for a cell of volume $V$, fixed during the step, in the extensive state
+\eqref{extensive_state}: $V_l=\alpha V$, $U_l=\alpha\rho_le_lV$, $m_l=\alpha\rho_lV$, $V_g=(1-\alpha)V$,
+$U_g=(1-\alpha)\rho_ge_gV$ and $m_v=(1-\alpha)\rho_gY_vV$. The liquid interface pressure is written $p_I\equiv p_l^I$, so
+$p_g^I=p_I-p_j$ by \eqref{jump_filt}. Multiplying \eqref{relax_vol} by $V$, for the liquid,
+\begin{equation}\label{relax_sys}
+\frac{dV_l}{dt}=V\bigl(\mathcal{V}^{\mathrm{sf}}_l+v_l^I\mathcal{R}^{\mathrm{c}}_l\bigr),\qquad
+\frac{dU_l}{dt}=V\bigl(-p_I\,\mathcal{V}^{\mathrm{sf}}_l+\mathcal{E}^{\mathrm{q}}_l+e_l^I\mathcal{R}^{\mathrm{c}}_l\bigr),\qquad
+\frac{dm_l}{dt}=V\mathcal{R}^{\mathrm{c}}_l ,
+\end{equation}
+and for the gas $dV_g/dt=-dV_l/dt$, $dm_v/dt=-V\mathcal{R}^{\mathrm{c}}_l$ and, by \eqref{relax_vol_g},
+\begin{equation}\label{relax_sys_g}
+\frac{dU_g}{dt}=-\frac{dU_l}{dt}-p_j\frac{dV_l}{dt}.
+\end{equation}
+By \eqref{relax_sys}, \eqref{relax_sys_g} and \eqref{dsigmaA}, the relaxation step conserves $V_l+V_g$, $U_l+U_g+\sigma A$
+and $m_l+m_v$ for any exchange: it moves the cell within the exchanges $d\bm{x}_g=-\bm{A}\,d\bm{x}_l$ of
+Section~\ref{sec_sigma}, along which $dS=\bm{F}\cdot d\bm{x}_l$ by \eqref{dS_sigma}. In the transport step, surface tension
+enters only through $\bm{f}_\sigma$ and its work in \eqref{eq_El} and \eqref{eq_mom}.
+
+\subsection{Closures of the interface states}\label{sec_muI}
+The step \eqref{relax_sys} needs the volume $v_l^I$ and the energy $e_l^I$ that the transferred mass carries, and the
+interface pressure $p_I$ at which the liquid works when its volume changes. Conservation fixes only the totals,
+$U_l+U_g+\sigma A$; what the liquid gives with each unit of mass, and the pressure of the work, are closures.
+
+\emph{Transferred mass.} Following Lee et al.~\cite{Lee2026}, the liquid that changes phase is taken at the liquid
+state of the cell,
+\begin{equation}\label{state_I}
+v_l^I=v_l=V_l/m_l,\qquad e_l^I=e_l=U_l/m_l,
+\end{equation}
+which neglects the variation of the liquid state over the interface within the filter. The liquid that remains keeps
+its specific volume, energy and entropy. The closure has no free parameter.
+
+\emph{In the literature.} Pelanti's model carries the interface Gibbs energy $g_I$ in the energy equations, restricted
+by her sufficient conditions to lie between $g_1$ and $g_2$~\cite[eq.~(3)]{Pelanti2022}. She notes that ``we do not need
+to define it in our numerical scheme'' (p.~3) and, after her chemical step, that ``the interface chemical potential
+$g_I$ does not appear anymore''~\cite[p.~9]{Pelanti2022}, because that step runs under thermal equilibrium, the limit
+$\mathcal{I}\supseteq\{M,T\}$ of Section~\ref{sec_inst_limit}. She also states that her chemical step holds at a constant temperature difference
+$T_2-T_1$~\cite[p.~10]{Pelanti2022}; there the constraint that holds the difference fixes the heat that accompanies the
+mass, in place of $g_I$. Linga and Fl{\aa}tten~\cite[Prop.~2.2]{Linga2019} prove the second law for any interface
+chemical potential between those of the phases, $\min\{\mu_g,\mu_l\}\le\mu^i\le\max\{\mu_g,\mu_l\}$, with a
+weighted inverse temperature that is $1/T_g$ for the closure used here. Sirianni and Re~\cite{Sirianni2026} let the mass carry a volume $1/\rho_I$ and an
+energy $e_I$, taken from closures derived under mechanical and thermo-mechanical equilibrium, and write that ``there is no
+straightforward way of defining a proper closure for these terms''~\cite[p.~3]{Sirianni2026}.
+
+\emph{Interface pressure.} The interface pressure is taken between $p_g+p_j$ and $p_l$,
+\begin{equation}\label{pI_w}
+p_l-p_I=w_M\,(p_l-p_g-p_j),\quad p_I-p_g-p_j=(1-w_M)\,(p_l-p_g-p_j),\quad w_M\in[0,1];
+\end{equation}
+without surface tension and phase change, this is the common interface pressure of the relaxation step
+of~\cite{Lee2026}. An interface pressure evaluated at the start state of a step is one of the liquid pressure $p_l$
+($w_M=0$), the gas-side pressure $p_g+p_j$ ($w_M=1$), their mean ($w_M=\frac12$), or the impedance-weighted interface
+pressure of Pelanti~\cite[p.~3]{Pelanti2022}, here with the jump,
+\begin{equation}\label{pI_imp}
+p_I=\frac{\rho_gc_g\,p_l+\rho_lc_l\,(p_g+p_j)}{\rho_lc_l+\rho_gc_g},
+\end{equation}
+with $c_k$ the sound speed of phase $k$; each lies between $p_g+p_j$ and $p_l$ at the start state. A finite mechanical
+transfer uses one of these start-state closures. The instantaneous mechanical step can instead use the pressure $p^*$
+of its own end state (Section~\ref{sec_seq}), which is not a state of the cell during a finite transfer.
+
+\emph{Choice.} The algorithm and the verification use the closure \eqref{state_I} of Lee et al.
+
+\subsection{Transfer coordinates}\label{sec_transfer}
+The exchange is made of three transfers. Let $\tilde{\bm{x}}_l=[\tilde{V}_l,\tilde{U}_l,\tilde{m}_l]^T$ be the transfer
+coordinates: $\tilde{V}_l$ is the volume received by the liquid through $\mathcal{V}^{\mathrm{sf}}_l$, $\tilde{U}_l$ the heat given
+by the liquid, and $\tilde{m}_l$ the mass given by the liquid,
+\begin{equation}\label{xt_terms}
+\dot{\tilde{V}}_l=V\mathcal{V}^{\mathrm{sf}}_l,\qquad \dot{\tilde{U}}_l=-V\mathcal{E}^{\mathrm{q}}_l,\qquad \dot{\tilde{m}}_l=-V\mathcal{R}^{\mathrm{c}}_l .
+\end{equation}
+By \eqref{relax_sys} and \eqref{state_I}, each transfer changes the state of the liquid along its direction, the change of
+$\bm{x}_l$ per unit of its coordinate, and the exchange is
+\begin{equation}\label{vec_sys}
+\dot{\bm{x}}_l=\bm{D}\,\dot{\tilde{\bm{x}}}_l,\qquad
+\bm{D}=[\bm{d}_M,\bm{d}_T,\bm{d}_C]=\begin{bmatrix}1&0&-v_l\\-p_I&-1&-e_l\\0&0&-1\end{bmatrix},
+\end{equation}
+with the directions
+\begin{equation}\label{dirs}
+\bm{d}_M=[1,\,-p_I,\,0]^T,\qquad \bm{d}_T=[0,\,-1,\,0]^T,\qquad \bm{d}_C=[-v_l,\,-e_l,\,-1]^T,
+\end{equation}
+so that a change $\delta\bm{x}_l=\bm{D}\,\delta\tilde{\bm{x}}_l$ reads
+\begin{equation}\label{dx_comp}
+\delta V_l=\delta\tilde{V}_l-v_l\,\delta\tilde{m}_l,\qquad \delta U_l=-p_I\,\delta\tilde{V}_l-\delta\tilde{U}_l-e_l\,\delta\tilde{m}_l,\qquad \delta m_l=-\delta\tilde{m}_l .
+\end{equation}
+$\bm{d}_M$ is the volume received by the liquid with its work at $p_I$, $\bm{d}_T$ the heat given by the liquid, and $\bm{d}_C$
+the mass given by the liquid, which takes with it its volume $v_l$ and internal energy $e_l$, the terms
+$\mathcal{V}^{\mathrm{c}}_l$ and $\mathcal{E}^{\mathrm{c}}_l$ of the filtered equations; along $\bm{d}_C$ the liquid that remains keeps its
+specific state. This differs from the Baer--Nunziato-type closures of~\cite{Pelanti2022}, whose volume-fraction equation
+has no mass-transfer term and whose transferred mass carries an interface Gibbs energy (Section~\ref{sec_stages}).
+$\det\bm{D}=1$, so every $\delta\bm{x}_l$ has a unique decomposition. Each transfer is counted positive in the direction in
+which its force (Section~\ref{sec_conj}) drives it: the liquid expands when $p_l>p_g+p_j$, gives heat when $T_l>T_g$,
+and gives mass when $\hat{\mu}_{l|g}>\hat{\mu}_v$. The transfer coordinates are not state variables: the state is $\bm{x}_l$,
+and the conservation equations contain only $\dot{\bm{x}}_l$.
+
+\emph{Reference state.} The directions are evaluated at a reference state $\bm{x}^r$, $\bm{D}=\bm{D}(\bm{x}^r)$,
+through $p_I$, $v_l$ and $e_l$. The transfer coordinates $\tilde{\bm{x}}_l=[\tilde{V}_l,\tilde{U}_l,\tilde{m}_l]^T$ are defined by
+\begin{equation}\label{x_rot}
+\bm{x}_l=\bm{x}_l^r+\bm{D}\,\tilde{\bm{x}}_l,
+\end{equation}
+with $\bm{D}$ held constant, so that $\tilde{\bm{x}}_l=0$ at $\bm{x}^r$ and
+\begin{equation}\label{dx_rot}
+d\bm{x}_l=\bm{D}\,d\tilde{\bm{x}}_l .
+\end{equation}
+
+\emph{Entropy.} Substituting \eqref{dx_rot} into \eqref{dS_sigma} and exchanging the order of summation,
+\begin{equation}\label{dS_f}
+\begin{gathered}
+dS=\sum_iF_i\,dx_{l,i}=\sum_iF_i\sum_jD_{ij}\,d\tilde{x}_{l,j}=\sum_j\Bigl(\sum_iD_{ij}F_i\Bigr)d\tilde{x}_{l,j}=\tilde{\bm{F}}\cdot d\tilde{\bm{x}}_l,\\
+\tilde{\bm{F}}\equiv\bm{D}^T\bm{F}=\frac{\partial S}{\partial\tilde{\bm{x}}_l}.
+\end{gathered}
+\end{equation}
+$\tilde{\bm{F}}=[\tilde{F}_M,\tilde{F}_T,\tilde{F}_C]^T$ is the entropy gained per unit of volume, heat and mass transferred:
+the forces conjugate to the three transfers.
+
+\subsection{Conjugate forces}\label{sec_conj}
+The rows of $\bm{D}^T$ are $\bm{d}_M^T$, $\bm{d}_T^T$ and $\bm{d}_C^T$ of \eqref{dirs}, so by \eqref{F_comp}
+\begin{equation}\label{f_rows}
+\tilde{F}_M=F_1-p_IF_2,\qquad \tilde{F}_T=-F_2,\qquad \tilde{F}_C=-v_lF_1-e_lF_2-F_3 .
+\end{equation}
+Each component is now written with the differences
+\begin{equation}\label{Fhat_vec}
+\hat{\bm{F}}\equiv\begin{bmatrix}\hat{F}_M\\\hat{F}_T\\\hat{F}_C\end{bmatrix}\equiv\begin{bmatrix}p_l-p_g-p_j\\T_l-T_g\\\hat{\mu}_{l|g}-\hat{\mu}_v\end{bmatrix},\qquad
+\hat{\mu}_{l|g}\equiv e_l+(p_g+p_j)\,v_l-T_g\,s_l ,
+\end{equation}
+where $\hat{\mu}_{l|g}$ is the Gibbs function of the liquid state formed with the pressure $p_g+p_j$ and the temperature
+$T_g$ of the gas side. With $\hat{\mu}_l=e_l+p_lv_l-T_ls_l$,
+\begin{equation}\label{mulg}
+\hat{\mu}_{l|g}-\hat{\mu}_v=\hat{\mu}_l-\hat{\mu}_v-v_l\,(p_l-p_g-p_j)+s_l\,(T_l-T_g),
+\end{equation}
+which equals $\hat{\mu}_l-\hat{\mu}_v$ at mechanical and thermal equilibrium.
+
+\emph{Mechanical.} Substituting $F_1$ and $F_2$ and grouping the terms over $T_l$ and over $T_g$,
+\begin{equation}
+\tilde{F}_M=\frac{p_l}{T_l}-\frac{p_g+p_j}{T_g}-p_I\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)=\frac{p_l-p_I}{T_l}+\frac{p_I-p_g-p_j}{T_g}.
+\end{equation}
+By \eqref{pI_w}, $p_l-p_I=w_M\hat{F}_M$ and $p_I-p_g-p_j=(1-w_M)\hat{F}_M$, so
+\begin{equation}
+\tilde{F}_M=\frac{\hat{F}_M}{T_M},\qquad \frac1{T_M}\equiv\frac{w_M}{T_l}+\frac{1-w_M}{T_g}.
+\end{equation}
+
+\emph{Thermal.} $\tilde{F}_T=1/T_g-1/T_l=(T_l-T_g)/(T_lT_g)=\hat{F}_T/(T_lT_g)$.
+
+\emph{Chemical.} Substituting $F_1$, $F_2$ and $F_3$ and grouping the terms over $T_l$ and over $T_g$,
+\begin{equation}
+\begin{aligned}
+\tilde{F}_C&=-v_l\Bigl(\frac{p_l}{T_l}-\frac{p_g+p_j}{T_g}\Bigr)-e_l\Bigl(\frac1{T_l}-\frac1{T_g}\Bigr)+\frac{\hat{\mu}_l}{T_l}-\frac{\hat{\mu}_v}{T_g}\\
+&=\frac{\hat{\mu}_l-e_l-p_lv_l}{T_l}+\frac{e_l+(p_g+p_j)v_l-\hat{\mu}_v}{T_g}\\
+&=-s_l+\frac{e_l+(p_g+p_j)v_l-\hat{\mu}_v}{T_g}=\frac{\hat{\mu}_{l|g}-\hat{\mu}_v}{T_g}=\frac{\hat{F}_C}{T_g},
+\end{aligned}
+\end{equation}
+since $\hat{\mu}_l-e_l-p_lv_l=-T_ls_l$ by \eqref{hg}.
+
+Collecting the three results,
+\begin{equation}\label{C_diag}
+\tilde{\bm{F}}=\bm{C}\,\hat{\bm{F}},\qquad \bm{C}\equiv\mathrm{diag}\Bigl(\frac1{T_M},\frac1{T_lT_g},\frac1{T_g}\Bigr),
+\end{equation}
+at any state.
+The entries of $\bm{C}$ are positive, so $\tilde{\bm{F}}=0$ if and only if $\hat{\bm{F}}=0$, that is, by \eqref{mulg}, at the entropy maximum \eqref{inst_P11}. At
+equilibrium, $T_l=T_g=T$ and $\bm{C}=\mathrm{diag}(1/T,1/T^2,1/T)$ for every $w_M$. $\bm{C}$ is diagonal because each
+transfer is driven by its own difference in $\hat{\bm{F}}$ alone. Written
+with $\hat{\mu}_l-\hat{\mu}_v$, by \eqref{mulg}, $\tilde{F}_C=(\hat{\mu}_l-\hat{\mu}_v-v_l\hat{F}_M+s_l\hat{F}_T)/T_g$, which is a
+multiple of $\hat{\mu}_l-\hat{\mu}_v$ only where $\hat{F}_M=\hat{F}_T=0$.
+
+\emph{Other closures of the transferred mass.} Let the mass carry a volume $v_l^I$ and an energy $e_l^I$ other than
+\eqref{state_I}, $\bm{d}_C=[-v_l^I,-e_l^I,-1]^T$, so that by conservation of $U_l+U_g+\sigma A$ the gas receives
+$[v_l^I,\,e_l^I+p_jv_l^I,\,1]^T$. The substitution above, with $v_l^I$ and $e_l^I$ in place of $v_l$ and $e_l$, gives
+\begin{equation}\label{FC_closure}
+\begin{aligned}
+T_g\,\tilde{F}_C&=\frac{T_g}{T_l}\bigl(\hat{\mu}_l-e_l^I-p_lv_l^I\bigr)+e_l^I+(p_g+p_j)\,v_l^I-\hat{\mu}_v\\
+&=\hat{\mu}_l-\hat{\mu}_v-v_l^I\hat{F}_M-\frac{\hat{\mu}_l-e_l^I-p_lv_l^I}{T_l}\,\hat{F}_T ,
+\end{aligned}
+\end{equation}
+which for \eqref{state_I}, where $\hat{\mu}_l-e_l-p_lv_l=-T_ls_l$, is \eqref{mulg}. Let $v_l^I$ and $e_l^I$ depend on the
+liquid state alone. At a fixed liquid state, $p_g$ and $T_g$ set $\hat{F}_M$ and $\hat{F}_T$ independently, so
+$T_g\tilde{F}_C=\hat{\mu}_l-\hat{\mu}_v$ at every state if and only if $v_l^I=0$ and $e_l^I=\hat{\mu}_l$: the mass carries
+the liquid Gibbs energy and no volume, the direction $[0,-\hat{\mu}_l,-1]^T$ of the model of~\cite{Pelanti2022} with
+$g_I=g_l$. A chemical force equal to $\hat{\mu}_l-\hat{\mu}_v$ away from mechanical and thermal equilibrium therefore
+requires that closure; with \eqref{state_I} the force is $\hat{\mu}_{l|g}-\hat{\mu}_v$. Every closure gives
+$T_g\tilde{F}_C=\hat{\mu}_l-\hat{\mu}_v$ where $\hat{F}_M=\hat{F}_T=0$, so all have the same equilibrium,
+$\hat{\mu}_l=\hat{\mu}_v$ at $p_l=p_g+p_j$ and $T_l=T_g$.
+
+\subsection{Entropy production}\label{sec_entprod}
+Along the relaxation step, by \eqref{dS_sigma}, \eqref{vec_sys}, \eqref{dS_f} and \eqref{C_diag},
+$dS/dt=\bm{F}\cdot\dot{\bm{x}}_l=\tilde{\bm{F}}\cdot\dot{\tilde{\bm{x}}}_l=\hat{\bm{F}}^T\bm{C}\,\dot{\tilde{\bm{x}}}_l$. With the transfers
+\eqref{xt_terms} and the components of $\tilde{\bm{F}}$ of Section~\ref{sec_conj},
+\begin{equation}\label{dSdt_gov}
+\frac{dS}{dt}=V\Bigl[\Bigl(\frac{p_l-p_I}{T_l}+\frac{p_I-p_g-p_j}{T_g}\Bigr)\mathcal{V}^{\mathrm{sf}}_l-\frac{T_l-T_g}{T_lT_g}\,\mathcal{E}^{\mathrm{q}}_l
+-\frac{\hat{\mu}_{l|g}-\hat{\mu}_v}{T_g}\,\mathcal{R}^{\mathrm{c}}_l\Bigr].
+\end{equation}
+Each exchange term produces entropy in proportion to its own difference in $\hat{\bm{F}}$. Since $p_I$ lies between
+$p_g+p_j$ and $p_l$, the coefficient of $\mathcal{V}^{\mathrm{sf}}_l$ has the sign of $p_l-p_g-p_j$.
+
+\emph{Entropy of each phase.} The production is shared between the phases as follows.
+In the relaxation step each phase changes its state only through the exchange, so the rates of $S_l=m_ls_l$ and $S_g$
+follow from\eqref{dS_l} and \eqref{dS_g} with the rates of \eqref{relax_sys} and \eqref{relax_sys_g}. For the liquid, by \eqref{dS_l},
+\eqref{relax_sys} and \eqref{state_I},
+\begin{equation}\label{dSl_dt}
+\begin{aligned}
+T_l\frac{dS_l}{dt}&=p_l\frac{dV_l}{dt}+\frac{dU_l}{dt}-\hat{\mu}_l\frac{dm_l}{dt}\\
+&=V\bigl[p_l\bigl(\mathcal{V}^{\mathrm{sf}}_l+v_l\mathcal{R}^{\mathrm{c}}_l\bigr)-p_I\mathcal{V}^{\mathrm{sf}}_l+\mathcal{E}^{\mathrm{q}}_l+e_l\mathcal{R}^{\mathrm{c}}_l-\hat{\mu}_l\mathcal{R}^{\mathrm{c}}_l\bigr]\\
+&=V\bigl[(p_l-p_I)\,\mathcal{V}^{\mathrm{sf}}_l+\mathcal{E}^{\mathrm{q}}_l+T_ls_l\,\mathcal{R}^{\mathrm{c}}_l\bigr] ,
+\end{aligned}
+\end{equation}
+since $\hat{\mu}_l=g_l=e_l+p_lv_l-T_ls_l$ by \eqref{hg}. Along $\bm{d}_C$ the liquid that remains keeps $v_l$ and $e_l$, hence
+$s_l$, and the liquid entropy changes only by the entropy $s_l$ per unit mass carried by the transferred mass. For the
+gas, $dV_g/dt=-dV_l/dt$, $dm_v/dt=-V\mathcal{R}^{\mathrm{c}}_l$ and, by \eqref{relax_sys_g} and \eqref{relax_sys},
+$dU_g/dt=V[(p_I-p_j)\mathcal{V}^{\mathrm{sf}}_l-\mathcal{E}^{\mathrm{q}}_l-(e_l+p_jv_l)\mathcal{R}^{\mathrm{c}}_l]$, so by \eqref{dS_g}
+\begin{equation}\label{dSg_dt}
+\begin{aligned}
+T_g\frac{dS_g}{dt}&=p_g\frac{dV_g}{dt}+\frac{dU_g}{dt}-\hat{\mu}_v\frac{dm_v}{dt}
+=V\bigl[-p_g\bigl(\mathcal{V}^{\mathrm{sf}}_l+v_l\mathcal{R}^{\mathrm{c}}_l\bigr)+(p_I-p_j)\mathcal{V}^{\mathrm{sf}}_l-\mathcal{E}^{\mathrm{q}}_l\\
+&\quad-(e_l+p_jv_l)\mathcal{R}^{\mathrm{c}}_l+\hat{\mu}_v\mathcal{R}^{\mathrm{c}}_l\bigr]\\
+&=V\bigl\{(p_I-p_g-p_j)\,\mathcal{V}^{\mathrm{sf}}_l-\mathcal{E}^{\mathrm{q}}_l-\bigl[e_l+(p_g+p_j)\,v_l-\hat{\mu}_v\bigr]\mathcal{R}^{\mathrm{c}}_l\bigr\} .
+\end{aligned}
+\end{equation}
+The gas receives with the vapor the internal energy $e_l$ and the volume $v_l$ of the transferred liquid, and the work
+$(p_g+p_j)v_l$ of that volume against the gas and the interface. Dividing \eqref{dSl_dt} by $T_l$ and \eqref{dSg_dt} by
+$T_g$ and adding gives \eqref{dSdt_gov}: the coefficient of $\mathcal{R}^{\mathrm{c}}_l$ is
+$s_l-[e_l+(p_g+p_j)v_l-\hat{\mu}_v]/T_g=-(\hat{\mu}_{l|g}-\hat{\mu}_v)/T_g$, the entropy $s_l$ carried by the mass from the liquid
+to the gas cancelling.
+
+\subsection{Rate law}\label{sec_dSdt}
+The rates of the three transfers are taken proportional to the forces that multiply them in \eqref{dSdt_gov},
+\begin{equation}\label{rate_P10}
+V\mathcal{V}^{\mathrm{sf}}_l=r_M(p_l-p_g-p_j),\qquad V\mathcal{E}^{\mathrm{q}}_l=r_T(T_g-T_l),\qquad V\mathcal{R}^{\mathrm{c}}_l=r_C(\hat{\mu}_v-\hat{\mu}_{l|g}),
+\end{equation}
+with rates $r_M,r_T,r_C\ge0$ ($\mathcal{R}^{\mathrm{c}}_l<0$ is evaporation). In the transfer coordinates, by \eqref{xt_terms}
+and \eqref{Fhat_vec},
+\begin{equation}\label{rate_law}
+\dot{\tilde{\bm{x}}}_l=\bm{R}\hat{\bm{F}},\qquad \bm{R}\equiv\mathrm{diag}(r_M,r_T,r_C),
+\end{equation}
+and the entropy production \eqref{dSdt_gov} becomes
+\begin{equation}\label{dSdt}
+\frac{dS}{dt}=\hat{\bm{F}}^T\bm{C}\bm{R}\hat{\bm{F}}
+=\frac{r_M\hat{F}_M^2}{T_M}+\frac{r_T\hat{F}_T^2}{T_lT_g}+\frac{r_C\hat{F}_C^2}{T_g}\ge0 .
+\end{equation}
+The second law holds at every state and for every set of rates, with the three transfers acting together, and the
+entropy grows until the maximum \eqref{inst_P11} is reached. It rests on $\bm{C}$ being diagonal, which follows from the
+mass leaving at the state of the liquid, \eqref{state_I}, and from $\hat{F}_C=\hat{\mu}_{l|g}-\hat{\mu}_v$: with the closure
+\eqref{state_I} the second law holds for any $T_l\neq T_g$ and $p_l\neq p_g+p_j$ during the mass transfer. The rates are
+inputs of the relaxation: Lee et al.\ close $\mathcal{V}^{\mathrm{sf}}_k$ by a pressure relaxation and use its instantaneous
+limit~\cite{Lee2026}, and closures of the rates by interfacial heat and mass transfer are reviewed in~\ref{app_rates}. Section~\ref{sec_chemical_rate}
+derives $r_T$ and $r_C$ together from the interface, with off-diagonal rates $r_{TC}$, $r_{CT}$; \eqref{dSdt} then holds
+because $\bm{C}\bm{R}$ is symmetric positive semi-definite.
+Since $\tilde{\bm{x}}_l$ is extensive, the rates have the units $\mathrm{m^3/(Pa\,s)}$, $\mathrm{W/K}$ and
+$\mathrm{kg^2/(J\,s)}$ and are proportional to $V$ at a given local exchange per unit volume; the stiffnesses of
+Section~\ref{sec_linear} are proportional to $1/V$, so the relaxation times, set by their products, do not depend on the
+size of the cell.
+
+\emph{Entropy of each phase under the rate law.} With $\dot{\tilde{V}}_l=r_M\hat{F}_M$, $\dot{\tilde{U}}_l=r_T\hat{F}_T$,
+$\dot{\tilde{m}}_l=r_C\hat{F}_C$ and $p_l-p_I=w_M\hat{F}_M$ by \eqref{pI_w}, \eqref{dSl_dt} and \eqref{dSg_dt} give
+\begin{equation}\label{dS_phase}
+\begin{aligned}
+T_l\frac{dS_l}{dt}&=w_Mr_M\hat{F}_M^2-r_T\hat{F}_T-T_ls_l\,r_C\hat{F}_C,\\
+T_g\frac{dS_g}{dt}&=(1-w_M)\,r_M\hat{F}_M^2+r_T\hat{F}_T+r_C\hat{F}_C^2+T_gs_l\,r_C\hat{F}_C .
+\end{aligned}
+\end{equation}
+Dividing by $T_l$ and $T_g$ and adding gives \eqref{dSdt}, the terms in $s_l\,r_C\hat{F}_C$ cancelling. The heat
+$\dot{\tilde{U}}_l$ is exchanged between the phases; $r_M\hat{F}_M^2$ and $r_C\hat{F}_C^2$ are the energy dissipated by the
+volume and mass transfers, which $w_M$ divides between the phases for the volume transfer and which the mass transfer
+deposits in the gas. The liquid loses the entropy $s_l$ per unit mass it gives, and the gas gains it.
+
+\emph{Entropy constants.} A common shift $s\to s+s_0$ of the specific entropies of the liquid and the vapor changes
+$T_gs_l$ by $T_gs_0$ and $\hat{\mu}_v$ by $-T_gs_0$, so $\hat{F}_C$ is unchanged, whereas $\hat{\mu}_l-\hat{\mu}_v$ changes by
+$-s_0(T_l-T_g)$. The mass transfer \eqref{rate_P10} therefore does not depend on the entropy constants of the equations
+of state.
+
+\subsection{Instantaneous limit}\label{sec_inst_eq}
+In the limit $r_M,r_T,r_C\to\infty$ the relaxation step ends at $\hat{\bm{F}}=0$, the entropy maximum \eqref{inst_P11}.
+When only the faster transfers are instantaneous, they end at the maximum of $S$ over the exchanges they span, with the
+slower transfers held. The following sections compute these states and the paths to them. Section~\ref{sec_linear}
+gives the response of the forces to the transfers, the curvature of $S$; Section~\ref{sec_maxent} computes the maxima,
+the instantaneous relaxation; and Section~\ref{sec_coupled} solves the rate law for finite rates, in which the three
+transfers act at the same time and none is held at equilibrium unless its rate is infinite. Both use the directions
+\eqref{vec_sys}.

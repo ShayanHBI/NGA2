@@ -1,0 +1,715 @@
+% STATUS 2026-12-21 DRAFT (session 11): vapor face transfer B_v inside the coupled step, chemical transfer off. Nothing implemented.
+% Session 12: sec_vf_C (C with the face transfers: entries, reduction, steady state, update).
+% Session 17 (2026-12-22): sec_vf_C rewritten: chemical force T_g^0 F_C/T_g (V6), exact end composition, implicit step (T7_notes.md). User approved Y_v', (\Delta\hat{\mu}_v/\Delta Y_v), \hat{S}_\Xi(Y_v'), \mathcal{Y}, new Xi_3.
+% Session 18 (2026-12-22): step of sec_vf_C rewritten: gas by its equation of state at the end state, unknown m_g' (T8_note). User approved m_g', \Delta t', the end mass of the liquid; (\Delta\hat{\mu}_v/\Delta Y_v), \hat{S}_\Xi(Y_v'), \mathcal{Y} are gone.
+% Session 19 (2026-12-22): complete evaporation (vfc_evap to vfc_evapT, T9_note); user agreed that the pure gas is always accepted. No new symbols.
+% Session 20 (2026-12-22): receiver with C on (vfc_rec to vfc_recsub, T10_note); user approved \mathcal{H}^{\mathrm{rec}}_v, \hat{F}^{\,0}_{C,I}, m_{g,\min}'.
+% New symbols of sec_vf_C, pending approval: \bm{\Xi}, \bm{J}, \hat{\bm{\mathcal{S}}}_\Xi, \bm{\mathcal{L}}_\Xi, \bm{J}^B.
+% New symbols, pending approval: B_v (face transfer of vapor), \tilde{m}_{B_v}, \hat{F}_{B_v}, r_{B_v}, Y_v^B, h^B (energy per unit
+% vapor received), \mathcal{H}^{\mathrm{F}}_{v,f}, \mathcal{H}_{v,f}, \delta m_{v,f}, \hat{\mu}_a, x_3, \hat{s}_{lv}, \hat{s}_{gv}, \hat{\bm{s}}_v, \beta_v.
+\section{Vapor diffusion across the faces inside the coupled step}\label{sec_vf}
+The transport step diffuses vapor across a face of the gas only where neither cell is interfacial
+(Section~\ref{sec_cf_step}, step~1): the faces that touch an interfacial cell are left to the relaxation, as for the
+conduction. Section~\ref{sec_cf} returns the conduction across these faces through the transfers $B_l$ and $B_g$; the vapor
+has no counterpart, so the vapor in the gas of an interfacial cell reaches the neighbouring gas only by advection. This
+section adds the diffusion of vapor across the faces of an interfacial cell as a further finite-rate transfer of the coupled
+step, $B_v$, with the face neighbours held at their start states, as the face heats are. Sections~\ref{sec_vf_state}
+to~\ref{sec_vf_props} take the chemical transfer off, $r_C=0$; Section~\ref{sec_vf_C} adds it, so that the vapor formed or
+condensed at the interface and the vapor exchanged with the neighbours act on the same mass fraction. The scheme with
+the chemical transfer is implemented in NGA2 and used in Section~\ref{sec_validation}.
+
+\subsection{State of the gas with the air mass}\label{sec_vf_state}
+The exchanges between the phases leave the air of a cell in place, so Section~\ref{sec_state} carries the gas state as
+$[V_g,U_g,m_v]^T$ with $m_a$ fixed. Diffusion across a face moves vapor one way and air the other, so here the state of the
+gas is
+\begin{equation}\label{vf_state}
+\bm{x}_g=[V_g,\;U_g,\;m_v,\;m_a]^T,\qquad
+\bm{y}_g=\frac{\partial S_g}{\partial\bm{x}_g}=\Bigl[\frac{p_g}{T_g},\;\frac1{T_g},\;-\frac{\hat{\mu}_v}{T_g},\;-\frac{\hat{\mu}_a}{T_g}\Bigr]^T,
+\end{equation}
+with $\hat{\mu}_a$ the chemical potential of the air in the gas, defined as $\hat{\mu}_v$ is. The directions of $M$, $T$, $C$,
+$B_l$ and $B_g$ have a zero fourth entry, so their forces and stiffnesses are unchanged. With $m_g=m_v+m_a$ the mass of the
+gas, $Y_v=m_v/m_g$.
+
+\subsection{Face transfer of vapor}\label{sec_vf_faces}
+\emph{Transport law.} In the gas the diffusive flux of vapor is $\bm{d}_v=-\rho_gD_v\nabla Y_v$ (Section~\ref{sec_governing}),
+and the air carries $-\bm{d}_v$, so diffusion does not move gas mass. The energy of the gas receives $(h_v-h_a)$ per unit
+mass of vapor diffused, with $h_v$ and $h_a$ the partial specific enthalpies, as in the transport step of NGA2.
+
+\emph{Face conductance.} In the notation of \eqref{tr_HF}, the two-point conductance of face $f$ in the gas over the step is
+\begin{equation}\label{vf_HF}
+\mathcal{H}^{\mathrm{F}}_{v,f}=\frac{\Delta t\,(\rho_gD_v)_f\,w_{g,f}\,A_f}{d_{g,f}},
+\end{equation}
+the vapor mass that crosses the face during $\Delta t$ per unit difference of $Y_v$, with $(\rho_gD_v)_f$ the harmonic mean of
+the two cells, as $k_{g,f}$. The faces are those of the gas in Section~\ref{sec_tr_heat}, with the same owners and receivers.
+The caps follow \eqref{tr_H_IP} and \eqref{cf_Hrec} with the gas mass $m_g$ in place of the heat capacity: on an
+interfacial--pure face, $\mathcal{H}_{v,f}=\min(\mathcal{H}^{\mathrm{F}}_{v,f},\,m_{g,j}/(2\dim))$; on a face received by $r$,
+\begin{equation}\label{vf_Hrec}
+\mathcal{H}_{v,f}=\mathcal{H}^{\mathrm{F}}_{v,f}\,\min\Bigl(1,\ \frac{\beta_{v,r}\,m_{g,r}}{\sum_{f'\in\mathrm{rec}_g(r)}\mathcal{H}^{\mathrm{F}}_{v,f'}}\Bigr),
+\end{equation}
+with $\beta_{v,r}$ of \eqref{vf_beta} below, computed with the interfacial--pure and owned conductances of $r$ before
+the caps of their receivers, which bounds it from below. With the chemical transfer on, a receiver that condenses has the further factor of
+\eqref{vfc_reccap}.
+
+\emph{Rate law.} Phase $g$ of cell $i$ receives across $f\in\mathcal{F}_g(i)$ the vapor mass per unit time
+$(\mathcal{H}_{v,f}/\Delta t)(Y^0_{v,i_f}-Y_v)$, with the neighbour at its start mass fraction. Summed over the faces, as in
+\eqref{cf_rate},
+\begin{equation}\label{vf_rate}
+\begin{gathered}
+\dot{\tilde{m}}_{B_v}=r_{B_v}\hat{F}_{B_v},\qquad\hat{F}_{B_v}\equiv Y_v^B-Y_v,\\
+r_{B_v}\equiv\frac{1}{\Delta t}\sum_{f\in\mathcal{F}_g}\mathcal{H}_{v,f},\qquad
+Y_v^B\equiv\frac{\sum_{f\in\mathcal{F}_g}\mathcal{H}_{v,f}\,Y^0_{v,i_f}}{\sum_{f\in\mathcal{F}_g}\mathcal{H}_{v,f}},
+\end{gathered}
+\end{equation}
+where $\tilde{m}_{B_v}$ is the vapor mass received by the gas of the cell through its faces. $Y_v^B$ is a convex
+combination of the start mass fractions of the neighbours. If $\mathcal{F}_g$ is empty, $B_v$ is off.
+
+\emph{Direction.} Per unit $\tilde{m}_{B_v}$ the gas receives one unit of vapor, gives one unit of air and receives the energy
+\begin{equation}\label{vf_hB}
+h^B\equiv\frac{\sum_{f\in\mathcal{F}_g}\mathcal{H}_{v,f}\,(h_v-h_a)(\bar{T}_f)}{\sum_{f\in\mathcal{F}_g}\mathcal{H}_{v,f}},\qquad
+\bar{T}_f=\tfrac12\bigl(T^0_g+T^0_{g,i_f}\bigr),
+\end{equation}
+so that $d\bm{x}_l=\bm{0}$ and $d\bm{x}_g=[0,\,h^B,\,1,\,-1]^T$. The transport step evaluates $h_v-h_a$ on each face; one value
+per cell keeps the direction of $B_v$ fixed during the step, and differs from the face values by $c_{p}$ differences times
+the temperature differences across the faces. \emph{Departure from the transport step: one $h^B$ per cell.}
+
+\subsection{Entries of the stiffness matrix}\label{sec_vf_K}
+The gas is the ideal-gas mixture of vapor and air: per species $k\in\{v,a\}$, $R_k$ the gas constant and
+$e_k(T)=h_k(T)-R_kT$ the partial specific internal energy, so that $U_g=m_ve_v(T_g)+m_ae_a(T_g)$,
+$p_gV_g=(m_vR_v+m_aR_a)\,T_g$, and $C_{v,g}=\partial U_g/\partial T_g$ at fixed masses. Along $d\bm{x}_g=[0,h^B,1,-1]^T$ at fixed
+$V_g$: $dm_g=0$, so
+\begin{equation}\label{vf_dY}
+dY_v=\frac{1}{m_g}
+\end{equation}
+exactly, for any amount transferred; $dU_g=h^B=(e_v-e_a)+C_{v,g}\,dT_g$; and $d(p_gV_g)=(R_v-R_a)T_g+(p_gV_g/T_g)\,dT_g$
+with $p_gV_g/T_g=\Gamma_gC_{v,g}$. Hence, with $\epsilon^B\equiv h^B-e_v(T_g)+e_a(T_g)$ the energy received in excess of the
+energy that the exchanged species carry at $T_g$,
+\begin{equation}\label{vf_dTdp}
+dT_g=\frac{\epsilon^B}{C_{v,g}},\qquad dp_g=\frac{(R_v-R_a)\,T_g+\Gamma_g\,\epsilon^B}{V_g}.
+\end{equation}
+If $h^B$ is taken at $T_g$, $\epsilon^B=(R_v-R_a)T_g$. \reslab{derived; verified: \texttt{drivers/\allowbreak vapor\_faces/\allowbreak vf1}, igmix of the validation case,
+$10^4$ states, $h^B$ at $T_g\pm20$~K: $dT_g$ and $dp_g$ equal central differences of the equation of state to $2\times10^{-9}$
+and $4\times10^{-10}$; $Y_v+\delta/m_g$ exact to $7\times10^{-16}$ for finite transfers}
+
+With $\hat{\bm{F}}^B$ of \eqref{cf_vec} extended by $\hat{F}_{B_v}$ and $\tilde{\bm{x}}^B$ by $\tilde{m}_{B_v}$, the column $B_v$
+of $\bm{\mathcal{K}}^B$, in the rows $M$, $T$, $B_l$, $B_g$, $B_v$, and the row $B_v$ are
+\begin{equation}\label{vf_K}
+\begin{gathered}
+\bm{\mathcal{K}}^B_{\cdot B_v}=\Bigl[\frac{(R_v-R_a)T_g+\Gamma_g\epsilon^B}{V_g},\ \frac{\epsilon^B}{C_{v,g}},\ 0,\
+\frac{\epsilon^B}{C_{v,g}},\ \frac{1}{m_g}\Bigr]^T,\\
+\bm{\mathcal{K}}^B_{B_v\cdot}=\Bigl[0,\ 0,\ 0,\ 0,\ \frac{1}{m_g}\Bigr],
+\end{gathered}
+\end{equation}
+since $\hat{F}_M$, $\hat{F}_T$ and $\hat{F}_{B_g}$ fall by $dp_g$, $-dT_g$ and $dT_g$ and rise by nothing else, and $Y_v$ does
+not change along the directions of $M$, $T$, $B_l$ and $B_g$, which move no mass. The column is $\epsilon^B$ times the column
+$B_g$ of \eqref{cf_KB}, plus $(R_v-R_a)T_g/V_g$ in row $M$ and $1/m_g$ in row $B_v$: the transfer acts on the cell as a heat
+$\epsilon^B$ received by the gas, a rise of the gas pressure from the change of composition, and a change of $Y_v$.
+\reslab{derived}
+
+\emph{Instantaneous mechanical transfer.} With $M$ restored and eliminated as in Section~\ref{sec_cf_M}, the row $B_v$ is
+unchanged, since $\mathcal{K}^B_{B_vM}=0$, and the column $B_v$ of $\bm{\mathcal{S}}^B$ has, in the rows $B_l$ and $B_g$,
+\begin{equation}\label{vf_S}
+\hat{\bm{s}}_v\equiv\begin{bmatrix}\hat{s}_{lv}\\\hat{s}_{gv}\end{bmatrix}
+=\epsilon^B\begin{bmatrix}\hat{s}_{lg}\\\hat{s}_{gg}\end{bmatrix}
++\frac{(R_v-R_a)\,T_g}{V_g\,\mathcal{K}_{MM}}\begin{bmatrix}\Gamma_lT_l/V_l\\-\Gamma_gT_g/V_g\end{bmatrix},
+\end{equation}
+by $\mathcal{S}^B_{ab}=\mathcal{K}^B_{ab}-\mathcal{K}^B_{aM}\mathcal{K}^B_{Mb}/\mathcal{K}_{MM}$ with the entries of
+\eqref{cf_KB} and \eqref{cf_SB_entries}. The second term is the pressure rise of the gas taken up by the volume transfer: the
+liquid is compressed and warms, the gas expands and cools. \reslab{derived}
+
+\subsection{Frozen step}\label{sec_vf_step}
+\emph{Mass fraction.} By \eqref{vf_rate} and \eqref{vf_dY}, $dY_v/dt=(r_{B_v}/m_g)(Y_v^B-Y_v)$ with $m_g$ and $Y_v^B$ fixed, and
+no other transfer changes $Y_v$. With
+\begin{equation}\label{vf_x3}
+x_3\equiv\frac{r_{B_v}\Delta t}{m_g},
+\end{equation}
+the step gives exactly, with $G_0$ and $\bar{G}$ of \eqref{cf_cl_eval},
+\begin{equation}\label{vf_Y}
+\begin{gathered}
+Y_v(\Delta t)=Y_v^0+\bigl(1-e^{-x_3}\bigr)\hat{F}^0_{B_v},\qquad
+\langle Y_v\rangle=Y_v^0+\bar{G}(x_3)\,\hat{F}^0_{B_v},\\
+\delta\tilde{m}_{B_v}=\Delta t\,r_{B_v}\bigl(Y_v^B-\langle Y_v\rangle\bigr)=m_g\bigl(1-e^{-x_3}\bigr)\hat{F}^0_{B_v}.
+\end{gathered}
+\end{equation}
+\reslab{derived}
+
+\emph{Temperatures.} With $\dot{\tilde{m}}_{B_v}(t)=r_{B_v}\hat{F}^0_{B_v}e^{-x_3t/\Delta t}$, \eqref{cf_cl_ode} becomes
+$d\bm{T}/dt=\hat{\bm{\mathcal{S}}}\bm{h}+\hat{\bm{s}}_v\,\dot{\tilde{m}}_{B_v}$, a linear system forced by a known exponential.
+With $\bm{w}$ of \eqref{cf_cl_sol} and $\Delta t\,r_{B_v}=m_gx_3$, variation of constants gives
+\begin{equation}\label{vf_sol}
+\begin{aligned}
+\bm{T}(\Delta t)&=\bm{T}^0+\bigl(\bm{I}-e^{-\hat{\bm{M}}}\bigr)\bm{w}
++m_gx_3\hat{F}^0_{B_v}\int_0^1e^{-(1-\theta)\hat{\bm{M}}}e^{-x_3\theta}d\theta\;\hat{\bm{s}}_v,\\
+\langle\bm{T}\rangle&=\bm{T}^0+\Bigl(\bm{I}-\int_0^1e^{-\theta\hat{\bm{M}}}d\theta\Bigr)\bm{w}
++m_gx_3\hat{F}^0_{B_v}\int_0^1\!\!\int_0^{\theta}e^{-(\theta-\sigma)\hat{\bm{M}}}e^{-x_3\sigma}d\sigma\,d\theta\;\hat{\bm{s}}_v .
+\end{aligned}
+\end{equation}
+For an eigenvalue $x$ of $\hat{\bm{M}}$ the two integrals are the divided differences
+\begin{equation}\label{vf_dd}
+\begin{gathered}
+\int_0^1e^{-(1-\theta)x}e^{-x_3\theta}d\theta=\frac{e^{-x_3}-e^{-x}}{x-x_3},\\
+\int_0^1\!\!\int_0^{\theta}e^{-(\theta-\sigma)x}e^{-x_3\sigma}d\sigma\,d\theta=\frac{G_0(x_3)-G_0(x)}{x-x_3},
+\end{gathered}
+\end{equation}
+both positive and bounded by $e^{-\min(x,x_3)}$ and $G_1(\min(x,x_3))$ for real $x$ (mean-value theorem, $G_0^{\prime}=-G_1$), and equal to the derivatives at
+$x=x_3$. For a function $f$ of $\hat{\bm{M}}$, the Cayley--Hamilton relation of \eqref{cf_cl_fun} gives
+$f(\hat{\bm{M}})=\tfrac12[f(x_1)+f(x_2)]\bm{I}+[f(x_1)-f(x_2)]/(2\varpi)\,\bm{N}$, with the limit $f'(\bar{\omega})\bm{N}$ of
+the second term at $\varpi=0$ and real coefficients for a complex pair. The terms in $\bm{w}$ are those of Section~\ref{sec_cf_closed}.
+\reslab{derived; evaluation without cancellation ($x_3$ near $x_1$ or $x_2$, stiff $x$) not yet designed or tested}
+
+\emph{Face fluxes.} The vapor received across face $f$ is
+\begin{equation}\label{vf_dm}
+\delta m_{v,f}=\mathcal{H}_{v,f}\bigl(Y^0_{v,i_f}-\langle Y_v\rangle\bigr),\qquad\sum_{f\in\mathcal{F}_g}\delta m_{v,f}=\delta\tilde{m}_{B_v},
+\end{equation}
+with the energy $h^B\delta m_{v,f}$; the neighbour across $f$ loses $\delta m_{v,f}$ of vapor and $h^B\delta m_{v,f}$ of
+energy and gains $\delta m_{v,f}$ of air: a pure cell changes its state by them, and a receiver adds them with $\langle Y_v\rangle$
+and $h^B$ of its owner, as in \eqref{tr_receive}. Each face transfer enters its two cells with opposite signs, so vapor,
+air and energy are conserved exactly.
+
+\emph{Cell update.} Integrating the temperature equation over the step, the net heats of \eqref{cf_cl_update} become
+$\Delta t\,\bar{\bm{h}}=\hat{\bm{\mathcal{S}}}^{-1}\bigl(\bm{T}(\Delta t)-\bm{T}^0\bigr)-\delta\tilde{m}_{B_v}\hat{\bm{\mathcal{S}}}^{-1}\hat{\bm{s}}_v$,
+and the update of \eqref{cf_cl_update} gains the transfer $B_v$:
+\begin{equation}\label{vf_update}
+\begin{gathered}
+\delta\tilde{V}_l=-\frac{\mathcal{K}^B_{MB_l}\,\Delta t\,\bar{h}_l+\mathcal{K}^B_{MB_g}\,\Delta t\,\bar{h}_g+\mathcal{K}^B_{MB_v}\,\delta\tilde{m}_{B_v}}{\mathcal{K}_{MM}},\\
+U_g\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l+\Delta t\,\bar{h}_g+h^B\delta\tilde{m}_{B_v},\\
+m_v\leftarrow m_v+\delta\tilde{m}_{B_v},\qquad m_a\leftarrow m_a-\delta\tilde{m}_{B_v},
+\end{gathered}
+\end{equation}
+the other updates as in \eqref{cf_cl_update}; step~7 of Section~\ref{sec_alg_steps} then restores $\hat{F}_M=0$.
+\reslab{derived}
+
+\emph{Sequence of a time step.} The sequence of Section~\ref{sec_cf_step} gains: in step~2, the conductances $\mathcal{H}_{v,f}$,
+their caps and $h^B$; in step~3, $\mathcal{F}=\{T,B_l,B_g,B_v\}$; in step~4, the face transfers of vapor, air and energy to the
+pure neighbours and the receivers. The transport step already leaves these faces to the relaxation: with the heat step, NGA2
+diffuses vapor only across faces between two cells without interface.
+
+\subsection{Properties}\label{sec_vf_props}
+\emph{Conservation.} Vapor, air and energy are conserved exactly by \eqref{vf_dm} and \eqref{vf_update}, whatever $h^B$ and
+the rounding; the gas mass of every cell is unchanged by $B_v$.
+
+\emph{Bounds of the mass fraction.} By \eqref{vf_Y}, $Y_v(\Delta t)$ and $\langle Y_v\rangle$ of an interfacial cell are convex
+combinations of $Y_v^0$ and $Y_v^B$. The weight of $Y_v^0$ in the cell's own step is
+\begin{equation}\label{vf_beta}
+\beta_v=e^{-x_3},
+\end{equation}
+exactly, the counterpart of \eqref{cf_beta}. A receiver $r$ adds $\sum_{\mathrm{rec}}(\mathcal{H}_{v,f}/m_{g,r})(\langle Y_v\rangle_{o(f)}-Y^0_{v,r})$, so the weight of its
+start value is $e^{-x_{3,r}}-\sum_{\mathrm{rec}}\mathcal{H}_{v,f}/m_{g,r}\ge0$ by \eqref{vf_Hrec}; a pure cell with at most $2\dim$
+interfacial--pure faces keeps a weight of at least $1-2\dim/(2\dim)=0$. Every end mass fraction is therefore a convex
+combination of start mass fractions, in $[0,1]$ and within the range of the neighbours. \reslab{derived}
+
+\emph{Temperatures.} The forcing term of \eqref{vf_sol} adds to the temperatures the effect of $\epsilon^B$ and of the pressure
+rise of \eqref{vf_S}, so the range statement of Section~\ref{sec_cf_props} holds only for $B_v$ off. A pure gas cell at fixed
+volume shows the same change in the transport step: per unit change of $Y_v$, $T_g$ changes by $m_g\epsilon^B/C_{v,g}$, which
+is $(R_v-R_a)T_g/c_{v,g}$ when $h^B$ is taken at $T_g$.
+
+\emph{Entropy.} Let the neighbour across $f$ be a reservoir at its start state. Per unit of vapor received across $f$, the
+cell gains $h^B/T_g-(\hat{\mu}_v-\hat{\mu}_a)_g/T_g$ and the reservoir loses $h^B/T^0_{g,i_f}-(\hat{\mu}_v-\hat{\mu}_a)^0_{i_f}/T^0_{g,i_f}$, so
+\eqref{cf_dS} gains
+\begin{equation}\label{vf_dS}
+\sum_{f\in\mathcal{F}_g}\frac{\mathcal{H}_{v,f}}{\Delta t}\bigl(Y^0_{v,i_f}-Y_v\bigr)\,\sigma_f,\qquad
+\sigma_f=\Bigl[\frac{\hat{\mu}_v-\hat{\mu}_a-h^B}{T}\Bigr]^0_{i_f}-\Bigl[\frac{\hat{\mu}_v-\hat{\mu}_a-h^B}{T}\Bigr]_g .
+\end{equation}
+Where the neighbour and the cell have the same temperature and pressure, $h^B$ drops out and $\sigma_f$ is the difference of
+$(\hat{\mu}_v-\hat{\mu}_a)/T$, which increases with $Y_v$ at fixed $T$ and $p$; each term of \eqref{vf_dS} is then nonnegative. With
+different temperatures or pressures the sign of $\sigma_f$ is not that of $Y^0_{v,i_f}-Y_v$ at every state, as for the two-point Fick
+flux of the transport step. \reslab{derived; verified: \texttt{vf1}, $\sigma_f$ equals the entropy change of cell and reservoir
+computed from the equation of state to $2\times10^{-5}$ of its terms. Equal $T$ and $p$: the sign of $Y^0_{v,i_f}-Y_v$ in all $10^4$
+draws. $|T^0_{g,i_f}-T_g|\le30$~K at equal $p$: in all $10^4$ draws, but opposite in 668 of 9766 draws with
+$|Y^0_{v,i_f}-Y_v|\le10^{-3}$. $|p^0-p_g|\le0.05\,p_g$ at equal $T$: opposite in 8 of $10^4$ draws, and in 3570 of 9802 with
+$|Y^0_{v,i_f}-Y_v|\le10^{-3}$} The sign is lost only where the difference of mass fraction is small next to the effect of the
+difference of temperature or pressure, where the term is small.
+
+\emph{Limits.} A cell with little gas, $m_g\to0$, has $x_3\to\infty$: its gas takes $Y_v^B$ at once and $\delta\tilde{m}_{B_v}\to m_g\hat{F}^0_{B_v}$,
+the non-local behaviour of Section~\ref{sec_cf_choice} for the mass fraction. Without faces, $r_{B_v}=0$ and the step is that
+of Section~\ref{sec_cf_closed}. \reslab{derived}
+
+\subsection{Chemical transfer with the face transfers}\label{sec_vf_C}
+With $r_C>0$ the interface exchanges heat and mass through the block \eqref{cr_block}, and the transfer $C$ changes $m_v$
+and $m_g$ together, so $Y_v$ is no longer decoupled from the other forces. This subsection gives the stiffness matrix of the
+six transfers, its reduction to four variables and their steady state, and then the step of the cell. The step is implicit:
+the transfers are computed from the forces at the end of the step, with the gas evaluated there by its equation of state.
+The stiffness matrix gives the choice of the chemical force, the steady state and the limit of a small step; the step itself
+does not use it. The neighbours stay at their start states, as in Section~\ref{sec_vf_step}. With $C$ off the closed forms of
+Sections~\ref{sec_cf_closed} and~\ref{sec_vf_step} are used.
+
+\emph{System.} Let
+\begin{equation}\label{vfc_vec}
+\tilde{\bm{x}}^B\equiv\begin{bmatrix}\tilde{V}_l\\\tilde{U}_l\\\tilde{m}_l\\\tilde{U}_{B_l}\\\tilde{U}_{B_g}\\\tilde{m}_{B_v}\end{bmatrix},\qquad
+\hat{\bm{F}}^B\equiv\begin{bmatrix}\hat{F}_M\\\hat{F}_T\\T_g^0\hat{F}_C/T_g\\\hat{F}_{B_l}\\\hat{F}_{B_g}\\\hat{F}_{B_v}\end{bmatrix},\qquad
+\dot{\tilde{\bm{x}}}^B=\bm{R}^B\hat{\bm{F}}^B,\qquad
+\bm{\mathcal{K}}^B\equiv-\frac{\partial\hat{\bm{F}}^B}{\partial\tilde{\bm{x}}^B},
+\end{equation}
+with $\bm{R}^B$ block diagonal. Its blocks are $r_M$, the block of $T$ and $C$ of \eqref{cr_R}, and the diagonal block of
+$r_{B_l}$, $r_{B_g}$ and $r_{B_v}$.
+The superscript $0$ denotes the start state of the step, after the mechanical equilibrium is restored, so $\hat{F}_M^0=0$
+and $p_I=p_l^0$.
+
+\emph{Chemical force.} The third force is $T_g^0\hat{F}_C/T_g=T_g^0\tilde{F}_C$, with $\tilde{F}_C$ the conjugate force of
+Section~\ref{sec_thermo}. It equals $\hat{F}_C$ at the start state, so the rates are those of \eqref{cr_block}: the factor
+$T_g$ between the two forces is frozen at the start, as the rates are. The update moves mass along
+$\bm{d}_C=[-v_l^0,-e_l^0,-1]^T$, with the liquid state of the start, and the entropy of the cell changes along this direction by
+\begin{equation}\label{vfc_aff}
+\tilde{F}_C=\frac{\partial S}{\partial\tilde{m}_l}=\frac{(p_g+p_j)\,v_l^0+e_l^0-\hat{\mu}_v}{T_g}-\frac{p_l\,v_l^0+e_l^0-\hat{\mu}_l}{T_l}.
+\end{equation}
+At the start the second fraction is $s_l$ and \eqref{vfc_aff} is $\hat{F}_C/T_g$. Its differential,
+$v_l^0\,d(p_l/T_l)+e_l^0\,d(1/T_l)-d(\hat{\mu}_l/T_l)$, vanishes there by the Gibbs--Duhem relation: a change of the liquid state
+does not change the chemical force to first order. The terms $\hat{F}_M\,\partial_bv_l-\hat{F}_T\,\partial_bs_l$ of row $C$ of
+\eqref{J_cols}, which come from the current liquid state in $\hat{\mu}_{l|g}$, are therefore absent here. \reslab{derived}
+
+This choice is made for stability. Taking $\hat{F}_C$ itself as the third force adds $-(\hat{F}_C/T_g)\,\partial_bT_g$ to
+row $C$, and the frozen system then has growing solutions at states far from equilibrium, where the
+second law bounds the solution obtained with the forces of the equations of state. \reslab{measured on $5\times10^4$ random states with eigenvalues in quadruple precision: an eigenvalue of negative real part in $4.2\,\%$ of the states with $\hat{F}_C$, in none with $T_g^0\hat{F}_C/T_g$; in a second set, of
+nearly dry cells next to humid gas, in 3 of $5\times10^4$ with $T_g^0\hat{F}_C/T_g$; \texttt{vapor\_faces/vfc\_stab}} At $T_l=T_g$ and without $B_v$ the eigenvalues are real and nonnegative at every
+state, since the frozen matrix is then a product of two symmetric positive semi-definite matrices up to a diagonal scaling.
+\reslab{derived}
+
+\emph{Entries of $\bm{\mathcal{K}}^B$.}
+The directions of $M$, $T$ and $C$ have a zero fourth gas entry, so the entries in the rows $M$, $T$ and columns
+$M$, $T$, $C$ are those of \eqref{J_cols}. Rows $B_l$, $B_g$ in the columns $M$, $T$, and columns $B_l$, $B_g$ in the rows
+$M$, $T$, are those of \eqref{cf_KB}; column $B_v$ in the rows $M$, $T$, $B_l$, $B_g$, $B_v$, and row $B_v$ in the columns
+$M$, $T$, $B_l$, $B_g$, are those of \eqref{vf_K}. The remaining entries are those of row $C$ and column $C$ with the face
+transfers.
+
+\emph{Column $C$.} Along $\bm{d}_C$ the liquid keeps its specific state, so $\mathcal{K}^B_{B_lC}=\partial_CT_l=0$, and
+$\mathcal{K}^B_{B_gC}=\partial_CT_g$ of \eqref{dC_phase}. The gas gains a unit of vapor at fixed $m_a$, so
+$dY_v=(1-Y_v)/m_g$ and $\mathcal{K}^B_{B_vC}=(1-Y_v)/m_g$.
+
+\emph{Row $C$.} The vapor is an ideal-gas component,
+$\hat{\mu}_v=\hat{\mu}_v^{\circ}(T_g)+R_vT_g\ln(x_vp_g)$ (Section~\ref{sec_cr_mass}), and
+$x_v=Y_vR_v/[Y_vR_v+(1-Y_v)R_a]$ depends on $Y_v$ alone, with derivative $d\ln x_v/dY_v$ equal to $(1-x_v)/[Y_v(1-Y_v)]$. Hence
+\begin{equation}\label{vfc_dmu}
+d\hat{\mu}_v=\bar{v}_v\,dp_g-\bar{s}_v\,dT_g+\Bigl(\frac{\partial\hat{\mu}_v}{\partial Y_v}\Bigr)_{p_g,T_g}dY_v,\qquad
+\Bigl(\frac{\partial\hat{\mu}_v}{\partial Y_v}\Bigr)_{p_g,T_g}=\frac{R_vT_g\,(1-x_v)}{Y_v\,(1-Y_v)},
+\end{equation}
+which along $\bm{d}_C$, where $dY_v=(1-Y_v)/m_g$, gives the term $R_vT_g(1-x_v)/m_v$ of \eqref{dg_phase}. Differentiating
+\eqref{vfc_aff} at the start state, with $\hat{F}_C=h_l-T_gs_l-\hat{\mu}_v$, $h_l=e_l+p_lv_l$ and $\hat{\mu}_v=h_v-T_g\bar{s}_v$,
+the coefficient of $dT_g$ in $-d(T_g^0\tilde{F}_C)$ is
+$-\bar{s}_v+s_l+\hat{F}_C/T_g$, which is $-(h_v-h_l)/T_g$, the latent heat over the
+temperature. For every transfer $b$,
+\begin{equation}\label{vfc_rowC}
+\mathcal{K}^B_{Cb}=(\bar{v}_v-v_l)\,\partial_bp_g-\frac{h_v-h_l}{T_g}\,\partial_bT_g
++\Bigl(\frac{\partial\hat{\mu}_v}{\partial Y_v}\Bigr)_{p_g,T_g}\partial_bY_v ,
+\end{equation}
+with $\partial_bp_g$ and $\partial_bT_g$ of \eqref{dM_phase}, \eqref{dT_phase}, \eqref{dC_phase} and \eqref{vf_dTdp}, and
+$\partial_bY_v$ equal to $(1-Y_v)/m_g$ for $C$, $1/m_g$ for $B_v$ and zero otherwise. In particular
+\begin{equation}\label{vfc_rowCB}
+\begin{gathered}
+\mathcal{K}^B_{CB_l}=0,\qquad
+\mathcal{K}^B_{CB_g}=\mathcal{K}^B_{CT}=(\bar{v}_v-v_l)\frac{\Gamma_g}{V_g}-\frac{h_v-h_l}{T_gC_{v,g}},\\
+\mathcal{K}^B_{CB_v}=(\bar{v}_v-v_l)\,\mathcal{K}^B_{MB_v}-\frac{h_v-h_l}{T_g}\,\frac{\epsilon^B}{C_{v,g}}
++\frac{1}{m_g}\Bigl(\frac{\partial\hat{\mu}_v}{\partial Y_v}\Bigr)_{p_g,T_g},
+\end{gathered}
+\end{equation}
+with $\mathcal{K}^B_{MB_v}$ of \eqref{vf_K}. In the rows $C$ and $B_v$, the parts of the columns $C$ and $B_v$ due to the
+composition are $(\partial\hat{\mu}_v/\partial Y_v)_{p_g,T_g}$ and $1$ times $[\,1-Y_v,\ 1\,]/m_g$, a block of rank one.
+\reslab{derived; verified: \texttt{drivers/\allowbreak vapor\_faces/\allowbreak vfc\_be/\allowbreak chk\_rowC.py}, \eqref{vfc_rowC} against numerical derivatives of
+\eqref{vfc_aff} along the six directions, with the equations of state in 50 digits, at four states with
+$10^{-3}\le\alpha\le0.999$ and $10^{-3}\le Y_v\le0.6$: equal to $2\times10^{-48}$, and $\mathcal{K}^B_{CB_l}=0$; the other new entries and
+\eqref{vfc_dmu}: \texttt{drivers/vapor\_faces/vf2}, $10^4$ states, to $6\times10^{-7}$ and $2\times10^{-8}$}
+
+\emph{Relations between rows and columns.} The state changes satisfy $\bm{d}_T=\bm{d}_{B_g}-\bm{d}_{B_l}$, and
+$\hat{F}_T=(T^B_l-T^B_g)-\hat{F}_{B_l}+\hat{F}_{B_g}$ holds whatever the other transfers do, so column $T$ equals column $B_g$
+minus column $B_l$, and row $T$ equals row $B_g$ minus row $B_l$, in all six rows and columns. $C$ and $B_v$ are the only
+transfers that change $m_l$ and $m_a$, so $[0,1,0,1,-1,0]^T$ (Section~\ref{sec_cf_sys}) remains the only combination of
+transfers that leaves the state of the cell unchanged. \reslab{derived}
+
+\emph{Instantaneous mechanical transfer.} With $\mathcal{I}=\{M\}$ and $\mathcal{F}=\{T,C,B_l,B_g,B_v\}$, the finite forces obey
+\eqref{schur} with $\bm{\mathcal{S}}^B$ of \eqref{cf_SB}, evaluated at the restored state. The relations between rows and columns survive the elimination, as in
+Section~\ref{sec_cf_M}, and row $B_v$ is unchanged, since $\mathcal{K}^B_{B_vM}=0$. \reslab{derived}
+
+\emph{Reduction to four variables.} Let
+\begin{equation}\label{vfc_vars}
+\bm{\Xi}\equiv\begin{bmatrix}T_l\\T_g\\-T_g^0\hat{F}_C/T_g\\Y_v\end{bmatrix},\qquad
+\bm{J}\equiv\begin{bmatrix}h_l\\h_g\\\dot{\tilde{m}}_l\\\dot{\tilde{m}}_{B_v}\end{bmatrix},
+\end{equation}
+with $h_l=\dot{\tilde{U}}_{B_l}-\dot{\tilde{U}}_l$ and $h_g=\dot{\tilde{U}}_{B_g}+\dot{\tilde{U}}_l$ the net heats received by the
+phases, as in \eqref{cf_cl_ode} (in this paragraph and below $h_l$, $h_g$ are these heats; the enthalpies enter only
+\eqref{vfc_rowC} and \eqref{vfc_rowCB}). Since $T_k=T^B_k-\hat{F}_{B_k}$ and $Y_v=Y_v^B-\hat{F}_{B_v}$ with $T^B_k$ and $Y_v^B$ fixed,
+and $\mathcal{S}^B_{aT}=\mathcal{S}^B_{aB_g}-\mathcal{S}^B_{aB_l}$, \eqref{schur} gives
+\begin{equation}\label{vfc_ode}
+\frac{d\bm{\Xi}}{dt}=\hat{\bm{\mathcal{S}}}_\Xi\,\bm{J},\qquad\bm{J}=\bm{J}^B-\bm{\mathcal{L}}_\Xi\bm{\Xi},
+\end{equation}
+with $\hat{\bm{\mathcal{S}}}_\Xi$ the block of $\bm{\mathcal{S}}^B$ in the rows and columns $B_l$, $B_g$, $C$, $B_v$, in this order,
+and, by \eqref{cf_rate}, \eqref{cr_R} and \eqref{vf_rate},
+\begin{equation}\label{vfc_L}
+\bm{\mathcal{L}}_\Xi=\begin{bmatrix}
+r_{B_l}+r_T&-r_T&-r_{TC}&0\\
+-r_T&r_{B_g}+r_T&r_{TC}&0\\
+-r_{CT}&r_{CT}&r_C&0\\
+0&0&0&r_{B_v}\end{bmatrix},\qquad
+\bm{J}^B=\begin{bmatrix}r_{B_l}T^B_l\\r_{B_g}T^B_g\\0\\r_{B_v}Y_v^B\end{bmatrix}.
+\end{equation}
+$\bm{\mathcal{L}}_\Xi$ is block diagonal: the vapor exchanged with the neighbours depends on $Y_v$ alone, and the heat and mass
+exchanged at the interface depend on $Y_v$ only through $\hat{F}_C$. The coupling of $Y_v$ to the other three variables is
+in $\hat{\bm{\mathcal{S}}}_\Xi$ alone: column $C$ of row $B_v$, $(1-Y_v)/m_g$, the change of $Y_v$ by the evaporated mass, and
+column $B_v$ of row $C$, the change of $\hat{F}_C$ by the exchange with the neighbours. With $r_C=0$ ($r_{TC}=r_{CT}=0$), the
+rows of $T_l$ and $T_g$ are \eqref{cf_cl_ode} forced by $B_v$ and the row of $Y_v$ is that of Section~\ref{sec_vf_step}.
+\reslab{derived; verified on random $\bm{\mathcal{S}}^B$ with the relations and random plane conductances: the eigenvalues of
+$\hat{\bm{\mathcal{S}}}_\Xi\bm{\mathcal{L}}_\Xi$ equal the nonzero eigenvalues of $\bm{\mathcal{S}}^B\bm{R}^B_{\mathcal{F}}$ to
+$4\times10^{-14}$ in $10^3$ draws, \texttt{drivers/vapor\_faces/vfc\_red.py}}
+
+\emph{Steady state.} By the third row of \eqref{vfc_L}, $\bm{J}_3=0$ requires
+$T_g^0\hat{F}_C/T_g=-(r_{CT}/r_C)\hat{F}_T$, and the first two rows then contain $r_T-r_{TC}r_{CT}/r_C$ in place of $r_T$. By
+\eqref{cr_block}, $r_Tr_C-r_{TC}r_{CT}=A^2\Upsilon_l\Upsilon_g\Upsilon_C/[\Upsilon_l+\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2]$, so
+$r_T-r_{TC}r_{CT}/r_C=A\Upsilon_l\Upsilon_g/(\Upsilon_l+\Upsilon_g)=Ah$, the conductance of the plane without phase change.
+Hence $\det\bm{\mathcal{L}}_\Xi=r_{B_v}\,r_C\,[r_{B_l}r_{B_g}+Ah\,(r_{B_l}+r_{B_g})]$, a product of nonnegative factors, and
+the solution of $\bm{\mathcal{L}}_\Xi\bm{\Xi}^\infty=\bm{J}^B$ is
+\begin{equation}\label{vfc_inf}
+Y_v^\infty=Y_v^B,\qquad
+\Bigl(\frac{T_g^0\hat{F}_C}{T_g}\Bigr)^{\!\infty}=-\frac{r_{CT}}{r_C}\bigl(T^\infty_l-T^\infty_g\bigr)=-\frac{\Upsilon_l\,(\bar{s}_v-s_l)}{\Upsilon_l+\Upsilon_g}\bigl(T^\infty_l-T^\infty_g\bigr),
+\end{equation}
+with $T^\infty_l$ and $T^\infty_g$ of \eqref{cf_cl_Tinf} with $Ah$ in place of $r_T$. At $\bm{\Xi}^\infty$ no mass is
+transferred: the plane temperature is that without phase change, $T_I-T_g=\Upsilon_l\hat{F}_T/(\Upsilon_l+\Upsilon_g)$, and
+the force at the plane \eqref{cr_FCI}, with $T_g^0\hat{F}_C/T_g$ for $\hat{F}_C$, is zero; the heat flows through the cell as in
+\eqref{cf_steady} with $Ah$ in place of $r_T$, and the
+gas takes the mass fraction of its neighbours. $B_v$ exchanges vapor for air and does not change $m_g$, so the
+step cannot carry evaporated mass out of the cell: a steady state requires zero mass transfer, and the vapor formed during the
+step stays in the cell as gas mass until the transport step moves it. \reslab{derived; verified: \texttt{vfc\_red.py},
+$\bm{\mathcal{L}}_\Xi^{-1}\bm{J}^B$ against \eqref{vfc_inf} to $5\times10^{-16}$, and $r_T-r_{TC}r_{CT}/r_C=Ah$ to $10^{-15}$}
+
+\emph{State at the end of the step.} The transfers over the step are $\Delta t\,\bar{\bm{J}}$, with components $\Delta t\,\bar{h}_l$,
+$\Delta t\,\bar{h}_g$, $\delta\tilde{m}_l$ and $\delta\tilde{m}_{B_v}$. A stiffness frozen at the start fails for the gas in two ways. For a nearly
+dry gas the slope $(\partial\hat{\mu}_v/\partial Y_v)_{p_g,T_g}$ grows as $1/Y_v^0$ (Section~\ref{sec_dilute}): from $Y_v^0=10^{-4}$ to $10^{-2}$ it
+changes $\hat{F}_C$ by about $99\,R_vT_g$, against $4.6\,R_vT_g$ by the equation of state. For a gas that condenses, the loss of the
+fraction $\delta$ of its mass at fixed volume lowers $\hat{\mu}_v$ by $-R_vT_g\ln(1-\delta)$, without bound as $\delta\to1$, but with the
+frozen stiffness by $R_vT_g\,\delta$, at most $R_vT_g$: a larger start force removes all the gas where the equation of state keeps some. The gas is
+therefore evaluated by its equation of state at the end of the step. The liquid, whose specific state changes little, stays linearized.
+
+Let $m_g'$ denote a trial value of $m_g(\Delta t)$, and let a prime mark the value of any other quantity at the end of the step for this
+trial. The liquid evaporated and the vapor received through the faces follow from the masses alone:
+$\delta\tilde{m}_l=m_g'-m_g^0$, the air of the cell is $m_a'=m_a^0-\delta\tilde{m}_{B_v}=(1-Y_v')\,m_g'$, and the face transfer at the end state
+is $\delta\tilde{m}_{B_v}=\Delta t\,r_{B_v}(Y_v^B-Y_v')$. Hence
+\begin{equation}\label{vfc_comp}
+\begin{gathered}
+1-Y_v'=\frac{m_a^0+\Delta t\,r_{B_v}(1-Y_v^B)}{m_g'+\Delta t\,r_{B_v}},\\
+\delta\tilde{m}_l=m_g'-m_g^0,\qquad\delta\tilde{m}_{B_v}=m_a^0-(1-Y_v')\,m_g',\\
+m_v'=Y_v'\,m_g',\qquad m_l'=m_l^0-\delta\tilde{m}_l .
+\end{gathered}
+\end{equation}
+$Y_v'$, $m_v'$ and $m_a'$ do not decrease with $m_g'$. Without air and without exchange of vapor, $Y_v'=1$.
+\reslab{derived}
+
+\emph{Implicit step.} The mean flux is taken at the end state, $\bar{\bm{J}}=\bm{J}(\bm{\Xi}(\Delta t))$, with $\bm{J}$ of \eqref{vfc_ode}. Its third
+row is $\delta\tilde{m}_l/\Delta t=r_{CT}(T_l'-T_g')+r_C\,(T_g^0\hat{F}_C/T_g)'$. With $\delta\tilde{m}_l$ given by the trial, this row gives the chemical
+force, and in the first two rows
+$r_T(T_l'-T_g')+r_{TC}(T_g^0\hat{F}_C/T_g)'=Ah\,(T_l'-T_g')+(r_{TC}/r_C)\,\delta\tilde{m}_l/\Delta t$, with $r_T-r_{TC}r_{CT}/r_C=Ah$ as in the steady state. By
+\eqref{cr_block},
+\begin{equation}\label{vfc_res}
+\frac{r_{CT}}{r_C}=\frac{\Upsilon_l\,(\bar{s}_v-s_l)}{\Upsilon_l+\Upsilon_g},\qquad\frac{r_{TC}}{r_C}=T_l\,\frac{r_{CT}}{r_C},\qquad
+\frac1{r_C}=\frac1{A\Upsilon_C}+\frac{T_l\,(\bar{s}_v-s_l)^2}{A\,(\Upsilon_l+\Upsilon_g)} .
+\end{equation}
+$r_{TC}/r_C$ is the part of the latent heat that the liquid supplies.
+
+The liquid that evaporates leaves at its own state, so the remaining mass $m_l'$ has the volume $m_l'v_l$ and the heat capacity
+$C_{v,l}'=m_l'c_{v,l}$, and the volume transfer and the net heat act on it through the coefficients of \eqref{dM_phase} and \eqref{dT_phase}. The energy of
+the gas is exact: with constant specific heats of the species and $C_{v,g}'=m_v'c_{v,v}+m_a'c_{v,a}$, the energy received less the energy that the
+exchanged masses carry at $T_g^0$ is $C_{v,g}'(T_g'-T_g^0)$. With $p_I=p_l^0$, the temperatures are the solution of
+\begin{equation}\label{vfc_heat}
+\begin{aligned}
+C_{v,l}'\,(T_l'-T_l^0)={}&\Delta t\,r_{B_l}(T^B_l-T_l')-\Delta t\,Ah\,(T_l'-T_g')-\frac{r_{TC}}{r_C}\,\delta\tilde{m}_l
+-\frac{\Gamma_lT_lc_{v,l}}{v_l}\,\delta\tilde{V}_l,\\
+C_{v,g}'\,(T_g'-T_g^0)={}&\Delta t\,r_{B_g}(T^B_g-T_g')+\Delta t\,Ah\,(T_l'-T_g')\\
+&+\Bigl(\frac{r_{TC}}{r_C}+e_l+p_jv_l-e_v\Bigr)\delta\tilde{m}_l+\epsilon^B\,\delta\tilde{m}_{B_v}+p_g^0\,\delta\tilde{V}_l,
+\end{aligned}
+\end{equation}
+with $v_l$, $e_l$, $e_v$, $\epsilon^B$ and the coefficients of the liquid at the start state, and $\Delta t\,\bar{h}_l$ the first three terms on the right of the first line.
+The volume transfer $\delta\tilde{V}_l$ is that of the mechanical equilibrium at the end state,
+\begin{equation}\label{vfc_vol}
+\begin{gathered}
+p_g'\,V_g'=(m_v'R_v+m_a'R_a)\,T_g',\qquad V_g'=V_g^0+v_l\,\delta\tilde{m}_l-\delta\tilde{V}_l,\\
+p_g'+p_j=p_l^0-\frac{K_{s,l}}{m_l'v_l}\,\delta\tilde{V}_l+\frac{\Gamma_l}{m_l'v_l}\,\Delta t\,\bar{h}_l .
+\end{gathered}
+\end{equation}
+By \eqref{vfc_heat} the temperatures, and with them the second line of \eqref{vfc_vol}, are linear in $\delta\tilde{V}_l$, so \eqref{vfc_vol} is a quadratic
+equation for $\delta\tilde{V}_l$. The third row of $\bar{\bm{J}}=\bm{J}(\bm{\Xi}(\Delta t))$, divided by $r_C$, is then a scalar equation for $m_g'$,
+\begin{equation}\label{vfc_root}
+\begin{gathered}
+\frac{\delta\tilde{m}_l}{\Delta t\,r_C}=\Bigl(\frac{T_g^0\hat{F}_C}{T_g}\Bigr)'+\frac{r_{CT}}{r_C}\,(T_l'-T_g'),\\
+\Bigl(\frac{T_g^0\hat{F}_C}{T_g}\Bigr)'=T_g^0\Bigl[\frac{(p_g'+p_j)\,v_l+e_l-\hat{\mu}_v(T_g',p_g',Y_v')}{T_g'}-s_l\Bigr],
+\end{gathered}
+\end{equation}
+the force being \eqref{vfc_aff} with the equation of state of the gas and with its second fraction at $s_l$, from which it differs at second order.
+\reslab{derived; verified:
+\texttt{drivers/vapor\_faces/vfc\_gas}, 40 digits. Against the same step with the equations of state of both phases, ten states with
+$10^{-4}\le\alpha_g\le0.999$: $m_g(\Delta t)$ to $10^{-4}$ or better in seven, to $4\times10^{-4}$ in one, and to $9\times10^{-4}$ and $2.4\times10^{-3}$ in two with
+$\alpha_g=0.999$ that lose a fifth to a half of their liquid. For $\Delta t\to0$ the relative difference in $\delta\tilde{m}_l$ from the step with the frozen stiffness
+falls as $\Delta t^2$}
+
+The scalar equation is solved by a bracketed iteration. An exponential of a frozen matrix would also need the path within the step; here
+only the end state enters.
+
+\emph{Existence of a root.} At a trial $m_g'$ with $0<m_g'<m_g^0+m_l^0$ and $Y_v'>0$:
+\begin{itemize}
+\item \emph{Temperatures.} The determinant of \eqref{vfc_heat} is
+$(C_{v,l}'+\Delta t\,r_{B_l})(C_{v,g}'+\Delta t\,r_{B_g})+\Delta t\,Ah\,(C_{v,l}'+\Delta t\,r_{B_l}+C_{v,g}'+\Delta t\,r_{B_g})>0$.
+\item \emph{Pressure.} By \eqref{vfc_vol} and \eqref{vfc_heat}, $p_g'$ falls with $\delta\tilde{V}_l$ at the rate
+$[K_{\mathrm{iso},l}-\Gamma_lC_{v,l}'\,\partial T_l'/\partial(\delta\tilde{V}_l)]/(m_l'v_l)$, with $K_{\mathrm{iso},l}=K_{s,l}-\Gamma_l^2T_lc_{v,l}/v_l$ the isothermal bulk modulus. Since
+$C_{v,l}'\,\partial T_l'/\partial(\delta\tilde{V}_l)<p_g^0$, the rate is positive for $K_{\mathrm{iso},l}>\Gamma_lp_g^0$. As $\delta\tilde{V}_l$ increases, $p_g'$ and
+$V_g'$ fall from large values; consider the value at which the first of them reaches zero. If $T_g'>0$ there, $p_g'V_g'-(m_v'R_v+m_a'R_a)T_g'$ is negative there
+and tends to $+\infty$ as $\delta\tilde{V}_l\to-\infty$; being quadratic with a positive leading coefficient, it has exactly one zero below this value.
+Every trial therefore has one end state with $p_g'>0$, $V_g'>0$ and $T_g'>0$, continuous in $m_g'$.
+\item \emph{Large $m_g'$.} The evaporated mass takes its latent heat from the cell. Where this brings $T_g'$ to zero, $(T_g^0\hat{F}_C/T_g)'\to-\infty$ and the left side of
+\eqref{vfc_root} exceeds the right.
+\item \emph{Small $m_g'$.} If $m_a^0>\Delta t\,r_{B_v}Y_v^B$, $Y_v'$ reaches zero at $m_g'=m_a^0-\Delta t\,r_{B_v}Y_v^B>0$, where $\hat{\mu}_v\to-\infty$ and the
+right side of \eqref{vfc_root} exceeds the left. Otherwise $m_g'$ can fall to zero, and there either $p_g'\to0$, with the same result, or $V_g'\to0$ at
+$p_g'>0$: the liquid fills the cell at a positive gas pressure.
+\end{itemize}
+A root with $0<m_g'<m_g^0+m_l^0$ therefore exists, with two exceptions, in which the step is stopped when a phase vanishes: \eqref{vfc_root} still condenses at $m_g'=0$, the complete condensation, or it still
+evaporates as $m_l'\to0$, the complete evaporation (both below). A step that evaporates at its start therefore always has an end state, and a step that condenses has one unless the complete condensation is refused. No assumption on the determinant of a frozen matrix is needed. \reslab{derived}
+
+At fixed temperatures the root is unique if $\min(R_v,R_a)\,T_g'>p_g'v_l$ and $\bar{v}_v>v_l$, as at subcritical states: $m_v'$ and $m_a'$ do not decrease with $m_g'$ and
+their sum increases, so $m_v'R_v+m_a'R_a$ rises at least at the rate $\min(R_v,R_a)$; then $p_g'$ and $x_v'$ do not decrease, $\hat{\mu}_v'$ rises, and the right side of
+\eqref{vfc_root} falls while the left rises. \reslab{derived} With the temperatures of \eqref{vfc_heat}, uniqueness is not proven.
+\reslab{hypothesis; checked: \texttt{vfc\_gas}, one sign change of \eqref{vfc_root} on the scanned range in each of the ten states}
+
+\emph{Evaluation in double precision.} The rates enter as $A\Upsilon_l$, $A\Upsilon_g$ and $A\Upsilon_C$, through \eqref{vfc_res} and
+$Ah=A\Upsilon_l\Upsilon_g/(\Upsilon_l+\Upsilon_g)$; the sums $r_{B_k}+r_T$ of \eqref{vfc_L}, which lose $r_{B_k}$ when $r_T\gg r_{B_k}$, do not appear. The determinant
+of \eqref{vfc_heat} is computed in the expanded form above, whose terms are all positive, with the temperatures as differences from $T_g^0$. Four quantities
+would lose digits if computed from the end state directly:
+\begin{itemize}
+\item $T_l'-T_g'$ is computed from its own numerator of Cramer's rule, not by subtraction, since $\Delta t\,Ah$ multiplies it;
+\item $\Delta t\,\bar{h}_l$ in \eqref{vfc_vol} is computed as $C_{v,l}'(T_l'-T_l^0)+(\Gamma_lT_lc_{v,l}/v_l)\,\delta\tilde{V}_l$, not from the face conductance;
+\item $\delta\tilde{m}_{B_v}$ is computed from the air, \eqref{vfc_comp}, not as $\Delta t\,r_{B_v}(Y_v^B-Y_v')$;
+\item \eqref{vfc_vol} is solved for the difference of $\delta\tilde{V}_l$ from the value at which $p_g'$ or $V_g'$ first reaches zero. The quadratic then has a positive leading
+coefficient and a negative constant term, hence one root of the required sign, and $p_g'$ and $V_g'$ are sums of nonnegative terms.
+\end{itemize}
+For $m_g'<m_g^0$ the iteration is on the logarithm of the distance of $m_g'$ from its lower bound, for $m_g'>m_g^0$ on $\delta\tilde{m}_l$.
+\reslab{verified: \texttt{vfc\_gas}, against 40 digits at the ten states, with $\Upsilon_k$ and $\Upsilon_C$ up to $10^{12}$ times larger and $\Delta t$ up to $10^{10}$ times larger: $T_k'$ and
+$Y_v'$ to $4\times10^{-14}$, $m_g'$ and $p_g'$ to $3\times10^{-12}$, with 13 to 25 evaluations of \eqref{vfc_root}}
+
+\emph{Face transfers and update.} The face heats and the face transfers of vapor are \eqref{cf_dQ} and \eqref{vf_dm} with the
+end values $T_k(\Delta t)$ and $Y_v(\Delta t)$ in place of the means $\langle T_k\rangle$ and $\langle Y_v\rangle$; by
+$\bar{\bm{J}}=\bm{J}(\bm{\Xi}(\Delta t))$ their sums over the faces are the transfers $B_l$, $B_g$ and $B_v$ of the cell. With $\delta\tilde{V}_l$
+of \eqref{vfc_vol}, \eqref{update_frozen} with the face transfers reads
+\begin{equation}\label{vfc_update}
+\begin{gathered}
+V_l\leftarrow V_l+\delta\tilde{V}_l-v_l\,\delta\tilde{m}_l,\qquad
+V_g\leftarrow V_g-\delta\tilde{V}_l+v_l\,\delta\tilde{m}_l,\\
+U_l\leftarrow U_l-p_I\,\delta\tilde{V}_l+\Delta t\,\bar{h}_l-e_l\,\delta\tilde{m}_l,\qquad
+m_l\leftarrow m_l-\delta\tilde{m}_l,\\
+U_g\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l+\Delta t\,\bar{h}_g+(e_l+p_jv_l)\,\delta\tilde{m}_l+h^B\delta\tilde{m}_{B_v},\\
+m_v\leftarrow m_v+\delta\tilde{m}_l+\delta\tilde{m}_{B_v},\qquad m_a\leftarrow m_a-\delta\tilde{m}_{B_v},
+\end{gathered}
+\end{equation}
+with $v_l$, $e_l$ and $p_I$ of the start state, by \eqref{dirs_lg} and \eqref{vf_hB}. The gas reaches the state $(V_g',T_g',p_g')$ exactly and the liquid to
+first order in the change of its specific state; step~7 of Section~\ref{sec_alg_steps} then
+restores $\hat{F}_M=0$. \reslab{derived}
+
+\emph{Complete condensation.} If \eqref{vfc_root} still condenses at $m_g'=0$, that is if its left side is not smaller than its right side there, with $p_g'>0$, the
+gas vanishes within the step, and the step is stopped when it does. Let $\Delta t'\in(0,\Delta t]$ be the step for which \eqref{vfc_root}, with
+$\Delta t'$ in place of $\Delta t$, is satisfied at $m_g'=0$. By \eqref{vfc_comp},
+\begin{equation}\label{vfc_cond}
+\delta\tilde{m}_l=-m_g^0,\qquad \delta\tilde{m}_{B_v}=(1-Y_v^0)\,m_g^0=m_a^0 .
+\end{equation}
+All the air leaves through the gas faces in exchange for vapor of the neighbours, and this vapor and that of the cell condense. No
+rule for the remaining air is needed. The face transfer at the end state is
+$\delta\tilde{m}_{B_v}=\Delta t'\,r_{B_v}(Y_v^B-Y_v')$, so for $m_a^0>0$
+\begin{equation}\label{vfc_condY}
+Y_v'=Y_v^B-\frac{m_a^0}{\Delta t'\,r_{B_v}},
+\end{equation}
+and $\Delta t'$ is the solution of the single scalar equation \eqref{vfc_root} at $m_g'=0$. A solution exists. For $m_a^0>0$, $Y_v'$ of \eqref{vfc_condY} falls to zero as $\Delta t'$ decreases to
+$m_a^0/(r_{B_v}Y_v^B)<\Delta t$, where the right side of \eqref{vfc_root} grows without bound; for $m_a^0=0$ the left side, $-m_g^0/(\Delta t'\,r_C)$, tends to $-\infty$ as $\Delta t'\to0$. In both
+cases the left side is the smaller one there and not at $\Delta t$. Without exchange of vapor, $r_{B_v}=0$,
+\eqref{vfc_comp} gives $m_g'\ge m_a^0$: a cell with air whose gas has no open face never loses its gas.
+\reslab{derived}
+
+The cell is then pure liquid. Its state follows from the conserved quantities, with $V=V_l+V_g$ and
+$\delta\tilde{U}_{B_k}=\Delta t'\,r_{B_k}\bigl(T^B_k-T_k'\bigr)$ at the end of the step $\Delta t'$:
+\begin{equation}\label{vfc_condU}
+\begin{gathered}
+V_l=V,\qquad m_l=m_l^0+m_g^0,\\
+U_l=U_l^0+U_g^0-p_jV_g^0+\delta\tilde{U}_{B_l}+\delta\tilde{U}_{B_g}+h^Bm_a^0 .
+\end{gathered}
+\end{equation}
+The term $-p_jV_g^0$ keeps $U_l+U_g+p_jV_l$. The neighbours receive the opposite of the face transfers of the step $\Delta t'$,
+\eqref{cf_dQ} and \eqref{vf_dm} at its end values. The state \eqref{vfc_condU} is accepted under the conditions of
+Section~\ref{sec_seq} for complete condensation without air: it has a state of the equation of state, $p_l>p_j$, and a vapor seed
+at $(p_l-p_j,T_l)$ would not grow, $\hat{\mu}_v\ge\hat{\mu}_l$. During the rest of the step the cell has no gas face, and its liquid
+exchanges heat through its own faces at fixed $V$ and $m_l$. The implicit form of \eqref{cf_rate} is
+\begin{equation}\label{vfc_condT}
+T_l\leftarrow\frac{T_l+x\,T^B_l}{1+x},\qquad x=\frac{(\Delta t-\Delta t')\,r_{B_l}}{C_{v,l}},
+\end{equation}
+and the heat $C_{v,l}$ times the change of $T_l$ is received through the liquid faces. With sub-steps, $\Delta t-\Delta t'$ in \eqref{vfc_condT} is the time left of the whole step,
+since the cell has no interface any more. If the state is not accepted, or if \eqref{vfc_root} has no solution with $T_g'>0$ and $p_g'>0$, the cell is
+repeated from its start state with twice the number of sub-steps, at most 16 times the number prescribed, and if this fails as well, the start state is returned with the failure flag.
+A trial at $m_g'=0$ with $T_g'\le0$ is no end state and does not show that the gas vanishes: the solution next to $m_g^0$ is then sought first.
+\reslab{derived}
+
+The condition $p_l>p_j$ limits complete condensation to small gas volumes. The liquid must fill the volume of the gas, which lowers its pressure by
+about $K_{s,l}V_g^0/V$, so
+\begin{equation}\label{vfc_condlim}
+\frac{V_g^0}{V}\lesssim\frac{p_l^0-p_j}{K_{s,l}} .
+\end{equation}
+In \eqref{vfc_vol} this is the case $V_g'\to0$ at $p_g'>0$, so the step enters complete condensation only where \eqref{vfc_condU} has $p_l>p_j$, up to the linearization of the liquid;
+in a larger gas volume $p_g'\to0$ and the gas survives. Where the range has to be known before the step, for the receivers below, \eqref{vfc_condlim} is applied as the
+sharp condition $V_g^0/V\le(p_l^0-p_j)/K_{s,l}$ at the start state.
+\reslab{derived; verified: \texttt{vfc\_gas/seed.py}, NASG water with vapor and air. At $10^5$~Pa, complete condensation for $\alpha_g\le4\times10^{-5}$ and gas left for
+$\alpha_g\ge4.2\times10^{-5}$; at $2\times10^5$~Pa with $p_j>0$, $8.6\times10^{-5}$ and $9\times10^{-5}$. All seven condensed cells satisfy the conditions above, with $p_l-p_j$ within
+$0.3\,\%$ of $p_g'$ and $\hat{\mu}_v-\hat{\mu}_l\ge0.3\,R_vT_l$ for the vapor seed. \texttt{vfc\_be/chk\_cond.py}: \eqref{vfc_cond}, \eqref{vfc_condY}, and the gas survives with $r_{B_v}=0$}
+
+\emph{Complete evaporation.} If the step evaporates at its start, that is if the left side of \eqref{vfc_root} is smaller than its right side at $m_g'=m_g^0$, and
+\eqref{vfc_root} still evaporates as $m_l'\to0$, the liquid is used up within the step, and the step is stopped when it is. Let $\Delta t'\in(0,\Delta t]$ now be the
+step for which \eqref{vfc_root}, with $\Delta t'$ in place of $\Delta t$, is satisfied in the limit $m_l'\to0$. There $\delta\tilde{m}_l=m_l^0$ and $m_g'=m_g^0+m_l^0$. The pressure
+$p_g'$ stays finite, so by the second line of \eqref{vfc_vol} $\delta\tilde{V}_l/(m_l'v_l)$ stays finite: $\delta\tilde{V}_l\to0$, $V_g'\to V$, and
+the quadratic equation is not needed. The heat capacity $C_{v,l}'$ vanishes, so the first line of \eqref{vfc_heat} becomes a balance of heats, which gives $T_l'$. With \eqref{vfc_comp},
+\begin{equation}\label{vfc_evap}
+\begin{gathered}
+1-Y_v'=\frac{m_a^0+\Delta t'\,r_{B_v}(1-Y_v^B)}{m_g'+\Delta t'\,r_{B_v}},\qquad\delta\tilde{m}_{B_v}=m_a^0-(1-Y_v')\,m_g',\\
+p_g'V=(m_v'R_v+m_a'R_a)\,T_g',\\
+T_l'-T_g'=\frac{r_{B_l}(T^B_l-T_g')-(r_{TC}/r_C)\,m_l^0/\Delta t'}{r_{B_l}+Ah},
+\end{gathered}
+\end{equation}
+and the second line of \eqref{vfc_heat}, with $T_l'$ of \eqref{vfc_evap}, gives $T_g'$ directly,
+\begin{equation}\label{vfc_evapTg}
+\begin{aligned}
+\Bigl[C_{v,g}'+\Delta t'\,r_{B_g}&+\frac{\Delta t'\,r_{B_l}Ah}{r_{B_l}+Ah}\Bigr](T_g'-T_g^0)=\Delta t'\,r_{B_g}(T^B_g-T_g^0)\\
+&+\frac{\Delta t'\,r_{B_l}Ah}{r_{B_l}+Ah}(T^B_l-T_g^0)+\epsilon^B\,\delta\tilde{m}_{B_v}\\
+&+\Bigl[\frac{r_{B_l}}{r_{B_l}+Ah}\,\frac{r_{TC}}{r_C}+e_l+p_jv_l-e_v\Bigr]m_l^0.
+\end{aligned}
+\end{equation}
+Everything is then explicit in $\Delta t'$, and \eqref{vfc_root} is the scalar equation for it,
+\begin{equation}\label{vfc_evaproot}
+\frac{m_l^0}{\Delta t'}\Bigl[\frac1{r_C}+\frac{T_l\,(r_{CT}/r_C)^2}{r_{B_l}+Ah}\Bigr]
+=\Bigl(\frac{T_g^0\hat{F}_C}{T_g}\Bigr)'+\frac{r_{CT}}{r_C}\,\frac{r_{B_l}}{r_{B_l}+Ah}\,(T^B_l-T_g').
+\end{equation}
+By \eqref{vfc_res} the bracket is
+$1/(A\Upsilon_C)+T_l(\bar{s}_v-s_l)^2/[A\Upsilon_g+A\Upsilon_l\,r_{B_l}/(A\Upsilon_l+r_{B_l})]$: the vanishing liquid stores no heat, so the latent heat comes from the gas through $\Upsilon_g$ and
+from the liquid faces through $r_{B_l}$ and $\Upsilon_l$ in series. The step enters this case if, at $\Delta t'=\Delta t$, \eqref{vfc_evapTg} gives $T_g'>0$ and the left side of
+\eqref{vfc_evaproot} is not larger than its right side: one evaluation, before the iteration on $m_g'$. If $r_{B_l}+Ah=0$ with $r_{CT}>0$, no heat reaches the liquid, the left side is infinite,
+and the liquid is never used up.
+\reslab{derived; verified: \texttt{drivers/vapor\_faces/vfc\_gas/evap.py}, seven states with $0.9999\le\alpha_g\le1-10^{-9}$, with and without $p_j$ and air: the difference of the two sides of
+\eqref{vfc_evaproot} equals that of \eqref{vfc_root} at $m_l'=10^{-9}m_l^0$ to eight digits}
+
+\emph{Existence of $\Delta t'$.} At $\Delta t$ the left side of \eqref{vfc_evaproot} is not the larger one. As $\Delta t'$ decreases, either $T_g'$ reaches zero, where the right side tends to $-\infty$, or
+$\Delta t'\to0$, where the left side grows without bound and the right side does not. In both cases the left side becomes the larger one, so a solution exists. If the bracket of \eqref{vfc_evaproot} is
+zero, the exchange at the interface being instantaneous, and the right side is nonnegative as $\Delta t'\to0$, then $\Delta t'=0$. \reslab{derived} That the solution is unique is not proven.
+\reslab{hypothesis; checked: \texttt{evap.py}, one solution in each of the seven states over twelve decades of $\Delta t'$}
+
+\emph{Pure gas.} The state of the cell follows from the conserved quantities, with $\delta\tilde{U}_{B_k}=\Delta t'\,r_{B_k}(T^B_k-T_k')$:
+\begin{equation}\label{vfc_evapU}
+\begin{gathered}
+V_g=V,\qquad m_v=m_v^0+m_l^0+\delta\tilde{m}_{B_v},\qquad m_a=m_a^0-\delta\tilde{m}_{B_v},\\
+U_g=U_l^0+U_g^0+p_jV_l^0+\delta\tilde{U}_{B_l}+\delta\tilde{U}_{B_g}+h^B\delta\tilde{m}_{B_v}.
+\end{gathered}
+\end{equation}
+The term $p_jV_l^0$ keeps $U_l+U_g+p_jV_l$. No linearized liquid is left, so the equation of state of the gas gives for \eqref{vfc_evapU} exactly the $T_g'$ and $p_g'$ of \eqref{vfc_evap} and \eqref{vfc_evapTg}.
+The neighbours receive the opposite of the face transfers of the step $\Delta t'$, \eqref{cf_dQ} and \eqref{vf_dm} at its end values; $T_l'$ enters only through the heat of the liquid faces.
+\reslab{derived; verified: \texttt{evap.py}, $T_g'$ to $5\times10^{-16}$; the root of \eqref{vfc_root} joins this state continuously, with $m_l'/m_l^0$ below $10^{-6}$ at $(1-10^{-6})\,\Delta t'$}
+
+\emph{Liquid seed.} The state \eqref{vfc_evapU} always has $T_g>0$, $p_g>0$, $m_v>0$ and $m_a\ge0$, and it is accepted without a further condition. A seed of liquid at $(p_g'+p_j,T_g')$ may still grow in it. By
+\eqref{nuc_a} the end force is minus the entropy gained by a seed in the start state of the liquid, $\hat{F}_C'/T_g'=-a_{\mathrm{nuc}}$, and the best seed gains more by an amount of second order in the difference
+between the two liquid states. For $T_l'\le T_g'$, \eqref{vfc_root} gives $\hat{F}_C'>0$, and the seed does not grow, up to this second-order amount. By \eqref{vfc_evap}, $T_l'>T_g'$ requires liquid faces that bring
+more heat than the part $r_{TC}/r_C$ of the latent heat; a liquid that is hot only at the start does not suffice. \reslab{derived} The seed is no condition of acceptance because it can grow in two regular cases: next to hot
+liquid, where the liquid is used up while its vapor supersaturates a colder gas, and for fast exchange at the interface, where $\hat{F}_C'\to0$ and the second-order amount decides.
+\reslab{measured: \texttt{evap2.py}, \texttt{evap3.py}, $(g_l-\hat{\mu}_v)/R_vT_g'$ for the seed. Hot liquid neighbour: $-0.05$ in one step and $-0.20$ in 256 sub-steps. Conductances of the plane multiplied by $10^6$, another state: $-0.036$ in one
+step, zero to five decimals in four or more} The first case is a property of the rate law, which sub-steps do not remove. Whether liquid forms again is left to the nucleation test \eqref{cond_crit},
+with its threshold $\Delta T_c$, in step~1 of Section~\ref{sec_alg_steps} at the next call.
+
+\emph{Rest of the step.} During $\Delta t-\Delta t'$ the liquid faces are closed, and the gas exchanges heat and vapor through its own faces at fixed $V$ and $m_g$. From the state \eqref{vfc_evapU}, the implicit form
+of \eqref{vf_rate} and \eqref{cf_rate} is
+\begin{equation}\label{vfc_evapT}
+\begin{gathered}
+Y_v\leftarrow\frac{m_gY_v+(\Delta t-\Delta t')\,r_{B_v}Y_v^B}{m_g+(\Delta t-\Delta t')\,r_{B_v}},\\
+T_g\leftarrow T_g+\frac{(\Delta t-\Delta t')\,r_{B_g}(T^B_g-T_g)+\epsilon^B\,\delta\tilde{m}_{B_v}}{C_{v,g}+(\Delta t-\Delta t')\,r_{B_g}},
+\end{gathered}
+\end{equation}
+with $\delta\tilde{m}_{B_v}$ equal to $m_g$ times the change of $Y_v$ in the first line, $\epsilon^B$ at the $T_g$ of \eqref{vfc_evapU} and $C_{v,g}$ at the new composition. The energy $U_g$ changes by the face heat at the new $T_g$ and by
+$h^B\delta\tilde{m}_{B_v}$, exactly. With sub-steps, $\Delta t-\Delta t'$ in \eqref{vfc_evapT} is the time left of the whole step, since the cell has no interface any more.
+\reslab{derived; verified: \texttt{evap3.py}, $T_g$ against the equation of state to $7\times10^{-16}$ at two states}
+
+\emph{Limits of the complete evaporation.}
+\begin{itemize}
+\item \emph{Without faces}, \eqref{vfc_evapU} is \eqref{complete_evap}, $T_g'$ does not depend on $\Delta t'$, and \eqref{vfc_evaproot} is explicit,
+$\Delta t'=m_l^0\,[1/(A\Upsilon_C)+T_l(\bar{s}_v-s_l)^2/(A\Upsilon_g)]\,/\,(T_g^0\hat{F}_C/T_g)'$. The case is entered for $\hat{F}_C'>0$, which is the condition that \eqref{FC_evap} is positive up to the second-order amount above.
+\item \emph{Fast exchange at the interface.} No term diverges. $\Delta t'$ tends to the time in which the faces bring the missing latent heat, or to zero if the cell holds it.
+\item \emph{Small liquid mass.} $\Delta t'\to0$ in proportion to $m_l^0$, and \eqref{vfc_evapU} tends to the start state of the gas: the step joins that of a cell of pure gas, and nothing is divided by $m_l'$.
+\end{itemize}
+\reslab{derived; verified: \texttt{evap.py}, \texttt{evap2.py}; without faces in seven states for \eqref{vfc_evapU} and in the two that evaporate completely for $\Delta t'$; with the conductances of the plane multiplied by $10^{12}$ and $\Delta t$ by $10^{10}$;
+and at a liquid fraction of $10^{-9}$}
+
+\emph{Receiver.} A receiver $r$ adds $\sum_{f\in\mathrm{rec}_g(r)}\mathcal{H}_{v,f}\,(Y'_{v,o(f)}-Y_v^0)$ of vapor, and the opposite of air, after its own step, with $o(f)$ the owner of face $f$ and
+$Y_v^0$ the start value of $r$. The owners end anywhere in $0\le Y'_{v,o(f)}\le1$. With the sum of the received conductances
+$\mathcal{H}^{\mathrm{rec}}_v\equiv\sum_{f\in\mathrm{rec}_g(r)}\mathcal{H}_{v,f}$, the masses of $r$ stay nonnegative for all owners if and only if its own step ends with
+\begin{equation}\label{vfc_rec}
+m_v'\ge Y_v^0\,\mathcal{H}^{\mathrm{rec}}_v,\qquad m_a'\ge(1-Y_v^0)\,\mathcal{H}^{\mathrm{rec}}_v .
+\end{equation}
+
+If $r$ does not condense, \eqref{vf_Hrec} ensures this. By \eqref{vfc_comp}, for $\delta\tilde{m}_l\ge0$ each of the two masses keeps at least the part $m_g'/(m_g'+\Delta t\,r_{B_v})\ge1/(1+x_3)$ of its start value in one step.
+In sub-steps, or in a step divided by a complete evaporation, the parts multiply, and their product is at least $e^{-x_3}=\beta_v$, since $1+x\le e^x$. The value $1/(1+x_3)$ is no bound there: two halves of
+a step give $1/(1+x_3/2)^2$. \reslab{derived}
+
+If $r$ condenses, both conditions can fail: the vapor condenses, and the smaller gas mass exchanges a larger part of its air through its own faces. Let
+\begin{equation}\label{vfc_FCI0}
+\hat{F}^{\,0}_{C,I}\equiv\hat{F}_C+\frac{r_{CT}}{r_C}\,(T_l-T_g)
+\end{equation}
+at the start state, the right side of \eqref{vfc_root} there. By \eqref{vfc_res} and \eqref{cr_laws} it is the force $\hat{F}_{C,I}$ at the plane for zero mass flux. At fixed temperatures and gas volume condensation stops
+where the partial pressure of the vapor has fallen by the factor $e^{\hat{F}^{\,0}_{C,I}/(R_vT_g)}$, since $\hat{F}_C$ then has risen by $-\hat{F}^{\,0}_{C,I}$. The received conductances of $r$ are therefore scaled by one factor to
+\begin{equation}\label{vfc_reccap}
+\mathcal{H}^{\mathrm{rec}}_v\le\beta_v\,m_g^0\,\min\bigl(1,\;e^{\hat{F}^{\,0}_{C,I}/(R_vT_g)}\bigr),
+\end{equation}
+which is \eqref{vf_Hrec} for $\hat{F}^{\,0}_{C,I}\ge0$. \reslab{derived}
+
+Cooling during the step can condense more than this. In \eqref{vfc_comp} $m_v'$ and $m_a'$ do not decrease with $m_g'$, so \eqref{vfc_rec} is a lower bound $m_g'\ge m_{g,\min}'$, with $m_{g,\min}'\le m_g^0$ by \eqref{vfc_reccap}.
+If the left side of \eqref{vfc_root} is not smaller than its right side at $m_{g,\min}'$, the end state is taken at $m_g'=m_{g,\min}'$, with all other equations unchanged; otherwise a root lies between $m_{g,\min}'$ and
+$m_g^0$. This is one evaluation, before the iteration. The state at $m_{g,\min}'$ is that of a step with a smaller $\Upsilon_C\ge0$: \eqref{vfc_root} is satisfied there with a larger $1/r_C$, and by \eqref{vfc_res} $\Upsilon_C$
+enters no other equation. Conservation and the second law therefore hold as for any $\Upsilon_C$, and no face transfer is changed. With sub-steps the later ones still take vapor and air from $r$, and \eqref{vfc_rec} is replaced after each sub-step by
+\begin{equation}\label{vfc_recsub}
+m_v'\ge Y_v^0\,\mathcal{H}^{\mathrm{rec}}_v\,e^{r_{B_v}t'/m_g'},\qquad m_a'\ge(1-Y_v^0)\,\mathcal{H}^{\mathrm{rec}}_v\,e^{r_{B_v}t'/m_g'},
+\end{equation}
+with $t'$ the time left after the sub-step. The state that ends one sub-step satisfies the conditions of the next at $m_g'=m_g^0$, so $m_{g,\min}'\le m_g^0$ in every sub-step. \reslab{derived}
+
+\emph{Receiver that loses a phase.} A cell in the range \eqref{vfc_condlim} of complete condensation receives no vapor faces, $\mathcal{H}^{\mathrm{rec}}_v=0$; the faces it owns stay open. If the gas of another receiver would vanish, the bound
+$m_{g,\min}'>0$ keeps it. A receiver that evaporates completely receives as a cell of pure gas, and the first case above covers it. \reslab{derived}
+
+\emph{Cost of the bound.} Condensation in $r$ is delayed where the cap binds, since \eqref{vfc_rec} keeps vapor for owners that return none. \reslab{measured: \texttt{vfc\_gas}, \texttt{capC.py}, \texttt{seq.py}
+and \texttt{ups.py}.
+Smallest mass after the transfers of the worst owners, divided by $m_g^0$: $-0.55$ with \eqref{vf_Hrec} alone and $-0.010$ with \eqref{vfc_reccap} in strong condensation, $-0.013$ with both near equilibrium with a cooled liquid, and nonnegative with
+$m_{g,\min}'$ in every state. Two cells over 20 time units, the receiver cooled and the vapor supplied through the owner: condensed mass $0.962$, $0.951$ and $0.817\,m_g^0$ for $\Delta t=0.25$, 1 and 2, against $0.9625$ for a small step}
+
+The alternatives need more. To step the receivers first, and cap by their end state, requires for each receiver the caps of the faces it owns, hence the steps of its own receivers, a chain of cells across processors. To limit the transfer of the owner after its solve
+leaves the owner in a state that does not satisfy its equations.
+
+\emph{Properties.}
+\begin{itemize}
+\item \emph{Conservation.} Vapor, air, liquid mass and energy are conserved exactly, as in Section~\ref{sec_vf_props}, whatever
+the error of the root or the rounding of the solve, since every change is a transfer between the phases or across a face.
+The heat given to the gas is computed from the exchange law itself and subtracted from the liquid. As the difference of the energies of the liquid it would carry their rounding error, which is small for the liquid but amounted to 48~K for the gas of a cell with $\alpha_g=2.6\times10^{-12}$. \reslab{verified: \texttt{drivers/hot\_drop}}
+\item \emph{Signs of the masses.} At a root $0<m_g'<m_g^0+m_l^0$ and $0<Y_v'\le1$, so $m_v$, $m_a$ and $m_l$ stay nonnegative, and by \eqref{vfc_rec} also after the received transfers. $Y_v$ is no longer a convex
+combination of start values: evaporation raises it and condensation lowers it.
+\item \emph{Small step.} As $\Delta t\to0$ the transfers are those of the frozen stiffness, \eqref{vfc_ode}, to first order in $\Delta t$.
+\item \emph{Stiff limit.} The masses of the cell bound $\delta\tilde{m}_l$ and $\delta\tilde{m}_{B_v}$. As $\Delta t\to\infty$, \eqref{vfc_comp} gives $Y_v'\to Y_v^B$, \eqref{vfc_heat} divided by
+$\Delta t$ gives the temperatures of \eqref{cf_cl_Tinf} with $Ah$ in place of $r_T$, and \eqref{vfc_root} gives the force of \eqref{vfc_inf}: the end state tends to $\bm{\Xi}^\infty$ if neither phase vanishes. \reslab{verified:
+\texttt{vfc\_gas}, in double precision with $\Delta t$ multiplied by $10^{10}$, $T_k$ to $10^{-11}$ and $Y_v$ to $10^{-9}$}
+\item \emph{Instantaneous exchange at the interface.} As $\Upsilon_l,\Upsilon_g,\Upsilon_C\to\infty$, $1/r_C\to0$ in \eqref{vfc_root} and $T_l'-T_g'\to0$ in \eqref{vfc_heat}; no term diverges, and the end state
+has $\hat{F}_T=\hat{F}_C=0$.
+\item \emph{Second law.} The entropy $S$ is concave, so its change over the step is at least the product of its gradient at the end state with the state
+change, which is $\Delta t$ times the entropy production of the end forces. With $\bm{C}\bm{R}$ positive semi-definite
+(Section~\ref{sec_cr_props}) and the face heats of \eqref{cf_dS}, this is nonnegative up to the linearization of the
+liquid in \eqref{vfc_heat} and \eqref{vfc_vol} and the start temperatures in the rates; the face transfers of vapor are as stated after \eqref{vf_dS}.
+\item \emph{Without faces}, $r_{B_l}=r_{B_g}=r_{B_v}=0$, the step is a local implicit step with the block \eqref{cr_R}.
+\end{itemize}
+\reslab{derived}
+
+\emph{Limits of the step.}
+\begin{itemize}
+\item It is first order in $\Delta t$: a single force with decay time $\tau$ is reduced over $\Delta t=\tau$ by $1/2$ instead of
+$1-1/e$. The sub-steps $N_{\mathrm{sub}}$ of Section~\ref{sec_alg_steps} reduce this error.
+\item With $C$ off the closed forms, which integrate the exponential, are kept. For $r_C\to0$ the implicit step differs from
+them at second order in the ratio of $\Delta t$ to the decay times, so the two do not join continuously. With $r_C=0$,
+\eqref{vfc_comp} at $m_g'=m_g^0$ gives $Y_v(\Delta t)=(Y_v^0+x_3Y_v^B)/(1+x_3)$, against \eqref{vf_Y}.
+\item The specific state of the liquid is linearized. The error is visible only where the remaining liquid is a small part of the cell and is strongly heated.
+\end{itemize}
+\reslab{derived}
+
+\subsection{Open items}\label{sec_vf_open}
+\begin{enumerate}
+\item \emph{Uniqueness} of the root of \eqref{vfc_root} with the temperatures of \eqref{vfc_heat}, and of the solution $\Delta t'$ of \eqref{vfc_evaproot}.
+\item \emph{Temperature of a receiver.} \eqref{vfc_rec} bounds the masses, not $T_g$. A receiver that gives vapor to a hotter owner loses $h^B$, taken at the mean temperature of the two cells. If a gas of pure vapor at
+$T_g$ is exchanged completely for the air of an owner at $T_g^{o}$, and without the heat faces, its temperature stays positive only for $\tfrac12(T_g+T_g^{o})<c_{v,v}\,T_g/(c_{p,v}-c_{p,a})$. A receiver that takes vapor keeps
+$T_g>0$ for every owner. \reslab{derived} To be treated with the heat received in the same step.
+\item Evaluation of \eqref{vf_sol} without cancellation, for $x_3$ near an eigenvalue and for stiff eigenvalues, and its
+verification against high-precision exponentials, as for \eqref{cf_cl_eval}.
+\item Owners of the gas faces: those of the conduction (smaller $C_{v,g}$); the receiver cap \eqref{vf_Hrec} bounds $Y_v$ for
+either choice.
+\item One $h^B$ per cell instead of the face values of the transport step.
+\end{enumerate}

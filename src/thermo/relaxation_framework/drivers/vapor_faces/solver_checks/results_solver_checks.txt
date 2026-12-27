@@ -1,0 +1,16 @@
+Short solver checks of the mass step (session 22, 2026-12-22), gas_over_liq_drop Re 0 octant, cpd 10, 3 ranks unless noted.
+case_variant.patch: keys Vinf (ambient Y_v), Rfac (drop radius factor), Speck (VF of isolated liquid specks); scratch variants only.
+sigma_x1000.patch: plane area x1000 in the speck cells (only for evap_complete, artificial).
+case                     steps  evaporated kg  cells evap/cond/held  failed  max |mass res| kg  max |vapor res| kg
+evap_cold (303 K, dry)     121    1.687e-12          0/0/0             0        9e-25            2e-21 (step 1, seed), 1e-27 after
+cond_Yv1 (380 K)           122   -3.130e-11          0/65/15           0        9e-25            2e-28
+cond_Yv09                  121   -2.950e-11          0/40/6            0        1e-24            8e-28
+cond_Yv03 (300 K)          121   -1.992e-11          0/51/0            0        9e-25            9e-28
+Vinf 0.99                  122   -3.130e-11          0/35/15           0        8e-25            2e-27
+diffusivity ratio 1e-6, Yv1 121   5.53e-13           0/0/0             0        8e-25            (liquid almost without conduction: evaporates)
+evap_complete, N_sub 1      30    8.136e-12         19/0/0             0        8e-25            2e-21
+evap_complete, N_sub 4 (293 K drop, 900 K) 31 6.08e-13 25/0/0          0        8e-25            2e-21
+evap_complete, 1 rank: equal to 3 ranks.
+moving_2D (Re 100, 600 K, cpd 16, 8 ranks): 444 steps, 0 failed; evaporated mass at step 300 equal to the run before the last class fixes on 4 ranks (4.11029e-13 kg).
+First steps from dry gas, evaporated mass per step (1e-14 kg), 900 K gas, N_sub 1 / 4: 1.16/1.15 3.32/2.67 3.35/2.83 3.06/2.74 2.80/2.63 2.60/2.52 ... step 10 2.16/2.22
+Without Sigma x1000 a cap of VF 4e-11 loses 2 % of its liquid per step (dx 1e-4 m, dt 3.4e-8 s): VFlo removes it first.

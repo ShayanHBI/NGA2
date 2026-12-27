@@ -1,0 +1,17 @@
+NOTES cf (one line each; departures from SPEC_CF.md / readings of the tex)
+Tex followed literally: M5 from thermal_rate.tex sec_tr_heat (not s3 M0/M4); beta of tr_beta uses the uncapped a_k; CF-0 beta uses r_B*dt = a-C with the uncapped a.
+V0: p_l and p_g sampled independently, M restored by rl%apply (Prelax); p_I random 0.5-1.5 p_l for the FD check of K^B.
+V0/V1(a): class thermal reference uses rl%model=PTrelax temporarily (Prelax only relaxes M so class KT would be 0); Prelax restored afterwards.
+V0(i): FD steps per phase, relative 1e-6 of own V and C_v*T (a global step gave 2.5e-2 error from the tiny gas C_v); verdict from strict per-entry relative error.
+V0(ii): relation holds by construction of the K^B transcription (structural, not independent); V0(iv) uses 1e-12 relative slack.
+V1(b): errors binned by stiffness s; heat-relative column and diagnostic cf_uscale (uniform max|F| scaling, not in the class) added; verbatim class expm/phi1 kept.
+V1(b): spec rate*dt/C range (to 1e22) is beyond the tex stiffness bound (1e14); spec verdict reported as FAIL, binned numbers given.
+V3: dt=1, rates from C_v at the drawn state; reference = explicit sub-steps at current T followed by relax_M; reported for class scaling and diagnostic uniform scaling.
+V4: ranges use temperatures after the first M restore; V4(a) uses 20000 draws; cap-consistent subset (x*alpha<=1) statistics added; V4(b) 240000 draws (24000 in quick).
+V4: out-of-scope (T>=647.096 K at start or after first restore) counted, not reported as failures.
+T4: bound = range over the cell and its neighbours across step faces (union of one-ring ranges, 2-ring); CFu/CF0u = CF/CF-0 with uniform scaling (diagnostic).
+T5: verdict set on CF; M5 reported separately, 3.5e-12 (> 1e-12) as for the s3 M4.
+Network energy bookkeeping in the natural form (cell takes its own transfers, neighbours -dQ per face), measured in real(16).
+Faults: F1, F2 act in EOS/unit drivers only (cf_net has no K^B); F3-F5 act in cf_net only; fault runs use quick sizes of net and eos (T2/T3 skipped, T4 5 seeds, V4(b) 24000 draws).
+F1/F2 are not seen by V2 and F3/F4/F5 not by V0/V1(a)/V3/V4 by construction.
+Run times: units 3 s; net 93 s; eos full 4 s; faults 33 s; all foreground.

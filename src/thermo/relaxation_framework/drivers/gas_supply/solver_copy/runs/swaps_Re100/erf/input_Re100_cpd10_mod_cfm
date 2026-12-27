@@ -1,0 +1,106 @@
+# AMR grid (3D: ny = nz = nx, cube side Domain length*D; quarter: x from -L/4 to 3L/4)
+Dimension     : 3
+Domain        : quarter
+Domain length : 12.8
+Base nx       : 16
+Max level     : 3
+
+# Regridding parameters
+Regrid nsteps         : 10
+Tag vorticity value   : 0.05
+Tag temperature value : 0.03
+
+# Geometry
+Wall BC : slip
+# Outlet normal face velocity: interior = copied from the face one cell inside (foextrap stalls when the wake arrives)
+Outlet face velocity : interior
+
+# Sponge zone (distances in D from the drop centre, rate in c_inf/D); at 2 D the potential flow differs from U by 1.6 % upstream
+Sponge radius : 2.0
+Sponge length : 0.5
+Sponge rate   : 1.0
+
+# Relaxation
+Relaxation type                           : pT
+VF relaxation band                        : 0.45
+Cavitation pressure threshold coefficient : 1
+Condensation temperature tolerance        : 100
+Mechanical relaxation rate                : huge
+
+# Local heat rate and heat step
+Film model                    : off
+Heat rate                     : modeled
+Heat step                     : coupled
+Mass step                     : true
+Accommodation coefficient     : 1.0
+Coupled sub-steps             : 1
+Conduction into mixed cells   : false
+Interface distance conduction : false
+
+# EOS parameters
+# Air ideal gas (carrier)
+GammaA : 1.4
+Air cv : 717.50
+# Vapor water (Le Metayer & Saurel 2016)
+GammaV   : 1.47
+Vapor cv : 955.0
+Vapor q  : 2077616.0
+Vapor qp : 14317.0
+# Liquid water: NASG (Le Metayer & Saurel 2016), p_sat(300 K) = 4.25 kPa
+GammaL          : 1.19
+# pinf lowered, covolume and qp reset to keep rho_l(1 atm, 300 K), cp, cv and p_sat; c_l 1500 -> 854 m/s
+Liquid pinf     : 3.5400e+08
+Liquid covolume : 4.2194e-04
+Liquid cv       : 3610.0
+Liquid q        : -1177788.0
+Liquid qp       : -386.187
+
+# Dry air over a drop at its wet-bulb temperature (U = Mach*c_g = 58.1 m/s, D/U = 1.722e-5 s, sigma = rho_g U^2 D/We)
+Drop diameter        : 1.0e-3
+Mach number          : 0.15
+Weber number         : 1.0
+Gas temperature      : 373.15
+Drop temperature     : 299.83
+Gas pressure         : 101325.0
+Isothermal companion : false
+
+# Initial flow (layer 0.65 D/sqrt(Re))
+Initial flow            : potential
+Initial layer thickness : 6.500e-05
+
+# Viscous parameters (constant properties: Sutherland exponent 1, temperature 0)
+Reynolds number        : 100
+Prandtl number         : 0.7
+Schmidt number         : 0.6
+Viscosity ratio        : 55.0
+Diffusivity ratio      : 24.0
+Sutherland exponent    : 1.0
+Sutherland temperature : 0.0
+Edge viscosity         : harmonic
+
+# Momentum transport in the interface band
+CTU alpha : 0.5
+
+# Time integration
+# Max time 3.5e-4 s = 20.3 D/U
+Max dt        : 5e-8
+Max CFL       : 0.5
+Max time      : 2.05e-4
+Subiterations : 3
+
+# Output
+Output period     : 2.0e-5
+Checkpoint period : 5.0e-5
+
+# Restart
+Restart from : 2.00000E-04
+
+# Heat-transfer diagnostics
+Diagnostic period     : 2.5e-6
+Interfacial cell dump : false
+
+Gas supply : modeled
+Profile conduction : false
+Face layer : cell
+Layer profile : leveque
+Outer flow fit : erf

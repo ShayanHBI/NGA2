@@ -1,0 +1,10 @@
+notes_t4s_lm.txt: vfc_t4s with the Le Metayer & Saurel 2016 NASG water/vapor pair (2026-12-22). Everything else as notes_t4s.txt / notes_t4.txt.
+
+Build: make -f drivers/vapor_faces/vfc_t4s_lm/Makefile all (BUILD=/private/tmp/claude-501/s/289887562946/scratchpad/vfc_t4s_lm, absolute -J, -O2). Exe vfc_t4s_lm.exe <E|N|D|K|X|T> [ndraw]. Stray .mod check after build: empty. vfc_mod.f90 and cf_tools unchanged (vfc_mod.f90 is an unchanged copy).
+Changes against vfc_t4s.f90 (constants only plus counters):
+ - liquid nasg: gamma=1.19, pinf=6.217e8, b=6.7212e-4, cv=3610, q=-1177788, qp=0, brhomax=1e10. Vapor: gamma=1.47, cv=955, q=2077616, qp=14317. Air unchanged (1.1, 1623.38, q=qp=0).
+ - eval_state: draws with rho_l >= liq%get_rho_max (1/b) are skipped and counted (domain); scope (T>=647.096 K, p_v>=22.064 MPa) and get_state failures counted as before (0 in all sets).
+ - new table per set: R2 bounds per decade of Y_v (bins 1e-6..1e-1; first bin includes Y_v<1e-6): n, n R2-violating, worst min(m_v,m_a)/(m_v0+m_a0).
+Acceptance (psat tool, liq%get_g_from_p_T at p_l=p_sat vs ideal-gas vapor mu): p_sat(300 K)=4251.7 Pa (ref 4.25e3), p_sat(373.15 K)=1.1928e5 Pa (1.19e5), p_sat(450 K)=9.9142e5 Pa (9.91e5); all within 0.3 %.
+Set X: R2 vs cf_closed2 = 2.06e-10 (limit 1e-10): FAILS the acceptance of the spec; not loosened. (vfc_t4s old EOS: 1.06e-11.)
+Run times (foreground): E 132 s, N 130 s, D 138 s, K 142 s, X 14 s, T ~5 s.

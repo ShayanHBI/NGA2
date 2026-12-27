@@ -1,0 +1,61 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{textcomp}
+% Floats stay in their section
+\usepackage[section]{placeins}
+\setlength{\belowcaptionskip}{5pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.75}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\input{notation}
+% Looser lines instead of text in the margin
+\emergencystretch=3em
+% elsarticle footer blanked: the document names no journal
+\makeatletter\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty\let\@oddfoot\@empty\let\@evenfoot\@empty}\makeatother
+
+\begin{document}
+\begin{frontmatter}
+\title{Entropy-based coupled finite-rate and non-local relaxation for compressible liquid--gas flows with phase change and arbitrary equations of state}
+% Title is a placeholder.
+\author{}
+\address{}
+\begin{abstract}
+A relaxation step is derived for compressible liquid--gas flows with phase change, in which a gas of vapor and a noncondensable component exchanges volume, heat and mass with a liquid of arbitrary equation of state.
+The instantaneous relaxation is the maximum of the mixture entropy, and the finite-rate relaxation is the exponential solution of one coupled system for the three transfers, a leading set of which may be instantaneous.
+Conduction and vapor diffusion across the faces of the interfacial cells are part of the same system, so that cells with little of one phase take their state from their neighbours and no sub-cell reactor or global solve is needed.
+The rates follow from the interface geometry when the gas layer is resolved and from a laminar layer model otherwise. For meshes that do not resolve the layer, the convection and the conduction next to the interface are corrected with the same layer profile, conservatively.
+In single-cell tests no completed step decreases the entropy. The method is compared with a drop heated in still gas, the Stefan problem without and with conduction in the liquid, plane evaporation into air and condensation from humid air, a drop evaporating in still air and drops in a gas stream of up to 800~K. With 10 cells per diameter the Sherwood number of an evaporating drop is within 4\,\% of that with 25 cells at Reynolds numbers of 100 and 1000.
+\end{abstract}
+\begin{keyword}
+Phase transition \sep Finite-rate relaxation \sep Entropy maximization \sep Arbitrary equation of state \sep Compressible two-phase flow
+\end{keyword}
+\end{frontmatter}
+
+\input{sections/nomenclature}
+\input{sections/intro}
+\input{sections/transport}
+\input{sections/thermo}
+\input{sections/stiffness}
+\input{sections/maxent}
+\input{sections/coupled}
+\input{sections/algorithm}
+\input{sections/verification}
+\input{sections/thermal_rate}
+\input{sections/coupled_faces}
+\input{sections/chemical_rate}
+\input{sections/vapor_faces}
+\input{sections/gas_flow}
+\input{sections/validation}
+\input{sections/conclusions}
+
+\appendix
+\input{sections/app_nasg}
+\input{sections/app_nucleation}
+\input{sections/app_phase}
+\input{sections/app_rates}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{ref}
+\end{document}

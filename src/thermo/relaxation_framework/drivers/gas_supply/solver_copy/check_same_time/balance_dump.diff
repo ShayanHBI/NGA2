@@ -1,0 +1,20 @@
+1314a1315,1318
+>          real(WP), dimension(:,:,:,:), contiguous, pointer :: pRA
+>          real(WP), dimension(6) :: gM,gD,gY,gS
+>          integer :: iu
+>          character(len=64) :: fnm
+1315a1320,1321
+>          write(fnm,'(a,i3.3,a)') 'bal_',fs%amr%rank,'.txt'
+>          open(newunit=iu,file=trim(fnm),position='append')
+1323a1330
+>             pRA=>rates%mf(lvl)%dataptr(mfi)
+1326a1334
+>                gM=0.0_WP; gD=0.0_WP; gY=0.0_WP; gS=0.0_WP
+1330a1339
+>                   gM(f)=s*p(fc(1),fc(2),fc(3),FD_MC); gD(f)=s*p(fc(1),fc(2),fc(3),FD_DM); gS(f)=s*p(fc(1),fc(2),fc(3),FD_MSY); gY(f)=p(fc(1),fc(2),fc(3),FD_YF)
+1335a1345
+>                      gY(f)=Yc
+1351a1362
+>                if (cls.gt.0) write(iu,'(es16.8,5i6,60es14.6)') time,i,j,k,cls,nint(pYT(i,j,k,5)),pCgh(i,j,k,CG_XG:CG_XG+2)-[xcen,0.0_WP,0.0_WP],pCgh(i,j,k,CG_VF),pQold(i,j,k,2),pQ(i,j,k,2),pQold(i,j,k,fs%Yg_lo),pQ(i,j,k,fs%Yg_lo),DY*dt*dxi,pPD(i,j,k,PD_YI),pRA(i,j,k,1:4),pYT(i,j,k,1),pYT(i,j,k,6),pPD(i,j,k,PD_WY),pPD(i,j,k,PD_QY),pPD(i,j,k,PD_IV),pPD(i,j,k,PD_QU),pPD(i,j,k,PD_HU),gM*dt*dxi,gD*dt*dxi,gY,gS*dt*dxi
+1412a1424
+>          close(iu)

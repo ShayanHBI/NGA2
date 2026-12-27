@@ -1,0 +1,89 @@
+=== Fluid (input values) ===
+Vapor gamma  :   1.0204081632653061E+00
+Vapor cv     :   1.9600000000000000E+03
+Vapor q      :   1.0000000000000000E+05
+Vapor qp     :   0.0000000000000000E+00
+Air gamma    :   1.0204081632653061E+00
+Air cv       :   1.9600000000000000E+03
+Liquid gamma :   1.0400000000000000E+00
+Liquid pinf  :   3.8361538461538494E+07
+Liquid cv    :   1.9230769230769231E+03
+Liquid q     :   0.0000000000000000E+00
+Liquid qp    :   7.1960917213192022E+02
+R_v, R_a     :   4.0000000000000043E+01  4.0000000000000043E+01
+rho_l(p,TI), c_l :   9.9999999999999989E+02  2.0000000000000011E+02
+=== Equilibrium ===
+p_sat(500) from get_psat :   3.9879846442753056E+04  T
+Y_I at (p,TI) from I4    :   4.0000000000001901E-01  Y_I-0.4 =   1.90E-14
+get_state ierr=  0  p_l,p_g,T_l,T_g:   1.0000000000000997E+05  1.0000000000000000E+05  5.0000000000000006E+02  5.0000000000000000E+02
+F_C=g_l|g-g_v [J/kg] :  -9.313226E-10   F_C/(R_v T_I) :  -4.656613E-14
+
+################ case evap  Y_inf= 0.0 ################
+L, cp, rho0, rhoL, a0, t0 :   1.0000000E+05  2.0000000E+03  5.0000000E+00  1.0000000E+03  1.0000000E-04  6.2500000E-04
+EOS  lam, m_I, Tinf :   2.5989446404573791E-01  2.8877162671698220E-01  5.3725627979601347E+02
+conv lamc, Tinfc    :   2.9247564125285802E-01  5.3729395925180711E+02
+table far end: |T'|, |Y'| :    6.322E-55   1.440E-48
+s_ref,s_conv at 4 t0, mass_ref, mass_conv :   4.129947E-03  4.146238E-03  7.219291E-04  7.311891E-04
+--- 1. gas equations, H= 0.040 (max residual / largest term, over t0, 2t0, 4t0)
+  EOS solution    continuity, energy, vapor :   2.977E-06  1.003E-06  7.222E-07
+  conventional    continuity (x t/rho0), energy, vapor :   2.961E-15  1.074E-06  7.736E-07
+  conventional with EOS density: max|rho_t| t/rho0 :   1.225E-02   max|rho_EOS/rho0-1| :   6.941E-02
+--- 1. gas equations, H= 0.020 (max residual / largest term, over t0, 2t0, 4t0)
+  EOS solution    continuity, energy, vapor :   1.868E-07  6.597E-08  4.834E-08
+  conventional    continuity (x t/rho0), energy, vapor :   5.921E-15  6.719E-08  4.840E-08
+  conventional with EOS density: max|rho_t| t/rho0 :   1.225E-02   max|rho_EOS/rho0-1| :   6.941E-02
+--- 2. interface balances, H= 0.040 (relative, max over t0, 2t0, 4t0)
+                     I1 gas     I1 liquid     I2 air     I3 energy    I4 g_l=g_v   I4' p_sat
+  EOS solution      1.970E-09    3.939E-07    3.870E-06    5.197E-06    4.657E-14    3.013E-03
+  conventional      2.188E-09    2.188E-09    3.783E-06    5.073E-06    4.657E-14    3.013E-03
+--- 2. interface balances, H= 0.020 (relative, max over t0, 2t0, 4t0)
+                     I1 gas     I1 liquid     I2 air     I3 energy    I4 g_l=g_v   I4' p_sat
+  EOS solution      1.238E-10    2.475E-08    2.262E-07    2.990E-07    4.657E-14    3.013E-03
+  conventional      1.373E-10    1.373E-10    2.186E-07    2.883E-07    4.657E-14    3.013E-03
+--- 3. global balances over t0 to 4 t0 (relative)
+  EOS solution vapor mass  integral   7.219290667938E-04  flux   7.219290667925E-04  rel   1.82E-12
+  EOS solution enthalpy    integral   7.219290667931E+02  flux   7.219290667925E+02  rel   9.02E-13
+  conventional vapor mass  integral   7.311891031321E-04  flux   7.311891031321E-04  rel  -6.33E-15
+  conventional enthalpy    integral   7.311891031026E+02  flux   7.311891031321E+02  rel  -4.04E-11
+--- 4. against design.py (accept |rel| <= 1e-7)
+  lam         2.5989446410E-01    2.5989446405E-01  rel  -2.09E-10 pass
+  m_I         2.8877162670E-01    2.8877162672E-01  rel   5.88E-11 pass
+  Tinf        5.3725627980E+02    5.3725627980E+02  rel  -7.42E-12 pass
+  lamc        2.9247564130E-01    2.9247564125E-01  rel  -1.61E-10 pass
+  Tinfc       5.3729395930E+02    5.3729395925E+02  rel  -8.97E-11 pass
+p_v,inf, p_sat(T_inf), p_v,inf/p_sat :   0.000000E+00  5.645412E+04  0.000000E+00  T
+
+################ case cond  Y_inf= 0.7 ################
+L, cp, rho0, rhoL, a0, t0 :   1.0000000E+05  2.0000000E+03  5.0000000E+00  1.0000000E+03  1.0000000E-04  6.2500000E-04
+EOS  lam, m_I, Tinf :  -4.2734586634573546E-01 -4.7482874038409040E-01  4.7371006483678860E+02
+conv lamc, Tinfc    :  -4.6938501286142043E-01  4.7372120894258040E+02
+table far end: |T'|, |Y'| :    9.091E-70   3.757E-61
+s_ref,s_conv at 4 t0, mass_ref, mass_conv :   3.786327E-03  3.765307E-03 -1.187072E-03 -1.173463E-03
+--- 1. gas equations, H= 0.040 (max residual / largest term, over t0, 2t0, 4t0)
+  EOS solution    continuity, energy, vapor :   3.230E-06  8.406E-07  6.763E-07
+  conventional    continuity (x t/rho0), energy, vapor :   2.961E-15  7.734E-07  6.390E-07
+  conventional with EOS density: max|rho_t| t/rho0 :   2.618E-02   max|rho_EOS/rho0-1| :   5.547E-02
+--- 1. gas equations, H= 0.020 (max residual / largest term, over t0, 2t0, 4t0)
+  EOS solution    continuity, energy, vapor :   2.022E-07  5.471E-08  4.475E-08
+  conventional    continuity (x t/rho0), energy, vapor :   5.921E-15  4.838E-08  3.997E-08
+  conventional with EOS density: max|rho_t| t/rho0 :   2.618E-02   max|rho_EOS/rho0-1| :   5.547E-02
+--- 2. interface balances, H= 0.040 (relative, max over t0, 2t0, 4t0)
+                     I1 gas     I1 liquid     I2 air     I3 energy    I4 g_l=g_v   I4' p_sat
+  EOS solution      1.970E-09    3.939E-07    7.225E-07    1.449E-07    4.657E-14    3.013E-03
+  conventional      2.188E-09    2.188E-09    4.322E-07    2.199E-07    4.657E-14    3.013E-03
+--- 2. interface balances, H= 0.020 (relative, max over t0, 2t0, 4t0)
+                     I1 gas     I1 liquid     I2 air     I3 energy    I4 g_l=g_v   I4' p_sat
+  EOS solution      1.238E-10    2.476E-08    7.215E-08    4.998E-08    4.657E-14    3.013E-03
+  conventional      1.367E-10    1.367E-10    5.461E-08    2.767E-08    4.657E-14    3.013E-03
+--- 3. global balances over t0 to 4 t0 (relative)
+  EOS solution vapor mass  integral  -1.187071851005E-03  flux  -1.187071850960E-03  rel   3.79E-11
+  EOS solution enthalpy    integral  -1.187071850917E+03  flux  -1.187071850960E+03  rel  -3.64E-11
+  conventional vapor mass  integral  -1.173462532152E-03  flux  -1.173462532154E-03  rel  -1.44E-12
+  conventional enthalpy    integral  -1.173462532178E+03  flux  -1.173462532154E+03  rel   2.06E-11
+--- 4. against design.py (accept |rel| <= 1e-7)
+  lam        -4.2734586630E-01   -4.2734586635E-01  rel   1.07E-10 pass
+  m_I        -4.7482874040E-01   -4.7482874038E-01  rel  -3.35E-11 pass
+  Tinf        4.7371006480E+02    4.7371006484E+02  rel   7.77E-11 pass
+  lamc       -4.6938501290E-01   -4.6938501286E-01  rel  -8.22E-11 pass
+  Tinfc       4.7372120890E+02    4.7372120894E+02  rel   8.99E-11 pass
+p_v,inf, p_sat(T_inf), p_v,inf/p_sat :   7.000000E+04  3.020165E+04  2.317754E+00  T

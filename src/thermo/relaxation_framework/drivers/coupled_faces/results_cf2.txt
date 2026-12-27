@@ -1,0 +1,100 @@
+RESULTS cf round 2 (SPEC_CF2.md).  Raw program output (all tables, 75 KB) in
+/private/tmp/claude-501/s/804938502396/scratchpad/cf_build/results_cf2_raw.txt  (parts out2_{closed,eos,net,faults}.txt)
+Run times (foreground): closed 60 s, eos2 4 s, net2 127 s, faults2 44 s.  Stray .mod check (find ~/Repositories/NGA2/src -name '*.mod' -newer <exe>): empty.
+Programs: test_cf_closed (R2a), test_cf_eos2 (R2b EOS, R2d), test_cf_net2 (R2b nets, R2c).  Sources added/extended: cf_tools.f90 (cf_closed, cf_mu, cf_ref16),
+cf_eos.f90 (cf_cell_step_cl), cf_net.f90 (methods CFC=8, CF0C=9, diagnostic CFCB=10, CF0CB=11; cfstat).
+
+===== R2a closed form vs real(16), 2e5 cases per set, error = max|<T>-ref|/range{T0,TB}, max per decade of mu1 (dt=1)
+ mu1 decade      A closed   A old class   A old uniform   | B closed   | D1 closed  | D2 closed
+ [1e0,1e1)        1.6e-14*   -             -               | 4.1e-12    | 3.4e-9     | 2.0e-12     (*A [1e1,1e2))
+ [1e1,1e2)        1.6e-14    7.5e-12       3.6e-14         | 5.9e-11    | 7.8e-12    | 3.1e-11
+ [1e3,1e4)        1.1e-12    3.4e-10       3.8e-12         | 1.5e-8     | 8.3e-6     | 2.5e-9
+ [1e5,1e6)        7.1e-11    2.2e-7        4.2e-10         | 1.3e-5     | 6.0e-6     | 8.2e-7
+ [1e7,1e8)        9.9e-9     6.4e-6        3.8e-8          | 1.3e-5     | 8.7e-6     | 3.9e-5
+ [1e9,1e10)       8.5e-7     2.8e-4        3.2e-6          | 3.3e-1     | 1.3e-3     | 3.5e-3
+ [1e11,1e12)      7.6e-5     6.6e-1        3.3e-4          | 1.9e-2     | 9.5e-3     | 2.7e-2
+ [1e12,1e13)      9.7e-4     3.4e-1        4.3e-3          | 1.6e-1     | -          | -
+ [1e13,1e14)      7.4e-3     1.7e2         3.6e-2          | 2.1e-1     | 8.9e-3     | 2.9e-1
+ >=1e14           7.6e-3     4.9e-1        3.0e-2          | 4.1e-3     | 9.5e-3     | 0
+ max, mu1<1e14    7.4e-3     1.7e2         3.6e-2          | 3.3e-1     | 1.5e-2     | 2.9e-1
+ max, mu1<1       1.5e-14                                  | 1.3e-13    | 1.4e-13    | 2.8e-13
+ first decade with error >1e-12: A [1e3,1e4), B/D1/D2 [1e0,1e1)
+ set C (near-degenerate, mu1 up to 1e6):  max 3.2e-14, no NaN, mu2>=0                              pass
+ set R (exactly repeated eigenvalue, mu1=mu2 up to 1e6): max 1.2e-14                                pass
+ set D3 (all rates 0): max 0 (means = T0)                                                           pass
+ A, B, D1, D2: max error for mu1<1e14 above 1e-10                                                   FAIL (error grows ~ 1e-16*mu1 in A; faster in B, D1, D2)
+ NaN/non-finite closed-form results 0 in every set; mu2<0 or NaN 0 in every valid draw.
+ B: detS (cf_cl_S) vs a*d-b*c max rel. diff 8.9e-11; closed form with detS=a*d-b*c in real(16) gives the same errors (diagnostic column).
+ B/D draws left out because M=dt*S*L has a negative trace (B 29, D1 76 of 2e5) or a complex pair (B 14): the reference overflows on them. They are draws with
+   H positive definite (det S>0, a>0) for which S*L has a negative eigenvalue or a complex pair.
+ VERDICT R2a: A FAIL, B FAIL, C pass, R pass, D1 FAIL, D2 FAIL, D3 pass.
+
+===== R2b EOS (closed form), test_cf_eos2
+ V1(a) vs class apply, dt/tau_T^V = 1e-2 1e0 1e2 1e4 1e8:  1.1e-16, 0, 2.2e-14, 6.2e-10, 2.6e-2 ; max 2.6e-2 (<1e-12 not met for dt/tau>=1e4)   FAIL
+ V3 (60 cases): closed ierr/=0 0 (old class 2: a=1e-2 and a=1e-4 at x_g=1e4,y=1e4; old uniform 0); cf_metzler false 56; max |CF-ref| 4.34 K (a=1e-2, x_g=1e4, y=1e4;
+    same as old uniform 4.34 K), 1.21 K (a=1e-3), 4.7e-2 K (a=1e-4), 1.0e-2 K (a=1e-5); max excess over [300,350] K 0.118; max energy error 4.8e-16; max |pl-pg|/p 4.9e-12;
+    |ref(1e4)-ref(1e5)| 8.3e-4 K.  The two class-scaling failures: closed ierr 0, dev 4.34 K and 4.7e-2 K, energy 2.0e-16 and 8.4e-19.
+ V4(a) 20000 draws of round 1: ierr/=0 closed 0, old class 0, old uniform 0, M5 0; max energy error closed 1.0e-13 (class 8.1e-14, M5 6.1e-14);
+    excess>1e-3 K: closed 2607 (max 29.9 K), class 2467 (5.2), uniform 2467 (5.2), M5 4343 (20.2); cf_metzler true 0.689;
+    |closed - old uniform| max (T_l, T_g, VF): 2.6e-2 K, 43.2 K, 1.5e-4; |closed - old class| on 5384 mild states (x<=1e2, dt/tau<=1e4): 3.7e-7 K
+ V4(b) 240000 draws of round 1, in scope 209298 (30702 out): ierr=5: closed 4776, old class 4776, old uniform 4776 (+1 ierr=3 each), M5 0; max energy error closed 2.3e-13
+    (class 4.8e-13, M5 1.3e-13); excess>1e-3 K: closed 17106 (max 199 K), class 16206 (111 K), uniform 16206 (111 K), M5 34836 (3.1e4 K); cf_metzler true 0.596;
+    |closed - old uniform| on 204521 states healthy in both: 6.4 K (T_l), 289 K (T_g), 5.9e-3 (VF); closed vs old class on 58359 mild states: 2.6e-6 K
+    |dT_k(fixed V) - dT_k(CF closed)| max (l, g): 5.8 K, 289 K;  |dT_k(fixed V) - dT_k(CF-nov)| max (l, g): 5.8 K, 2.7e3 K
+    max dT_k(fixed V)/dT_k(CF closed) where |dT_CF|>1e-3 K (l, g): 104, 1555 (gamma_l=1.052, gamma_g<=1.5)
+    dT_k(CF)*C_vk/(heat received by phase k): min (l, g) -280, -1.6e4 ; max liquid 665
+ Diagnosed on T4 cells (net runs): T_k from the closed form lies in the range while T0 + (dU_B+-dU_T)/C_k does not; dU_T = dt*r_T*(T_lm-T_gm) carries the error of the means times dt*r_T/C_k
+    (dt*r_T/C_g 5e8 in the offending cells).
+
+===== R2b networks (nondimensional, fixed volumes), test_cf_net2.  Columns: M5, CF round 1 (class scaling), CFc (closed), CF0c, CFcb, CF0b (CFcb, CF0b: diagnostic, dU_T from the
+energy balance of the phase of smaller C_v, not in SPEC_CF2)
+ T1 (27 runs): E[%] as round 1 to 3 decimals for all methods (e.g. a=0.5 N=2 D=1e-3: -1.746 for all; a=0.9 N=2 D=0.1: M5 -0.046, CF r1 0.021, CFc 0.021, CF0c 0.021);
+    max |CFc-M5| 0.067 %; max |T(CFc)-T(CF r1)| over cells 2.0e-15 (T1)
+ T2 (offset means of E[%], interfacial-interfacial faces present):                 cap binds (fraction of face-phases)   held-back heat HB
+    N     D     M5       CFc      CF0c       CFcb     CF0b                      CFc     CF0c                          CFc     CF0c
+    1   1e-3  -12.367  -12.368  -12.368    -12.368  -12.368                     0       0                             0       0
+    1   1e-2  -12.117  -12.128  -12.128    -12.128  -12.128                     0       0                             0       0
+    1   1e-1   -9.717   -9.785   -9.891     -9.785   -9.891                     0.100   0.150                         0.100   0.144
+    2   1e-3   -6.304   -6.304   -6.304                                          0       0                             0       0
+    2   1e-2   -6.070   -6.072   -6.072                                          0       0                             0       0
+    2   1e-1   -3.715   -3.729   -3.778                                          0.100   0.150                         0.069   0.101
+    4   1e-3   -3.136   -3.136   -3.136                                          0       0                             0       0
+    4   1e-2   -2.975   -2.971   -2.971                                          0       0                             0       0
+    4   1e-1   -1.353   -1.316   -1.340                                          0.100   0.150                         0.050   0.074
+    8   1e-3   -1.572   -1.571   -1.571                                          0       0                             0       0
+    8   1e-2   -1.479   -1.475   -1.475                                          0       0                             0       0
+    8   1e-1   -0.546   -0.512   -0.524                                          0.100   0.150                         0.040   0.060
+    max |CFc-M5| of offset means 0.068 %; range violations max(T-1): 0 for all five methods in every row; max |T(CFc)-T(CF r1)| <= 5.3e-15
+ T3 gas-minor and liquid-minor (a 1e-3..1e-5, N 2,4,8, D 1e-4,1e-3,1e-2,1e-1; 72 runs): hi, lo range violations 0 for M5, CFc, CF0c, CFcb, CF0b; DIV 0;
+    E[%] equal to 3 decimals for M5/CFc/CF0c except liquid-minor D=0.1 (e.g. a=1e-3 N=2: M5 -0.916, others -0.830); max |CFc-M5| gas-minor 0.000 %, liquid-minor 0.086 %;
+    max |T(CFc)-T(CF r1)| over T3: 5.4e-10 (a=1e-5, N=2, D=0.1: 5.4e-10; < 1e-9)
+ T5 budget (195 runs of T1+T2+T3, up to 6.4e5 steps; round 1 counted T1+T3 only): max |energy loss - sum Q|/El0: M5 3.5e-12 (>1e-12), CF r1 4.3e-13, CFc 4.3e-13, CF0c 4.3e-13, CFcb 4.3e-13, CF0b 4.3e-13
+ VERDICT R2b |CFc-CF(r1)| < 1e-9 over cells in T1-T3: 5.4e-10 pass.  VERDICT energy <=1e-12 in every run: CFc, CF0c pass (M5 3.5e-12 fails as in round 1).
+
+===== R2c held-back heat, T4 random networks (20 seeds each; one step; face diffusion number up to 1e5; dt/tau_T^V >= 1e8)
+                         cell-phases   bound violations (seeds)   max excess (abs / range)    ii faces cap binds  HB            energy err
+ dim2 64^2   M5           114797        0                          0                           -                   -             5e-18
+             CF (r1)      114797        25 (15/20)                 2.4e-2 / 2.5e-2             -                   -             3.6e-18
+             CF-0 (r1)    114797        0                          0                           -                   -             3.8e-18
+             CFc          114797        87 (20/20)                 41.0 / 45.3                 3.2e-2              0.168         3.3e-18
+             CF0c         114797        62 (20/20)                 41.0 / 45.3                 4.3e-2              0.186         3.4e-18
+             CFcb (diag)  114797        25 (15/20)                 2.4e-2 / 2.5e-2             3.2e-2              0.168         3.6e-18
+             CF0b (diag)  114797        0                          0                           4.3e-2              0.186         3.9e-18
+ dim3 24^3   M5           386709        0                          0                           -                   -             3.6e-18
+             CF (r1)      386709        20 (14/20)                 1.3e-2 / 1.4e-2             -                   -             1.9e-18
+             CF-0 (r1)    386709        0                          0                           -                   -             1.8e-18
+             CFc          386709        72 (20/20)                 19.6 / 20.7                 2.4e-2              0.088         1.9e-18
+             CF0c         386709        51 (18/20)                 9.0 / 9.9                   3.2e-2              0.100         1.9e-18
+             CFcb (diag)  386709        21 (14/20)                 1.3e-2 / 1.4e-2             2.4e-2              0.088         1.8e-18
+             CF0b (diag)  386709        0                          0                           3.2e-2              0.100         1.8e-18
+ ii faces: 5.27e4 (dim2), 2.63e5 (dim3) interfacial-interfacial face-phases summed over seeds.  max |T(CFc)-T(CF r1)| after the step: 41.6 (dim2), 20.5 (dim3) (start range 1).
+ T2: range violation 0 for all methods; T3: no interfacial-interfacial faces (1D, one interfacial cell), range violation 0.
+ energy <=1e-12 in every run (T1, T2, T3, T4): CFc, CF0c pass (max 4.3e-13).  T4 CFc bound violations 87 + 72: FAIL (0 required).
+
+===== Planted faults on the closed form (quick sizes; baseline = fault 0).  Numbers: R2a max error for mu1<1 [sets A B C R D1 D2 D3]; V1(a) max rel diff for dt/tau<=1e2;
+ V4(a) |closed - old class| on mild states [K]; T1-T3 max|T(CFc)-T(CF r1)|; T4 CFc violations dim2/dim3
+ G0 baseline  : 7e-15 2e-14 1e-14 2e-15 7e-15 6e-15 0 | 2.2e-14 | 3.7e-7 | 2.0e-15 | 19/22 (round-2 quick sizes)
+ G1 sign of D_n   : 0.24 19 0.079 1.7e-15 0.27 7.9 0 | 0.153 | 2.2e5 (ierr/=0 17103) | 4e94 | 3394/8975   caught by R2a (all but R), R2b EOS, R2b/R2c nets
+ G2 phi2->phi1 mean: 0.25 75 0.26 0.26 0.28 22 0 | 0.153 | 1.0e2 | 0.99 | 78/101                          caught by R2a (all sets), R2b EOS, R2b nets (d86); energy passes
+ G3 det S = a*d    : 7e-15 1.7e-4 1.1e-8 1.7e-15 7e-15 1.5e-3 0 | 2.2e-14 | 6.6e-2 | 2.0e-15 | 19/22    caught by R2a B, C, D2 and R2b V4(a) mild; not by V1(a), V3 (4.34 K unchanged), nets (b=c=0)
+ G4 direct phi formulas for all mu: 7e-15 1.1e-13 1e-14 3e-15 2e-14 4e-13 0 | 2.2e-14 | 4.0e-7 | 2.0e-15 | 20/24    not caught by any pass flag (changes of the max error at mu1<1 by <=2.6e-13)

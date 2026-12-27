@@ -1,4 +1,4 @@
-!> Maximum-entropy sequential relaxation (~/Desktop/relaxation_framework, maxent.tex; "tex:" below = that document): SG/NASG liquid + vapor/air ideal-gas mixture.
+!> Maximum-entropy sequential relaxation (src/thermo/relaxation_framework, maxent.tex; "tex:" below = that document): SG/NASG liquid + vapor/air ideal-gas mixture.
 !> Transfers x~=[V~,E~,m~] (volume received, heat and mass given by the liquid) move x_l=[V_l,E_l,m_l] along D=[d_M,d_T,d_C].
 !> Newton on F^=[p_l-p_g-p_j,T_l-T_g,g_l|g-g_v(p_v,T_g)] with J^=(Z_l+Z_g*A)*D, eliminated M->T->C (eqs. newton_rows-row_C);
 !> relaxed states by the iteration of the stages (EOS update, D held at the start, damped steps; tex: Iteration of the stages).

@@ -1,0 +1,58 @@
+# 1D two-phase Stefan (Neumann) problem with a conducting liquid, SI units: hot wall at x=0, pure vapor layer, liquid held far away at T_I + far superheat
+
+# AMR grid (single level)
+Base nx               : 64
+Base ny               : 4
+Base nz               : 1
+Max level             : 0
+AMReX blocking factor : 1
+Domain length         : 4e-3
+
+# Saturation state, wall and far liquid superheats; layer thickness 2*sqrt(a0*t0) at the start (sets t0 = 6.25e-4)
+Pressure                : 1e5
+Interface temperature   : 500
+Wall superheat          : 60
+Far liquid superheat    : -3
+Initial layer thickness : 5e-4
+
+# Fictitious fluid: R_v=40, cp_v=cp_l=2000, L=1e5, rho_v=5 and rho_l=50 at (1e5 Pa, 500 K); liquid qp from g_l=g_v there
+Liquid gamma : 1.04
+Liquid pinf  : 1.823076923076923e6
+Liquid cv    : 1923.0769230769231
+Liquid q     : 0
+Liquid qp    : 452.5165987374186
+Vapor gamma  : 1.0204081632653061
+Vapor cv     : 1960
+Vapor q      : 1e5
+Vapor qp     : 0
+Air gamma    : 1.0204081632653061
+Air cv       : 1960
+
+# Conductivities
+Liquid thermal conductivity : 5
+Gas thermal conductivity    : 1
+
+# Coupled heat and mass step of the interfacial cells (needs Base ny > 1)
+# Accommodation coefficient: eps -> 2 removes the kinetic resistance of the plane
+Accommodation coefficient : 1.999
+Coupled sub-steps         : 1
+Lewis number              : 1
+
+# Nucleation thresholds: the superheated liquid must not nucleate and the vapor next to a cold liquid stays vapor
+Cavitation pressure threshold      : -1e30
+Condensation temperature tolerance : 1e30
+
+# Gas fraction below which a mixed cell is equilibrated before the energy pass
+Sliver fraction : 1e-2
+
+# Time integration: Max dt binds and goes with Base nx: 64 -> 1.2e-7, 128 -> 6e-8
+Max dt        : 1.2e-7
+Max CFL       : 0.5
+Subiterations : 3
+CTU alpha     : 0.5
+Max time      : 2.5e-3
+
+# Output
+Output period     : 3.125e-4
+Checkpoint period : 1
+Restart from      :

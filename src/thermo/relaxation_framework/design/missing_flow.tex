@@ -1,0 +1,110 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}\usepackage{amsmath,amssymb,bm,booktabs}\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\lab}[1]{\textsf{\small[#1]}}
+\newcommand{\Ms}{\dot{M}}\newcommand{\Mc}{\dot{M}^{\mathrm{c}}}\newcommand{\Vf}{\dot{V}}\newcommand{\Ac}{\mathcal{A}}
+\begin{document}
+{\Large\bfseries The missing flow next to the interface from the solver's own fluxes}\\[2pt]
+{\small 2026-12-24. Continues \texttt{modeled\_face\_flux.pdf} (called N below), Section 3. No solver code and no text of the main document is changed. Labels: derived, verified (with the script), assumption, open.}
+
+\section{What is needed}
+N corrects the mass flux of a face $f$ with one value per edge $e$ of the mesh,
+\begin{equation}\label{Mc}
+\Mc_f=\Ms_f+\rho_g\sum_{e\in\partial f}\pm\,\varpi_e\,\delta\Ac_e,\qquad \delta\Ac_e=\Ac^{\mathrm{mod}}_e-\Ac_e,
+\end{equation}
+where $\pm$ is the sense in which $\partial f$ runs through $e$ and $\varpi$ is the cut-off of N, eq.~(6). The model part is
+\begin{equation}\label{Amod}
+\Ac^{\mathrm{mod}}_e=\int_{e,\ \mathrm{gas}}(\bm{U}\times\bm{n})\cdot d\bm{l},\qquad \bm{U}(\eta,\bm{s})=\int_0^{\eta}\bm{u}_t\,d\eta',
+\end{equation}
+with $\bm{u}_t$ the laminar profile on the fitted outer flow. The part of the solver, $\Ac_e$, was the open point. N stated that in three dimensions it needs a global solve, and replaced it by an assumed profile $\mathrm{erf}(\eta/2\Delta x)$. The statement is wrong: the solution below is local and needs no assumption on the profile.
+
+\section{Derivation}
+\textbf{Flux field.} Let $\Vf_f$ be the volume of gas that the solver moves through the face $f$ per unit time, relative to the liquid,
+\begin{equation}\label{Vf}
+\Vf_f=\frac{V^{g}_f}{\Delta t}-a_f\,\bm{u}_l\cdot\bm{e}_f ,
+\end{equation}
+with $V^{g}_f$ the gas volume of the geometric transport, $a_f$ the area of the face that lies in the gas, $\bm{e}_f$ its unit normal and $\bm{u}_l$ the velocity of the liquid. It is zero on a face in the liquid. If gas and liquid move together, $\Vf_f=0$. In every cell let $\bm{w}$ be the field whose component along each axis varies linearly between the values $\Vf_f/\Delta x^2$ of the two faces and does not depend on the other two coordinates. Its normal component is continuous across every face and its flux through the face is $\Vf_f$. In a cell its divergence is the constant $\nabla\cdot\bm{w}=\sum_f\pm\Vf_f/\Delta x^3$. The liquid is where $\bm{w}=0$. \lab{derived}
+
+\textbf{Potential.} For a constant direction $\bm{n}$ define
+\begin{equation}\label{K}
+\bm{W}(\bm{x})=\int_0^{\infty}\bm{w}(\bm{x}-t\,\bm{n})\,dt .
+\end{equation}
+The integral follows the normal from $\bm{x}$ down into the liquid, where it ends. It is $\int_0^\eta\bm{w}\,d\eta'$, the same integral as $\bm{U}$, taken over the solver's field. With $\nabla\times(\bm{w}\times\bm{n})=(\bm{n}\cdot\nabla)\bm{w}-\bm{n}\,\nabla\cdot\bm{w}$ and $\int_0^\infty(\bm{n}\cdot\nabla)\bm{w}(\bm{x}-t\bm{n})\,dt=-\int_0^\infty\frac{d}{dt}\bm{w}(\bm{x}-t\bm{n})\,dt=\bm{w}(\bm{x})$,
+\begin{equation}\label{curl}
+\nabla\times(\bm{W}\times\bm{n})=\bm{w}-\bm{n}\int_0^\infty\nabla\cdot\bm{w}(\bm{x}-t\bm{n})\,dt .
+\end{equation}
+Where the gas is neither compressed nor produced, $\bm{W}\times\bm{n}$ is therefore an exact vector potential of the solver's flux. \lab{derived}
+
+\textbf{One value per edge.} Its circulation along an edge $e$ is a flux,
+\begin{equation}\label{strip}
+\Ac_e=\int_e(\bm{W}\times\bm{n})\cdot d\bm{l}=\int_{S_e}\bm{w}\cdot d\bm{S},
+\end{equation}
+the flux of $\bm{w}$ through the strip $S_e$ that hangs from the edge along $-\bm{n}$ down to the liquid. The surface element is $d\bm{S}=(\bm{n}\times d\bm{l})\,dt$, because $(\bm{w}\times\bm{n})\cdot d\bm{l}=\bm{w}\cdot(\bm{n}\times d\bm{l})$. \lab{derived} In two dimensions the strip is a ray and $\Ac_e$ is the stream function.
+
+\textbf{Curved interface.} The normal changes along the surface. Let each mesh \emph{node} $a$ carry one unit normal $\bm{n}_a$, the weighted mean over the interfacial cells near it, and let the strip of the edge from $a$ to $b$ be
+\begin{equation}\label{ruled}
+\bm{X}(\alpha,t)=(1-\alpha)(\bm{x}_a-t\,\bm{n}_a)+\alpha(\bm{x}_b-t\,\bm{n}_b),\qquad0\le\alpha\le1,\ t\ge0 .
+\end{equation}
+Strips of edges that meet at a node share the ray of that node. A face and the strips of its four edges therefore close a volume, whose bottom lies in the liquid where $\bm{w}=0$. Gauss' theorem gives
+\begin{equation}\label{exact}
+\sum_{e\in\partial f}\pm\Ac_e=\Vf_f-\int_{\Omega_f}\nabla\cdot\bm{w}\,dV ,
+\end{equation}
+with $\Omega_f$ the volume below the face (sign of the last term for a face passed towards the gas). The curvature causes no error, and neither does an inaccurate normal, as long as each node has one. \lab{derived}
+
+\textbf{Edges in the liquid.} Equation \eqref{Mc} requires $\Ac_e=0$ there. For a plane interface this holds by itself, although $\bm{w}$ is not zero in the liquid part of the interfacial cells. Follow the ray from a point of an edge in the liquid along $-\bm{n}$. Along each axis it moves only in the direction of $-n_k$, so every corner of every cell it enters is the end $a$ or $b$ of the edge, or lies from there in the direction $-n_k$ on every axis. None of these corners is higher than the higher end of the edge. All the cells crossed are thus filled with liquid, $\bm{w}=0$ in them, and $\Ac_e=0$. On a sphere of radius $5\Delta x$ the largest value on such edges is $10^{-6}$ to $10^{-5}$ of the largest face flux, and it is set to zero. \lab{derived for the plane; verified: \texttt{missflow.py} A, B}
+
+\section{What it gives}
+\textbf{Below the cut-off} ($\varpi=1$) equations \eqref{Mc} and \eqref{exact} give, with uniform $\rho_g$ and $\nabla\cdot\bm{w}=0$,
+\begin{equation}
+\frac{\Mc_f}{\rho_g}=\sum_{e\in\partial f}\pm\Ac^{\mathrm{mod}}_e\qquad\text{(in the frame of the liquid)}.
+\end{equation}
+The solver's slow flux cancels exactly and the flux of the model remains, whatever the slowdown is. The result no longer depends on the shape or the width of the slow layer. It depends on the outer flow $\bm{u}_s$, $\bm{\Lambda}$ alone. \lab{derived}
+
+\textbf{Evaporation and expansion.} Both appear as $\nabla\cdot\bm{w}$ (or as gas leaving the plane) and are the same in the model flow, which contains the outflow $\dot m_I/\rho_g$ along $\bm{n}$. A flow along $\bm{n}$ does not cross a strip. They do not enter $\delta\Ac_e$, and the last term of \eqref{exact} stays in the solver's flux where it belongs. \lab{derived for a plane; the tilt of the rays on a curved interface is neglected}
+
+\textbf{Continuity} in every cell, N eq.~(2), holds for any $\Ac_e$, since each edge value enters two faces of a cell with opposite signs.
+
+\textbf{In the ramp} ($0<\varpi<1$) a different choice of potential with the same curl changes the return flow. The potentials of the two parts in \eqref{Mc} are both perpendicular to $\bm{n}$, so for one common normal they differ only through the representation of the flux in the cells. A tilt of a node normal against the one used in $\Ac^{\mathrm{mod}}$ adds a difference of node values, $h_b-h_a$ with $h_a=\int(\bm{U}\times\bm{n})\cdot\bm{n}_a\,dt$ on the ray of the node. It cancels where $\varpi=1$, but not in the ramp. The node normals must therefore be smooth along the surface (weighted mean, not the normal of the nearest cell). \lab{derived; size below}
+
+\section{Verification}
+Script: \texttt{drivers/gas\_supply/missflow/missflow.py}; all numbers in \texttt{results.txt} there. $m$ is the number of Gauss points along the edge; the integral along the ray is exact.
+
+\textbf{Plane interface in 3D}, 15 normals, known flow, then slowed to $0.25$ at the interfacial cells, then with random changes of $10\,\%$. The face fluxes recovered from $\Ac_e$ agree with the given ones to $10^{-14}$ if the edge integral is split where the cell crossings change. The flux corrected with \eqref{Mc} equals the exact flux to $10^{-13}$ on all faces with $\eta\le2\Delta x$. With $m=4$ and no splitting its rms error is at most $0.8\,\%$ (largest single face $9\,\%$), with $m=8$ $0.25\,\%$ ($2\,\%$). The net flux of the cells is unchanged to $3\times10^{-16}$. The spurious part in the ramp, for a solver flux that is already exact, is at most $0.8\,\%$ rms. \lab{verified}
+
+\textbf{Sphere}, radius $5\Delta x$. With radial normals the error on faces with $\eta\le2\Delta x$ is $0.3\,\%$ rms with $m=4$ and vanishes as $m$ grows. With a random tilt of $5^\circ$ at every node it still vanishes, but the spurious part in the ramp rises from $0.5$ to $18\,\%$ rms. This is why the normals must be smooth. \lab{verified}
+
+\textbf{Two dimensions.} On all 216 geometries of the 2D test and both slowdowns, the ray value equals the solver's stream function to $1.4\times10^{-15}$. The rows ``solver stream function'' of the 2D test are therefore the results of this method. \lab{verified}
+
+\textbf{Stored drops, 10 cells per diameter.} The missing flow above the interfacial cells, over $\tfrac32U\sin\theta\,\Delta x$, from the strip and from the assumed erf, both with the same fitted outer flow (laminar profile, $1.5$ to $3.5\,\Delta x$):
+\begin{center}\small
+\begin{tabular}{llcccccc}
+\toprule
+& & \multicolumn{3}{c}{$15$ to $45^\circ$} & \multicolumn{3}{c}{$45$ to $75^\circ$}\\
+$\mathrm{Re}$ & $\eta/\Delta x$ & 1 & 2 & 4 & 1 & 2 & 4\\
+\midrule
+100 & strip & 0.37 & 0.49 & 0.47 & 0.38 & 0.55 & 0.45\\
+& erf & 0.33 & 0.54 & 0.60 & 0.29 & 0.51 & 0.58\\
+1000 & strip & 0.50 & 0.57 & 0.59 & 0.61 & 0.76 & 0.69\\
+& erf & 0.49 & 0.70 & 0.76 & 0.51 & 0.74 & 0.81\\
+$10^4$ & strip & 0.55 & 0.62 & 0.64 & 0.70 & 0.85 & 0.78\\
+& erf & 0.54 & 0.75 & 0.81 & 0.59 & 0.83 & 0.90\\
+\bottomrule
+\end{tabular}
+\end{center}
+From $15$ to $45^\circ$ the strip value is constant within $5\,\%$ from $2$ to $4\,\Delta x$: the slow layer ends there, as the cut-off $h_1=2\Delta x$ assumes. The erf is still growing and ends $26$ to $29\,\%$ too high. From $45$ to $75^\circ$ the erf is up to $25\,\%$ too low at $1\,\Delta x$, and the strip value falls by $8$ to $17\,\%$ beyond $2\,\Delta x$: there the solver is slightly faster than the fitted flow. \lab{verified on the stored velocities, which are not exactly the transport fluxes \eqref{Vf}: the fluxes recovered from $\Ac_e$ differ from them by $4\,\%$ rms because the stored field has a small divergence; $12$ to $33$ cells per bin, five times}
+
+\section{What an implementation needs}
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item The gas volume fluxes of the transport step on the faces near the interface; elsewhere face velocity times area. The solver stores them (\texttt{Vx, Vy, Vz}, component 2).
+\item A copy of these fluxes with 5 ghost layers for $h_2=4\Delta x$. The strips reach at most 5 cells from the edge (measured). The present fields have fewer.
+\item One smooth unit normal per node, equal on all processors, and the same weights for the average of $\Ac^{\mathrm{mod}}_e$.
+\item Per edge: $m=4$ to $8$ rays, each split at the cell crossings. No iteration, no system to solve.
+\end{enumerate}
+
+\section{Consequence: the 2D test on new cases}
+The missing flow is no longer a source of error. What is left is the outer-flow fit. The method (this potential, the laminar fit in the frame of the liquid, the modeled value of N) was run once on new angles, plane positions and thicknesses, with the rule fixed beforehand: below $12\,\%$ everywhere. The largest error is $10.0\,\%$ with the gas at rest and $8.4\,\%$ at $0.25$ of its speed, against $80$ and $39\,\%$ without a correction. The test is passed. \lab{verified: \texttt{newcases/}}
+
+\textbf{Limit.} The new angles leave out $45^\circ$. In the complete set of old cases one of 72 combinations is above the limit there: the flat plate at $\mathrm{Re}=100$ with the gas at rest, $13.3\,\%$. At $0.25$ of its speed, within the range $0.20$ to $0.39$ of the drops, it is $11.2\,\%$. The margin at $\mathrm{Re}=100$ is small. \lab{verified}
+
+\textbf{Correction.} In this test the cells outside the computed region had the value at the cell centre, where the method expects the mean of the cell. With the means the largest error is $12.1\,\%$ (plate, thickest layer, gas at rest), just above the limit. If the conduction across the same faces follows the layer profile as well, it is $8.4\,\%$. \lab{verified: \texttt{excess/}; found on these cases, not tested on others}
+\end{document}

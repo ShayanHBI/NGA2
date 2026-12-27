@@ -1,0 +1,135 @@
+CR1 results (SPEC_CR1.md). Python/numpy/scipy; script /private/tmp/claude-501/s/671810137684/scratchpad/cr1/{cr1,checks12,mesh,steady,matrix,report}.py
+Model as in SPEC section 1 (1D isobaric, fixed plane, no Stefan flow, constant properties, liquid mass fixed). Simplifications/departures:
+ - HKS beta=2*sigma/(2-sigma) (sigma=1 -> beta=2); kinetics at the plane uses p_sat(T_I), p_vI=rho_vI Rv T_I; coarse closure uses secants at T_g.
+ - reference plane: rho_vI eliminated analytically (linear), T_I from a scalar root (brentq, xtol 1e-13) each RHS call; half-cell one-sided gradients.
+ - reference cells uniform per region, size adjusted so H_l,H_g are exact (nominal N cells/mm); tables use N=2000/mm (finest of the mesh study).
+ - enthalpy flux h_v(T_face) D rho_x with T_face = arithmetic mean of the two cell temperatures (Dirichlet face: mean of cell and T_inf).
+ - energy accounting: gas gains q+mdot*h_l (T_I in reference, T_l in coarse), liquid loses q (mass loss ignored in liquid energy); drift dE = d(U_l+E_g) - int(mdot h_l)dt - int(Dirichlet energy flux)dt;
+   mass drift dM = d(M_v) - m - int(Dirichlet vapour flux)dt. Scales: Escale=max(|int mdot h_l|,|int Qb|,|d(U_l+E_g)|), Mscale=max(m,|dM_v|,|int Vb|), E0=rho_l c_l H_l T0.
+ - Jacobian: own grouped forward-difference on the sparsity pattern (scipy's built-in FD overflowed on the all-zero accumulator columns); BDF rtol 1e-8, atol per variable.
+ - outputs: 60 log-spaced times 1e-4..40 s plus t=0 and t=0.1,1,10 s exactly. <T_l> is length-weighted (coarse: interfacial liquid part weighted alpha*dx).
+ - H_l,H_g for coarse: Nl=round(1mm/dx-alpha), Ng=round(2mm/dx-(1-alpha)), H_l=(Nl+alpha)dx, H_g=(Ng+1-alpha)dx.
+ - t_end=40 s is NOT steady for case A (tau ~ 100 s); check 3 uses an extended reference run to 3000 s.
+
+ACCEPTANCE
+1. FULL = explicit elimination (4x4 linear solve), 100 random states: max rel diff q,mdot = 5.14e-15 (tol 1e-12): PASS
+2. Entropy production of FULL >=0 at the same states: entropy production min over 100 states: 1.046e-01, negatives: 0, min S/(sum|terms|): 1.547e-01: PASS
+3. Steady state, case A sigma=1, H_l=1mm,H_g=2mm, extended to t=3000 s: analytic steady: T_I=285.72540325 K  mdot=7.51381636e-05 kg/m2/s
+     N=2000 tend=3000: <Tl>=285.72540325  diff=2.710e-09 K  dTl/dt=-1.50e-11 K/s  mdot_num=7.51381636e-05 (rel 4.29e-10)  Tl(40s)=295.396171  wall 82.6s
+     N=1000 tend=3000: <Tl>=285.72540325  diff=5.301e-09 K  dTl/dt=-4.87e-12 K/s  mdot_num=7.51381636e-05 (rel 4.74e-10)  Tl(40s)=295.396171  wall 0.8s
+     N=500 tend=3000: <Tl>=285.72540326  diff=1.770e-08 K  dTl/dt=-2.85e-11 K/s  mdot_num=7.51381637e-05 (rel 2.24e-09)  Tl(40s)=295.396171  wall 0.4s
+   |diff| on finest mesh (N=2000) = 2.71e-09 K (tol 1e-4): PASS
+4. Conservation drift (all 144 matrix runs + mesh + steady runs): max dE/E0 1.13e-11 (E0 = rho_l c_l H_l T0 = initial energy scale; tol 1e-7): PASS; max dM/Mscale 1.26e-15: PASS
+   stricter scale (largest energy actually exchanged in the run): max dE/Escale 7.84e-07 (worst: reference case B, N=2000, BDF/Newton error; all coarse runs: max 7.69e-11)
+5. Reference mesh convergence, m(10 s) change N=1000->2000 per mm: max over 4 cases 9.57e-09 rel (tol 1e-3): PASS
+
+REFERENCE MESH STUDY (geometry H_l=1 mm, H_g=2 mm; N, 2N, 4N = 500,1000,2000 per mm; order from the three finest; extra coarser trio 125,250,500)
+MESH case A sigma 1 m(0.1s): N125 3.870393039e-05 N250 3.870411770e-05 N500 3.870416520e-05 N1000 3.870417740e-05 N2000 3.870418064e-05 | rel change 1000->2000 8.37e-08 | order(500,1000,2000) 1.91 est.err finest 3.03e-08 | order(125,250,500) 1.98 est.err N500 4.17e-07
+MESH case A sigma 1 m(10s): N125 2.393383528e-03 N250 2.393384882e-03 N500 2.393385226e-03 N1000 2.393385315e-03 N2000 2.393385338e-03 | rel change 1000->2000 9.57e-09 | order(500,1000,2000) 1.96 est.err finest 3.29e-09 | order(125,250,500) 1.97 est.err N500 4.91e-08
+MESH case A sigma 1 Tl(40s): N125 2.953961738e+02 N250 2.953961714e+02 N500 2.953961709e+02 N1000 2.953961707e+02 N2000 2.953961707e+02 | rel change 1000->2000 1.02e-10 | order(500,1000,2000) 2.66 est.err finest 1.90e-11 | order(125,250,500) 2.10 est.err N500 5.66e-10
+MESH case A sigma 1 m(40s): N125 8.432244145e-03 N250 8.432247308e-03 N500 8.432248082e-03 N1000 8.432248394e-03 N2000 8.432248440e-03 | rel change 1000->2000 5.50e-09 | order(500,1000,2000) 2.75 est.err finest 9.61e-10 | order(125,250,500) 2.03 est.err N500 2.98e-08
+MESH case B sigma 1 m(0.1s): N125 3.918382626e-05 N250 3.918386423e-05 N500 3.918387368e-05 N1000 3.918387603e-05 N2000 3.918387653e-05 | rel change 1000->2000 1.27e-08 | order(500,1000,2000) 2.24 est.err finest 3.42e-09 | order(125,250,500) 2.01 est.err N500 8.00e-08
+MESH case B sigma 1 m(10s): N125 2.568635501e-03 N250 2.568635514e-03 N500 2.568635517e-03 N1000 2.568635518e-03 N2000 2.568635518e-03 | rel change 1000->2000 3.89e-11 | order(500,1000,2000) 2.00 est.err finest 1.30e-11 | order(125,250,500) 2.28 est.err N500 2.83e-10
+MESH case B sigma 1 Tl(40s): N125 3.000033847e+02 N250 3.000033841e+02 N500 3.000033840e+02 N1000 3.000033839e+02 N2000 3.000033839e+02 | rel change 1000->2000 3.33e-11 | order(500,1000,2000) 2.00 est.err finest 1.11e-11 | order(125,250,500) 1.97 est.err N500 1.59e-10
+MESH case B sigma 1 m(40s): N125 1.023398087e-02 N250 1.023398066e-02 N500 1.023398061e-02 N1000 1.023398060e-02 N2000 1.023398060e-02 | rel change 1000->2000 1.95e-10 | order(500,1000,2000) 2.91 est.err finest 3.01e-11 | order(125,250,500) 1.99 est.err N500 1.72e-09
+MESH case C sigma 1 m(0.1s): N125 -3.892133820e-05 N250 -3.892150904e-05 N500 -3.892155112e-05 N1000 -3.892156135e-05 N2000 -3.892156374e-05 | rel change 1000->2000 6.16e-08 | order(500,1000,2000) 2.09 est.err finest 1.89e-08 | order(125,250,500) 2.02 est.err N500 3.53e-07
+MESH case C sigma 1 m(10s): N125 -2.412858813e-03 N250 -2.412860138e-03 N500 -2.412860463e-03 N1000 -2.412860541e-03 N2000 -2.412860559e-03 | rel change 1000->2000 7.67e-09 | order(500,1000,2000) 2.07 est.err finest 2.40e-09 | order(125,250,500) 2.03 est.err N500 4.37e-08
+MESH case C sigma 1 Tl(40s): N125 2.968969107e+02 N250 2.968969146e+02 N500 2.968969152e+02 N1000 2.968969154e+02 N2000 2.968969155e+02 | rel change 1000->2000 3.37e-10 | order(500,1000,2000) 1.43 est.err finest 1.98e-10 | order(125,250,500) 2.63 est.err N500 4.01e-10
+MESH case C sigma 1 m(40s): N125 -8.270360608e-03 N250 -8.270364813e-03 N500 -8.270365208e-03 N1000 -8.270365473e-03 N2000 -8.270365568e-03 | rel change 1000->2000 1.15e-08 | order(500,1000,2000) 1.47 est.err finest 6.52e-09 | order(125,250,500) 3.41 est.err N500 4.94e-09
+MESH case A sigma 0.04 m(0.1s): N125 3.859954292e-05 N250 3.859972967e-05 N500 3.859977677e-05 N1000 3.859978867e-05 N2000 3.859979167e-05 | rel change 1000->2000 7.77e-08 | order(500,1000,2000) 1.99 est.err finest 2.62e-08 | order(125,250,500) 1.99 est.err N500 4.12e-07
+MESH case A sigma 0.04 m(10s): N125 2.388850454e-03 N250 2.388851799e-03 N500 2.388852138e-03 N1000 2.388852224e-03 N2000 2.388852246e-03 | rel change 1000->2000 9.04e-09 | order(500,1000,2000) 1.99 est.err finest 3.04e-09 | order(125,250,500) 1.99 est.err N500 4.79e-08
+MESH case A sigma 0.04 Tl(40s): N125 2.954039042e+02 N250 2.954039018e+02 N500 2.954039012e+02 N1000 2.954039011e+02 N2000 2.954039010e+02 | rel change 1000->2000 3.05e-10 | order(500,1000,2000) 0.29 est.err finest 1.37e-09 | order(125,250,500) 1.84 est.err N500 8.62e-10
+MESH case A sigma 0.04 m(40s): N125 8.418066715e-03 N250 8.418069863e-03 N500 8.418070772e-03 N1000 8.418070925e-03 N2000 8.418071060e-03 | rel change 1000->2000 1.61e-08 | order(500,1000,2000) 0.17 est.err finest 1.29e-07 | order(125,250,500) 1.79 est.err N500 4.39e-08
+
+======================================================================================================================================================
+CASE A sigma=1   (dx in mm; errors: dT = max_t|<T_l>-ref| [K]; m rel err at t=0.1,1,10,40 s; dTend = <T_l>(40 s)-ref [K]; F=FULL, D=DIAG)
+dx    alpha | dT  F / D             | m rel err F: 0.1 1 10 40                        | m rel err D: 0.1 1 10 40                        | dTend F / D          
+0.5   0.25  | 1.188e-02 1.052e+00 | 7.42e-03 4.11e-03 2.44e-03 1.91e-03 | 2.59e-01 2.15e-01 1.92e-01 1.53e-01 | +1.19e-02 +1.05e+00
+0.5   0.5   | 7.620e-03 5.464e-01 | 9.14e-03 2.99e-03 1.81e-03 1.53e-03 | 1.90e-01 1.45e-01 1.28e-01 1.06e-01 | +7.62e-03 +5.46e-01
+0.5   0.75  | 1.344e-02 4.109e-01 | 1.39e-02 4.24e-03 2.42e-03 1.82e-03 | 1.20e-01 8.75e-02 7.47e-02 5.49e-02 | +1.34e-02 +4.11e-01
+0.25  0.25  | 4.430e-03 5.878e-01 | 3.52e-03 1.44e-03 7.71e-04 7.49e-04 | 1.59e-01 1.27e-01 1.12e-01 8.56e-02 | +4.43e-03 +5.88e-01
+0.25  0.5   | 3.295e-03 3.465e-01 | 2.85e-03 1.17e-03 6.28e-04 5.84e-04 | 1.11e-01 8.52e-02 7.44e-02 5.84e-02 | +3.29e-03 +3.46e-01
+0.25  0.75  | 4.140e-03 2.132e-01 | 3.97e-03 1.30e-03 6.95e-04 5.61e-04 | 6.38e-02 4.75e-02 4.05e-02 2.98e-02 | +4.14e-03 +2.13e-01
+0.1   0.25  | 1.299e-03 2.530e-01 | 8.45e-04 2.81e-04 1.74e-04 2.33e-04 | 7.33e-02 5.70e-02 4.93e-02 3.69e-02 | +1.30e-03 +2.53e-01
+0.1   0.5   | 1.020e-03 1.607e-01 | 7.45e-04 2.51e-04 1.43e-04 1.70e-04 | 5.00e-02 3.81e-02 3.29e-02 2.48e-02 | +1.02e-03 +1.61e-01
+0.1   0.75  | 9.668e-04 8.743e-02 | 7.87e-04 2.53e-04 1.30e-04 1.24e-04 | 2.66e-02 2.00e-02 1.71e-02 1.25e-02 | +9.67e-04 +8.74e-02
+0.05  0.25  | 5.607e-04 1.298e-01 | 2.35e-04 7.93e-05 6.20e-05 1.04e-04 | 3.86e-02 2.97e-02 2.56e-02 1.89e-02 | +5.61e-04 +1.30e-01
+0.05  0.5   | 4.390e-04 8.451e-02 | 2.18e-04 7.20e-05 4.86e-05 7.23e-05 | 2.61e-02 1.98e-02 1.70e-02 1.27e-02 | +4.39e-04 +8.45e-02
+0.05  0.75  | 3.639e-04 4.411e-02 | 2.21e-04 6.90e-05 3.81e-05 4.44e-05 | 1.35e-02 1.02e-02 8.68e-03 6.35e-03 | +3.64e-04 +4.41e-02
+Observed order in dx (least-squares slope over the 4 dx / slope between dx=0.1 and 0.05), per alpha:
+   alpha 0.25 dT          F: 1.33 / 1.21   D: 0.91 / 0.96
+   alpha 0.25 m-err(10s)  F: 1.60 / 1.49   D: 0.88 / 0.95
+   alpha 0.50 dT          F: 1.24 / 1.22   D: 0.81 / 0.93
+   alpha 0.50 m-err(10s)  F: 1.58 / 1.56   D: 0.88 / 0.95
+   alpha 0.75 dT          F: 1.57 / 1.41   D: 0.97 / 0.99
+   alpha 0.75 m-err(10s)  F: 1.81 / 1.77   D: 0.94 / 0.97
+
+======================================================================================================================================================
+CASE B sigma=1   (dx in mm; errors: dT = max_t|<T_l>-ref| [K]; m rel err at t=0.1,1,10,40 s; dTend = <T_l>(40 s)-ref [K]; F=FULL, D=DIAG)
+dx    alpha | dT  F / D             | m rel err F: 0.1 1 10 40                        | m rel err D: 0.1 1 10 40                        | dTend F / D          
+0.5   0.25  | 6.396e-03 3.655e-01 | 1.65e-02 1.33e-03 7.88e-04 7.98e-04 | 6.14e-02 3.27e-02 3.12e-02 3.75e-02 | +6.40e-03 +3.65e-01
+0.5   0.5   | 1.855e-02 1.735e-01 | 7.39e-04 4.32e-03 4.75e-03 4.32e-03 | 2.91e-02 1.28e-02 1.18e-02 1.52e-02 | +1.85e-02 +1.74e-01
+0.5   0.75  | 2.070e-02 1.364e-01 | 7.27e-03 4.54e-03 3.92e-03 3.34e-03 | 8.47e-03 4.04e-03 4.62e-03 7.75e-03 | +2.07e-02 +1.36e-01
+0.25  0.25  | 2.374e-02 1.987e-01 | 4.63e-04 4.37e-03 4.69e-03 4.11e-03 | 2.24e-02 9.94e-03 9.83e-03 1.40e-02 | +2.37e-02 +1.99e-01
+0.25  0.5   | 1.710e-02 1.116e-01 | 3.43e-03 3.97e-03 3.89e-03 3.45e-03 | 1.20e-02 4.55e-03 4.48e-03 6.96e-03 | +1.71e-02 +1.12e-01
+0.25  0.75  | 1.238e-02 7.031e-02 | 3.79e-03 2.69e-03 2.40e-03 2.06e-03 | 4.17e-03 1.52e-03 1.81e-03 3.51e-03 | +1.24e-02 +7.03e-02
+0.1   0.25  | 1.434e-02 8.419e-02 | 2.80e-03 2.97e-03 2.85e-03 2.48e-03 | 6.59e-03 2.29e-03 2.48e-03 4.46e-03 | +1.43e-02 +8.42e-02
+0.1   0.5   | 9.495e-03 5.237e-02 | 2.42e-03 2.14e-03 2.00e-03 1.74e-03 | 3.92e-03 1.21e-03 1.34e-03 2.60e-03 | +9.50e-03 +5.24e-02
+0.1   0.75  | 5.480e-03 2.877e-02 | 1.60e-03 1.20e-03 1.08e-03 9.31e-04 | 1.63e-03 4.66e-04 5.86e-04 1.31e-03 | +5.48e-03 +2.88e-02
+0.05  0.25  | 7.974e-03 4.296e-02 | 1.93e-03 1.70e-03 1.59e-03 1.38e-03 | 2.85e-03 8.48e-04 9.86e-04 2.04e-03 | +7.97e-03 +4.30e-02
+0.05  0.5   | 5.275e-03 2.766e-02 | 1.44e-03 1.17e-03 1.08e-03 9.38e-04 | 1.78e-03 4.88e-04 5.80e-04 1.27e-03 | +5.28e-03 +2.77e-02
+0.05  0.75  | 2.832e-03 1.450e-02 | 8.30e-04 6.21e-04 5.61e-04 4.84e-04 | 8.06e-04 2.07e-04 2.68e-04 6.35e-04 | +2.83e-03 +1.45e-02
+Observed order in dx (least-squares slope over the 4 dx / slope between dx=0.1 and 0.05), per alpha:
+   alpha 0.25 dT          F: -0.01 / 0.85   D: 0.93 / 0.97
+   alpha 0.25 m-err(10s)  F: -0.19 / 0.85   D: 1.50 / 1.33
+   alpha 0.50 dT          F: 0.56 / 0.85   D: 0.80 / 0.92
+   alpha 0.50 m-err(10s)  F: 0.66 / 0.89   D: 1.31 / 1.20
+   alpha 0.75 dT          F: 0.87 / 0.95   D: 0.97 / 0.99
+   alpha 0.75 m-err(10s)  F: 0.85 / 0.95   D: 1.24 / 1.13
+
+======================================================================================================================================================
+CASE C sigma=1   (dx in mm; errors: dT = max_t|<T_l>-ref| [K]; m rel err at t=0.1,1,10,40 s; dTend = <T_l>(40 s)-ref [K]; F=FULL, D=DIAG)
+dx    alpha | dT  F / D             | m rel err F: 0.1 1 10 40                        | m rel err D: 0.1 1 10 40                        | dTend F / D          
+0.5   0.25  | 2.392e-02 1.381e+00 | 1.33e-02 7.92e-03 7.69e-03 6.68e-03 | 3.43e-01 2.67e-01 2.55e-01 2.43e-01 | +2.39e-02 -1.38e+00
+0.5   0.5   | 6.795e-03 6.782e-01 | 9.48e-04 2.50e-03 2.78e-03 2.58e-03 | 2.31e-01 1.63e-01 1.52e-01 1.48e-01 | +6.80e-03 -6.78e-01
+0.5   0.75  | 5.734e-03 5.145e-01 | 9.60e-03 1.73e-03 4.46e-04 3.63e-04 | 1.31e-01 9.09e-02 8.48e-02 8.02e-02 | -5.73e-03 -5.15e-01
+0.25  0.25  | 1.115e-02 7.447e-01 | 4.09e-03 2.94e-03 3.03e-03 2.79e-03 | 1.85e-01 1.40e-01 1.33e-01 1.27e-01 | +1.12e-02 -7.45e-01
+0.25  0.5   | 4.840e-03 4.236e-01 | 1.19e-03 1.19e-03 1.42e-03 1.37e-03 | 1.21e-01 8.83e-02 8.31e-02 8.03e-02 | +4.84e-03 -4.24e-01
+0.25  0.75  | 5.617e-04 2.612e-01 | 2.20e-03 2.06e-04 2.32e-04 2.57e-04 | 6.49e-02 4.68e-02 4.40e-02 4.19e-02 | +5.62e-04 -2.61e-01
+0.1   0.25  | 4.448e-03 3.111e-01 | 1.36e-03 1.06e-03 1.06e-03 1.02e-03 | 7.58e-02 5.69e-02 5.41e-02 5.18e-02 | +4.45e-03 -3.11e-01
+0.1   0.5   | 2.552e-03 1.943e-01 | 5.47e-04 5.58e-04 6.03e-04 5.92e-04 | 4.99e-02 3.70e-02 3.51e-02 3.38e-02 | +2.55e-03 -1.94e-01
+0.1   0.75  | 1.133e-03 1.056e-01 | 1.97e-04 1.34e-04 2.23e-04 2.24e-04 | 2.56e-02 1.89e-02 1.80e-02 1.72e-02 | +1.13e-03 -1.06e-01
+0.05  0.25  | 2.238e-03 1.577e-01 | 6.89e-04 5.18e-04 5.06e-04 4.96e-04 | 3.78e-02 2.85e-02 2.72e-02 2.61e-02 | +2.24e-03 -1.58e-01
+0.05  0.5   | 1.413e-03 1.017e-01 | 3.51e-04 3.05e-04 3.11e-04 3.07e-04 | 2.50e-02 1.88e-02 1.79e-02 1.72e-02 | +1.41e-03 -1.02e-01
+0.05  0.75  | 7.236e-04 5.298e-02 | 4.62e-05 1.14e-04 1.35e-04 1.33e-04 | 1.26e-02 9.49e-03 9.04e-03 8.67e-03 | +7.24e-04 -5.30e-02
+Observed order in dx (least-squares slope over the 4 dx / slope between dx=0.1 and 0.05), per alpha:
+   alpha 0.25 dT          F: 1.03 / 0.99   D: 0.94 / 0.98
+   alpha 0.25 m-err(10s)  F: 1.18 / 1.06   D: 0.97 / 0.99
+   alpha 0.50 dT          F: 0.68 / 0.85   D: 0.83 / 0.93
+   alpha 0.50 m-err(10s)  F: 0.95 / 0.96   D: 0.93 / 0.97
+   alpha 0.75 dT          F: 0.67 / 0.65   D: 0.99 / 0.99
+   alpha 0.75 m-err(10s)  F: 0.45 / 0.72   D: 0.97 / 0.99
+
+======================================================================================================================================================
+CASE A sigma=0.04   (dx in mm; errors: dT = max_t|<T_l>-ref| [K]; m rel err at t=0.1,1,10,40 s; dTend = <T_l>(40 s)-ref [K]; F=FULL, D=DIAG)
+dx    alpha | dT  F / D             | m rel err F: 0.1 1 10 40                        | m rel err D: 0.1 1 10 40                        | dTend F / D          
+0.5   0.25  | 1.179e-02 1.049e+00 | 7.40e-03 4.10e-03 2.42e-03 1.90e-03 | 2.58e-01 2.14e-01 1.92e-01 1.52e-01 | +1.18e-02 +1.05e+00
+0.5   0.5   | 7.581e-03 5.451e-01 | 9.14e-03 2.98e-03 1.80e-03 1.53e-03 | 1.90e-01 1.44e-01 1.28e-01 1.05e-01 | +7.58e-03 +5.45e-01
+0.5   0.75  | 1.339e-02 4.100e-01 | 1.38e-02 4.23e-03 2.41e-03 1.81e-03 | 1.20e-01 8.74e-02 7.46e-02 5.49e-02 | +1.34e-02 +4.10e-01
+0.25  0.25  | 4.386e-03 5.863e-01 | 3.51e-03 1.44e-03 7.67e-04 7.41e-04 | 1.59e-01 1.27e-01 1.11e-01 8.55e-02 | +4.39e-03 +5.86e-01
+0.25  0.5   | 3.272e-03 3.456e-01 | 2.85e-03 1.16e-03 6.26e-04 5.80e-04 | 1.11e-01 8.50e-02 7.43e-02 5.83e-02 | +3.27e-03 +3.46e-01
+0.25  0.75  | 4.118e-03 2.126e-01 | 3.97e-03 1.30e-03 6.93e-04 5.58e-04 | 6.37e-02 4.74e-02 4.05e-02 2.97e-02 | +4.12e-03 +2.13e-01
+0.1   0.25  | 1.283e-03 2.524e-01 | 8.44e-04 2.80e-04 1.72e-04 2.30e-04 | 7.32e-02 5.69e-02 4.92e-02 3.68e-02 | +1.28e-03 +2.52e-01
+0.1   0.5   | 1.010e-03 1.603e-01 | 7.44e-04 2.50e-04 1.42e-04 1.68e-04 | 4.99e-02 3.80e-02 3.28e-02 2.48e-02 | +1.01e-03 +1.60e-01
+0.1   0.75  | 9.599e-04 8.720e-02 | 7.86e-04 2.52e-04 1.29e-04 1.23e-04 | 2.66e-02 2.00e-02 1.70e-02 1.25e-02 | +9.60e-04 +8.72e-02
+0.05  0.25  | 5.527e-04 1.295e-01 | 2.35e-04 7.90e-05 6.14e-05 1.03e-04 | 3.85e-02 2.96e-02 2.55e-02 1.89e-02 | +5.53e-04 +1.29e-01
+0.05  0.5   | 4.338e-04 8.429e-02 | 2.17e-04 7.18e-05 4.82e-05 7.14e-05 | 2.60e-02 1.98e-02 1.70e-02 1.26e-02 | +4.34e-04 +8.43e-02
+0.05  0.75  | 3.608e-04 4.399e-02 | 2.21e-04 6.89e-05 3.79e-05 4.39e-05 | 1.35e-02 1.02e-02 8.67e-03 6.34e-03 | +3.61e-04 +4.40e-02
+Observed order in dx (least-squares slope over the 4 dx / slope between dx=0.1 and 0.05), per alpha:
+   alpha 0.25 dT          F: 1.33 / 1.21   D: 0.91 / 0.96
+   alpha 0.25 m-err(10s)  F: 1.60 / 1.49   D: 0.88 / 0.95
+   alpha 0.50 dT          F: 1.25 / 1.22   D: 0.81 / 0.93
+   alpha 0.50 m-err(10s)  F: 1.58 / 1.56   D: 0.88 / 0.95
+   alpha 0.75 dT          F: 1.57 / 1.41   D: 0.97 / 0.99
+   alpha 0.75 m-err(10s)  F: 1.81 / 1.77   D: 0.94 / 0.97
+

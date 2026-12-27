@@ -1,0 +1,425 @@
+% STATUS 2026-12-18: rewritten on Lee et al.: d_C=[-v_l,-e_l,-1], Fhat_C=mu_{l|g}-mu_v, C=diag(1/T_M,1/(T_lT_g),1/T_g); no theta, no mu_I.
+\section{Coupled finite-rate relaxation}\label{sec_coupled}
+% SOURCE: coupled_finite_rate.tex (P12)-(P14) as the sequential limits (moved from governing, B1), Secs. Entropy production, Relaxation equation of the forces, Solution with frozen coefficients, Properties, Instantaneous transfers as a limit. theta: user decision B2 (2026-12-15), coupled scheme kept, theta=1 stated as a closure.
+% STATUS: B2 draft
+This section solves the relaxation system \eqref{relax_sys}--\eqref{rate_law} with finite rates. The three transfers act
+together; none is split from the others and none is held at equilibrium unless its rate is infinite. Its entropy
+production is \eqref{dSdt}. This section derives the evolution equation of the forces, its solution with coefficients
+frozen over a step, its properties, the limits in which some transfers are instantaneous, and the frozen step for a
+dilute vapor.
+
+\subsection{Relaxation equation of the forces}\label{sec_force_ode}
+The forces are functions of $\bm{x}_l$, the gas state following from conservation. During the relaxation the transfer
+coordinates change at the rates \eqref{rate_law}. Dividing the rows \eqref{dFhat_rows} by $dt$ and substituting the rate laws \eqref{rate_law}
+gives the rate of change of each force,
+\begin{equation}\label{force_ode_rows}
+\begin{aligned}
+\frac{d\hat{F}_M}{dt}&=-\mathcal{K}_{MM}r_M\hat{F}_M-\mathcal{K}_{MT}r_T\hat{F}_T-\mathcal{K}_{MC}r_C\hat{F}_C,\\
+\frac{d\hat{F}_T}{dt}&=-\mathcal{K}_{TM}r_M\hat{F}_M-\mathcal{K}_{TT}r_T\hat{F}_T-\mathcal{K}_{TC}r_C\hat{F}_C,\\
+\frac{d\hat{F}_C}{dt}&=-\mathcal{K}_{CM}r_M\hat{F}_M-\mathcal{K}_{CT}r_T\hat{F}_T-\mathcal{K}_{CC}r_C\hat{F}_C,
+\end{aligned}
+\end{equation}
+or, in matrix form,
+\begin{equation}\label{force_ode}
+\frac{d\hat{\bm{F}}}{dt}=-\bm{\mathcal{K}}\,\dot{\tilde{\bm{x}}}_l=-\bm{\mathcal{K}}\bm{R}\hat{\bm{F}} .
+\end{equation}
+\eqref{force_ode_rows} is a system of three coupled ordinary differential equations for the three forces: through the
+off-diagonal entries of $\bm{\mathcal{K}}$, the rate of change of each force contains all three forces. The coefficients
+$\mathcal{K}_{ab}$ depend on the state, and so in general do the rates, so the system is nonlinear.
+$\bm{\mathcal{K}}$ is the full $3\times3$ stiffness matrix of Section~\ref{sec_newton_hat}, with the entries
+\eqref{J_cols}. For example, $\mathcal{K}_{MT}$ is the
+decrease of $p_l-p_g-p_j$ per unit heat given by the liquid at fixed volumes, so heat exchanged during the step changes
+the pressure difference that drives the volume transfer in the same step.
+
+\subsection{Solution with frozen coefficients}\label{sec_frozen}
+\emph{Freezing.} Following Pelanti~\cite{Pelanti2022}, who freezes the coefficients of her relaxation equations over a step,
+the rates $\bm{R}$, the stiffness $\bm{\mathcal{K}}$ and the directions $\bm{D}$, through $p_I$, $v_l$ and $e_l$, are
+frozen at the start state $0$ of the relaxation step. This is the approximation of the step; all nine entries of
+$\bm{\mathcal{K}}$ are kept. \eqref{force_ode} becomes the linear system with constant coefficients
+\begin{equation}\label{frozen_ivp}
+\frac{d\hat{\bm{F}}}{dt}=-\bm{\mathcal{K}}\bm{R}\hat{\bm{F}},\qquad \hat{\bm{F}}(0)=\hat{\bm{F}}^0,
+\end{equation}
+which the rest of this subsection solves exactly.
+
+\emph{Matrix exponential.} For the constant $3\times3$ matrix $\bm{\mathcal{K}}\bm{R}$, the matrix exponential is the
+$3\times3$ matrix defined by the power series
+\begin{equation}\label{mat_exp}
+e^{-\bm{\mathcal{K}}\bm{R}t}\equiv\sum_{k\ge0}\frac{(-\bm{\mathcal{K}}\bm{R})^k\,t^k}{k!}
+=\bm{I}-\bm{\mathcal{K}}\bm{R}\,t+\frac{1}{2}(\bm{\mathcal{K}}\bm{R})^2t^2-\cdots,
+\end{equation}
+where $(\bm{\mathcal{K}}\bm{R})^k$ is the $k$-fold matrix product. It is not the exponential of each entry: already the
+second-order term has the entries $[(\bm{\mathcal{K}}\bm{R})^2]_{ab}=\sum_c\mathcal{K}_{ac}r_c\mathcal{K}_{cb}r_b$,
+which contain the off-diagonal entries of $\bm{\mathcal{K}}$. In any matrix norm,
+$\lVert(\bm{\mathcal{K}}\bm{R})^kt^k/k!\rVert\le(\lVert\bm{\mathcal{K}}\bm{R}\rVert\,|t|)^k/k!$, so the series converges
+absolutely for every $t$, and the series of its term-by-term derivatives converges uniformly on bounded intervals of $t$.
+Differentiating term by term,
+\begin{equation}\label{mat_exp_deriv}
+\frac{d}{dt}e^{-\bm{\mathcal{K}}\bm{R}t}=\sum_{k\ge1}\frac{(-\bm{\mathcal{K}}\bm{R})^k\,t^{k-1}}{(k-1)!}
+=-\bm{\mathcal{K}}\bm{R}\,e^{-\bm{\mathcal{K}}\bm{R}t},\qquad e^{-\bm{\mathcal{K}}\bm{R}\cdot0}=\bm{I}.
+\end{equation}
+
+\emph{Solution.} By \eqref{mat_exp_deriv},
+\begin{equation}\label{F_exp}
+\hat{\bm{F}}(t)=e^{-\bm{\mathcal{K}}\bm{R}t}\,\hat{\bm{F}}^0
+\end{equation}
+satisfies the differential equation and the initial condition of \eqref{frozen_ivp}. It is the only solution. Let
+$\hat{\bm{F}}(t)$ be any solution of \eqref{frozen_ivp}. $\bm{\mathcal{K}}\bm{R}$ commutes with each of its powers, hence
+with $e^{\bm{\mathcal{K}}\bm{R}t}$, and by \eqref{mat_exp_deriv} with $t\to-t$ and the product rule,
+$d(e^{\bm{\mathcal{K}}\bm{R}t}\hat{\bm{F}})/dt=e^{\bm{\mathcal{K}}\bm{R}t}\bm{\mathcal{K}}\bm{R}\hat{\bm{F}}-e^{\bm{\mathcal{K}}\bm{R}t}\bm{\mathcal{K}}\bm{R}\hat{\bm{F}}=0$,
+so $e^{\bm{\mathcal{K}}\bm{R}t}\hat{\bm{F}}(t)=\hat{\bm{F}}^0$. The two series are power series of the same matrix, so
+their Cauchy product is formed as for scalars and gives $e^{\bm{\mathcal{K}}\bm{R}t}e^{-\bm{\mathcal{K}}\bm{R}t}=\bm{I}$;
+multiplying by $e^{-\bm{\mathcal{K}}\bm{R}t}$ gives \eqref{F_exp}. \eqref{F_exp} is therefore the exact solution of the
+coupled system \eqref{frozen_ivp}, with every entry of $\bm{\mathcal{K}}$ retained.
+
+\emph{Modal form.} Let $\bm{\mathcal{K}}\bm{R}$ have three linearly independent eigenvectors $\bm{u}_i$ with eigenvalues
+$\omega_i$, $\bm{\mathcal{K}}\bm{R}\,\bm{u}_i=\omega_i\bm{u}_i$, $i=1,2,3$; Section~\ref{sec_props} shows that this holds
+near equilibrium, with $\omega_i$ real and positive. With $\bm{U}\equiv[\bm{u}_1,\bm{u}_2,\bm{u}_3]$ and
+$\bm{\Omega}\equiv\mathrm{diag}(\omega_1,\omega_2,\omega_3)$, $\bm{\mathcal{K}}\bm{R}\,\bm{U}=\bm{U}\bm{\Omega}$, i.e.\
+$\bm{\mathcal{K}}\bm{R}=\bm{U}\bm{\Omega}\bm{U}^{-1}$. The modal amplitudes
+$\bm{\psi}\equiv\bm{U}^{-1}\hat{\bm{F}}=[\psi_1,\psi_2,\psi_3]^T$ obey, by \eqref{frozen_ivp},
+\begin{equation}\label{modal_ode}
+\frac{d\bm{\psi}}{dt}=-\bm{U}^{-1}\bm{\mathcal{K}}\bm{R}\,\bm{U}\bm{\psi}=-\bm{\Omega}\bm{\psi},\qquad\text{i.e.}\qquad
+\frac{d\psi_i}{dt}=-\omega_i\psi_i,\quad i=1,2,3:
+\end{equation}
+three uncoupled scalar equations. The change of variables removes the coupling; no entry of $\bm{\mathcal{K}}$ is dropped.
+With $\psi_i(t)=\psi_i^0e^{-\omega_it}$, returning to the forces,
+\begin{equation}\label{F_modal}
+\begin{gathered}
+\hat{\bm{F}}(t)=\bm{U}\bm{\psi}(t)=\sum_{i=1}^{3}\psi_i^0\,e^{-\omega_it}\,\bm{u}_i=\bm{U}e^{-\bm{\Omega}t}\bm{U}^{-1}\hat{\bm{F}}^0,\\
+e^{-\bm{\Omega}t}=\mathrm{diag}(e^{-\omega_1t},e^{-\omega_2t},e^{-\omega_3t}).
+\end{gathered}
+\end{equation}
+Each force is a combination of the three modal decays, $\hat{F}_a(t)=\sum_iu_{a,i}\,\psi_i^0e^{-\omega_it}$ with $u_{a,i}$
+the component $a\in\{M,T,C\}$ of $\bm{u}_i$. Since $(\bm{\mathcal{K}}\bm{R})^k=\bm{U}\bm{\Omega}^k\bm{U}^{-1}$, the series
+\eqref{mat_exp} gives $e^{-\bm{\mathcal{K}}\bm{R}t}=\bm{U}e^{-\bm{\Omega}t}\bm{U}^{-1}$: \eqref{F_modal} is \eqref{F_exp}
+written in the eigenvectors. The off-diagonal entries of $\bm{\mathcal{K}}$ enter through $\omega_i$ and $\bm{u}_i$; only
+when $\bm{\mathcal{K}}$ is diagonal are the $\bm{u}_i$ the unit vectors and the $\omega_i$ the products
+$r_k\mathcal{K}_{kk}$ (diagonal case below). Away from equilibrium $\bm{\mathcal{K}}\bm{R}$ may have complex
+eigenvalues or fewer than three independent eigenvectors; \eqref{F_modal} then does not apply, while \eqref{F_exp}, with
+the series \eqref{mat_exp}, still holds.
+The transfers over a step $\Delta t$,
+$\delta\tilde{\bm{x}}_l=\int_0^{\Delta t}\dot{\tilde{\bm{x}}}_l\,dt=[\delta\tilde{V}_l,\delta\tilde{U}_l,\delta\tilde{m}_l]^T$, are
+\begin{equation}\label{transfers}
+\delta\tilde{\bm{x}}_l=\bm{R}\int_0^{\Delta t}e^{-\bm{\mathcal{K}}\bm{R}t}\,dt\;\hat{\bm{F}}^0
+=\Delta t\,\bm{R}\,\bm{W}\hat{\bm{F}}^0,\qquad
+\bm{W}\equiv\frac{1}{\Delta t}\int_0^{\Delta t}e^{-\bm{\mathcal{K}}\bm{R}t}\,dt,
+\end{equation}
+where the $3\times3$ matrix $\bm{W}$ is the average of $e^{-\bm{\mathcal{K}}\bm{R}t}$ over the step. Integrating each term of the
+series \eqref{mat_exp} with $\int_0^{\Delta t}t^k\,dt=\Delta t^{k+1}/(k+1)$ gives
+\begin{equation}\label{W_series}
+\bm{W}=\sum_{k\ge0}\frac{(-\bm{\mathcal{K}}\bm{R}\Delta t)^k}{(k+1)!}
+=\bm{I}-\frac{1}{2}\bm{\mathcal{K}}\bm{R}\Delta t+\frac{1}{6}(\bm{\mathcal{K}}\bm{R}\Delta t)^2-\cdots .
+\end{equation}
+If $\bm{\mathcal{K}}\bm{R}$ is invertible, the series sums to $\bm{W}=(\bm{\mathcal{K}}\bm{R}\Delta t)^{-1}(\bm{I}-e^{-\bm{\mathcal{K}}\bm{R}\Delta t})$,
+and \eqref{transfers} becomes $\delta\tilde{\bm{x}}_l=\bm{\mathcal{K}}^{-1}(\bm{I}-e^{-\bm{\mathcal{K}}\bm{R}\Delta t})\hat{\bm{F}}^0$, the matrix
+form of the scalar $(1-e^{-a\Delta t})/a$. The series \eqref{W_series} needs no inverse, so it also holds when a rate is
+zero and $\bm{\mathcal{K}}\bm{R}$ is singular; the row of $\bm{R}\bm{W}$ of that transfer is then zero, and so is the transfer.
+For a step short compared with the decay times, $\bm{W}\to\bm{I}$ and $\delta\tilde{\bm{x}}_l\to\Delta t\,\bm{R}\hat{\bm{F}}^0$, the
+explicit Euler transfer; for a step long compared with them (all decay rates positive), $e^{-\bm{\mathcal{K}}\bm{R}\Delta t}\to0$
+and $\delta\tilde{\bm{x}}_l\to\bm{\mathcal{K}}^{-1}\hat{\bm{F}}^0$, the Newton step \eqref{newton_hat}. The series defines $\bm{W}$;
+Section~\ref{sec_algorithm} gives how it is computed. The right-hand side $\bm{R}\hat{\bm{F}}$ of \eqref{rate_law} has the Jacobian
+$-\bm{R}\bm{\mathcal{K}}$ with respect to $\tilde{\bm{x}}_l$, and since $\bm{R}(\bm{\mathcal{K}}\bm{R})^k=(\bm{R}\bm{\mathcal{K}})^k\bm{R}$,
+$\bm{R}\bm{W}$ is the average of $e^{-\bm{R}\bm{\mathcal{K}}t}$ over the step times $\bm{R}$: \eqref{transfers} advances
+$\tilde{\bm{x}}_l$ with the exact solution of the equation linearized at the start state. This is the exponential
+Rosenbrock--Euler method~\cite[eq.~(2.47)]{Hochbruck2010},
+which is second order in $\Delta t$ when the Jacobian is exact~\cite[Thm.~2.22, p.~234]{Hochbruck2010}. Here
+$\bm{\mathcal{K}}$ is exact only with $p_I$, $v_l$ and $e_l$ held at their start values: it omits their variation along the
+step, a term proportional to $\hat{\bm{F}}$, so the order away from equilibrium is measured in Section~\ref{sec_verification}.
+\emph{Expanded form.} \eqref{F_exp} and \eqref{transfers} are written below in components for each set of active
+transfers of Section~\ref{sec_alg_sets}: $M$, then $M$ and $T$, then $M$, $T$ and $C$. Let $\mathcal{A}$ be the active set. The
+transfers that are off have zero rate, so their columns of $\bm{\mathcal{K}}\bm{R}$ vanish, their transfers are zero, and by
+\eqref{frozen_ivp} the active forces obey the closed system
+\begin{equation}\label{frozen_ivp_A}
+\frac{d\hat{\bm{F}}_{\mathcal{A}}}{dt}=-\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}\bm{R}_{\mathcal{A}}\hat{\bm{F}}_{\mathcal{A}},\qquad
+\hat{\bm{F}}_{\mathcal{A}}(0)=\hat{\bm{F}}_{\mathcal{A}}^0,
+\end{equation}
+with $\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}$ the block of $\bm{\mathcal{K}}$ on the rows and columns of $\mathcal{A}$ and
+$\bm{R}_{\mathcal{A}}$ the diagonal of the active rates. Its solution is \eqref{F_exp} and \eqref{transfers} with
+$\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}\bm{R}_{\mathcal{A}}$ in place of $\bm{\mathcal{K}}\bm{R}$. The forces of the transfers that
+are off still change, through the active transfers: by \eqref{force_ode_rows} with their rates zero,
+$d\hat{F}_a/dt=-\sum_{b\in\mathcal{A}}\mathcal{K}_{ab}\,d\tilde{x}_{l,b}/dt$ for $a\notin\mathcal{A}$, so that, with the frozen
+coefficients,
+\begin{equation}\label{F_off}
+\hat{F}_a(\Delta t)=\hat{F}_a^0-\sum_{b\in\mathcal{A}}\mathcal{K}_{ab}\,\delta\tilde{x}_{l,b},\qquad a\notin\mathcal{A},
+\end{equation}
+In each case the cell is updated by \eqref{relax_sys} and \eqref{vec_sys} integrated with $p_I$, $v_l$ and $e_l$ frozen at the start state,
+with the transfers that are off set to zero.
+
+\paragraph{M relaxation} With $\mathcal{A}=\{M\}$, $\bm{\mathcal{K}}\bm{R}$ has the double eigenvalue zero and the projectors
+\eqref{proj} of the MTC relaxation below do not apply; \eqref{frozen_ivp_A} is the scalar equation
+$d\hat{F}_M/dt=-\omega_M\hat{F}_M$, $\omega_M\equiv\mathcal{K}_{MM}r_M$, with the solution and transfers
+\begin{equation}\label{sol_M}
+\begin{gathered}
+\hat{F}_M(\Delta t)=\hat{F}_M^0\,e^{-\omega_M\Delta t},\\
+\delta\tilde{V}_l=r_M\,\frac{1-e^{-\omega_M\Delta t}}{\omega_M}\,\hat{F}_M^0=\frac{\hat{F}_M^0}{\mathcal{K}_{MM}}\bigl(1-e^{-\omega_M\Delta t}\bigr),
+\qquad\delta\tilde{U}_l=\delta\tilde{m}_l=0 .
+\end{gathered}
+\end{equation}
+By \eqref{F_off}, the other two forces at the end of the step are $\hat{F}_T(\Delta t)=\hat{F}_T^0-\mathcal{K}_{TM}\delta\tilde{V}_l$
+and $\hat{F}_C(\Delta t)=\hat{F}_C^0-\mathcal{K}_{CM}\delta\tilde{V}_l$. The cell is updated by
+\begin{equation}\label{update_M}
+\begin{aligned}
+V_l&\leftarrow V_l+\delta\tilde{V}_l, & U_l&\leftarrow U_l-p_I\,\delta\tilde{V}_l, & m_l&\leftarrow m_l,\\
+V_g&\leftarrow V_g-\delta\tilde{V}_l, & U_g&\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l, & m_v&\leftarrow m_v,
+\end{aligned}
+\end{equation}
+
+\paragraph{MT relaxation} With $\mathcal{A}=\{M,T\}$, the eigenvalues of $\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}\bm{R}_{\mathcal{A}}$
+are the roots of $\omega^2-\mathcal{J}_1^{MT}\omega+\mathcal{J}_2^{MT}=0$, whose coefficients are the trace and the determinant,
+\begin{equation}\label{invariants_MT}
+\mathcal{J}_1^{MT}=\mathcal{K}_{MM}r_M+\mathcal{K}_{TT}r_T,\qquad
+\mathcal{J}_2^{MT}=(\mathcal{K}_{MM}\mathcal{K}_{TT}-\mathcal{K}_{MT}\mathcal{K}_{TM})r_Mr_T,
+\end{equation}
+so that
+\begin{equation}\label{omega_MT}
+\begin{gathered}
+\omega_{1,2}=\frac{\mathcal{J}_1^{MT}}{2}\pm\sqrt{\frac{(\mathcal{J}_1^{MT})^2}{4}-\mathcal{J}_2^{MT}},\\
+\frac{(\mathcal{J}_1^{MT})^2}{4}-\mathcal{J}_2^{MT}=\frac{(\mathcal{K}_{MM}r_M-\mathcal{K}_{TT}r_T)^2}{4}+\mathcal{K}_{MT}\mathcal{K}_{TM}r_Mr_T .
+\end{gathered}
+\end{equation}
+For $\omega_1\neq\omega_2$, let $\bm{P}_i\equiv(\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}\bm{R}_{\mathcal{A}}-\omega_j\bm{I})/(\omega_i-\omega_j)$,
+$j\neq i$, the two-factor form of \eqref{proj}, with the entries
+\begin{equation}\label{proj_MT}
+(\bm{P}_i)_{ab}=\frac{\mathcal{K}_{ab}r_b-\omega_j\,\delta_{ab}}{\omega_i-\omega_j},\qquad j\neq i,\quad a,b\in\{M,T\},
+\end{equation}
+The forces and transfers at the end of the step are
+\begin{equation}\label{sol_MT}
+\begin{aligned}
+\hat{F}_a(\Delta t)&=\sum_{i=1}^{2}e^{-\omega_i\Delta t}\bigl[(\bm{P}_i)_{aM}\hat{F}_M^0+(\bm{P}_i)_{aT}\hat{F}_T^0\bigr],\qquad a\in\{M,T\},\\
+\delta\tilde{V}_l&=r_M\sum_{i=1}^{2}\frac{1-e^{-\omega_i\Delta t}}{\omega_i}\bigl[(\bm{P}_i)_{MM}\hat{F}_M^0+(\bm{P}_i)_{MT}\hat{F}_T^0\bigr],\\
+\delta\tilde{U}_l&=r_T\sum_{i=1}^{2}\frac{1-e^{-\omega_i\Delta t}}{\omega_i}\bigl[(\bm{P}_i)_{TM}\hat{F}_M^0+(\bm{P}_i)_{TT}\hat{F}_T^0\bigr],
+\qquad\delta\tilde{m}_l=0 .
+\end{aligned}
+\end{equation}
+With $r_T=0$, \eqref{sol_MT} reduces to \eqref{sol_M}. By \eqref{F_off}, the chemical force at the end of the step is
+$\hat{F}_C(\Delta t)=\hat{F}_C^0-\mathcal{K}_{CM}\delta\tilde{V}_l-\mathcal{K}_{CT}\delta\tilde{U}_l$. The cell is updated by
+\begin{equation}\label{update_MT}
+\begin{aligned}
+V_l&\leftarrow V_l+\delta\tilde{V}_l, & U_l&\leftarrow U_l-p_I\,\delta\tilde{V}_l-\delta\tilde{U}_l, & m_l&\leftarrow m_l,\\
+V_g&\leftarrow V_g-\delta\tilde{V}_l, & U_g&\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l+\delta\tilde{U}_l, & m_v&\leftarrow m_v .
+\end{aligned}
+\end{equation}
+
+\paragraph{MTC relaxation} With $\mathcal{A}=\{M,T,C\}$, the full system \eqref{frozen_ivp} is solved, here for distinct
+eigenvalues $\omega_1$, $\omega_2$, $\omega_3$ of $\bm{\mathcal{K}}\bm{R}$. The eigenvalues are the roots of the characteristic polynomial
+\begin{equation}\label{char_poly}
+\det(\omega\bm{I}-\bm{\mathcal{K}}\bm{R})=\omega^3-\mathcal{J}_1\omega^2+\mathcal{J}_2\omega-\mathcal{J}_3=0,
+\end{equation}
+whose coefficients, the invariants of $\bm{\mathcal{K}}\bm{R}$, are, with $(\bm{\mathcal{K}}\bm{R})_{ab}=\mathcal{K}_{ab}r_b$,
+\begin{equation}\label{invariants}
+\begin{aligned}
+\mathcal{J}_1&=\mathcal{K}_{MM}r_M+\mathcal{K}_{TT}r_T+\mathcal{K}_{CC}r_C,\\
+\mathcal{J}_2&=(\mathcal{K}_{MM}\mathcal{K}_{TT}-\mathcal{K}_{MT}\mathcal{K}_{TM})r_Mr_T
++(\mathcal{K}_{MM}\mathcal{K}_{CC}-\mathcal{K}_{MC}\mathcal{K}_{CM})r_Mr_C\\
+&\quad+(\mathcal{K}_{TT}\mathcal{K}_{CC}-\mathcal{K}_{TC}\mathcal{K}_{CT})r_Tr_C,\\
+\mathcal{J}_3&=\det(\bm{\mathcal{K}})\,r_Mr_Tr_C .
+\end{aligned}
+\end{equation}
+$\mathcal{J}_1$ is the trace, $\mathcal{J}_2$ the sum of the principal $2\times2$ minors and $\mathcal{J}_3$ the determinant of
+$\bm{\mathcal{K}}\bm{R}$. When the three roots are real, as near equilibrium (Section~\ref{sec_props}),
+$\mathcal{J}_1^2-3\mathcal{J}_2=\frac12\sum_{i<j}(\omega_i-\omega_j)^2>0$, and the trigonometric solution of the cubic gives
+\begin{equation}\label{omega_trig}
+\begin{aligned}
+\omega_i={}&\frac{\mathcal{J}_1}{3}+\frac{2}{3}\sqrt{\mathcal{J}_1^2-3\mathcal{J}_2}\\
+&\times\cos\!\left[\frac13\arccos\frac{2\mathcal{J}_1^3-9\mathcal{J}_1\mathcal{J}_2+27\mathcal{J}_3}{2(\mathcal{J}_1^2-3\mathcal{J}_2)^{3/2}}
+-\frac{2\pi(i-1)}{3}\right],\qquad i=1,2,3.
+\end{aligned}
+\end{equation}
+For distinct eigenvalues, let
+\begin{equation}\label{proj}
+\bm{P}_i\equiv\prod_{j\neq i}\frac{\bm{\mathcal{K}}\bm{R}-\omega_j\bm{I}}{\omega_i-\omega_j},\qquad i=1,2,3.
+\end{equation}
+By the Cayley--Hamilton theorem, $\prod_{j}(\bm{\mathcal{K}}\bm{R}-\omega_j\bm{I})=\bm{0}$, so
+$\bm{\mathcal{K}}\bm{R}\,\bm{P}_i=\omega_i\bm{P}_i$ and $(\bm{\mathcal{K}}\bm{R})^k\bm{P}_i=\omega_i^k\bm{P}_i$; and
+$\sum_i\bm{P}_i=\bm{I}$, since $\sum_i\prod_{j\neq i}(\omega-\omega_j)/(\omega_i-\omega_j)$ is the polynomial of degree two
+equal to $1$ at the three distinct $\omega_i$. Inserting $\bm{I}=\sum_i\bm{P}_i$ into the series \eqref{mat_exp} gives
+Sylvester's formula $e^{-\bm{\mathcal{K}}\bm{R}t}=\sum_ie^{-\omega_it}\bm{P}_i$; $\bm{P}_i=\bm{u}_i\bm{e}_i^T\bm{U}^{-1}$ is the
+projector on the mode $i$ of \eqref{F_modal}, with $\bm{e}_i$ the $i$-th unit vector. The two eigenvalues other than
+$\omega_i$ have, by \eqref{char_poly}, the sum $\mathcal{J}_1-\omega_i$ and the product
+$\mathcal{J}_2-\omega_i(\mathcal{J}_1-\omega_i)$, and $\prod_{j\neq i}(\omega_i-\omega_j)=3\omega_i^2-2\mathcal{J}_1\omega_i+\mathcal{J}_2$.
+Expanding the product in \eqref{proj}, the entries of $\bm{P}_i$ are
+\begin{equation}\label{proj_entries}
+\begin{aligned}
+(\bm{P}_i)_{ab}={}&\frac{1}{3\omega_i^2-2\mathcal{J}_1\omega_i+\mathcal{J}_2}\Bigl\{\sum_{c}\mathcal{K}_{ac}r_c\mathcal{K}_{cb}r_b\\
+&-(\mathcal{J}_1-\omega_i)\,\mathcal{K}_{ab}r_b+\bigl[\mathcal{J}_2-\omega_i(\mathcal{J}_1-\omega_i)\bigr]\delta_{ab}\Bigr\},
+\end{aligned}
+\end{equation}
+with $a,b,c\in\{M,T,C\}$ and $\delta_{ab}$ the Kronecker delta. The forces at the end of the step, by \eqref{F_exp}, are
+\begin{equation}\label{F_expanded}
+\hat{F}_a(\Delta t)=\sum_{i=1}^{3}e^{-\omega_i\Delta t}\bigl[(\bm{P}_i)_{aM}\hat{F}_M^0+(\bm{P}_i)_{aT}\hat{F}_T^0+(\bm{P}_i)_{aC}\hat{F}_C^0\bigr],
+\qquad a\in\{M,T,C\},
+\end{equation}
+and integrating $\bm{R}e^{-\bm{\mathcal{K}}\bm{R}t}\hat{\bm{F}}^0$ over the step, \eqref{transfers}, the transfers are
+\begin{equation}\label{transfers_expanded}
+\begin{aligned}
+\delta\tilde{V}_l&=r_M\sum_{i=1}^{3}\frac{1-e^{-\omega_i\Delta t}}{\omega_i}\bigl[(\bm{P}_i)_{MM}\hat{F}_M^0+(\bm{P}_i)_{MT}\hat{F}_T^0+(\bm{P}_i)_{MC}\hat{F}_C^0\bigr],\\
+\delta\tilde{U}_l&=r_T\sum_{i=1}^{3}\frac{1-e^{-\omega_i\Delta t}}{\omega_i}\bigl[(\bm{P}_i)_{TM}\hat{F}_M^0+(\bm{P}_i)_{TT}\hat{F}_T^0+(\bm{P}_i)_{TC}\hat{F}_C^0\bigr],\\
+\delta\tilde{m}_l&=r_C\sum_{i=1}^{3}\frac{1-e^{-\omega_i\Delta t}}{\omega_i}\bigl[(\bm{P}_i)_{CM}\hat{F}_M^0+(\bm{P}_i)_{CT}\hat{F}_T^0+(\bm{P}_i)_{CC}\hat{F}_C^0\bigr],
+\end{aligned}
+\end{equation}
+where $(1-e^{-\omega_i\Delta t})/\omega_i$ is replaced by its limit $\Delta t$ when $\omega_i=0$. The roots
+\eqref{invariants_MT} are those of \eqref{char_poly} with $r_C=0$, for which $\mathcal{J}_3=0$, and
+\eqref{transfers_expanded} then gives \eqref{sol_MT}. Every entry of $\bm{\mathcal{K}}$ enters
+\eqref{F_expanded} and \eqref{transfers_expanded}, through $\mathcal{J}_1$, $\mathcal{J}_2$, $\mathcal{J}_3$, the $\omega_i$ and
+the $\bm{P}_i$. \eqref{proj}--\eqref{transfers_expanded} hold also for complex $\omega_i$, which come in conjugate pairs and
+give real forces and transfers, while \eqref{omega_trig} assumes real roots. For a repeated eigenvalue the $\bm{P}_i$ are
+not defined; the matrix forms \eqref{F_exp} and \eqref{W_series} hold in every case. The cell is updated by
+\begin{equation}\label{update_frozen}
+\begin{aligned}
+V_l&\leftarrow V_l+\delta\tilde{V}_l-v_l\,\delta\tilde{m}_l, & V_g&\leftarrow V_g-\delta\tilde{V}_l+v_l\,\delta\tilde{m}_l,\\
+m_l&\leftarrow m_l-\delta\tilde{m}_l, & m_v&\leftarrow m_v+\delta\tilde{m}_l,\\
+U_l&\leftarrow U_l-p_I\,\delta\tilde{V}_l-\delta\tilde{U}_l-e_l\,\delta\tilde{m}_l, & U_g&\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l+\delta\tilde{U}_l\\
+&&&\quad+(e_l+p_jv_l)\,\delta\tilde{m}_l,
+\end{aligned}
+\end{equation}
+
+\emph{Properties of the updates.} \eqref{update_M}, \eqref{update_MT} and \eqref{update_frozen} conserve the total volume,
+$U_l+U_g+\sigma A$ and the total mass exactly, whatever the transfers. The forces at the end of the step are evaluated from the
+equations of state at the updated state; they differ from \eqref{F_exp} at second order in $\delta\tilde{\bm{x}}_l$. The
+interface pressure is evaluated at the start state, e.g.\ by \eqref{pI_imp}, where it lies between $p_g+p_j$ and $p_l$.
+\eqref{update_M} and \eqref{update_MT} do not involve $\bm{d}_C$, and the block
+$\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}$ holds the derivatives of $\hat{F}_M$ and $\hat{F}_T$ along $\bm{d}_M$ and $\bm{d}_T$ only, so
+the M and MT relaxations do not depend on the choice of $\bm{d}_C$. When a leading set is instantaneous, the finite
+transfers are computed by the same scalar and $2\times2$ forms with $\bm{\mathcal{S}}$, $\bm{R}_{\mathcal{F}}$ and
+$\hat{\bm{F}}_{\mathcal{F}}^{+}$ of \eqref{schur} in place of $\bm{\mathcal{K}}_{\mathcal{A}\mathcal{A}}$, $\bm{R}_{\mathcal{A}}$ and
+$\hat{\bm{F}}_{\mathcal{A}}^0$, and the indices of $\mathcal{F}$ in place of $M,T$: a scalar for $\mathcal{I}=\{M\}$,
+$\mathcal{F}=\{T\}$, and $2\times2$ for $\mathcal{I}=\{M\}$, $\mathcal{F}=\{T,C\}$ (Section~\ref{sec_inst_limit}).
+
+\emph{Diagonal case.} If $\bm{\mathcal{K}}$ is diagonal, \eqref{F_exp} and \eqref{transfers} separate into
+\begin{equation}
+\hat{F}_k(\Delta t)=\hat{F}_k^0\,e^{-r_k\mathcal{K}_{kk}\Delta t},\qquad
+\delta\tilde{x}_{l,k}=\frac{\hat{F}_k^0}{\mathcal{K}_{kk}}\bigl(1-e^{-r_k\mathcal{K}_{kk}\Delta t}\bigr),\qquad k\in\{M,T,C\},
+\end{equation}
+each force decaying with its own time $1/(r_k\mathcal{K}_{kk})$. Dropping the off-diagonal entries of
+$\bm{\mathcal{K}}$ is what a scheme that advances each finite transfer with the coordinates of the other finite transfers
+frozen does.
+
+\subsection{Properties of the frozen solution}\label{sec_props}
+\emph{Stiffness near equilibrium.} By \eqref{J_rel}, $\bm{\mathcal{K}}=\bm{C}^{-1}\tilde{\bm{K}}+\mathcal{O}(\lVert\hat{\bm{F}}\rVert)$,
+with $\tilde{\bm{K}}=\bm{D}^T\bm{K}\bm{D}$ symmetric positive definite (Section~\ref{sec_transfer_K}).
+
+\emph{Decay rates.} Let the rates be positive; a zero rate removes its transfer, and the argument below then applies to
+the principal block of the remaining transfers. With $\bm{\mathcal{K}}=\bm{C}^{-1}\tilde{\bm{K}}$ and diagonal $\bm{C}$ and
+$\bm{R}$, $\bm{\mathcal{K}}\bm{R}$ is similar to $\bm{R}\bm{C}^{-1}\tilde{\bm{K}}$ (by $\bm{R}$), which is similar to
+$(\bm{R}\bm{C}^{-1})^{1/2}\tilde{\bm{K}}(\bm{R}\bm{C}^{-1})^{1/2}$ (by $(\bm{R}\bm{C}^{-1})^{1/2}$), a symmetric positive definite
+matrix. The eigenvalues $\omega_i$ of $\bm{\mathcal{K}}\bm{R}$ are therefore real and positive and $\bm{\mathcal{K}}\bm{R}$ is
+diagonalizable: in the modal form \eqref{F_modal} each amplitude $\psi_i$ decays as a single exponential, without
+oscillation and without changing sign. The decay rates are these eigenvalues, not the diagonal products $r_k\mathcal{K}_{kk}$.
+
+\emph{Entropy.} With $\bm{C}$ frozen at the start state, let $S_{\mathrm{lin}}$ be the model entropy whose conjugate
+forces along the frozen solution are $\bm{C}\hat{\bm{F}}(t)$, with $\hat{\bm{F}}(t)=\hat{\bm{F}}^0-\bm{\mathcal{K}}\tilde{\bm{x}}_l(t)$ of
+\eqref{F_exp} and $\tilde{\bm{x}}_l$ counted from the start state, i.e.\ $dS_{\mathrm{lin}}=(\bm{C}\hat{\bm{F}})\cdot d\tilde{\bm{x}}_l$.
+Near equilibrium, where $\bm{C}\bm{\mathcal{K}}=\tilde{\bm{K}}$ by \eqref{K_eq}, it is the quadratic model
+$S^0+(\tilde{\bm{F}}^0)^T\tilde{\bm{x}}_l-\frac12\tilde{\bm{x}}_l^T\tilde{\bm{K}}\tilde{\bm{x}}_l$ of the entropy; away from it
+$\bm{C}\bm{\mathcal{K}}$ is not symmetric and $S_{\mathrm{lin}}$ is defined along the path only. By \eqref{rate_law},
+\begin{equation}\label{lin_entropy}
+\frac{dS_{\mathrm{lin}}}{dt}=\hat{\bm{F}}(t)^T\bm{C}\bm{R}\hat{\bm{F}}(t)\ge0 :
+\end{equation}
+the model entropy increases throughout the step, and $\hat{\bm{F}}=0$ is approached but not passed. Far from equilibrium the $\mathcal{O}(\lVert\hat{\bm{F}}\rVert)$ term of $\bm{\mathcal{K}}$ can remove these
+properties, as it can make $\mathcal{K}_{MM}$ negative (Section~\ref{sec_stiff}). The entropy change of the actual step is
+checked in Section~\ref{sec_verification}.
+
+\subsection{Instantaneous transfers as a limit}\label{sec_inst_limit}
+Let $\mathcal{I}$ be the set of transfers with $r_i\to\infty$ and $\mathcal{F}$ the rest, and partition
+$\bm{\mathcal{K}}$, $\hat{\bm{F}}$ and $\tilde{\bm{x}}_l$ accordingly. On the fast time scale $1/(r_i\mathcal{K}_{ii})$ the
+transfers of $\mathcal{F}$ do not move, and $\hat{\bm{F}}_{\mathcal{I}}$ relaxes to zero with the jump
+\begin{equation}\label{jump_I}
+\delta\tilde{\bm{x}}_{l,\mathcal{I}}^{+}=\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\hat{\bm{F}}_{\mathcal{I}}^0,\qquad
+\hat{\bm{F}}_{\mathcal{F}}^{+}=\hat{\bm{F}}_{\mathcal{F}}^0-\bm{\mathcal{K}}_{\mathcal{F}\mathcal{I}}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\hat{\bm{F}}_{\mathcal{I}}^0 .
+\end{equation}
+Afterwards $\hat{\bm{F}}_{\mathcal{I}}=0$ is held. By \eqref{force_ode} this requires
+\begin{equation}\label{carry_I}
+d\tilde{\bm{x}}_{l,\mathcal{I}}=-\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{F}}\,d\tilde{\bm{x}}_{l,\mathcal{F}},
+\end{equation}
+and the remaining forces obey
+\begin{equation}\label{schur}
+\frac{d\hat{\bm{F}}_{\mathcal{F}}}{dt}=-\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\hat{\bm{F}}_{\mathcal{F}},\qquad
+\bm{\mathcal{S}}\equiv\bm{\mathcal{K}}_{\mathcal{F}\mathcal{F}}-\bm{\mathcal{K}}_{\mathcal{F}\mathcal{I}}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{F}},
+\end{equation}
+solved as \eqref{F_exp}--\eqref{W_series} with $\bm{\mathcal{S}}$, $\bm{R}_{\mathcal{F}}$ and $\hat{\bm{F}}_{\mathcal{F}}^{+}$ in place
+of $\bm{\mathcal{K}}$, $\bm{R}$ and $\hat{\bm{F}}^0$, so that $\bm{W}$ is built from $\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t$. The
+transfers of $\mathcal{I}$ over the step are the jump \eqref{jump_I} plus \eqref{carry_I} integrated with the transfers of
+$\mathcal{F}$. The instantaneous transfers precede the finite ones, so $\mathcal{I}$ is $\{M\}$, $\{M,T\}$ or $\{M,T,C\}$ (Section~\ref{sec_alg_sets}). With
+$\mathcal{I}=\{M,T,C\}$, \eqref{jump_I} is one Newton step \eqref{newton_hat} of the full equilibrium; in the algorithm
+(Section~\ref{sec_algorithm}) the instantaneous transfers are brought to $\hat{\bm{F}}_{\mathcal{I}}=0$ by the iterations of
+Section~\ref{sec_seq} rather than by the linear jump.
+
+\emph{Limit of the finite mechanical transfer.} A finite mechanical transfer holds a start-state $p_I$ of
+Section~\ref{sec_muI}. With the same $p_I$ held, the instantaneous mechanical stage is the root of the leading $1\times1$
+block on the path $\bm{x}^0+\mathrm{span}\{\bm{d}_M\}$ (Iteration of the stages, Section~\ref{sec_seq}), the same path as the
+finite transfer, so the finite transfer tends to it as $r_M\to\infty$. With $p_I=p^*$ for the instantaneous stage and a
+start-state $p_I$ for the finite transfer, the limit $r_M\to\infty$ of the finite transfer is the pressure equilibrium of
+the path with the start-state $p_I$, not the $p^*$ end state. The works $p_I\,\delta\tilde{V}_l$ of the two paths differ by
+$(p_I^0-p^*)\,\delta\tilde{V}_l=\mathcal{O}\bigl((\hat{F}_M^0)^2\bigr)$, so the two end states differ in the split of the energy
+between the phases, and through it in the volume, at second order in $\hat{F}_M^0$ (for the mean of $p_I^0$ and $p^*$, see
+Section~\ref{sec_ver_inst}).
+
+\emph{Single finite transfers.} The cases in which one transfer is finite, the faster ones are instantaneous and the
+slower ones are off give the stiffnesses of the stages of Section~\ref{sec_stiff}:
+\begin{itemize}
+\item $\mathcal{F}=\{M\}$, $r_T=r_C=0$: $\bm{\mathcal{S}}=\mathcal{K}_{MM}$, eq.~\eqref{K_M};
+\item $\mathcal{I}=\{M\}$, $\mathcal{F}=\{T\}$, $r_C=0$: $\bm{\mathcal{S}}=\mathcal{K}_{TT}-\mathcal{K}_{TM}\mathcal{K}_{MT}/\mathcal{K}_{MM}=\mathcal{S}_T$,
+eqs.~\eqref{stiffness_therm} and \eqref{S_T};
+\item $\mathcal{I}=\{M,T\}$, $\mathcal{F}=\{C\}$: $\bm{\mathcal{S}}=\mathcal{S}_C$, eqs.~\eqref{stiffness_chem} and \eqref{S_C}.
+\end{itemize}
+Applied one after the other, each from the end state of the previous one, these give the sequential finite-rate
+solutions
+\begin{align}
+p_l^M-p_g^M-p_j&=(p_l^0-p_g^0-p_j)\,e^{-\Delta t/\tau_M}, & \tau_M&=1/(r_M\mathcal{K}_{MM}),\label{seq_M}\\
+T_l^T-T_g^T&=(T_l^M-T_g^M)\,e^{-\Delta t/\tau_T}, & \tau_T&=1/(r_T\mathcal{S}_T),\label{seq_T}\\
+\hat{F}_C^C&=\hat{F}_C^T\,e^{-\Delta t/\tau_C}, & \tau_C&=1/(r_C\mathcal{S}_C),\label{seq_C}
+\end{align}
+with superscripts $M$, $T$, $C$ for the end states of the three steps and each stiffness evaluated at the start of its
+step. In \eqref{seq_C} $\hat{F}_M=\hat{F}_T=0$, so $\hat{F}_C=\hat{\mu}_l-\hat{\mu}_v$ by \eqref{mulg}. By Section~\ref{sec_pelanti}, $r_M\mathcal{K}_{MM}$, $r_T\mathcal{S}_T$ and $r_C\mathcal{S}_C$ are
+Pelanti's $K_p$, $K_T$ and $K_g$~\cite[eqs.~(55), (66), (76)]{Pelanti2022}, and \eqref{seq_M}--\eqref{seq_C} are her
+finite-rate steps. Her mechanical relaxation is always instantaneous, and her chemical step is taken under thermal
+equilibrium: ``The chemical relaxation process occurs under mechanical equilibrium and it is coupled to a thermal
+relaxation process which is assumed much faster than the chemical relaxation one. Hence, it is often reasonable to
+consider a chemical relaxation process occurring under both mechanical and thermal equilibrium, and here we consider
+this case''~\cite[p.~9]{Pelanti2022}. \eqref{seq_C} is therefore the limit $\mathcal{I}=\{M,T\}$ of the coupled solution, and
+\eqref{seq_T} the limit $\mathcal{I}=\{M\}$ with no mass transfer. When two or three transfers are finite at once, the
+coupled solution \eqref{F_exp}--\eqref{transfers} (or \eqref{schur} with the instantaneous ones held) replaces the sequence,
+and the decay times are the inverse eigenvalues of $\bm{\mathcal{K}}\bm{R}$ (or $\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}$); the times
+$\tau_M$, $\tau_T$ and $\tau_C$ then describe only the diagonal. When the rates are widely separated,
+$r_M\mathcal{K}_{MM}\gg r_T\mathcal{S}_T\gg r_C\mathcal{S}_C$, the eigenvalues of $\bm{\mathcal{K}}\bm{R}$ tend to
+these three products, with relative differences that vanish with the ratios of successive products: on the time scale
+of each transfer the faster ones are at their equilibrium and the slower ones do not move, which is the sequence
+\eqref{seq_M}--\eqref{seq_C}.
+
+\emph{Dependence on the state carried by the mass.} With $M$ and $T$ instantaneous, the closure \eqref{state_I} of
+Section~\ref{sec_muI} has no effect: $\mathcal{S}_C$, and with it the
+transferred mass, does not depend on the direction assigned to the mass (Section~\ref{sec_stiff}), and the state with
+$\hat{F}_M=\hat{F}_T=0$ reached from the new masses is unique (Section~\ref{sec_pelanti}); there $\hat{\mu}_{l|g}=\hat{\mu}_l$
+by \eqref{mulg}. The closure enters the result only when mass is transferred while the mechanical or thermal transfer is
+finite, i.e.\ while $p_l\neq p_g+p_j$ or $T_l\neq T_g$ can persist during the mass transfer.
+
+\subsection{Dilute vapor}\label{sec_ratelaw}
+$\mathcal{K}_{CC}$ contains the term $R_vT_g(1-x_v)/m_v$ of \eqref{S_C}, which is singular as
+$m_v\to0$ (Section~\ref{sec_dilute}). With coefficients frozen at the start of the step, condensation can remove more vapor than the gas holds when
+$\Delta t$ is large compared with the chemical decay time; the algorithm rejects such a step
+(Section~\ref{sec_algorithm}).
+
+For evaporation consider the limit $\mathcal{I}=\{M,T\}$, $\mathcal{F}=\{C\}$ of \eqref{seq_C}, with the vapor so dilute
+that the last term of \eqref{S_C} dominates, $\mathcal{S}_C\approx R_vT/m_v$, and the transferred mass changes $p$, $T$
+and $V_g$ only at higher order. Then $x_v$ is proportional to $m_v$, and by \eqref{mu_mix} a change of the vapor mass from
+$m_v$ to $m_v'$ changes $\hat{F}_C$ by $-R_vT\ln(m_v'/m_v)$: $\hat{F}_C=0$ at the vapor mass $m_ve^{\hat{F}_C/(R_vT)}$.
+The frozen step transfers
+\begin{equation}\label{dilute_frozen}
+\delta m_v=\frac{\hat{F}_C}{\mathcal{S}_C}\bigl(1-e^{-\Delta t/\tau_C}\bigr)=m_v\,\frac{\hat{F}_C}{R_vT}\bigl(1-e^{-\Delta t/\tau_C}\bigr),
+\qquad \tau_C=\frac{m_v}{r_CR_vT},
+\end{equation}
+while the rate law at the start state transfers $r_C\hat{F}_C\,\Delta t=m_v\hat{F}_C\Delta t/(R_vT\tau_C)$ over
+a short step. The frozen step follows the rate law only while $\Delta t\ll\tau_C$, i.e.\ $r_CR_vT\Delta t\ll m_v$.
+For $\Delta t\gg\tau_C$ it reaches the linearized end state $m_v(1+\hat{F}_C/(R_vT))$ in place of
+$m_ve^{\hat{F}_C/(R_vT)}$. At a fixed $r_C$, $\tau_C$ vanishes with $m_v$, so evaporation into a nearly dry gas is
+limited by the frozen step, which multiplies $m_v$ by at most $1+\hat{F}_C/(R_vT)$, and not by the rate; the
+$N_{\mathrm{sub}}$ sub-steps of Section~\ref{sec_alg_steps} apply this bound once per sub-step.
+
+When the relaxation time $\tau_C$ is given in place of the rate, \eqref{R_tau}, the rate in this limit is
+$r_C=m_v/(R_vT\tau_C)$, proportional to $m_v$. The rate law then gives
+$d(\hat{F}_C/R_vT)/dt=-(dm_v/dt)/m_v=-\hat{F}_C/(R_vT\tau_C)$, so $\hat{F}_C$ decays as $e^{-t/\tau_C}$, and the
+evaporation rate $r_C\hat{F}_C$ vanishes as $m_v\to0$: a dry gas does not evaporate by the rate law, and the
+evaporation starts from the vapor of step~2 of the algorithm. A start vapor smaller by a factor $f$ raises the start
+force $\hat{F}_C^s$ by $R_vT\ln f$ and delays the time to reach a given $\hat{F}_C$ by
+$\tau_C\ln\bigl(1+R_vT\ln f/\hat{F}_C^s\bigr)$; with $x_v\approx10^{-10}$ and $f=10$ this is about $0.1\,\tau_C$.
+

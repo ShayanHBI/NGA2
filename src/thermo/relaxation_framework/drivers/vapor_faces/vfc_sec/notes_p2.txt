@@ -1,0 +1,61 @@
+P2 implementation notes (spec: SPEC_P2.md, unchanged)
+
+FILES (all in P2/)
+  vfc_sec.f90       copy of vfc_t5d.f90; run_check/run_t5/report/run_X removed, new modes, V_r branch in rhsf, optional A,U_C outputs of get_rates
+  vsec.inc          V_sec residual, bracketed and secant root solves, main pass, sub-steps, scan, regen, V_r, diagnostics
+  vsec_report.inc   report (writes results_p2_tables.txt, worst_*.txt, disagree_*.txt)
+  vfc_mod.f90       unchanged copy. Makefile: BUILD=P2/build (absolute -J), same flags (-O2, driver -fopenmp -fstack-arrays)
+  results_p2.txt    summary + all tables + additions
+  dump.py, show.py, q*.py : throwaway readers of the binary records. diag_*.txt, subx_*.txt, substep_stiffness.txt : diagnostics.
+
+BUILD / RUN
+  make -f P2/Makefile all ; export OMP_STACKSIZE=512M OMP_NUM_THREADS=8 ; run in P2
+  build/vfc_sec.exe main|sub|scan|vr <E|D> <slice> <nslices> [nlim]
+  build/vfc_sec.exe regen|vrjac|subx <E|D> ; diag <E|D> <index> [1] [grid] ; report E (does both sets)
+  Run order: main E,D (slices 1/1); sub E,D; subx E,D; scan E,D; regen E,D; vrjac E,D; vr E 1 1; vr D 1 2, 2 2; report E.
+  Input: ../t5d_bins/res_{E_1-2,D_1-5}.bin, read only.
+  find ~/Repositories/NGA2/src -name '*.mod' -newer build/vfc_sec.exe : empty after each build.
+  The exe was rebuilt after the data runs for report and diagnostic changes only.
+
+FILES NOT IN THE SPEC
+  sec_<set>_<c>.bin   per-draw record of the main pass.   sub_<set>_<c>.bin  C0d errors.   scan_<set>_<c>.bin  C1 scan counts.
+  vr_<set>.bin        output of mode regen: A, U_C, m_l0 of every selected draw, rebuilt from the serial make_draw sequence.
+                      E 8102 and D 20304 matched by draw number, 0 with any non-identical d%, VF, S or S^B; t=0 rates equal the stored ones
+                      to 4.9e-16 relative, sigma exactly.
+  vre_<set>_<c>.bin   results of the V_r integrations (radau5 of the driver on the state-following rates), slice c: per draw the list index,
+                      ierr, steps, e_r in xi (/sc), e_r in Xi (/s), wall time. E: 987 (1 slice). D: 892+891=1783 (2 slices). Complete.
+  disagree_<set>_g<g>.txt  full C2 disagreement lists.
+  worst_<set>_g<g>.txt     the spec's 20 worst e_sec/e_r (xi).
+  worst_floor_<set>_g<g>.txt  ADDITION: 20 worst e_sec/max(e_r,1e-8) (the column headed "ratio" holds this). The plain ratio list is
+                      dominated by draws where e_r is at roundoff level (1e-35..1e-13).
+
+IMPLEMENTATION
+  Residual: Ssec(Y1) as in the spec; augmented 5x5 qp_expm (dsh 0, ord 30); R=Y^n+dXi_4-Y1; xi=Ssec^-1 dXi (qp_solve).
+  z=ln(Y1/(1-Y1)); Y1 and 1-Y1 both from the logistic form.
+  sig1: log written as 2 atanh(u/(2+u)) (= log1p) for |dY/Y^n|<0.5, direct logs otherwise. At Y1=Y^n exactly: R_v T_g0 R_a/(Y^n D(Y^n)) with
+  Y^n=pb%Yq0; this differs from pb%dmuY (built from d%Yv0) by double rounding.
+  Bracket: from z(Y^n) toward the sign of R with doubling steps (first 0.25, |z|<=11000), then Illinois with bisection safeguard to 1e-24 in z.
+  With several roots the one reported is the first sign change met from z(Y^n).
+  Secant (C1 count): in Y, first step Y0+R(Y0), bracket safeguard with bisection in z, stop |dY1|<=1e-10 min(Y1,1-Y1).
+  V_r: rates as in the spec, Jacobian with the analytic rate derivatives (central-difference check: 4.0e-13 E, 2.4e-13 D).
+  xi cross-check by the transfer-space exponential on every 20th draw.
+  C0d selection: per set and grp, 300 draws with ierr(4)=0 (282 in D grp2), round-robin over the decades of mu_C, evenly spaced in each.
+  C1 scan: all grp2 plus evenly spaced grp1 up to 1500 per set; 186 points (100 uniform in [-60,40], 41 around z(Y0), 41 around z(Y_B), +-200, +-2000).
+
+DEPARTURES / ADDITIONS
+  1. A sign change with |R|>1e-6 at the converged z is classed "no root" (R jumps through overflow, R=+-Inf on both sides): E draws 2266, 26711.
+     Listed separately from "no bracket" (E 39956, 46198) and left out of C2-C5.
+  2. Stored s_k<=1e-200 (component static: r_Bv=0 and r_C=0) gives meaningless Xi/s. Those components are left out of the /s maxima: 18 draws
+     E grp2, 26 D grp2; max |Xi_sec-Xi_CB|/|Xi0_k| on them 1.9e-34.
+  3. e_sec/e_r statistics and the worst lists leave out r_C=0 draws (124 E grp2, 117 D grp2): V_r is V_CB there and e_r is zero or roundoff.
+     The fraction e_sec<=max(e_r,1e-8) includes them.
+  4. V_r: the grp1 subset is every 10th grp1 draw of the whole grp1 list, then only those with ierr(4)=0 are integrated.
+  5. Secant evaluation counts are over all draws, not only the 1500 of the scan. C0d has ~300 per set AND grp, not ~300 in total.
+  6. Additions: C0d extended to N=2048 on 8 draws per set (subx); C0b split by V_CB ierr and by the m_v1 check; root confirmation with
+     dsh 4 / ord 40 at z+-1e-6; diagnostics of the multiple-root draws.
+
+PRECISION (observed, nothing tuned)
+  When Y1 is tiny (all draws with |m_v1(xi)/(Y1 m_g1)-1|>1e-6 have Y1<=1.2e-9) the augmented matrix norm (1e13..1e20 on those inspected)
+  limits dXi, and m_v1 = m_v0+xi_3+xi_4 is a cancellation. More squarings (dsh 4) make R at the root noisier, not better.
+  This sets the C0b tail. Draws concerned: E grp1 245 (27 with V_CB ierr=0), D grp1 136 (9), grp2 none.
+  The root in z is confirmed to 1e-6 on every accepted draw except D 44179 (V_CB ierr 1).

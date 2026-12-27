@@ -1,0 +1,149 @@
+\section{Numerical algorithm}\label{sec_algorithm}
+% SOURCE: HANDOFF.md prototype relax_igmix_max_ent_coupled_class.f90 (restore I, Schur exponential step, restore I); relaxation_ent_max.tex Newton/admissibility
+% STATUS: B2b draft (2026-12-15): coupled_relax steps, restore_set/newton_set, phi1_step/expm, force_tol (old conv_tol l.703-706); extracts AlMohyHigham2011_noZotero.md, MolerVanLoan2003_noZotero.md
+% STATUS 2026-12-18: on Lee et al. d_C=[-v_l,-e_l,-1], Fhat_C=mu_{l|g}-mu_v, start-state p_I; describes NGA2 after its move to this d_C (code moved 2026-12-18, session 5).
+This section gives the algorithm that advances the relaxation system \eqref{relax_sys}--\eqref{rate_law} of one cell
+over a step $\Delta t$ with the solution of Section~\ref{sec_coupled}. Its input is the extensive state of the cell,
+$\bm{x}_l$ and $\bm{x}_g$, the pressure jump $p_j$, the step $\Delta t$ and the three rates; its output is the relaxed
+state, or the start state returned unchanged when a step fails. Every operation below changes the state by transfers
+along the directions \eqref{dirs_lg}, applied as in \eqref{update_frozen}, so the total volume, $U_l+U_g+\sigma A$
+and the total mass are conserved exactly at every stage of the algorithm.
+
+\subsection{Transfer sets and rates}\label{sec_alg_sets}
+Each transfer $k\in\{M,T,C\}$ is off ($r_k=0$), finite ($0<r_k<\infty$) or instantaneous
+($r_k=\infty$). The active transfers are $M$, or $M$ and $T$, or $M$, $T$ and $C$; the others are off, and the
+coordinate $\tilde{x}_{l,k}$ of a transfer that is off is held fixed throughout. A finite transfer may follow finite or
+instantaneous ones, and an instantaneous transfer only instantaneous ones. The instantaneous transfers therefore form a
+leading set, $\mathcal{I}=\{M\}$, $\{M,T\}$ or $\{M,T,C\}$, or none, as in Pelanti's assumption that the mechanical,
+thermal and chemical relaxation times are in increasing order, each much shorter than the next~\cite[p.~6]{Pelanti2022}, and the finite ones the set $\mathcal{F}$ of the active
+transfers that follow it (Section~\ref{sec_inst_limit}). For the thermal and chemical transfers a relaxation time $\tau_k$ may be given in place of the
+rate; the rate is then set at the start of the frozen step to
+\begin{equation}\label{R_tau}
+r_k=\frac{1}{\mathcal{S}_{kk}\,\tau_k},\qquad k\in\mathcal{F}\cap\{T,C\},
+\end{equation}
+with $\bm{\mathcal{S}}$ of \eqref{schur} evaluated in step~5 below, so that the diagonal factor
+$e^{-r_k\mathcal{S}_{kk}\Delta t}$ equals $e^{-\Delta t/\tau_k}$. When $k$ is the only finite transfer, the faster
+transfers instantaneous and the slower ones off, \eqref{R_tau} is the definition of $\tau_T$ and $\tau_C$ in
+\eqref{seq_T} and \eqref{seq_C}, and the force decays exactly as $e^{-\Delta t/\tau_k}$ under the frozen coefficients;
+with two or three finite transfers $\tau_k$ sets only the diagonal (Section~\ref{sec_inst_limit}).
+
+\subsection{Steps of the relaxation}\label{sec_alg_steps}
+\begin{enumerate}
+\item \emph{Start state.} Both phases must have a state of their equations of state, with the conditions of the damped
+iteration of Section~\ref{sec_seq} ($V_k>0$, $m_l>0$, $m_g>0$, the liquid density below the largest density at which its
+equation of state has a state, positive gas pressure, positive temperatures, $m_v\ge0$); otherwise the cell is returned
+unchanged. A cell with $\alpha<\epsilon_n$ or $\alpha>1-\epsilon_n$ and the chemical transfer not off is treated as in
+the instantaneous relaxation (Section~\ref{sec_seq}, order of the stages): it is first seeded by nucleation
+(\ref{app_nucleation}), and returned unchanged if no seed is placed. No seed is placed when the chemical transfer is off,
+since the seed is itself a phase change.
+\item \emph{Dry gas.} If the chemical transfer is not off and $m_v=0$, a vapor mass of mole fraction $x_v\approx10^{-10}$
+is transferred along $\bm{d}_C$, as in Section~\ref{sec_seq} (dilute vapor), so that $\hat{F}_C$ is finite.
+\item \emph{Restore the instantaneous set.} If $\mathcal{I}$ is not empty, $\hat{\bm{F}}_{\mathcal{I}}=0$ is reached with the
+coordinates $\tilde{x}_{l,k}$, $k\notin\mathcal{I}$, held fixed, by the stage of Section~\ref{sec_seq} that ends at this
+state:
+\begin{itemize}
+\item $\mathcal{I}=\{M\}$: the mechanical stage with $p_I=p^*$, by \eqref{mech_newton} or the closed form
+of~\ref{app_nasg};
+\item $\mathcal{I}=\{M,T\}$: the thermo-mechanical stage, which ends at the $pT$-relaxed state;
+\item $\mathcal{I}=\{M,T,C\}$: the $pT$-relaxed state, then the chemical stage on the $pT$-relaxed states, which ends at
+the $pTg$-relaxed state.
+\end{itemize}
+The damping, the admissibility of the trials and the end of each iteration, \eqref{conv_tol}, are those of
+Section~\ref{sec_seq}.
+\item If $\mathcal{F}$ is empty, go to step~8.
+\item \emph{Coefficients at the restored state.} The state after step~3 is the start state $0$ of the frozen step of
+Section~\ref{sec_frozen}. There the forces $\hat{\bm{F}}^0$ of \eqref{Fhat_vec}, with $\hat{F}_C=\hat{\mu}_{l|g}-\hat{\mu}_v$, $p_I$ by one of the
+start-state closures of Section~\ref{sec_muI} (\eqref{pI_w} or \eqref{pI_imp}), the directions $\bm{D}$ of
+\eqref{dirs_lg}, with the transferred mass at the liquid state \eqref{state_I}, $\bm{d}_C=[-v_l,-e_l,-1]^T$, the stiffness $\bm{\mathcal{K}}$ by
+\eqref{J_cols} with \eqref{dM_phase}--\eqref{dg_phase}, and $\bm{\mathcal{S}}$ by \eqref{schur} are evaluated, the product
+$\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{F}}$ by Gaussian elimination with partial
+pivoting ($\bm{\mathcal{S}}=\bm{\mathcal{K}}_{\mathcal{F}\mathcal{F}}$ if $\mathcal{I}$ is empty). With $M\in\mathcal{I}$ the
+restored state has $p_l=p_g+p_j$ to the tolerance, so $p_I=p_l$. A zero pivot of $\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}$
+or a diagonal entry $\mathcal{S}_{kk}\le0$ stops the relaxation, and the cell is returned unchanged. At equilibrium
+$\bm{\mathcal{S}}$ is the Schur complement of the positive definite $\tilde{\bm{K}}$ with its rows scaled by the positive
+entries of $\bm{C}^{-1}$, so its diagonal entries are positive there, as in \eqref{pivot_K}; away from equilibrium they are
+checked. Rates given by relaxation times are set by \eqref{R_tau}.
+\item \emph{Frozen step.} The transfers over $\Delta t$ are
+\begin{equation}\label{alg_step}
+\delta\tilde{\bm{x}}_{l,\mathcal{F}}=\Delta t\,\bm{R}_{\mathcal{F}}\bm{W}\hat{\bm{F}}^0_{\mathcal{F}},\qquad
+\delta\tilde{\bm{x}}_{l,\mathcal{I}}=-\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}^{-1}\bm{\mathcal{K}}_{\mathcal{I}\mathcal{F}}\,\delta\tilde{\bm{x}}_{l,\mathcal{F}},
+\end{equation}
+and zero for the transfers that are off, with $\bm{W}$ of \eqref{W_series} built from $\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t$
+(Section~\ref{sec_inst_limit}) and computed as in Section~\ref{sec_alg_W}. Since step~3 left $\hat{\bm{F}}^0_{\mathcal{I}}=0$,
+the jump \eqref{jump_I} is zero and $\hat{\bm{F}}^{+}_{\mathcal{F}}=\hat{\bm{F}}^0_{\mathcal{F}}$. The second relation is
+\eqref{carry_I} integrated with the frozen coefficients. The cell is updated by \eqref{update_frozen} with $p_I$ and the liquid
+state $v_l$, $e_l$ of step~5. When the chemical transfer is finite and the face transfers of Section~\ref{sec_vf} are included, this
+step is replaced by the implicit step: the scalar equation \eqref{vfc_root} for the gas mass at the end of the step, with
+\eqref{vfc_comp}, \eqref{vfc_heat} and \eqref{vfc_vol} at each trial, and the update \eqref{vfc_update}. If \eqref{vfc_root} still condenses at $m_g'=0$,
+the complete condensation \eqref{vfc_cond}--\eqref{vfc_condT} takes its place; if it still evaporates as $m_l'\to0$, the complete
+evaporation \eqref{vfc_evap}--\eqref{vfc_evapT} does. The latter is tested first when the step evaporates at its start, and its state, a pure gas, needs no step~7. In a cell that receives vapor faces, the gas mass is bounded from below by $m_{g,\min}'$ of
+\eqref{vfc_rec}, or \eqref{vfc_recsub} with sub-steps, which is tested before the iteration. The rates enter this step through $A\Upsilon_l$, $A\Upsilon_g$ and $A\Upsilon_C$ of
+\eqref{cr_block}.
+\item \emph{Restore again.} \eqref{carry_I} holds $\hat{\bm{F}}_{\mathcal{I}}=0$ only to first order in
+$\delta\tilde{\bm{x}}_l$, and the forces at the updated state differ from their linearization at second order
+(Section~\ref{sec_frozen}). Step~3 is repeated from the updated state.
+\item \emph{End state.} The conditions of step~1 are checked at the end state. If they fail, or if an iteration of
+steps~3 or~7 failed (no admissible trial, a non-positive pivot, or no convergence within its iteration limit), the start
+state of step~1 is returned unchanged with a failure flag. This includes a condensation step that removes more vapor than
+the gas holds, $m_v+\delta\tilde{m}_l<0$ in \eqref{update_frozen} (Section~\ref{sec_ratelaw}).
+\end{enumerate}
+The step $\Delta t$ is divided into $N_{\mathrm{sub}}$ equal sub-steps, a number given as input with $N_{\mathrm{sub}}=1$
+by default. Steps~1--8 are applied to each sub-step $\Delta t/N_{\mathrm{sub}}$ in turn, from the end state of the
+previous one. A complete condensation that is accepted, or a complete evaporation, ends the sequence: \eqref{vfc_condT} or \eqref{vfc_evapT} covers the rest of the whole step. If any sub-step fails, the start state of the call is returned with the failure flag. The accuracy of one
+frozen step, which guides the choice of $N_{\mathrm{sub}}$, is measured in Section~\ref{sec_ver_onestep}.
+% decided (B3, 2026-12-15, user): N_sub equal sub-steps, input, default 1; from the accuracy test of verification.tex.
+
+\subsection{Computation of the transfers}\label{sec_alg_W}
+The series \eqref{W_series} is not summed term by term, since $\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t$ is large when the
+step is long compared with the decay times. The product $\bm{W}\hat{\bm{F}}^0_{\mathcal{F}}$ is instead obtained from the
+exponential of a matrix augmented by one row and one column. For $k\ge1$, by induction on $k$,
+\begin{equation}\label{aug_pow}
+\begin{bmatrix}-\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t & \hat{\bm{F}}^0_{\mathcal{F}}\\ \bm{0}^T & 0\end{bmatrix}^k
+=\begin{bmatrix}(-\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t)^k & (-\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t)^{k-1}\hat{\bm{F}}^0_{\mathcal{F}}\\ \bm{0}^T & 0\end{bmatrix},
+\end{equation}
+so the upper right block of the exponential of the augmented matrix is
+$\sum_{k\ge1}(-\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t)^{k-1}\hat{\bm{F}}^0_{\mathcal{F}}/k!=\bm{W}\hat{\bm{F}}^0_{\mathcal{F}}$ by
+\eqref{W_series}, and $\delta\tilde{\bm{x}}_{l,\mathcal{F}}$ of \eqref{alg_step} is $\Delta t\,\bm{R}_{\mathcal{F}}$ times this
+block. Like the series, it needs no inverse, so a zero rate and a singular $\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}$ are allowed.
+For a matrix augmented by one column the identity is stated by Al-Mohy and Higham~\cite[p.~491]{AlMohy2011}, after Saad,
+and their Theorem~2.1 extends it to several columns.
+
+The forces have different units. Row $k$ of the augmented matrix is divided by $|\hat{F}^0_k|$ and column $k$ multiplied
+by it ($1$ when $\hat{F}^0_k=0$), for each $k\in\mathcal{F}$. This similarity transformation divides row $k$ of the upper
+right block of the exponential by $|\hat{F}^0_k|$ and leaves the result otherwise unchanged; the transformed matrix has
+the dimensionless entries $-\mathcal{S}_{ik}r_k\Delta t\,|\hat{F}^0_k|/|\hat{F}^0_i|$ and the last column
+$\pm1$ or $0$.
+
+The exponential of this matrix, of size at most $4\times4$, is computed by scaling and squaring, Method~3 of Moler and
+Van Loan~\cite[pp.~10--11]{Moler2003}: the matrix is halved until its $\infty$-norm is at most $\frac12$, the exponential
+of the halved matrix is approximated by the Taylor polynomial of degree 16, and the result is squared as many times as
+the matrix was halved. For a matrix of norm $a\le\frac12$ the omitted terms of the Taylor series are bounded in norm
+by~\cite[p.~8]{Moler2003}
+\begin{equation}\label{taylor_rem}
+\sum_{k\ge17}\frac{a^k}{k!}\le\frac{a^{17}}{17!}\sum_{i\ge0}\Bigl(\frac{a}{18}\Bigr)^i=\frac{a^{17}}{17!}\,\frac{1}{1-a/18}<2.3\times10^{-20},
+\end{equation}
+while the exponential itself has norm at least $e^{-a}\ge e^{-1/2}$, since the product of the norms of a matrix
+exponential and of its inverse is at least one and the norm of the inverse is at most $e^{a}$. The truncation is
+therefore below the double-precision rounding error. The rounding error of the squaring is not bounded: Moler and Van
+Loan call it ``the method's weakest point'' and its analysis ``an open question''~\cite[pp.~11--12]{Moler2003}. The
+accuracy of the transfers is therefore measured in Section~\ref{sec_verification}.
+
+\subsection{Convergence tolerance}\label{sec_alg_tol}
+Each iteration of steps~3 and~7 ends when every force $k\in\{M,T,C\}$ of its block satisfies
+\begin{equation}\label{conv_tol}
+\begin{aligned}
+|\hat{F}_k|\le\max\Bigl(\mathrm{tol}_k\,z^{\mathrm{ref}}_k,\;10\,\epsilon_{\mathrm{m}}\Bigl[&z^{\mathrm{mag}}_k
++V\bigl(|(\bm{G}_l\bm{K}_l)_{k1}|+|(\bm{G}_g\bm{K}_g)_{k1}|\bigr)\\
+&+(|U_l|+|U_g|)\,|(\bm{G}_l\bm{K}_l)_{k2}|+|U_g|\,|(\bm{G}_g\bm{K}_g)_{k2}|\Bigr]\Bigr),
+\end{aligned}
+\end{equation}
+where the forces $k=M,T,C$ are rows $1,2,3$. Here $\mathrm{tol}_k$ are dimensionless tolerances; the scales are
+$z^{\mathrm{ref}}=[\max(|p_l|,|p_g+p_j|),\,\max(T_l,T_g),\,R_vT_g]$ and the magnitudes
+$z^{\mathrm{mag}}=[|p_l|,\,\max(T_l,T_g),\,\max(|\hat{\mu}_{l|g}|,|\hat{\mu}_v|)]$; $-\bm{G}_l\bm{K}_l=\partial\bm{z}_l/\partial\bm{x}_l$ and
+$-\bm{G}_g\bm{K}_g=\partial\bm{z}_g/\partial\bm{x}_g$ by \eqref{dz_dy} and \eqref{stiffness}, whose first two columns are the
+derivatives with respect to the volume and the energy of the phase; $V=V_l+V_g$; and $\epsilon_{\mathrm{m}}$ is the
+machine precision. The second argument is the rounding error of $\hat{F}_k$: $V_g=V-V_l$ and $U_l$ are obtained from the
+conserved totals and carry their rounding error, which $\partial\bm{z}_l/\partial\bm{x}_l$ and $\partial\bm{z}_g/\partial\bm{x}_g$
+amplify. The chemical force is in a block only with $M$ and $T$, so at the end of the iteration
+$\hat{F}_M=\hat{F}_T=0$ to the tolerance, $\hat{\mu}_{l|g}=\hat{\mu}_l$ by \eqref{mulg}, and its rounding error is that of
+$\hat{\mu}_l-\hat{\mu}_v$. Without the second argument, a tolerance $\mathrm{tol}_k$ below the rounding error of the force could not be met.

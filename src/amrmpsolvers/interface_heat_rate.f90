@@ -5,9 +5,15 @@ module interface_heat_rate
    private
 
    public :: get_heat_rate,apply_heat_step,HR_RESOLVED,HR_MODELED
+   public :: hr_profile,hr_outer_fit,HR_EXPONENTIAL,HR_LEVEQUE,HR_ERF,HR_LAMINAR
 
    integer, parameter :: HR_RESOLVED=1   !< Two resistances in series with the plain gas distance
    integer, parameter :: HR_MODELED=2    !< Gas distance replaced by the effective one from the fitted thermal layer
+
+   integer, parameter :: HR_EXPONENTIAL=0,HR_LEVEQUE=1   !< Layer profile of the effective gas distance
+   integer, parameter :: HR_ERF=0,HR_LAMINAR=1           !< Outer flow fit that gives 1/ell
+   integer :: hr_profile=HR_EXPONENTIAL
+   integer :: hr_outer_fit=HR_ERF
 
    integer, parameter :: stencil=4       !< Cell stencil around the interfacial cell
    integer, parameter :: nghost=5        !< Ghost cells of the local copies
@@ -17,12 +23,13 @@ contains
 
    !> Thermal rate R_T of the finest level and optional diagnostics [Sigma,d_l,d_g,1/ell,d_eff,U_s,a,nfit,fallback,h]
    !> optional rates: conductances of the plane [Upsilon_l,Upsilon_g,rho_g*D_v/d_v] per unit area and Sigma, for the mass step of apply_heat_step
-   subroutine get_heat_rate(fs,R_T,model,mu_g,diag,rates)
-      use amrmpcomp_class, only: amrmpcomp,VFlo
+   subroutine get_heat_rate(fs,R_T,model,mu_g,diag,rates,mu_field)
+      use amrmpcomp_class, only: amrmpcomp,VFlo,VFhi
       use amrdata_class,       only: amrdata
       use heat_rate_tools,     only: lr_fit,lr_rate,lr_deff,lr_inv_ell,lr_L
       use amrex_amr_module,    only: amrex_multifab,amrex_multifab_destroy,amrex_mfiter,amrex_box,amrex_reflect_even=>amrex_bc_reflect_even,amrex_reflect_odd=>amrex_bc_reflect_odd
       use amrvof_class,        only: BC_REFLECT
+      use gas_supply_tools,    only: gs_candidates,gs_ul,gs_fit,gs_G,gs_nsmax,gs_curved,gs_deff
       use messager,            only: die
       implicit none
       class(amrmpcomp), intent(inout) :: fs
@@ -30,6 +37,9 @@ contains
       integer, intent(in) :: model
       real(WP), intent(in) :: mu_g
       type(amrdata), intent(inout), optional :: diag,rates
+      type(amrdata), intent(inout), optional :: mu_field !< Gas viscosity per cell, used in place of mu_g
+      real(WP), dimension(:,:,:,:), contiguous, pointer :: pMU
+      real(WP) :: mu_c
       integer :: lvl,i,j,k,d,kf,jf,if_,ns,nfit,dim,nsg
       integer, dimension(3) :: dlo,dhi,ic,lo,hi,flo,fhi,fc,fm
       logical, dimension(3) :: per,act
@@ -45,6 +55,13 @@ contains
       type(amrex_box) :: bx
       real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF,pPLIC,pCL,pCG,pCurv,pSD,pDiffL,pDiffG,pRHOG,pPG,pTG,pQ,pRT,pDG,pU,pV,pW,pVFg,pRA,pRhoD
       real(WP), dimension(3) :: sgn_lo,sgn_hi
+      real(WP), dimension(3,gs_nsmax) :: xfL
+      integer, dimension(gs_nsmax) :: efL
+      real(WP), dimension(gs_nsmax) :: ufL
+      real(WP), dimension(3) :: ulL,UsL,xIi
+      real(WP), dimension(2,2) :: LaL
+      real(WP) :: trL,quL
+      integer, dimension(3) :: lbg
       ! Finest level only, as the film model
       lvl=fs%amr%maxlvl
       dx=fs%amr%dx(lvl); dy=fs%amr%dy(lvl); dz=fs%amr%dz(lvl)
@@ -56,6 +73,7 @@ contains
       if (dim.lt.2) call die('[get_heat_rate] requires a 2D or 3D grid')
       if ((act(2).and.abs(dy-dx).gt.1.0e-12_WP*dx).or.(act(3).and.abs(dz-dx).gt.1.0e-12_WP*dx)) call die('[get_heat_rate] requires cubic cells')
       if (model.ne.HR_RESOLVED.and.model.ne.HR_MODELED) call die('[get_heat_rate] unknown model')
+      if (hr_outer_fit.eq.HR_LAMINAR.and.dim.ne.3) call die('[get_heat_rate] the laminar outer flow fit requires 3D')
       ! Local copies with ghosts deep enough for the stencil: ghosts that no valid cell fills read as liquid, so they never sample
       ghost_copies: block
          call fs%amr%mfab_build(lvl=lvl,mfab=VFg,ncomp=1,nover=nghost)
@@ -85,6 +103,7 @@ contains
          pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi)
          pRT=>R_T%mf(lvl)%dataptr(mfi)
          if (present(diag)) pDG=>diag%mf(lvl)%dataptr(mfi)
+         if (present(mu_field)) pMU=>mu_field%mf(lvl)%dataptr(mfi)
          if (present(rates)) then; pRA=>rates%mf(lvl)%dataptr(mfi); pRhoD=>fs%rhoDG%mf(lvl)%dataptr(mfi); end if
          pVFg=>VFg%dataptr(mfi); pU=>Ug%dataptr(mfi); pV=>Vg%dataptr(mfi); pW=>Wg%dataptr(mfi)
          bx=mfi%tilebox()
@@ -110,7 +129,36 @@ contains
             Us=0.0_WP; a=0.0_WP; inv_ell=0.0_WP; nfit=0; fallback=.false.
             inv_ellv=0.0_WP; rhoD=0.0_WP
             if (present(rates)) rhoD=pRhoD(i,j,k,1)
-            if (model.eq.HR_MODELED) then
+            if (model.eq.HR_MODELED.and.hr_outer_fit.eq.HR_LAMINAR) then
+               ! Laminar fit of the gas supply in the frame of the liquid, lengths in dx
+               lbg=[lbound(pVFg,1),lbound(pVFg,2),lbound(pVFg,3)]
+               xIi=(xI-xlo)/dx
+               call gs_ul(ic,lbg,pVFg(:,:,:,1),pU(:,:,:,1),pV(:,:,:,1),pW(:,:,:,1),VFhi,xIi,ulL)
+               ok=pRHOG(i,j,k,1).gt.0.0_WP.and.pTG(i,j,k,1).gt.0.0_WP
+               if (ok) then
+                  mu_c=mu_g; if (present(mu_field)) mu_c=pMU(i,j,k,1)
+                  nu_g=mu_c/pRHOG(i,j,k,1)
+                  call gs_candidates(ic,lbg,pVFg(:,:,:,1),pU(:,:,:,1),pV(:,:,:,1),pW(:,:,:,1),VFlo,ns,xfL,efL,ufL)
+                  call gs_fit(ns,xfL(:,1:ns),efL(1:ns),ufL(1:ns),ulL,n,xIi,kappa*dx,nu_g/dx,UsL,LaL,trL,quL,nfit,ok)
+               end if
+               if (ok) then
+                  nsg=fs%gas%ns
+                  if (allocated(y)) deallocate(y)
+                  allocate(y(nsg))
+                  y(1:nsg-1)=0.0_WP
+                  if (pQ(i,j,k,2).gt.0.0_WP) y(1:nsg-1)=max(0.0_WP,min(pQ(i,j,k,fs%Yg_lo:fs%Yg_hi)/pQ(i,j,k,2),1.0_WP))
+                  y(nsg)=max(0.0_WP,1.0_WP-sum(y(1:nsg-1)))
+                  T0=pTG(i,j,k,1); eps=1.0e-6_WP
+                  cpg=(fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP+eps),y=y)-fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP-eps),y=y))/(2.0_WP*eps*T0)
+                  Pr=mu_c*cpg/kg
+                  L=lr_L(kappa*dx,1.0_WP,dim)
+                  Us=sqrt(sum(UsL**2)); a=trL/dx
+                  inv_ell=lr_inv_ell(max(trL,0.0_WP),Us,nu_g/dx,Pr,L,dim)/dx
+                  if (rhoD.gt.0.0_WP) inv_ellv=lr_inv_ell(max(trL,0.0_WP),Us,nu_g/dx,mu_c/rhoD,L,dim)/dx
+               else
+                  fallback=.true.; Us=0.0_WP; a=0.0_WP
+               end if
+            else if (model.eq.HR_MODELED) then
                ! Gas face velocities of the stencil: both adjacent cells pure gas
                ns=0
                lo=ic; hi=ic
@@ -151,12 +199,13 @@ contains
                   y(nsg)=max(0.0_WP,1.0_WP-sum(y(1:nsg-1)))
                   T0=pTG(i,j,k,1); eps=1.0e-6_WP
                   cpg=(fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP+eps),y=y)-fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP-eps),y=y))/(2.0_WP*eps*T0)
-                  nu_g=mu_g/pRHOG(i,j,k,1)
-                  Pr=mu_g*cpg/kg
+                  mu_c=mu_g; if (present(mu_field)) mu_c=pMU(i,j,k,1)
+                  nu_g=mu_c/pRHOG(i,j,k,1)
+                  Pr=mu_c*cpg/kg
                   L=lr_L(kappa,dx,dim)
                   inv_ell=lr_inv_ell(a,Us,nu_g,Pr,L,dim)
                   ! Vapor layer of the same flow with Sc in place of Pr (eq. cr_ellv)
-                  if (rhoD.gt.0.0_WP) inv_ellv=lr_inv_ell(a,Us,nu_g,mu_g/rhoD,L,dim)
+                  if (rhoD.gt.0.0_WP) inv_ellv=lr_inv_ell(a,Us,nu_g,mu_c/rhoD,L,dim)
                else
                   fallback=.true.; Us=0.0_WP; a=0.0_WP
                end if
@@ -165,6 +214,15 @@ contains
             if (kl.gt.0.0_WP) pRT(i,j,k,1)=lr_rate(Sigma,dl,dg,kl,kg,inv_ell)
             ! Conductances of the plane (eqs. tr_resolved or tr_modeled, cr_dif_mod); distances floored as in face_H
             if (present(rates)) pRA(i,j,k,:)=[kl/max(dl,1.0e-12_WP*dx),kg/max(deff,1.0e-12_WP*dx),rhoD/max(lr_deff(dg,inv_ellv),1.0e-12_WP*dx),Sigma]
+            ! Leveque profile: d_eff=ell*G(2*d_g/ell) in place of the exponential one
+            if (hr_profile.eq.HR_LEVEQUE) then
+               deff=leveque_deff(dg,inv_ell,kappa)
+               if (kl.gt.0.0_WP) pRT(i,j,k,1)=Sigma/(dl/kl+deff/kg)
+               if (present(rates)) then
+                  pRA(i,j,k,2)=kg/max(deff,1.0e-12_WP*dx)
+                  pRA(i,j,k,3)=rhoD/max(leveque_deff(dg,inv_ellv,kappa),1.0e-12_WP*dx)
+               end if
+            end if
             h=pRT(i,j,k,1)/Sigma
             if (present(diag)) pDG(i,j,k,:)=[Sigma,dl,dg,inv_ell,deff,Us,a,real(nfit,WP),merge(1.0_WP,0.0_WP,fallback),h]
          end do; end do; end do
@@ -173,6 +231,18 @@ contains
       call amrex_multifab_destroy(VFg); call amrex_multifab_destroy(Ug); call amrex_multifab_destroy(Vg); call amrex_multifab_destroy(Wg)
 
    contains
+
+      !> Effective distance of the Leveque layer, the plain distance for an unbounded one
+      pure real(WP) function leveque_deff(dg,inv_ell,kappa) result(deff)
+         real(WP), intent(in) :: dg,inv_ell,kappa
+         ! Curved layer: slab mean of Theta, lengths in dx
+         if (gs_curved) then
+            deff=dx*gs_deff(max(inv_ell,0.0_WP)*dx,dg/dx,0.5_WP*kappa*dx)
+            return
+         end if
+         deff=dg
+         if (2.0_WP*dg*inv_ell.gt.1.0e-8_WP) deff=gs_G(2.0_WP*dg*inv_ell)/inv_ell
+      end function leveque_deff
 
       !> Reflection sign of each direction's BC code: +1 reflect_even, -1 reflect_odd, 0 otherwise
       function bc_sign(codes) result(s)
@@ -225,7 +295,7 @@ contains
    !> coupled: the interfacial cells take the coupled step of the finite max-ent class, the face conduction inside the cell (coupled_faces.tex)
    !> rates (of get_heat_rate) with coupled: mass step, the interfacial cells take the coupled step with C on and exchange vapor through their gas faces
    !> (vapor_faces.tex, sec_vf_C); mstats = [evaporated mass, cells evaporated completely, condensed completely, held at m_g,min', residuals of gas+liquid mass and of vapor]
-   subroutine apply_heat_step(fs,dt,time,R_T,heat,stats,coupled,rates,mstats)
+   subroutine apply_heat_step(fs,dt,time,R_T,heat,stats,coupled,rates,mstats,gface)
       use amrmpcomp_class, only: amrmpcomp,VFlo,VFhi
       use amrdata_class,       only: amrdata
       use heat_rate_tools,     only: lr_kface,lr_exchange,lr_face_frac
@@ -237,6 +307,8 @@ contains
       implicit none
       class(amrmpcomp), intent(inout) :: fs
       real(WP), intent(in) :: dt,time
+      !> Profile conductances of the gas faces, (1) heat (2) vapor, per k_f*w_f*A (1/m), negative for two-point
+      type(amrex_multifab), dimension(:), intent(in), optional :: gface
       type(amrdata), intent(inout) :: R_T
       type(amrdata), intent(inout), optional :: heat
       real(WP), dimension(4), intent(out), optional :: stats
@@ -250,7 +322,7 @@ contains
       type(face_C_output) :: fout
       integer, dimension(6) :: rolev
       real(WP), dimension(6) :: Hv,mst
-      real(WP) :: sHv,sHvY,sHvh,Srv,UC,M0,mv0
+      real(WP) :: sHv,sHvY,sHvh,Srv,UC,M0,mv0,AI0
       real(WP), dimension(:), allocatable :: hk
       integer, dimension(3) :: dlo,dhi,ic,cn
       integer, dimension(3,6) :: nbc
@@ -438,7 +510,13 @@ contains
                      if (rolev(m).eq.2) Srv=Srv+Hv(m)
                   end do
                   if (Srv.gt.0.0_WP) then
-                     call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc)
+                     if (rlx%plane_nonlinear) then
+                        ! Nonlinear plane: the force at zero flux is that of the plane solve
+                        call rlx%get_plane_A0(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),ierr=ierc,AI0=AI0)
+                        if (ierc.eq.0) call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc,FCplane=AI0)
+                     else
+                        call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc)
+                     end if
                      if (ierc.eq.0) pWk(i,j,k,14)=UC/Srv
                   end if
                end if
@@ -781,9 +859,15 @@ contains
             fin%Yrec=pPr(i,j,k,3)
          end if
          pTp(i,j,k,5:7)=0.0_WP
-         call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
-         if (ierc.ne.0) return
-         fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2); fin%AUC=pRA(i,j,k,4)*UC
+         if (rlx%plane_nonlinear) then
+            ! Nonlinear plane at the end state: interface area and vapor conductance of the plane, no rate matrix
+            fin%plane=.true.; fin%A=pRA(i,j,k,4); fin%kap=pRA(i,j,k,3)
+         else
+            call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
+            if (ierc.ne.0) return
+            fin%AUC=pRA(i,j,k,4)*UC
+         end if
+         fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2)
          call rlx%coupled_face_step_C(VF=VFc,Q=qc,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
          if (ierc.ne.0) return
          if (closed) then
@@ -913,6 +997,8 @@ contains
          logical, intent(in) :: bothI
          integer :: sg,kc,cc
          real(WP) :: wa,wb,w,dd,kf,Ca_,Cb_
+         real(WP), dimension(:,:,:,:), contiguous, pointer :: pG
+         integer, dimension(3) :: fm
          sg=cb(e)-ca(e)
          kc=2+kk; cc=kk
          if (kk.eq.3) then; kc=11; cc=12; end if
@@ -925,6 +1011,18 @@ contains
             dd=abs(pCG(cb(1),cb(2),cb(3),e)-pCG(ca(1),ca(2),ca(3),e))
          end if
          dd=max(dd,1.0e-12_WP*dx)
+         ! Gas faces with a profile conductance replace the inverse barycentre distance
+         if (present(gface).and.kk.ge.2) then
+            fm=ca; fm(e)=max(ca(e),cb(e))
+            pG=>gface(e)%dataptr(mfi)
+            if (pG(fm(1),fm(2),fm(3),kk-1).ge.0.0_WP) then
+               if (pG(fm(1),fm(2),fm(3),kk-1).gt.0.0_WP) then
+                  dd=1.0_WP/pG(fm(1),fm(2),fm(3),kk-1)
+               else
+                  w=0.0_WP
+               end if
+            end if
+         end if
          kf=lr_kface(pWk(ca(1),ca(2),ca(3),kc),pWk(cb(1),cb(2),cb(3),kc))
          Ca_=pWk(ca(1),ca(2),ca(3),cc); Cb_=pWk(cb(1),cb(2),cb(3),cc)
          if (w.le.0.0_WP.or.Cb_.le.0.0_WP.or.Ca_.le.0.0_WP) then

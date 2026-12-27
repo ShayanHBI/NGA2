@@ -1,0 +1,11 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 15:49:54
++++ /private/tmp/claude-501/s/142684108561/scratchpad/mirror/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 16:36:40
+@@ -842,7 +842,7 @@
+          dd=max(dd,1.0e-12_WP*dx)
+          kf=lr_kface(pWk(ca(1),ca(2),ca(3),kc),pWk(cb(1),cb(2),cb(3),kc))
+          Ca_=pWk(ca(1),ca(2),ca(3),cc); Cb_=pWk(cb(1),cb(2),cb(3),cc)
+-         if (w.le.0.0_WP.or.Cb_.le.0.0_WP.or.Ca_.le.0.0_WP) then
++         if (w.le.0.0_WP.or.Cb_.le.0.0_WP.or.Ca_.le.0.0_WP.or.bothI) then
+             face_H=0.0_WP
+          else if (bothI) then
+             face_H=dt*kf*w/(dd*dx)

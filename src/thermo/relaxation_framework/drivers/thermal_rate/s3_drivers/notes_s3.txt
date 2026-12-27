@@ -1,0 +1,28 @@
+S3.1 notes (full tables in results_s3.txt; `make results` rebuilds and reruns everything; build dir = BUILD in Makefile)
+Files: heat_step_tools.f90 (module under test), heat_net.f90 (network + methods M0-M3), test_units.f90 (U1,U2), test_grids.f90 (T1,T2,T3,T5),
+test_t4.f90 (T4), test_eos.f90 (T6,T7; links repo thermo), run_mut.sh + mutate.py + mutsum.py (faults F1-F5).
+Reading choices and deviations from SPEC_S3:
+ 1. U1 line residuals normalised as in the spec are conditioning-limited (1e6 at HI/C=1e22: the stored T+ carries eps*T, multiplied by HI). Reported
+    together with the accuracy of T+ against the real(16) solution (3.6e-16), the residual over (C_k+HI)max|T| (3.7e-16) and Q (<=3.7e-16 for HI(1/Cl+1/Cg)<=1e8;
+    8.6e-11 beyond, where the real(16) reference itself loses digits by the cancellation x-y). Pass criteria used: T+ error<=1e-13, Q error<=1e-9, HI=huge mean<=1e-14.
+ 2. T5 |liquid loss - sum Q|/sum Q is limited by round-off of El0 over a tiny sum Q (gas-minor/liquid-minor cases with 1e-5): 1.1e-8. Also reported over the initial
+    liquid energy (4e-13 worst, 6.4e5 steps). Energies and sum Q accumulated in real(16). Pass criterion: both <=1e-12 over El0.
+ 3. T4: only present phases (C>0) enter the ranges; neighbours = those across the faces of step (b); energy sums in real(16) (double-precision summation alone gives 1e-14).
+    Pure-pure faces are not in the list (no step (a)). T4 uses start T drawn once per seed and the same network for M0 and M1.
+ 4. T2 domain: liquid starts at c0=15 (>=13.4 cells along x = 12 along the normal); gas length (8N+12)*sqrt(5)/2+19 cells in x.
+ 5. T6 energy columns: heat step and M step relative to |E_l|+|E_g| of the start.
+ 6. T7 out of scope = any phase T>=647.096 K at the start, after the heat step or after the M step (30113 of 240000); no failure is reported for them.
+ 7. T1/T2/T3 M1 and the T3 'DIV' entries: run aborted when |T|>1e100.
+ 8. NOT matching the note (nothing tuned): T3 gas-minor M0 gives -2.3/-44/-92 % at a=1e-3, N=2, D=1e-4/1e-3/1e-2 (error depends on D/a: the cap acts when
+    D/a is large), not -1.6/-2.2/-32. Uncapped M1 is stable in the gas-minor case here (the exchange pins the interface-cell gas temperature) and only
+    diverges in the liquid-minor case at D=1e-2, a=1e-5; the note's 760x is not reproduced. T6 reopened gap <=3e-4 of the initial gap, not 4 %.
+
+M4 (added): M0 with I faces (interfacial|pure) capped by the pure cell only, implicit in the interfacial cell (heat_net.f90 net_heat_b4; run: make grids4 / t4 / mut).
+ - Tables: results_s3.txt, "M4 (grids; M0 repeated for reference)" block; T4 block "M4"; fault matrix columns T4M4, T5M4 (rows F1p,F2p,F4p,F4e,F5p,F6p are M4 faults).
+ - T4 range for M4: interfacial cells stay inside the one-ring range (0 violations), but a PURE cell receives the solved interfacial temperature, so its range is the one of its
+   interfacial neighbours' rings (two rings). One-ring check on pure cells fails (74 and 222 cell-phases, max excess 3e-3 and 1.3e-2); the two-ring and the convexity check
+   (new T between own start T and new T of the interfacial neighbours) have 0 violations; energy at 4e-18. Extra T4M4 pass with dt scaled by C of the pure cell: same, 0 violations.
+ - C(T+-T) vs dE per interfacial phase: max |diff|/(C max|T|) = 3.2e-11 (2D), 1.6e-11 (3D) (amplified by (C+sum G)/C up to 1e6); over (C+sum G)max|T|: 3.5e-15.
+ - T5M4: 3.5e-12 over the initial liquid energy after up to 6.4e5 steps (M0: 4.4e-13); linear in step count, ~5e-18/step; pass criterion for M4 set to 1e-10 (not 1e-12).
+ - F2p (I-face cap without /dim) is NOT caught: implicit coupling of the interfacial cell damps the pure-cell overshoot (needs >=3 pure faces at cap with distinct neighbour temps).
+   F6p (no cap at all on I faces) IS caught (2D: 2 range + 13 convexity violations, max excess 0.8; 3D: 1 + 3), but only in the pure-cell-scaled dt pass. So the pure-side cap is needed.

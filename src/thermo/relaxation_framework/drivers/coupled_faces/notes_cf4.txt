@@ -1,0 +1,18 @@
+NOTES CF4 (receiver caps), 2026-12-21. Files (scratch copy, not in ~/Desktop): cf_net.f90 (+CFE=14, CFEU=15, CF0U=16, cf_ekk, cfchk), test_cf_net4.f90, Makefile target net4, results_cf4.txt.
+Existing methods unchanged (M5..CF03 same branches). Build dir: scratch cf4/build (mod there).
+
+Departures / resolved ambiguities
+ 1. G_k for E_kk: accumulated directly (new array Gu = uncapped owned HF + capped IP H) instead of abar-C. abar-C loses digits when C >> G (G/C ~ 1e-12): with abar-C,
+    check (a) failed on 2 (CFE, CFEU) of 36532 cases at the 1e-12 tolerance (relative error 1e-4 in E_kk). CF0U beta is as CF03 (abar-C), as specified.
+ 2. cf_ekk uses cancellation-free forms of the same E_kk: det=(HI(G1+G2)+G1G2)/(C1C2) for lam1=det/lam2, and (1+dk/q)=A12A21/(q-dk) for dk<0 (q+dk=A12A21/(q-dk)).
+    With the literal 1+delta/q, E_22 ~ 1e-12 (strong exchange, gas C tiny) came out wrong at relative 1e-4 and (a) failed once in 5 seeds. Series branch q<1e-8*max(m,tiny) as specified.
+    If HI=0, or C_k<=0, or other phase absent (C<=0): E_kk=exp(-G_k/C_k) (C_k<=0: E=1, unused).
+ 3. Check (a), (b) evaluated for every interfacial cell and phase that receives >=1 interfacial-interfacial (ii) face in that phase; G(actual)=Hs (owned capped H, ii + IP); sum over received ii faces
+    of H/C(k,r). The comparison E_kk(actual) is also computed for CF3/CF03/CF0U (beta of the method) as information; the acceptance applies to CFE, CFEU. M5 not tested.
+ 4. CFEU, CF0U: H=HF*min(1,beta*C/S_rec) as written (no 1/(2dim) factor); faces with HF=0 get H=0.
+ 5. T2: mean over 8 offsets as round 2/3; "cap binds" and HB = sums over the 8 offsets of cfstat then ratio (as round 2 fstr). T3 prints summaries (36 runs per method per case: hi, lo, DIV, max|E-E_M5|)
+    instead of the per-row table. T1 not rerun (not requested). CF round 1 and CF-0 not in this test.
+ 6. T4: same build/seed (777001 seeded once at the start of t4, same draw sequence as round 3 since build and T are drawn identically; CF3 gives 25/20 as in round 3, CF03 0/0, M5 0/0).
+    Methods are run one after another on the same T per seed. Energy column of T4 is relative to sum C|T0| (as check()); the KEY energy line is the max of T2/T3 total-energy (4.3e-13) and T4.
+ 7. F6 = cf_fault 6 (CFEU uses the tr_beta branch); run with the full test (fault 6 also leaves the other methods unchanged).
+Run times: fault 0 117 s, fault 6 113 s (foreground, the tool moved them to background after 180 s).

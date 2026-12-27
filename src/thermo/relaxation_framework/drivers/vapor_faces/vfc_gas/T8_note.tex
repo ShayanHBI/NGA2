@@ -1,0 +1,55 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1.9cm,top=1.3cm,bottom=1.2cm]{geometry}\usepackage{amsmath,booktabs,array,enumitem}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}\pagestyle{empty}\setlist{nosep,leftmargin=1.3em}
+\newcommand{\U}{\Upsilon}\newcommand{\D}{\Delta t}
+\begin{document}\small
+\textbf{T8 (session 18): gas that should not vanish, and the double-precision solve of the step with $C$.} Proposal; no tex or code changed.
+
+\textbf{1. Cause.} The hypothesis is confirmed, with one correction. With only $p_g$ changed, the cells of \texttt{chk\_cond.py} with $\alpha_g\ge10^{-4}$ keep their gas, but only
+if $p_g$ comes from the volume balance. The \emph{linearized} $p_g$ stays positive at $m_g=0$, so its logarithm is too weak a barrier at $\alpha_g=10^{-4}$.
+\hfill\emph{[verified, $m_g(\D)/m_g^0$ below]}
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright}p{4.9cm}cccc>{\raggedright\arraybackslash}p{6.0cm}@{}}\toprule
+Option & $10^{-5}$ & $10^{-4}$ & $10^{-2}$ & unknowns & remarks\\\midrule
+0. present step & 0 & 0 & 0 & 1 & $4\times4$ solve per trial\\
+1. more sub-steps & -- & $N\!\ge\!16$ & $N\!\ge\!8$ & 1 & $N$ not known beforehand; $Y_v=0.99$ with stiff planes fails at $N=128$\\
+2. secant in $\ln p_g$, linearized $p_g$ & 0 & 0 & 0.169 & 1 & fails at $10^{-4}$\\
+3. $p_g$ from the volume balance, $T_g$ linearized & 0 & 0.0548 & 0.0920 & 1 & one quadratic per trial\\
+\textbf{4. gas by its equation of state at the end state} & 0 & 0.0478 & 0.0805 & 1 & one quadratic and a $2\times2$ solve per trial\\
+Full equations of state, both phases & 0 & 0.0478 & 0.0805 & -- & reference, same rates and directions\\\bottomrule
+\end{tabular}\end{center}
+
+\textbf{2. Recommendation: option 4.} It costs no more than option 3 and less per trial than the present step. The scalar unknown is the trial value $m_g'$ of $m_g(\D)$; $Y_v'$ becomes an explicit
+increasing function of it. (Keeping $Y_v'$ as the unknown is equivalent when there is air, but excludes pure vapor.) For a trial $m_g'$:
+\begin{gather*}
+1-Y_v'=\frac{m_a^0+\D r_{B_v}(1-Y_v^B)}{m_g'+\D r_{B_v}},\qquad \delta\tilde m_l=m_g'-m_g^0,\qquad \delta\tilde m_{B_v}=m_a^0-(1-Y_v')\,m_g',\tag{a}\\
+\begin{bmatrix}C_{v,l}+\D(r_{B_l}+Ah)&-\D Ah\\-\D Ah&C_{v,g}'+\D(r_{B_g}+Ah)\end{bmatrix}\!\begin{bmatrix}T_l'\\T_g'\end{bmatrix}=
+\begin{bmatrix}C_{v,l}T_l^0+\D r_{B_l}T_l^B-\lambda\,\delta\tilde m_l-(\Gamma_lT_lC_{v,l}/V_l)\,\delta\tilde V_l\\
+C_{v,g}'T_g^0+\D r_{B_g}T_g^B+(\lambda+e_l+p_jv_l-e_v)\,\delta\tilde m_l+\epsilon^B\delta\tilde m_{B_v}+p_g^0\,\delta\tilde V_l\end{bmatrix},\tag{b}\\
+p_g'\,(V_g^0+v_l\,\delta\tilde m_l-\delta\tilde V_l)=(m_v'R_v+m_a'R_a)\,T_g',\qquad
+p_g'+p_j=p_l^0-\frac{K_{s,l}}{V_l}\,\delta\tilde V_l+\frac{\Gamma_l}{V_l}\,\delta Q_l,\tag{c}\\
+\frac{\delta\tilde m_l}{\D}\Bigl[\frac{1}{A\U_C}+\frac{T_l(\bar s_v-s_l)^2}{A(\U_l+\U_g)}\Bigr]=\frac{T_g^0\hat F_C}{T_g}\Big|_{T_g',p_g',Y_v'}+\frac{\U_l(\bar s_v-s_l)}{\U_l+\U_g}\,(T_l'-T_g'),\tag{d}
+\end{gather*}
+with $\lambda=T_l(\bar s_v-s_l)\U_l/(\U_l+\U_g)$, $C_{v,g}'$ at the end masses and $\delta Q_l$ the net heat of the liquid. (d) is the scalar equation; it is the third row of the rate law \texttt{vfc\_ode}, divided by $r_C$, and
+(b) contains $Ah$ because $\delta\tilde m_l$ is given, as in the steady state \texttt{vfc\_inf}. The liquid stays linearized.
+\begin{itemize}
+\item \emph{Existence.} For each trial, (b) has a positive determinant and (c) one solution with $p_g',V_g'>0$, as long as $T_g'>0$. As $T_g'\to0$ by evaporation, (d) has one sign; as $Y_v'\to0$ or $p_g'\to0$, the other. So
+either a root with $m_g'>0$ exists, or $p_g'>0$ at $m_g'=0$ and the gas condenses completely. The assumption of a positive $4\times4$ determinant is no longer needed. \emph{[derived]}
+\item \emph{Uniqueness.} Derived at fixed temperatures if $\min(R_v,R_a)T_g>p_gv_l$; otherwise a hypothesis (one root in all 10 states tested).
+\item \emph{Condensation rule.} Unchanged: \texttt{vfc\_cond}--\texttt{vfc\_condT}. It is entered only if (d) at $m_g'=0$ still condenses, where $p_g'>0$ is the condition $p_l>p_j$. The shortened step is now bracketed, so its
+existence is derived. Switch between $\alpha_g=4\times10^{-5}$ and $4.5\times10^{-5}$ (1 bar). The vapor-seed condition was not checked there, so the fallback stays.
+\item \emph{Limits.} Small $\D$: equals the V6 step (difference of $\delta\tilde m_l$ falls as $\D^2$, verified). $\D\to\infty$: \texttt{vfc\_inf} (at $\D\times10^{10}$, $T_k$ to $10^{-11}$ and $Y_v$ to $10^{-9}$, verified). Instantaneous planes: the brackets in (d) go to zero, nothing diverges.
+$C$ off: closed forms, as agreed; the two still do not join continuously.
+\item \emph{What it changes in sec\_vf\_C.} $\hat{\boldsymbol{\mathcal S}}_\Xi$ stays for the reduction and the steady state, but is no longer solved: \texttt{vfc\_secant}--\texttt{vfc\_step} are replaced by (a)--(d).
+\end{itemize}
+\textbf{3. Double precision.} Option 4 leaves only the $2\times2$ system (b), so the solve is closed form:
+\begin{itemize}
+\item Determinant expanded with $A_l=C_{v,l}+\D r_{B_l}$, $A_g=C_{v,g}'+\D r_{B_g}$: $\ A_lA_g+\D Ah\,(A_l+A_g)$. All terms are positive and $r_{B_k}$ is never added to $r_T$. The rates enter as $A\U_l,A\U_g,A\U_C$ (T6, sec.~1), not as $r_T,r_C,r_{CT}$.
+\item $T_l'-T_g'$ from its own numerator, not by subtraction; temperatures as departures from $T_g^0$; $\delta Q_l$ from the energy of the liquid, not from the face flux; $\delta\tilde m_{B_v}$ from the air balance (a).
+\item (c) expanded about the $\delta\tilde V_l$ at which $p_g'$ or $V_g'$ first reaches zero: a quadratic with one positive root.
+\end{itemize}
+Against 40 digits, 10 states (planes up to $\times10^{12}$, $\D\times10^{10}$, $10^{-4}\le\alpha_g\le0.999$): $T_k$ and $Y_v$ to $4\times10^{-14}$, $m_g$ and $p_g$ to $3\times10^{-12}$, 15 to 23 evaluations of (d). \emph{[verified]}
+
+\textbf{4. Optional, same cost.} With little liquid ($\alpha_g=0.999$, stiff), use the end mass of the liquid in $C_{v,l}$ and $V_l$ of (b), (c): $m_g(\D)/m_g^0=1.821$, against 1.785 with the start mass and 1.817 by the equations of state.
+\end{document}

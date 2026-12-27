@@ -1,0 +1,16 @@
+notes_t4s.txt: vfc_t4s = vfc_t4 with the physical vapor sampler (task N1, session 15, 2026-12-22). Definitions 1-11 of notes_t4.txt apply unchanged except as listed.
+
+Build: make -f drivers/vapor_faces/vfc_t4s/Makefile all  (BUILD=/private/tmp/claude-501/s/289887562946/scratchpad/vfc_t4s, absolute -J, -O2, -framework Accelerate). Exe vfc_t4s.exe <E|N|D|K|X|T> [ndraw]. Stray .mod check after build: empty.
+Sources: vfc_t4s.f90 (copy of vfc_t4.f90 + changes below), vfc_mod.f90 (unchanged copy), cf_tools.f90 read-only from drivers/coupled_faces.
+
+Sampler change (draw_state, phys_vapor, selfcheck_S):
+ 1. draw_state draws log10 S and log10 S^B with the same two unif calls in the old Y_v / Y^B positions: U(-4,log10 5) both (sets E,N,K,X); set D: log10 S ~ U(-4,-2), log10 S^B ~ U(-1,log10 5).
+ 2. make_draw: eval_state with trial Y_v=0.01 gives p_g=ax%pg, T_g=ax%Tg; F_C=class_FC(x,p_j) (st%glg-st%gv); x_v=Y_v R_v/(Y_v R_v+(1-Y_v)R_a); p_v^e=x_v p_g exp(F_C/(R_v T_g)).
+    Targets p_v=S p_v^e: x=p_v/p_g; Y_v=x R_a/(x R_a+(1-x)R_v); same with S^B for Y^B. eval_state is called again with the new Y_v and the draw continues as before (draw_rates, k6mod, schur, ...).
+ 3. Skipped (counted per set, not redrawn): p_v^e>=p_g; S p_v^e>=p_g or S^B p_v^e>=p_g. Trial or rebuilt states outside the scope (T>=Tcrit, p_v>=pcrit, no EOS state) count in skipped(scope)/skipped(get_state) as before.
+ 4. Self-check on every draw (stops with error if >1e-10): recompute p_v^e and p_v from the rebuilt state, |p_v/p_v^e/S-1| and the S^B analogue; also max relative change of p_v^e between the trial and rebuilt state (independence of Y_v).
+Extra output per set (E,N,D,K): R2 bound counts, per-decade-of-S and per-decade-of-mu_C tables (n, R2-violating, worst min(m_v,m_a)/(m_v0+m_a0)), max e_Xi (A,AX,G) on bound-keeping and bound-violating draws,
+ per-decade-of-max|lam| and per-decade-of-min Re/max|lam| tables separately for KEEP and VIOLATING draws (the all-draw tables are kept), 5 worst truth-violating draws (log10 of mu_C, mu_Bv, mu_T and max|lam|; mu_T=|S_TT| r_T), sampler counts.
+Departures from notes_t4.txt: Y_v, Y^B ranges follow from S (no 0.95 cap); the "Part 1" routine is not run (no P1 results); X set pass limit for R2 vs cf_closed2 is 1e-10 as in T4.
+Observation: with this driver's EOS pair p_v^e(T_g) is 1e-1..2e2 Pa (psat(375 K, p_l=1e5 Pa) = 12 Pa from liq%get_g_from_p_T and the ideal-gas vapor mu), so no draw is boiling and Y_v <= ~2e-3 (set D Y_v <= 3e-6).
+Run times (foreground, Apple arm64): E 126 s, N 124 s, D 150 s, K 144 s (50000 draws), X 14.6 s, T 5.1 s. The timing T prints sink NaN for cf_closed2 (printed value only; per-call times valid).

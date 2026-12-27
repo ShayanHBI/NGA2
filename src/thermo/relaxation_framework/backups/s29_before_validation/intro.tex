@@ -1,0 +1,92 @@
+\section{Introduction}\label{sec_intro}
+% SOURCE: this effort (S1-S3); see PAPER_HANDOFF.md. Extracts of every cited paper: ~/Desktop/lit_extracts/.
+
+% P1: problem and focus
+Compressible flows of a liquid and a gas with phase change occur in cavitating and flashing flows~\cite{Saurel2008,DownarZapolski1996,Pelanti2022} and in the evaporation of liquids in contact with a gas~\cite{LeMetayer2013}.
+Diffuse-interface models of such flows descend from the two-phase model of Baer and Nunziato~\cite{Baer1986}, in which each phase has its own thermodynamic state.
+In the single-velocity six-equation model, each phase has its own pressure, temperature and chemical potential (specific Gibbs free energy)~\cite{Saurel2009,Pelanti2014}; in the limit of instantaneous pressure relaxation it reduces to the five-equation model of Kapila et al.~\cite{Kapila2001,Saurel2009}, and it extends to mixtures of a liquid, its vapor and an inert gas~\cite{Flatten2018,Pelanti2019}.
+The phases exchange volume, heat and mass at rates proportional to the differences of pressure, temperature and chemical potential, and these exchanges drive the phases toward mechanical, thermal and chemical equilibrium~\cite{Zein2010,Pelanti2022}.
+Making these exchanges instantaneous in different combinations yields a hierarchy of reduced models~\cite{Lund2012,Linga2019}.
+In a fractional-step method, the exchange terms are integrated in a separate relaxation step after the transport step~\cite{Saurel2009,Pelanti2022}.
+This work concerns that relaxation step: the transfers it applies, the rates at which they proceed, and the thermodynamic principle from which both follow.
+
+% P2: instantaneous relaxation and its thermodynamic basis
+Most relaxation procedures take some or all of the transfers to be instantaneous.
+Saurel et al.~\cite{Saurel2009} relax the pressures instantaneously after each transport step by a Newton iteration on one scalar equation, for stiffened-gas phases.
+Zein et al.~\cite{Zein2010} apply instantaneous velocity, pressure, temperature and Gibbs free energy relaxation one after another and solve the temperature and Gibbs stages iteratively for stiffened-gas phases; Le M\'etayer et al.~\cite{LeMetayer2013} relax the velocities, then the pressures, then the pressures and temperatures together, and finally the pressures, temperatures and Gibbs free energies together.
+Pelanti and Shyue~\cite{Pelanti2014,Pelanti2019} impose the mechanical, the mechanical and thermal, and the full equilibrium through algebraic systems for stiffened-gas phases; for two phases the first two reduce to quadratic equations and the third is solved by a Newton iteration~\cite{Pelanti2014}.
+These transfers act only in interface cells, and the mass transfer only where the liquid is superheated~\cite{Saurel2008,Pelanti2014}.
+Le Martelot et al.~\cite{LeMartelot2014} reduce the full equilibrium to a scalar equation in the pressure solved by Newton iterations, and Chiapolino et al.~\cite{Chiapolino2017} replace such iterations by an approximate solution for Noble--Abel stiffened-gas phases and a noncondensable gas, which reaches the equilibrium over one to three time steps of the flow solver.
+For Mie--Gr\"uneisen equations of state, Neron et al.~\cite{Neron2023} perform the pressure relaxation with a Noble--Abel stiffened-gas predictor followed by a projection onto the Mie--Gr\"uneisen equation of state, computed by Newton iterations.
+In these procedures the relaxed state is defined by equal values of the relaxed quantities, and the solution of the resulting system is constructed for the equation of state at hand.
+A second line of work characterizes the equilibrium as the maximum of the mixture entropy over the partition of mass, volume and energy between the phases.
+Helluy and Seguin~\cite{Helluy2006} show that this maximum yields equal pressures, temperatures and chemical potentials, give closed forms for two perfect gases, and propose relaxation source terms toward the maximum, of which only the instantaneous limit is used.
+Faccanoni et al.~\cite{Faccanoni2012} build the equilibrium equation of state of a liquid and its vapor in this way and compute the equilibrium from a scalar equation solved by bisection, and Mathis~\cite{Mathis2019} includes a gas phase without addressing the numerical treatment.
+Hurisse~\cite{Hurisse2022} and Bussac et al.~\cite{Bussac2023} construct relaxation source terms with independent time scales for the volume, energy and mass fractions and prove that they increase the mixture entropy, in~\cite{Bussac2023} under a bound on the time scales; both proofs concern the continuous source terms.
+Among the works reviewed here, the entropy maximum has not been used to construct the relaxation procedure of a six-equation model with a noncondensable gas and surface tension for an arbitrary liquid equation of state.
+
+% P3: finite rates, sequential and simultaneous
+Where it is active, instantaneous mass transfer removes metastable states; Saurel et al.~\cite{Saurel2008} retain them by switching the transfers off away from interfaces.
+In flashing flows, evaporation starts with a delay after saturation is reached, and Downar-Zapolski et al.~\cite{DownarZapolski1996} correlate the relaxation time of the vapor quality with the flow conditions, as a first approximation verified only for water.
+In a fast depressurization, Pelanti~\cite{Pelanti2022} observes that instantaneous mass transfer does not allow the description of metastable states, which finite-rate mass transfer predicts, and James and Mathis~\cite{James2016} argue that metastable and coexistent states cannot both be recovered under instantaneous equilibrium.
+The rates themselves are difficult to determine~\cite{Saurel2008}; they depend on the interfacial area~\cite{LeMetayer2013}.
+Finite pressure-relaxation rates have been set from the interface thickness and the sound speed, because an infinite rate traps acoustic waves in diffused interfaces~\cite{Schmidmayer2023b}, left to the user~\cite{Re2022}, or calibrated against shock--droplet cavitation experiments~\cite{BiasioriPoulanges2023} and reused in other configurations~\cite{Schmidmayer2023}.
+With finite-rate pressure and temperature relaxation between gas nuclei and liquid in a shocked water column, the maximum attenuation of the pressure peak occurs at intermediate rates~\cite{Damianos2026}.
+In a four-equation model at pressure, temperature and velocity equilibrium, Collis et al.~\cite{Collis2026} use a finite mass-transfer rate bounded by the equilibrium state.
+Finite-rate relaxation procedures with more than one finite transfer fall into two groups.
+In the sequential group, the transfers are relaxed one after another.
+De Lorenzo et al.~\cite{DeLorenzo2019} relax pressure, temperature and Gibbs free energy at finite rates in this order, integrating each system with an explicit Runge--Kutta method and holding the differences relaxed by the earlier steps fixed, with only the incomplete equation of state required; the entropy increase is proved only for the thermal step at equal pressures, and for the mass-transfer step it is checked numerically.
+Pelanti~\cite{Pelanti2022} keeps the mechanical relaxation instantaneous and integrates finite-rate thermal and chemical relaxation with exponential solutions in which the coefficients are frozen at the start of each step, for a general equation of state.
+Because a fractional step that integrates each source term individually is not possible, the thermal step is solved under pressure equilibrium and the chemical step under pressure and temperature equilibrium, assuming that thermal relaxation is much faster than chemical relaxation.
+For liquid--vapor--gas flows, Pelanti~\cite{Pelanti2026} keeps the mechanical and thermal relaxation instantaneous, solves finite-rate mass transfer in the same manner, and notes that the relaxed state is not guaranteed to be admissible.
+For a liquid--vapor--air model without mass transfer, H\'erard and Jom\'ee~\cite{Herard2025} relax the pressures and then the temperatures at finite rates by backward Euler steps with frozen coefficients, and state that coupled implicit techniques should be preferred.
+In the simultaneous group, all finite transfers act together.
+Chiocchetti and M\"uller~\cite{Chiocchetti2020} integrate finite-rate pressure and velocity relaxation in a Baer--Nunziato model with an exponential integrator, for stiffened-gas phases.
+H\'erard and Jom\'ee~\cite{Herard2023} compare a fractional-step treatment and a coupled treatment of finite-rate pressure, temperature and chemical-potential relaxation in a Baer--Nunziato model; the coupled treatment, an implicit Euler step with the rate matrix frozen that follows a separate velocity relaxation, is preferred for stability and accuracy, and the entropy increase is shown for the continuous source terms.
+Jom\'ee~\cite{Jomee2023} applies the same coupled treatment to a three-phase model with mass transfer between two of the phases.
+Re and Abgrall~\cite{Re2022} integrate finite-rate pressure and velocity relaxation by an implicit backward Euler step, for generic equations of state.
+Sirianni and Re~\cite{Sirianni2026} relax pressure, velocity, temperature and Gibbs free energy simultaneously in a Baer--Nunziato model with a generic equation of state, from an analytical solution of a linearized system in which the thermo-chemical relaxation is decoupled from the pressure relaxation by a time-scale separation; the solver requires 3\%--10\% of the time steps of an ordinary differential equation integrator for comparable errors.
+Table~\ref{tab_review} summarizes these procedures.
+Among them, none is derived together with the instantaneous relaxation from the entropy maximum, and in the sequential procedures of~\cite{DeLorenzo2019,Pelanti2022,Pelanti2026} each finite-rate step holds the transfers relaxed before it at equilibrium or at a fixed difference.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Relaxation procedures reviewed in Section~\ref{sec_intro}. M, T, C: mechanical (volume), thermal (heat) and chemical (mass) transfer; inst.: instantaneous; SG: stiffened gas; NASG: Noble--Abel stiffened gas; NCG: noncondensable gas. ``Entropy'' states what the reference shows: for the continuous model or source terms, or for the discrete step.}
+\label{tab_review}
+\begin{tabular}{p{2.2cm}p{2.1cm}p{2.3cm}p{2.0cm}p{2.9cm}}
+\hline
+Reference & Finite transfers & Treatment & EOS & Entropy \\
+\hline
+\cite{Saurel2009} & none & M only & SG & continuous \\
+\cite{Zein2010,LeMetayer2013} & none & sequential stages & SG & continuous \cite{Zein2010}; none \cite{LeMetayer2013} \\
+\cite{Pelanti2014,Pelanti2019} & none & algebraic p, pT, pTg & SG; NCG \cite{Pelanti2019} & interface conditions \cite{Pelanti2019} \\
+\cite{LeMartelot2014,Chiapolino2017} & none & scalar equation; approximate \cite{Chiapolino2017} & SG; NASG + NCG \cite{Chiapolino2017} & continuous model \cite{LeMartelot2014}; none \cite{Chiapolino2017} \\
+\cite{Helluy2006,Faccanoni2012,Mathis2019} & none used & entropy maximum & concave entropies & by construction \\
+\cite{Hurisse2022,Bussac2023} & fractions & continuous sources & general; SG & continuous \\
+\cite{Lund2012,Linga2019} & all (analysis) & model hierarchy & general & continuous, proof \cite{Linga2019} \\
+\cite{Schmidmayer2023b} & M & explicit sub-steps & ideal gas; SG & none \\
+\cite{Herard2025} & M, T & sequential, backward Euler & SG; NASG & continuous \\
+\cite{Re2022} & M, velocity & backward Euler & SG; Peng--Robinson & none \\
+\cite{Damianos2026} & M, T (one rate) & single step & --- & --- \\
+\cite{Collis2026} & C (M, T inst.) & bounded by equilibrium & four-equation model & none \\
+\cite{DeLorenzo2019} & M, T, C & sequential, RK45 & incomplete EOS & T step at $p_1=p_2$; C checked numerically \\
+\cite{Pelanti2022} & T, C (M inst.) & sequential, exponential & general & conditions on interface quantities \\
+\cite{Pelanti2026} & C (M, T inst.) & exponential & general (SG tests) & none \\
+\cite{Chiocchetti2020} & M, velocity & simultaneous, exponential & SG & none \\
+\cite{Herard2023,Jomee2023} & M, T, C & coupled, implicit Euler & general (SG tests) & continuous \\
+\cite{Sirianni2026} & M, velocity, T, C & simultaneous, linearized & generic & not stated \\
+This work & M, T, C (leading ones inst.) & coupled, exponential & arbitrary liquid; NCG & continuous, every state \\
+\hline
+\end{tabular}
+\end{table}
+
+% P4: present work
+This work collects the relaxation step of the six-equation model with a liquid and a gas made of the vapor and a noncondensable component in one framework derived from the maximum of the mixture entropy.
+The liquid equation of state is arbitrary, and surface tension enters through the pressure jump across the interface.
+The instantaneous relaxation is the constrained maximum of the mixture entropy over the transfers of volume, energy and mass between the phases; it is computed by a Newton iteration in the transfer coordinates, with closed forms for a Noble--Abel stiffened-gas liquid.
+The finite-rate relaxation uses rate laws proportional to the pressure, temperature and chemical-potential differences, as in Pelanti~\cite{Pelanti2022}, with all three transfers acting together.
+When the transferred mass carries no volume, the entropy production is a sum of squares of the three differences at every state and for any rates, of the same form as in the proof of Linga and Fl{\aa}tten~\cite{Linga2019} and consistent with the sufficient conditions stated by Pelanti~\cite{Pelanti2022}; the specific energy carried by the transferred mass is a modeling choice, discussed in Section~\ref{sec_coupled}.
+With the coefficients frozen at the start of the step, the relaxation system has an exponential solution; the leading transfers may be instantaneous and the following ones finite, and the stiffness coefficients of the sequential finite-rate steps of Pelanti~\cite{Pelanti2022} are recovered as limits of the coupled step.
+The framework is verified on single cells against the equation-of-state routines of the NGA2 solver, and compared with a recent simultaneous finite-rate solver.
+Section~\ref{sec_governing} gives the governing equations, Section~\ref{sec_maxent} the instantaneous relaxation as an entropy maximum, Section~\ref{sec_coupled} the coupled finite-rate relaxation, Section~\ref{sec_algorithm} the algorithm, Section~\ref{sec_verification} the verification, and Section~\ref{sec_conclusions} the conclusions.

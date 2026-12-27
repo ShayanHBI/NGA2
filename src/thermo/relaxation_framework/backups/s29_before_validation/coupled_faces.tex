@@ -1,0 +1,568 @@
+% STATUS 2026-12-21 DRAFT (session 7): NOT \input in main.tex. Derivation for review by the user; nothing implemented.
+% STATUS 2026-12-21 (session 8): \input in main.tex after thermal_rate; implemented in NGA2 as `Heat step : coupled` (uncommitted); round 5 in sec_cf_cap.
+% sec_cf_closed symbols, pending approval: \hat{s}_{kj}, \bm{\mathcal{L}}, \bm{h}, \bm{h}^B, \bar{\bm{h}}, \bm{T}^\infty, \bm{w}, \hat{\bm{M}}, \bar{\omega}, \varpi, \bm{N}, \upsilon_n, \mathcal{P}_n, G_j, \bar{G}, \delta_m.
+% New symbols, pending approval: B_l, B_g (face transfers), r_{B_k}, \hat{F}_{B_k}, \tilde{U}_{B_k}, T^B_k, \mathcal{F}_k(i),
+% \tilde{\bm{x}}^B, \hat{\bm{F}}^B, \bm{R}^B, \bm{\mathcal{K}}^B, \bm{\mathcal{S}}^B, \bm{C}^B, \langle T_k\rangle, \delta Q_{k,f},
+% K_{\mathrm{iso},k}, C_{p,k}=m_kc_{p,k} (as in app_phase).
+% 2026-12-21: receiver cap sec_cf_cap (cf_beta, cf_beta_stiff, cf_Hrec) added from driver round 4; no new symbols.
+\section{Face conduction inside the coupled step}\label{sec_cf}
+The heat step of Section~\ref{sec_tr_heat} exchanges heat between the phases of an interfacial cell together with the
+conduction across the faces of the cell, at fixed phase volumes, between two mechanical relaxations
+(Section~\ref{sec_tr_seq}). This section derives the same coupling inside the coupled scheme of
+Section~\ref{sec_coupled}. The conduction across the faces of an interfacial cell enters the relaxation of that cell as
+two additional finite-rate transfers, one per phase, with the face neighbours held at their start temperatures. The
+exchange, the conduction and the instantaneous mechanical transfer are then advanced together by the frozen step of
+Section~\ref{sec_frozen}. The rate $r_T$ is that of \eqref{tr_resolved} or \eqref{tr_modeled}; the face conductances, the
+cap of the interfacial--pure faces and the owner--receiver rule are those of the heat step, and the receiver cap is that of
+Section~\ref{sec_cf_cap}. The chemical transfer is off, $r_C=0$; its counterpart is
+outlined in Section~\ref{sec_cf_open}. Nothing in this section is implemented.
+
+\subsection{Cells with little of a phase: sub-cell or non-local treatment}\label{sec_cf_choice}
+\paragraph{The difficulty}
+In a cell that holds little of one phase, the minor phase has a small volume and a small heat capacity. Relaxing the
+cell as a whole brings the minor phase to the state that the dominant phase imposes: a small gas volume next to
+compressed liquid is brought to the pressure of the liquid, a small phase is pulled to the temperature of the other one,
+and, with phase change, a small liquid volume can evaporate entirely. Two treatments of these cells exist.
+
+\paragraph{Sub-cell (split-remix) relaxation}
+NGA2 relaxes a cell whole if $|\alpha-\tfrac12|$ is below an input band (\texttt{VF relaxation band}). Otherwise it forms
+a reactor at $\alpha=\tfrac12$ from the whole minor phase and an equal volume of the dominant phase, relaxes the reactor,
+and adds back the rest of the dominant phase, with mass, species, internal energy and volume adding (rigid remix). The
+treatment is local to the cell (\texttt{src/amrmpsolvers/split\_remix.md}, Sections~1 and~3).
+
+\paragraph{Non-local treatment}
+In~\cite{HeatFluxNote2026} the exchange of an interfacial cell is solved implicitly together with the conduction across
+the faces of the cell. The heat that the small phase cannot hold then leaves the cell through its faces, into the same
+phase of the neighbouring cells, and does not raise the temperature of the small phase beyond the range of its
+surroundings.
+
+\paragraph{Choice}
+The non-local treatment is adopted, with every interfacial cell, nearly pure cells included, relaxed as a whole cell.
+\begin{enumerate}
+\item \emph{End state.} The sub-cell relaxation changes the path to the whole-cell equilibrium, not the equilibrium. A
+remix that conserves mass, energy and volume, and that is the identity when the reactor does nothing, has the whole-cell
+equilibrium as its only fixed point \reslab{derived: split\_remix.md, Section~10.5}. Applied repeatedly to a cell without
+transport, the split-remix relaxation converges to the whole-cell state: in three cells the gas density after 60 calls
+equals that of one whole-cell relaxation \reslab{verified: \texttt{overshoot\_tools/replay\_repeat.f90}}. Where the
+whole-cell equilibrium is itself the overshoot, only a transfer out of the cell changes it, and that is what the non-local
+treatment provides.
+\item \emph{Finite rates.} The rate $r_T=Ah$ is proportional to the interface area of the whole cell, while the reactor holds
+only part of the dominant phase. With the whole-cell rate, the reactor reproduces the whole-cell heat to $0.1\,\%$ in
+cells with little gas, but in cells with little liquid it saturates: at a liquid fraction of $0.02$ and a step equal to the
+exchange time of the whole cell it exchanges $3\,\%$ of the whole-cell heat (Section~\ref{sec_tr_framework_mode})
+\reslab{verified: \texttt{s1\_checks/test\_sr\_rate.f90}}. No rate scaling of the reactor reproduces the whole-cell exchange
+for all $\Delta t$.
+\item \emph{Conduction.} The loss of $22$ to $99\,\%$ of the heat with conduction in the transport step
+(Section~\ref{sec_tr_verification}) comes from splitting the conduction from the exchange. The sub-cell relaxation does not
+act on the conduction, so the non-local coupling is needed in any case; once it is present, a sub-cell treatment of the
+thermal transfer adds nothing.
+\item \emph{Physics.} The minor phase of an interfacial cell is continuous with the same phase in the neighbouring cells,
+and the heat it receives flows on into them at the conductance of the faces. The volume of the dominant phase placed in
+the reactor, equal to that of the minor phase, is a numerical choice with no physical counterpart.
+\end{enumerate}
+The split-remix relaxation stays in NGA2 for the other cases; in the scheme of this section every cell is relaxed whole
+(\texttt{relax\_whole\_cell}).
+
+\paragraph{The validation runs}
+The runs of Section~\ref{sec_tr_validation} combine the two treatments. With the band $0.45$, the cells with $\alpha$
+outside $(0.05,0.95)$ go through the reactor in both mechanical relaxations of Section~\ref{sec_tr_seq}, and the heat step
+then acts on whole cells. The mechanical relaxation of these cells is therefore not that of~\cite{HeatFluxNote2026}, which
+relaxes whole cells. Its effect on the Nusselt numbers has not been measured.
+
+\paragraph{The mechanical transfer stays local}
+The overshoot that remained with the sub-cell relaxation is mechanical (split\_remix.md, Section~10): gas in a cell squeezed by
+liquid is brought to the pressure of the liquid. A face transfer of volume in the relaxation step, the counterpart of the face
+heats, is not added, for three reasons.
+\begin{enumerate}
+\item \emph{The mechanical transfer does not create the compression.} The transport step strains both phases of a cell equally,
+$\delta V_k/V_k=\nabla\cdot\bm{u}\,\Delta t$, so to first order $\delta p_k=-K_{s,k}\nabla\cdot\bm{u}\,\Delta t$. The mechanical transfer
+then moves volume between the phases at fixed $V_l+V_g$ until the pressures are equal, and the two steps together give
+\begin{equation}\label{cf_wood}
+\delta p=-\Bigl(\frac{\alpha_l}{K_{s,l}}+\frac{\alpha_g}{K_{s,g}}\Bigr)^{-1}\nabla\cdot\bm{u}\,\Delta t,
+\end{equation}
+the pressure change of the mixture at pressure equilibrium for the volume that the faces deliver. The gas is strained by
+$\delta p/K_{s,g}$, about $1/\alpha_g$ times the strain of the cell when $K_{s,g}/K_{s,l}\ll\alpha_g\ll1$: the overshoot belongs to cells
+with little gas and $\nabla\cdot\bm{u}<0$. The liquid is strained by $\delta p/K_{s,l}$, never more than the cell, so a small liquid volume
+does not overshoot. \reslab{derived; verified: \texttt{drivers/nonlocal\_M/chk\_M.py}, water and air,
+$10^{-4}\le\alpha_g\le0.5$}
+\item \emph{The faces already respond within the step.} NGA2 repeats the transport step from the old state with the midpoint
+velocities and the midpoint of the old pressure and the pressure after relaxation. Consider the faces normal to one direction. A
+change $\delta p$ of the end pressure between two repetitions changes the midpoint pressure by $\delta p/2$, the end velocities of
+the two faces by $\pm\Delta t\,\delta p/(2\rho_f\Delta x)$ with $\rho_f\ge\rho/2$ the density at the face, the mean of its two cells, and
+the midpoint velocities by half of that. By \eqref{cf_wood} the next end pressure changes by at most
+$(\alpha_l/K_{s,l}+\alpha_g/K_{s,g})^{-1}\Delta t^2\delta p/(\rho\Delta x^2)$. The first factor is at most
+$\alpha_lK_{s,l}+\alpha_gK_{s,g}=\rho c^2$, with $c$ the mixture sound speed of the CFL number, so the change shrinks per repetition by at
+least the square of the acoustic CFL number. The face heats differ: their rate relative to the heat capacity of a phase grows
+without bound as the phase vanishes, which is why they must enter the relaxation step. \reslab{derived, one direction, linear;
+checked: \texttt{chk\_M.py}, one water--air cell, $10^{-3}\le\alpha_g\le0.5$, CFL number $0.5$: three repetitions within
+$1\,\%$ of the converged pressure}
+\item \emph{It would count the exchange twice.} The transport step already contains the displacement of the faces, the pressure
+force and the pressure work. A further volume exchange driven by the pressure difference to the neighbours adds the same work again.
+\end{enumerate}
+What limits the release of the compressed gas is the single velocity: the gas leaves through a face at the velocity of the mixture,
+which carries the inertia of the liquid. A separate gas velocity at these faces would be a change of the flow model, not of the
+relaxation, and how much of the compression is physical is not known without a resolved reference. \reslab{hypothesis}
+
+\subsection{Face transfers}\label{sec_cf_faces}
+Let $i$ be an interfacial cell and $\mathcal{F}_k(i)\equiv\mathrm{own}_k(i)\cup\mathrm{IP}(i)$ the faces that $i$ treats
+implicitly in phase $k$ (Section~\ref{sec_tr_heat}), with the capped conductances $\mathcal{H}_{k,f}$ of \eqref{tr_H_IP} and
+\eqref{cf_Hrec}. During the step, phase $k$ of cell $i$ receives across $f\in\mathcal{F}_k(i)$ the heat per unit time
+$(\mathcal{H}_{k,f}/\Delta t)(T^0_{k,i_f}-T_k)$, with the neighbour held at its start temperature, as in \eqref{tr_heat}.
+Summed over the faces, with the cell index dropped,
+\begin{equation}\label{cf_rate}
+\begin{gathered}
+\dot{\tilde{U}}_{B_k}=r_{B_k}\hat{F}_{B_k},\qquad\hat{F}_{B_k}\equiv T^B_k-T_k,\\
+r_{B_k}\equiv\frac{1}{\Delta t}\sum_{f\in\mathcal{F}_k}\mathcal{H}_{k,f},\qquad
+T^B_k\equiv\frac{\sum_{f\in\mathcal{F}_k}\mathcal{H}_{k,f}\,T^0_{k,i_f}}{\sum_{f\in\mathcal{F}_k}\mathcal{H}_{k,f}},
+\end{gathered}
+\end{equation}
+where $\tilde{U}_{B_k}$ is the heat received by phase $k$ through the faces of the cell, $k\in\{l,g\}$. $T^B_k$ is a convex
+combination of the start temperatures of phase $k$ in the neighbours across $\mathcal{F}_k$. If $\mathcal{F}_k$ is empty,
+$r_{B_k}=0$ and the transfer $B_k$ is off. \eqref{cf_rate} has the form of the rate law \eqref{rate_law}: a force that is a
+temperature difference, a rate $r_{B_k}\ge0$ and a coordinate that is a heat. Where no cap binds,
+$\mathcal{H}_{k,f}/\Delta t=k_{k,f}w_{k,f}A_f/d_{k,f}$ by \eqref{tr_HF}, so $r_{B_k}$ does not depend on $\Delta t$.
+
+\emph{Directions.} The transfer $B_l$ changes only the energy of the liquid, $d\bm{x}_l=[0,1,0]^T$ and $d\bm{x}_g=\bm{0}$,
+and $B_g$ only that of the gas, $d\bm{x}_l=\bm{0}$ and $d\bm{x}_g=[0,1,0]^T$, per unit $\tilde{U}_{B_k}$; volumes and masses do
+not change. Unlike $M$, $T$ and $C$, these are not exchanges between the phases: $U_l+U_g+\sigma A$ of the cell changes by
+$\delta\tilde{U}_{B_l}+\delta\tilde{U}_{B_g}$, which the face neighbours lose (Section~\ref{sec_cf_step}).
+
+\emph{Entropy.} During the step each neighbour phase across $f$ is held at $T^0_{k,i_f}$, a reservoir. A heat $q$ received
+by phase $k$ from a reservoir at $T^0_{k,i_f}$ produces the entropy $q\,(1/T_k-1/T^0_{k,i_f})$. With \eqref{dSdt} and the
+face heats above, the entropy of the cell and the reservoirs grows at
+\begin{equation}\label{cf_dS}
+\frac{dS}{dt}=\hat{\bm{F}}^T\bm{C}\bm{R}\hat{\bm{F}}
++\sum_{k\in\{l,g\}}\sum_{f\in\mathcal{F}_k}\frac{\mathcal{H}_{k,f}}{\Delta t}\,\frac{\bigl(T^0_{k,i_f}-T_k\bigr)^2}{T_k\,T^0_{k,i_f}}\ \ge0 .
+\end{equation}
+\reslab{derived}
+
+\subsection{Relaxation system with the face transfers}\label{sec_cf_sys}
+With the chemical transfer off, let
+\begin{equation}\label{cf_vec}
+\tilde{\bm{x}}^B\equiv\begin{bmatrix}\tilde{V}_l\\\tilde{U}_l\\\tilde{U}_{B_l}\\\tilde{U}_{B_g}\end{bmatrix},\qquad
+\hat{\bm{F}}^B\equiv\begin{bmatrix}\hat{F}_M\\\hat{F}_T\\\hat{F}_{B_l}\\\hat{F}_{B_g}\end{bmatrix},\qquad
+\dot{\tilde{\bm{x}}}^B=\bm{R}^B\hat{\bm{F}}^B,
+\end{equation}
+with $\bm{R}^B\equiv\mathrm{diag}(r_M,r_T,r_{B_l},r_{B_g})$.
+With $T^B_k$ fixed during the step, the forces are functions of the state of the cell, and
+$d\hat{\bm{F}}^B=-\bm{\mathcal{K}}^B\,d\tilde{\bm{x}}^B$ defines $\bm{\mathcal{K}}^B$, the decrease of the forces per unit transfer.
+As in \eqref{force_ode},
+\begin{equation}\label{cf_ode}
+\frac{d\hat{\bm{F}}^B}{dt}=-\bm{\mathcal{K}}^B\bm{R}^B\hat{\bm{F}}^B .
+\end{equation}
+
+\emph{Entries.} Rows $M$ and $T$ in columns $M$ and $T$ are those of \eqref{J_cols}. Rows $M$ and $T$ in columns $B_k$
+follow from \eqref{dz_fixed_m} with $dV_k=0$ and $dU_k=1$: $\partial p_k/\partial U_k=\Gamma_k/V_k$ and
+$\partial T_k/\partial U_k=1/C_{v,k}$. Rows $B_k$ are $\mathcal{K}_{B_k,b}=\partial_bT_k$, since $T^B_k$ is fixed, and follow
+from \eqref{dz_fixed_m} along the directions \eqref{dirs_lg}. Hence
+\begin{equation}\label{cf_KB}
+\bm{\mathcal{K}}^B=\begin{bmatrix}
+\mathcal{K}_{MM} & \mathcal{K}_{MT} & -\Gamma_l/V_l & \Gamma_g/V_g\\
+\mathcal{K}_{TM} & \mathcal{K}_{TT} & -1/C_{v,l} & 1/C_{v,g}\\
+\dfrac{p_l-p_I}{C_{v,l}}-\dfrac{\Gamma_lT_l}{V_l} & -1/C_{v,l} & 1/C_{v,l} & 0\\
+\dfrac{p_I-p_j-p_g}{C_{v,g}}+\dfrac{\Gamma_gT_g}{V_g} & 1/C_{v,g} & 0 & 1/C_{v,g}
+\end{bmatrix}.
+\end{equation}
+With $M$ restored, $p_I=p_l=p_g+p_j$, and the first entries of rows $B_l$ and $B_g$ reduce to $-\Gamma_lT_l/V_l$ and
+$\Gamma_gT_g/V_g$. \reslab{derived}
+
+\emph{Relations between rows and columns.} The heat $\tilde{U}_l$ given by the liquid to the gas changes the state as a
+heat $-1$ received by the liquid and $+1$ received by the gas, so column $T$ equals column $B_g$ minus column $B_l$. By
+\eqref{cf_rate}, $\hat{F}_T=T_l-T_g=(T^B_l-T^B_g)-\hat{F}_{B_l}+\hat{F}_{B_g}$ with $T^B_k$ fixed, so row $T$ equals row $B_g$
+minus row $B_l$. Both relations can be checked on \eqref{cf_KB} with \eqref{J_cols}. $\bm{\mathcal{K}}^B$ therefore has rank
+at most three, with the null vector $[0,1,1,-1]^T$: heat received by the liquid through its faces, given to the gas and
+leaving through the faces of the gas does not change the state of the cell. \reslab{derived}
+
+\subsection{Instantaneous mechanical transfer}\label{sec_cf_M}
+With $\mathcal{I}=\{M\}$ and $\mathcal{F}=\{T,B_l,B_g\}$, the finite forces obey \eqref{schur} with
+\begin{equation}\label{cf_SB}
+\bm{\mathcal{S}}^B=\bm{\mathcal{K}}^B_{\mathcal{F}\mathcal{F}}-\frac{\bm{\mathcal{K}}^B_{\mathcal{F}M}\,\bm{\mathcal{K}}^B_{M\mathcal{F}}}{\mathcal{K}_{MM}},
+\end{equation}
+evaluated at the restored state. With $\mathcal{K}_{MM}=K_{s,l}/V_l+K_{s,g}/V_g$ there, its entries in the columns and rows
+$B_k$ are
+\begin{equation}\label{cf_SB_entries}
+\begin{aligned}
+\mathcal{S}^B_{B_lB_l}&=\frac{1}{C_{v,l}}-\frac{\Gamma_l^2T_l}{V_l^2\,\mathcal{K}_{MM}}, &
+\mathcal{S}^B_{B_lB_g}&=\frac{\Gamma_lT_l\,\Gamma_g}{V_lV_g\,\mathcal{K}_{MM}},\\
+\mathcal{S}^B_{B_gB_g}&=\frac{1}{C_{v,g}}-\frac{\Gamma_g^2T_g}{V_g^2\,\mathcal{K}_{MM}}, &
+\mathcal{S}^B_{B_gB_l}&=\frac{\Gamma_gT_g\,\Gamma_l}{V_gV_l\,\mathcal{K}_{MM}} .
+\end{aligned}
+\end{equation}
+The relations between rows and columns hold in row and column $M$ as well, so they survive the elimination:
+$\mathcal{S}^B_{aT}=\mathcal{S}^B_{aB_g}-\mathcal{S}^B_{aB_l}$ and $\mathcal{S}^B_{Tb}=\mathcal{S}^B_{B_gb}-\mathcal{S}^B_{B_lb}$. In
+particular $\mathcal{S}^B_{TT}=\mathcal{S}^B_{B_lB_l}+\mathcal{S}^B_{B_gB_g}-\mathcal{S}^B_{B_lB_g}-\mathcal{S}^B_{B_gB_l}$, which is
+$\mathcal{S}_T$ of \eqref{S_T}. \reslab{derived}
+
+\emph{Capacities.} $1/\mathcal{S}^B_{B_kB_k}$ is the heat capacity of phase $k$ in the cell when the heat it receives through
+its faces is taken at the pressure equilibrium that $M$ holds. Let $K_{\mathrm{iso},k}\equiv-v_k(\partial p_k/\partial v_k)_T$
+be the isothermal bulk modulus and $C_{p,k}=m_kc_{p,k}$ the heat capacity at constant pressure. For any equation of state,
+$c_p/c_v=K_s/K_{\mathrm{iso}}$ and $c_p-c_v=T\Gamma^2c_v^2/(vK_{\mathrm{iso}})$, so that
+$\Gamma^2c_vT/(vK_s)=1-c_v/c_p$. Since $\mathcal{K}_{MM}\ge K_{s,k}/V_k$,
+\begin{equation}\label{cf_cap}
+\frac{1}{C_{p,k}}\le\mathcal{S}^B_{B_kB_k}\le\frac{1}{C_{v,k}} .
+\end{equation}
+\reslab{derived} The upper bound is reached when the other phase is rigid. The lower bound is approached when phase $k$
+carries the whole of $\mathcal{K}_{MM}$, as a small gas volume next to liquid does, $V_g/V_l\ll K_{s,g}/K_{s,l}$: the gas is
+then heated at the pressure that the liquid holds. The off-diagonal entries are positive when both Gr\"uneisen
+coefficients are: heat received by one phase raises the temperature of the other through the compression that the
+pressure equilibrium requires. \cite{HeatFluxNote2026} reports unphysical temperatures in a small gas volume next to liquid
+when equal-pressure capacities are coupled to conduction (Section~\ref{sec_tr_cv}); in \eqref{cf_SB} they enter through the
+exact elimination of the frozen system, and the case is a test of Section~\ref{sec_cf_open}.
+
+\subsection{Frozen step and the face heats}\label{sec_cf_step}
+At the state restored by step~3 of Section~\ref{sec_alg_steps}, the transfers over $\Delta t$ are those of \eqref{alg_step}
+with $\mathcal{F}=\{T,B_l,B_g\}$,
+\begin{equation}\label{cf_step}
+\delta\tilde{\bm{x}}^B_{\mathcal{F}}=\Delta t\,\bm{R}^B_{\mathcal{F}}\bm{W}\hat{\bm{F}}^{B,0}_{\mathcal{F}},\qquad
+\delta\tilde{V}_l=-\frac{\bm{\mathcal{K}}^B_{M\mathcal{F}}\,\delta\tilde{\bm{x}}^B_{\mathcal{F}}}{\mathcal{K}_{MM}},
+\end{equation}
+with $\bm{W}$ of \eqref{W_series} built from $\bm{\mathcal{S}}^B\bm{R}^B_{\mathcal{F}}\Delta t$. For $\mathcal{I}=\{M\}$ the step is
+evaluated in closed form, Section~\ref{sec_cf_closed}: the cell is updated by \eqref{update_frozen} with $\delta\tilde{m}_l=0$
+and the face heats, written with the net heat of each phase in \eqref{cf_cl_update}; step~7 then restores $\hat{F}_M=0$.
+
+\emph{Face heats.} In the frozen solution the mean of $T_k$ over the step is
+$\langle T_k\rangle=T^B_k-[\bm{W}\hat{\bm{F}}^{B,0}_{\mathcal{F}}]_{B_k}$, since $\bm{W}\hat{\bm{F}}^{B,0}_{\mathcal{F}}$ is the mean of the
+forces over the step by \eqref{transfers}. The heat received across face $f$ is
+\begin{equation}\label{cf_dQ}
+\delta Q_{k,f}=\mathcal{H}_{k,f}\bigl(T^0_{k,i_f}-\langle T_k\rangle\bigr),\qquad\sum_{f\in\mathcal{F}_k}\delta Q_{k,f}=\delta\tilde{U}_{B_k},
+\end{equation}
+the sum following from \eqref{cf_rate}. The neighbour across $f$ receives $-\delta Q_{k,f}$: a pure cell changes its energy
+by it, and a receiver adds it as in \eqref{tr_receive}, with $\langle T_k\rangle$ of its owner in place of $T^A$. Every face
+heat enters its two cells with opposite signs, so total energy is conserved exactly. \reslab{derived}
+
+\emph{Sequence of a time step.} Steps~2--4 of Section~\ref{sec_tr_seq} are replaced by one coupled step:
+\begin{enumerate}
+\item Transport. In phase $k$, conduction across a face that touches an interfacial cell is skipped, as in
+Section~\ref{sec_tr_seq}.
+\item $r_T$ by \eqref{tr_resolved} or \eqref{tr_modeled}, the conductances, the caps of the interfacial--pure faces, the
+owners and the receivers of Section~\ref{sec_tr_heat}, and the receiver cap \eqref{cf_Hrec}, at the state after transport.
+\item Every interfacial cell, nearly pure cells included, is relaxed as a whole cell by steps~1--8 of
+Section~\ref{sec_alg_steps} with $\mathcal{I}=\{M\}$ and $\mathcal{F}=\{T,B_l,B_g\}$, all from the state after transport and with
+the neighbours at their start temperatures.
+\item The face heats $-\delta Q_{k,f}$ are added to the pure neighbours and to the receivers.
+\item The receivers are relaxed mechanically ($\mathcal{I}=\{M\}$, $\mathcal{F}$ empty).
+\end{enumerate}
+With an instantaneous exchange, $\mathcal{I}=\{M,T\}$ and $\mathcal{F}=\{B_l,B_g\}$, a leading set as
+Section~\ref{sec_alg_sets} requires.
+
+\subsection{Closed form of the frozen step for $\mathcal{I}=\{M\}$}\label{sec_cf_closed}
+With $\mathcal{I}=\{M\}$ the frozen system is linear in the two temperatures and its exponential has a closed form, as
+\eqref{tr_heat_sol} replaces a generic solve for the backward-Euler step. The form below involves no difference of nearly
+equal numbers, for any rates and step.
+
+\emph{Reduction.} Let $\hat{\bm{\mathcal{S}}}$ be the $2\times2$ block of $\bm{\mathcal{S}}^B$ in the rows and columns
+$B_l$, $B_g$, with entries $\hat{s}_{ll}=\mathcal{S}^B_{B_lB_l}$, $\hat{s}_{lg}=\mathcal{S}^B_{B_lB_g}$,
+$\hat{s}_{gl}=\mathcal{S}^B_{B_gB_l}$, $\hat{s}_{gg}=\mathcal{S}^B_{B_gB_g}$ of \eqref{cf_SB_entries}. Since
+$dT_k/dt=-d\hat{F}_{B_k}/dt$ and $\mathcal{S}^B_{B_kT}=\mathcal{S}^B_{B_kB_g}-\mathcal{S}^B_{B_kB_l}$, \eqref{schur} gives
+\begin{equation}\label{cf_cl_ode}
+\frac{d\bm{T}}{dt}=\hat{\bm{\mathcal{S}}}\,\bm{h},\qquad
+\bm{h}=\bm{h}^B-\bm{\mathcal{L}}\bm{T},\qquad
+\bm{\mathcal{L}}=\begin{bmatrix}r_{B_l}+r_T&-r_T\\-r_T&r_{B_g}+r_T\end{bmatrix},\quad
+\bm{h}^B=\begin{bmatrix}r_{B_l}T^B_l\\r_{B_g}T^B_g\end{bmatrix},
+\end{equation}
+with $\bm{T}=[T_l,T_g]^T$ and $\bm{h}$ the heat per unit time received by each phase through its faces and the exchange:
+$\hat{\bm{\mathcal{S}}}$ is the inverse of the heat capacities at the pressure equilibrium that $M$ holds, \eqref{cf_cap}, and
+$\bm{\mathcal{L}}$ the symmetric conductance matrix of the network $T^B_l$--$l$--$g$--$T^B_g$. \reslab{derived}
+
+\emph{Entries without cancellation.} With $\Gamma_k^2C_{v,k}T_k/(V_kK_{s,k})=1-C_{v,k}/C_{p,k}$ (Section~\ref{sec_cf_M})
+and $\mathcal{K}_{MM}=K_{s,l}/V_l+K_{s,g}/V_g$,
+\begin{equation}\label{cf_cl_S}
+\begin{gathered}
+\hat{s}_{ll}=\frac{K_{s,g}/V_g+(C_{v,l}/C_{p,l})\,K_{s,l}/V_l}{\mathcal{K}_{MM}C_{v,l}},\qquad
+\hat{s}_{gg}=\frac{K_{s,l}/V_l+(C_{v,g}/C_{p,g})\,K_{s,g}/V_g}{\mathcal{K}_{MM}C_{v,g}},\\
+\det\hat{\bm{\mathcal{S}}}=\frac{(C_{v,l}/C_{p,l})\,K_{s,l}/V_l+(C_{v,g}/C_{p,g})\,K_{s,g}/V_g}{\mathcal{K}_{MM}\,C_{v,l}C_{v,g}}>0,\qquad
+\det\bm{\mathcal{L}}=r_{B_l}r_{B_g}+r_T(r_{B_l}+r_{B_g}),
+\end{gathered}
+\end{equation}
+since $\hat{s}_{lg}\hat{s}_{gl}=\Gamma_l^2T_l\Gamma_g^2T_g/(V_l^2V_g^2\mathcal{K}_{MM}^2)$ cancels the product of the two
+subtracted terms of \eqref{cf_SB_entries}. \reslab{derived; agree with \eqref{cf_SB_entries} to $10^{-15}$ on random states}
+
+\emph{Eigenvalues.} Let $\hat{\bm{M}}\equiv\Delta t\,\hat{\bm{\mathcal{S}}}\bm{\mathcal{L}}$,
+$\bar{\omega}\equiv\frac12\mathrm{tr}\,\hat{\bm{M}}$, $\bm{N}\equiv\hat{\bm{M}}-\bar{\omega}\bm{I}$ and
+$\varpi^2\equiv\bar{\omega}^2-\det\hat{\bm{M}}=N_{11}^2+\hat{M}_{12}\hat{M}_{21}$, of either sign; the eigenvalues of
+$\hat{\bm{M}}$, the decay rates of \eqref{cf_cl_ode} times $\Delta t$, are $\bar{\omega}\pm\varpi$. With
+$\mathcal{S}^B_{TT}=\hat{s}_{ll}+\hat{s}_{gg}-\hat{s}_{lg}-\hat{s}_{gl}=\mathcal{S}_T$ (Section~\ref{sec_cf_M}),
+\begin{equation}\label{cf_cl_eig}
+\mathrm{tr}\,\hat{\bm{M}}=\Delta t\,\bigl(\hat{s}_{ll}r_{B_l}+\hat{s}_{gg}r_{B_g}+\mathcal{S}_Tr_T\bigr),\qquad
+\det\hat{\bm{M}}=\Delta t^2\det\hat{\bm{\mathcal{S}}}\,\det\bm{\mathcal{L}},
+\end{equation}
+both nonnegative for $\mathcal{S}_T>0$, so the eigenvalues have nonnegative real parts. They are real if $\varpi^2\ge0$, in
+particular if $\hat{M}_{12}\le0$ and $\hat{M}_{21}\le0$: since
+$\hat{M}_{12}=\Delta t\,[\hat{s}_{lg}r_{B_g}-(\hat{s}_{ll}-\hat{s}_{lg})r_T]$ and
+$\hat{M}_{21}=\Delta t\,[\hat{s}_{gl}r_{B_l}-(\hat{s}_{gg}-\hat{s}_{gl})r_T]$, these are the two inequalities \eqref{cf_metzler}.
+Otherwise the eigenvalues can be a complex pair, $\varpi^2<0$, and at $\varpi=0$ with $\bm{N}\ne0$ the matrix
+$\hat{\bm{M}}$ is not diagonalisable. $\hat{\bm{\mathcal{S}}}$ is not symmetric, $\hat{s}_{lg}/\hat{s}_{gl}=T_l/T_g$, and the
+symmetric form of Section~\ref{sec_cf_props} holds only near equilibrium. \reslab{derived; complex pairs in 2 of
+$2.1\times10^5$ random EOS states and in none of the small-gas cases of the round-3 driver}
+
+\emph{Solution.} Let $\bm{T}^\infty$ be any solution of $\bm{\mathcal{L}}\bm{T}^\infty=\bm{h}^B$ and
+$\bm{w}\equiv\bm{T}^\infty-\bm{T}^0$. Since $\hat{\bm{\mathcal{S}}}(\bm{h}^B-\bm{\mathcal{L}}\bm{T})=
+-\hat{\bm{\mathcal{S}}}\bm{\mathcal{L}}(\bm{T}-\bm{T}^\infty)$, $\bm{T}(t)=\bm{T}^\infty-e^{-t\hat{\bm{\mathcal{S}}}\bm{\mathcal{L}}}\bm{w}$, and
+\begin{equation}\label{cf_cl_sol}
+\bm{T}(\Delta t)=\bm{T}^0+\bigl(\bm{I}-e^{-\hat{\bm{M}}}\bigr)\bm{w},\qquad
+\langle\bm{T}\rangle=\bm{T}^0+\Bigl(\bm{I}-\int_0^1e^{-\theta\hat{\bm{M}}}d\theta\Bigr)\bm{w},\qquad
+\Delta t\,\bar{\bm{h}}=\hat{\bm{\mathcal{S}}}^{-1}\bigl(\bm{T}(\Delta t)-\bm{T}^0\bigr),
+\end{equation}
+with $\bar{\bm{h}}$ the mean of $\bm{h}$ over the step. If $\det\bm{\mathcal{L}}>0$, $\bm{T}^\infty=\bm{\mathcal{L}}^{-1}\bm{h}^B$
+is the steady state of \eqref{cf_steady},
+\begin{equation}\label{cf_cl_Tinf}
+T^\infty_l=\frac{(r_{B_g}+r_T)\,r_{B_l}T^B_l+r_T\,r_{B_g}T^B_g}{\det\bm{\mathcal{L}}},\qquad
+T^\infty_g=\frac{r_T\,r_{B_l}T^B_l+(r_{B_l}+r_T)\,r_{B_g}T^B_g}{\det\bm{\mathcal{L}}},
+\end{equation}
+a convex combination of $T^B_l$ and $T^B_g$. If $\det\bm{\mathcal{L}}=0$, take $T^\infty_k=T^B_k$ for a phase with faces and
+$T^\infty_k=T^0_k$ for one without when $r_T=0$, and $T^\infty_l=T^\infty_g=T^0_l$ when $r_T>0$ and both $r_{B_k}=0$. In every
+case each component of $\bm{w}$ lies within the range of $T^0_l$, $T^0_g$, $T^B_l$, $T^B_g$. The equivalent forms in
+$\bm{u}\equiv\hat{\bm{M}}\bm{w}=\Delta t\,\hat{\bm{\mathcal{S}}}\bm{h}(\bm{T}^0)$, the change at the start rate, multiply the round-off
+of $\bm{u}$ by the largest eigenvalue, since $|\bm{u}|$ is of that order times $|\bm{w}|$. \reslab{derived; the form in $\bm{u}$
+lost $7\times10^{-3}$ of the range at $\bar{\omega}=10^{13}$ in the round-2 driver}
+
+\emph{Matrix functions.} $\bm{N}$ is traceless, so $\bm{N}^2=\varpi^2\bm{I}$ by the Cayley--Hamilton theorem and
+$e^{-\theta\hat{\bm{M}}}=e^{-\theta\bar{\omega}}\bigl[\cosh(\theta\varpi)\,\bm{I}-\varpi^{-1}\sinh(\theta\varpi)\,\bm{N}\bigr]$. Hence
+\begin{equation}\label{cf_cl_fun}
+\begin{gathered}
+\bm{I}-e^{-\hat{\bm{M}}}=\upsilon_0\bm{I}+\mathcal{P}_0\bm{N},\qquad
+\upsilon_0=1-e^{-\bar{\omega}}\cosh\varpi,\qquad\mathcal{P}_0=e^{-\bar{\omega}}\frac{\sinh\varpi}{\varpi},\\
+\bm{I}-\int_0^1e^{-\theta\hat{\bm{M}}}d\theta=\upsilon_1\bm{I}+\mathcal{P}_1\bm{N},\qquad
+\upsilon_1=1-\int_0^1e^{-\theta\bar{\omega}}\cosh(\theta\varpi)\,d\theta,\qquad
+\mathcal{P}_1=\int_0^1e^{-\theta\bar{\omega}}\frac{\sinh(\theta\varpi)}{\varpi}\,d\theta .
+\end{gathered}
+\end{equation}
+The four coefficients are even functions of $\varpi$: real for $\varpi^2<0$, where $\cosh$ and $\sinh(\cdot)/\varpi$ become
+$\cos$ and $\sin(\cdot)/|\varpi|$ of $|\varpi|$, and finite at $\varpi=0$. \reslab{derived}
+
+\emph{Evaluation.} Let $G_j(x)\equiv\int_0^1\theta^je^{-x\theta}d\theta$, so that $G_0(x)=(1-e^{-x})/x$, and
+$\bar{G}(x)\equiv1-G_0(x)=(x-1+e^{-x})/x$, for real or complex $x$, and $\delta_m\equiv10^{-3}\max(1,\bar{\omega})$. With
+$x_1=\bar{\omega}+\varpi$ and $x_2=\det\hat{\bm{M}}/x_1$ for real $\varpi$, and $\varpi$ then reset to $(x_1-x_2)/2$,
+\begin{equation}\label{cf_cl_eval}
+\begin{aligned}
+\varpi^2>1:&\quad \upsilon_0=-\tfrac12\bigl[\mathrm{expm1}(-x_1)+\mathrm{expm1}(-x_2)\bigr],\qquad
+\mathcal{P}_0=\frac{e^{-x_2}-e^{-x_1}}{2\varpi},\\
+\varpi^2\le1:&\quad \upsilon_0=-\mathrm{expm1}(-\bar{\omega})\cosh\varpi-2\sinh^2(\varpi/2),\qquad
+\mathcal{P}_0=e^{-\bar{\omega}}\,\frac{\sinh\varpi}{\varpi},\\
+\varpi^2>\delta_m^2:&\quad \upsilon_1=\tfrac12\bigl[\bar{G}(x_1)+\bar{G}(x_2)\bigr],\qquad
+\mathcal{P}_1=\frac{G_0(x_2)-G_0(x_1)}{2\varpi},\\
+\varpi^2<-\delta_m^2:&\quad \upsilon_1=\mathrm{Re}\,\bar{G}(x),\qquad\mathcal{P}_1=-\frac{\mathrm{Im}\,G_0(x)}{|\varpi|},\qquad
+x=\bar{\omega}+\mathrm{i}|\varpi|,\\
+|\varpi^2|\le\delta_m^2:&\quad \upsilon_1=\bar{G}(\bar{\omega})-\sum_{k=1}^{3}\frac{\varpi^{2k}G_{2k}(\bar{\omega})}{(2k)!},\qquad
+\mathcal{P}_1=\sum_{k=0}^{3}\frac{\varpi^{2k}G_{2k+1}(\bar{\omega})}{(2k+1)!},
+\end{aligned}
+\end{equation}
+with the hyperbolic functions of the second line replaced by the trigonometric ones for $\varpi^2<0$. $x_2$ is taken from
+the determinant, not from $\bar{\omega}-\varpi$, which cancels when the eigenvalues are far apart. The differences are used
+only where they do not cancel: for $\varpi>1$ the two exponentials differ by the factor $e^{-2\varpi}$, and for
+$\varpi>\delta_m$ the two values of $G_0$, which falls as $1/x$, differ by a fraction of at least $10^{-3}$. The series
+covers the rest; its terms fall by $(\varpi/\bar{\omega})^2\le10^{-6}$ or by $\varpi^2\le10^{-6}$. $G_0$ and $\bar{G}$ are evaluated
+by their Taylor series for $|x|<1$; $G_j(\bar{\omega})$ by its series for $\bar{\omega}\le1$ and otherwise by the upward
+recursion $G_j=(jG_{j-1}-e^{-\bar{\omega}})/\bar{\omega}$. \reslab{verified, round-3 driver \texttt{test\_cf\_closed3}: against
+real(16) exponentials built from the rates, $2\times10^5$ draws per set (fixed volume, coupled $\hat{\bm{\mathcal{S}}}$,
+near-degenerate, rates switched off, and the matrix functions alone with complex pairs and non-diagonalisable cases),
+$10^{-4}\le\bar{\omega}\le10^{13}$: error $\le8.3\times10^{-14}$ of $|\bm{w}|\max(1,\lVert\bm{N}\rVert/\bar{\omega})$, the factor being
+the conditioning of $\hat{\bm{M}}$}
+
+\emph{Cell update.} The step needs $\langle\bm{T}\rangle$ and the net heats $\Delta t\,\bar{\bm{h}}$. The exchange heat
+$\delta\tilde{U}_l=\Delta t\,r_T(\langle T_l\rangle-\langle T_g\rangle)$ is not formed: it multiplies a difference known to the
+round-off of the range by $r_T\Delta t$. The face heats are
+$\delta\tilde{U}_{B_k}=\Delta t\,r_{B_k}(T^B_k-\langle T_k\rangle)=\sum_f\delta Q_{k,f}$ by \eqref{cf_dQ}, and
+$\Delta t\,\bar{h}_l=\delta\tilde{U}_{B_l}-\delta\tilde{U}_l$, $\Delta t\,\bar{h}_g=\delta\tilde{U}_{B_g}+\delta\tilde{U}_l$. Since column $T$ of
+$\bm{\mathcal{K}}^B$ equals column $B_g$ minus column $B_l$ (Section~\ref{sec_cf_sys}), the volume transfer of \eqref{cf_step}
+depends on the net heats only, and \eqref{update_frozen} with $\delta\tilde{m}_l=0$ and the face heats reads
+\begin{equation}\label{cf_cl_update}
+\begin{gathered}
+\delta\tilde{V}_l=-\frac{\mathcal{K}^B_{MB_l}\,\Delta t\,\bar{h}_l+\mathcal{K}^B_{MB_g}\,\Delta t\,\bar{h}_g}{\mathcal{K}_{MM}},\\
+V_l\leftarrow V_l+\delta\tilde{V}_l,\quad U_l\leftarrow U_l-p_I\,\delta\tilde{V}_l+\Delta t\,\bar{h}_l,\quad
+V_g\leftarrow V_g-\delta\tilde{V}_l,\quad U_g\leftarrow U_g+(p_I-p_j)\,\delta\tilde{V}_l+\Delta t\,\bar{h}_g .
+\end{gathered}
+\end{equation}
+In exact arithmetic $\Delta t\,(\bar{h}_l+\bar{h}_g)=\delta\tilde{U}_{B_l}+\delta\tilde{U}_{B_g}$; the round-off difference is added
+to $\Delta t\,\bar{h}_k$ of the phase with the smaller $\hat{s}_{kk}$, so that the cell and its neighbours conserve energy exactly.
+\reslab{verified, round-3 driver: the class coupled step to $2\times10^{-16}$ without faces for $\Delta t/\tau_T^V$ up to $10^8$;
+energy to $5\times10^{-13}$; the networks T1--T4 equal to the fixed-volume round-1 scheme to $2\times10^{-8}$ of the range}
+
+\subsection{Receiver cap}\label{sec_cf_cap}
+On an interfacial--interfacial face the owner treats phase $k$ implicitly with the receiver at its start temperature, and
+the receiver takes the face heat after its own step (steps~3 and~4 of Section~\ref{sec_cf_step}). The heat it receives
+must not take it out of the range of the start temperatures around it. The cap \eqref{tr_H_II} of the heat step does not
+ensure this for the exponential step, because its $\underline{\beta}_k$ bounds the weight of the start temperature in the
+backward-Euler step \eqref{tr_heat}, which is larger; this section gives the cap of the coupled step.
+
+\emph{Weight of the start temperature.} By \eqref{cf_cl_sol}, $\bm{T}(\Delta t)=e^{-\hat{\bm{M}}}\bm{T}^0+
+(\bm{I}-e^{-\hat{\bm{M}}})\bm{T}^\infty$, and $\bm{T}^\infty$ does not depend on $\bm{T}^0$ \eqref{cf_cl_Tinf}. The weight of the
+start temperature $T^0_k$ of a cell in its own $T_k(\Delta t)$ is therefore the diagonal entry
+\begin{equation}\label{cf_beta}
+\begin{aligned}
+\beta_k=\bigl[e^{-\hat{\bm{M}}}\bigr]_{kk}&=e^{-\bar{\omega}}\Bigl(\cosh\varpi-N_{kk}\frac{\sinh\varpi}{\varpi}\Bigr)\\
+&=\tfrac12\Bigl[\Bigl(1-\frac{N_{kk}}{\varpi}\Bigr)e^{-x_2}+\Bigl(1+\frac{N_{kk}}{\varpi}\Bigr)e^{-x_1}\Bigr],
+\end{aligned}
+\end{equation}
+with $\bar{\omega}$, $\varpi$, $\bm{N}$, $x_1$, $x_2$ of \eqref{cf_cl_eval}, the same quantity as $\beta_k$ of
+\eqref{tr_beta_exact} for the exponential step. The second form is used for $\varpi^2>1$, with the factor of the slower
+exponential written as $1-N_{kk}/\varpi=\hat{M}_{12}\hat{M}_{21}/[\varpi(\varpi+N_{kk})]$ when $N_{kk}>0$ (and
+$1+N_{kk}/\varpi=\hat{M}_{12}\hat{M}_{21}/[\varpi(\varpi-N_{kk})]$ when $N_{kk}<0$), since $\varpi^2-N_{kk}^2=\hat{M}_{12}\hat{M}_{21}$; the first form for
+$\varpi^2\le1$, with $\cos$ and $\sin$ for $\varpi^2<0$ as in \eqref{cf_cl_fun}. \reslab{derived}
+
+At fixed volumes, $\hat{\bm{\mathcal{S}}}=\mathrm{diag}(1/C_{v,l},1/C_{v,g})$, and in the limit of a stiff exchange,
+$r_T\Delta t\to\infty$,
+\begin{equation}\label{cf_beta_stiff}
+\beta_k\to\frac{C_{v,k}}{C_{v,l}+C_{v,g}}\exp\Bigl(-\frac{(r_{B_l}+r_{B_g})\,\Delta t}{C_{v,l}+C_{v,g}}\Bigr):
+\end{equation}
+the exchange shares the start temperature between the phases and does not remove it from the cell.
+\reslab{verified: numerical exponential at $r_T\Delta t=10^9$, four random states, to $10^{-6}$} The diagonal bound
+$e^{-(r_T+r_{B_k})\Delta t/C_{v,k}}$ of the exponential vanishes in this limit and would close the receiver faces, while the
+backward-Euler weight \eqref{tr_beta_exact} exceeds $\beta_k$, as $1/(1+x)>e^{-x}$ for one phase.
+
+\emph{Lower bound.} The conductances of a receiver's own faces are not known before the caps of the faces it owns. Let
+$\underline{\beta}_k$ be \eqref{cf_beta} evaluated with $\Delta t\,r_{B_k}=\sum_{f\in\mathrm{own}_k}\mathcal{H}^{\mathrm{F}}_{k,f}+
+\sum_{f\in\mathrm{IP}}\mathcal{H}_{k,f}$, the owned faces uncapped, and set to zero if negative. At fixed volumes, write
+\eqref{cf_fixedV} as $d\bm{T}/dt=-\bm{A}\bm{T}+\bm{b}$ with $\bm{b}$ constant; the off-diagonal entries of $\bm{A}$,
+$-r_T/C_{v,k}$, are nonpositive, so $e^{-\bm{A}s}\ge0$ entrywise for $s\ge0$. Raising $r_{B_k}$ by $\epsilon$ changes
+$e^{-\bm{A}\Delta t}$, to first order in $\epsilon$, by
+\begin{equation*}
+-\frac{\epsilon}{C_{v,k}}\int_0^{\Delta t}e^{-\bm{A}s}\,\bm{e}_k\bm{e}_k^T\,e^{-\bm{A}(\Delta t-s)}\,ds\ \le0\quad\text{entrywise},
+\end{equation*}
+so $\beta_k$ decreases as $r_{B_k}$ grows and $\underline{\beta}_k\le\beta_k$. \reslab{derived} With the mechanical transfer
+the same argument holds when \eqref{cf_metzler} holds.
+
+\emph{Cap.} For a receiver $r$ and phase $k$, all faces that $r$ receives are scaled by one factor:
+\begin{equation}\label{cf_Hrec}
+\mathcal{H}_{k,f}=\mathcal{H}^{\mathrm{F}}_{k,f}\,\min\Bigl(1,\ \frac{\underline{\beta}_{k,r}\,C_{v,k,r}}
+{\sum_{f'\in\mathrm{rec}_k(r)}\mathcal{H}^{\mathrm{F}}_{k,f'}}\Bigr),\qquad f\in\mathrm{rec}_k(r).
+\end{equation}
+The sum of the received conductances is then $\min\bigl(\sum\mathcal{H}^{\mathrm{F}}_{k,f},\underline{\beta}_{k,r}C_{v,k,r}\bigr)$,
+the largest that the bound below permits; the share $\underline{\beta}_kC_{v,k}/(2\dim)$ per face of \eqref{tr_H_II} leaves part of
+it unused when the receiver has fewer than $2\dim$ received faces or their $\mathcal{H}^{\mathrm{F}}$ differ. Each interfacial cell
+computes $\underline{\beta}_k$ and the sum of \eqref{cf_Hrec} from its own faces; they are exchanged with the face neighbours
+before step~3 of Section~\ref{sec_cf_step}.
+
+\emph{Bound.} At fixed volumes the receiver ends at
+\begin{equation*}
+T^+_{k,r}=T_{k,r}(\Delta t)+\sum_{f\in\mathrm{rec}_k(r)}\frac{\mathcal{H}_{k,f}}{C_{v,k,r}}\bigl(\langle T_k\rangle_{o(f)}-T^0_{k,r}\bigr),
+\end{equation*}
+with $\langle T_k\rangle_{o(f)}$ the mean of the owner of $f$. $T_{k,r}(\Delta t)$ is a convex combination of start temperatures in
+which $T^0_{k,r}$ has the weight $\beta_k$ (Section~\ref{sec_cf_props}), and the received conductances sum to at most
+$\underline{\beta}_{k,r}C_{v,k,r}\le\beta_kC_{v,k,r}$ by \eqref{cf_Hrec}. The weight of $T^0_{k,r}$ in $T^+_{k,r}$ stays
+nonnegative, the weights sum to one, and the means of the owners lie within the ranges of their own neighbours, so
+$T^+_{k,r}$ lies within the range of the start temperatures of both phases in $r$ and in the cells within two faces of it, for
+any $\Delta t$. \reslab{derived} The condition is also necessary for a bound that holds for all start temperatures: if the
+received conductances exceed $\beta_kC_{v,k,r}$, the weight of $T^0_{k,r}$ is negative, and $T^0_{k,r}$ at one end of the range
+with the other start temperatures at the other end puts $T^+_{k,r}$ outside it.
+
+\emph{Verification.} On the random networks T4 of Section~\ref{sec_tr_verification} (20 seeds on $64^2$ and $24^3$ cells,
+face diffusion numbers up to $10^5$, $\Delta t/\tau_T^V\ge10^8$, one step), \eqref{cf_Hrec} leaves no cell out of its range,
+against 25 and 20 cells with the cap \eqref{tr_H_II} in the exponential step, and holds back $14\,\%$ and $6\,\%$ of the heat
+of the interfacial--interfacial faces (two and three dimensions), against $19\,\%$ and $10\,\%$ with the diagonal bound
+$e^{-(r_T+r_{B_k})\Delta t/C_{v,k}}$ as $\underline{\beta}_k$ in \eqref{tr_H_II}; it binds on $3.6\,\%$ and $2.6\,\%$ of these faces,
+against $4.3\,\%$ and $3.2\,\%$. Most of the gain comes from the single factor: the diagonal bound with the factor of
+\eqref{cf_Hrec} holds back $15\,\%$ and $7\,\%$. $\underline{\beta}_k\le\beta_k$ with the final conductances in all
+$1.8\times10^5$ receiver phases, and energy is conserved to $4\times10^{-13}$. On the tilted interface T2 at the largest
+diffusion number ($D=0.1$, $N=1$ cell per gas diffusion length) the error of the heat flux is $-9.67\,\%$, against
+$-9.89\,\%$ with the diagonal bound and $-9.79\,\%$ with \eqref{tr_H_II}, and the held-back heat $4.5\,\%$, against $14\,\%$;
+the same order holds at $N=2$, 4 and 8. With the backward-Euler weight in \eqref{cf_Hrec} in place of \eqref{cf_beta}, 37 and 55 cells leave their range.
+\reslab{verified: \texttt{drivers/coupled\_faces}, round 4 (\texttt{test\_cf\_net4}, \texttt{results\_cf4.txt})}
+
+\emph{Verification with the mechanical transfer.} \eqref{cf_beta} agrees with a quadruple-precision exponential to
+$1.1\times10^{-11}$ (relative) on $1.4\times10^6$ draws of the tests of the closed form. On $2.1\times10^5$ random states of
+NASG water and the vapor--air mixture ($\alpha_l$ from 0.05 to 0.95, $\Delta t/\tau_T^V$ from $10^{-3}$ to $10^8$) with random
+face rates, at the start mechanical equilibrium: where \eqref{cf_metzler} holds ($59\,\%$ of the states), every weight of
+$\bm{T}(\Delta t)$ on $T^0_l$, $T^0_g$, $T^B_l$, $T^B_g$ is nonnegative, $0\le\beta_k\le1$, and $\beta_k$ does not increase
+with $r_{B_k}$; where it fails, the weights reach $-5.6$, $\beta_k<0$ in $42\,\%$ of these states, and $\beta_k$ grows with
+$r_{B_k}$ in up to $27\,\%$ of them, by at most $2.9\times10^{-4}$. With one to six received faces per phase and all start
+temperatures in $[300,350]$~K, the end temperature leaves this range by more than $10^{-3}$~K, where \eqref{cf_metzler}
+holds, in 9071 states (by up to 6.05~K) without received faces, 16167 (98~K) with the received faces uncapped and 9105
+(6.05~K) with \eqref{cf_Hrec}; where it fails, in 10603 (76~K), 15078 (120~K) and 10375 (76~K). The cap removes the excess
+of the received heat; the excess that remains comes from the cell's own step, whose end state after the mechanical
+restore is not bounded by the range (Section~\ref{sec_cf_props}). The step returns the start state, from a failed final
+mechanical restore, in $0.96\,\%$ of the states, and energy is conserved to $1.5\times10^{-16}$.
+\reslab{verified: \texttt{drivers/coupled\_faces}, round 5 (\texttt{test\_cf\_beta5}, \texttt{test\_cf\_eos5}, \texttt{results\_cf5.txt})}
+
+\emph{Interfacial cells of the validation case.} On the interfacial cells of seven solution files of the drop at rest and
+the drop at $Re=1000$ (52 to 758 cells each, faces as in Section~\ref{sec_tr_heat} with the wetted fraction of a face
+replaced by the smaller phase fraction of its two cells, since the files hold no interface planes), the step fails in no
+cell at the time step of the run, nor at 10 and 100 times it. The cap binds on no face at the time step of the run, and on
+up to $47\,\%$ of the interfacial--interfacial faces (per phase) at 10 times it. At the time step of the run, at most 13 cells where \eqref{cf_metzler}
+holds and 74 where it fails end outside the range of the start temperatures within two faces of them, by at most
+$0.52$~K, nearly all already after their own step; $\underline{\beta}_k$ exceeds $\beta_k$ with the final conductances
+in up to $12\,\%$ of the receiver phases, by at most $6.9\times10^{-5}$. Energy is conserved to $1.4\times10^{-16}$ with
+the work $p_jV_l$ included. \reslab{verified: \texttt{drivers/coupled\_faces}, round 5 (\texttt{test\_cf\_real5}, \texttt{results\_cf5.txt})}
+
+\subsection{Properties}\label{sec_cf_props}
+\emph{Limits.} Without faces, $r_{B_l}=r_{B_g}=0$, the rows $B_k$ of $\bm{R}^B_{\mathcal{F}}\bm{W}$ vanish and the step is the
+thermal relaxation of the coupled scheme, \eqref{seq_T}. For a step short compared with all decay times, the transfers
+tend to $\Delta t\,\bm{R}^B_{\mathcal{F}}\hat{\bm{F}}^{B,0}_{\mathcal{F}}$, explicit Euler. For a long step, if the nonzero eigenvalues of
+$\bm{\mathcal{S}}^B\bm{R}^B_{\mathcal{F}}$ are positive, $e^{-\bm{\mathcal{S}}^B\bm{R}^B_{\mathcal{F}}t}$ tends to the projection on its null
+space, and the forces tend to the steady state of the frozen network, in which the heat
+\begin{equation}\label{cf_steady}
+q=r_T\hat{F}_T=r_{B_l}\hat{F}_{B_l}=-r_{B_g}\hat{F}_{B_g}=\frac{T^B_l-T^B_g}{1/r_{B_l}+1/r_T+1/r_{B_g}}
+\end{equation}
+flows from the liquid neighbours through the cell to the gas neighbours, three conductances in series; the last equality
+follows from the relation of the forces in Section~\ref{sec_cf_sys}. The backward-Euler step \eqref{tr_heat} of the heat
+step has the same limit. \reslab{derived}
+
+\emph{Decay rates.} Near equilibrium the argument of Section~\ref{sec_props} applies with the entropy of the cell and the
+reservoirs, $S-\sum_k\tilde{U}_{B_k}/T^B_k$, whose derivative with respect to $\tilde{U}_{B_k}$ is
+$1/T_k-1/T^B_k=\hat{F}_{B_k}/(T_kT^B_k)$. Hence $\bm{C}^B=\mathrm{diag}\bigl(\bm{C},1/(T_lT^B_l),1/(T_gT^B_g)\bigr)$ and
+$\bm{\mathcal{K}}^B=(\bm{C}^B)^{-1}\tilde{\bm{K}}^B+\mathcal{O}(\lVert\hat{\bm{F}}^B\rVert)$, with $\tilde{\bm{K}}^B$ symmetric
+positive semidefinite of rank three, the Hessian of the entropy of the cell through the linear map from $\tilde{\bm{x}}^B$ to
+the state. The eigenvalues of $\bm{\mathcal{K}}^B\bm{R}^B$ are then real and nonnegative, one of them zero. \reslab{derived,
+as Section~\ref{sec_props}}
+
+\emph{Entropy.} \eqref{cf_dS}, with every rate nonnegative.
+
+\emph{Boundedness at fixed volumes.} Let the mechanical transfer be off during the step ($r_M=0$, no elimination). For
+the NASG liquid and the ideal-gas mixture, $T_k$ is linear in $U_k$ at fixed $V_k$ and $m_k$ (Section~\ref{sec_tr_heat}), so
+the frozen system is exact:
+\begin{equation}\label{cf_fixedV}
+C_{v,l}\frac{dT_l}{dt}=r_{B_l}(T^B_l-T_l)-r_T(T_l-T_g),\qquad
+C_{v,g}\frac{dT_g}{dt}=r_{B_g}(T^B_g-T_g)+r_T(T_l-T_g).
+\end{equation}
+As a linear system for $[T_l,T_g,T^B_l,T^B_g]$ with the last two constant, its matrix has nonnegative off-diagonal entries
+and zero row sums, so its exponential is nonnegative with unit row sums. $T_k(t)$, and with it $\langle T_k\rangle$, is then a
+convex combination of $T^0_l$, $T^0_g$, $T^B_l$ and $T^B_g$ for any $\Delta t$ and any rates: the range of part~A of the heat
+step, items (i) and (ii) of Section~\ref{sec_tr_heat}. \reslab{derived}
+
+\emph{With the instantaneous mechanical transfer.} By \eqref{schur}, $dT_l/dt=-d\hat{F}_{B_l}/dt=[\bm{\mathcal{S}}^B\bm{R}^B_{\mathcal{F}}\hat{\bm{F}}^B_{\mathcal{F}}]_{B_l}$.
+With the relations of Section~\ref{sec_cf_M}, the coefficients of $T_l$, $T_g$, $T^B_l$ and $T^B_g$ in $dT_l/dt$ are
+$r_T(\mathcal{S}^B_{B_lB_g}-\mathcal{S}^B_{B_lB_l})-r_{B_l}\mathcal{S}^B_{B_lB_l}$,
+$r_T(\mathcal{S}^B_{B_lB_l}-\mathcal{S}^B_{B_lB_g})-r_{B_g}\mathcal{S}^B_{B_lB_g}$, $r_{B_l}\mathcal{S}^B_{B_lB_l}$ and
+$r_{B_g}\mathcal{S}^B_{B_lB_g}$, which sum to zero, and likewise for $T_g$. The convex bound therefore holds for the frozen system if
+\begin{equation}\label{cf_metzler}
+r_T\bigl(\mathcal{S}^B_{B_lB_l}-\mathcal{S}^B_{B_lB_g}\bigr)\ge r_{B_g}\mathcal{S}^B_{B_lB_g},\qquad
+r_T\bigl(\mathcal{S}^B_{B_gB_g}-\mathcal{S}^B_{B_gB_l}\bigr)\ge r_{B_l}\mathcal{S}^B_{B_gB_l}.
+\end{equation}
+\reslab{derived} Otherwise a temperature can leave the range of the start temperatures, through the compression that the
+heat received by one phase imposes on the other. The heat step has the same work in its final mechanical relaxation, step~4
+of Section~\ref{sec_tr_seq}, where the range is not a bound either. \reslab{measured: Section~\ref{sec_cf_cap}, verification with the mechanical transfer}
+
+\emph{Comparison with the heat step.} Both use the same face network, conductances, interfacial--pure caps and neighbours
+at their start temperatures. They differ in four ways: the exponential of the frozen system in place of backward Euler; the
+pressure equilibrium held during the exchange and the conduction, with the capacities \eqref{cf_cap}, in place of fixed
+volumes with mechanical relaxations before and after; the mean $\langle T_k\rangle$ of the owner in place of its $T^A$ for the
+receivers; and the receiver cap \eqref{cf_Hrec} in place of \eqref{tr_H_II}.
+
+\subsection{Open items and verification}\label{sec_cf_open}
+\emph{Open items.}
+\begin{enumerate}
+\item \emph{Receiver cap.} Derived and verified at fixed volumes, Section~\ref{sec_cf_cap}. With the mechanical transfer,
+the monotonicity of $\beta_k$ and the bound need \eqref{cf_metzler}; where it fails, the range is not a bound
+(Section~\ref{sec_cf_props}). Checked on the EOS states of the driver and on interfacial cells of the validation case, Section~\ref{sec_cf_cap}.
+\item \emph{Receiver lag.} The analysis of Section~\ref{sec_tr_heat} assumes $T^A$ and is to be redone with $\langle T_k\rangle$.
+\item \emph{Rounding.} The exchange stiffness $\mathcal{H}_I/C_{v,k}$ reaches $10^{14}$; the heat step uses a closed form
+because a generic solve departed from \eqref{tr_heat} by $4\times10^{-3}$ of the temperature (Section~\ref{sec_tr_heat}).
+The scaling and squaring of Section~\ref{sec_alg_W} at such norms is untested. Conservation is exact whatever the rounding,
+since every update is a transfer; the bounds are not.
+\item \emph{Vapor.} With phase change, the vapor diffusion that the transport step skips on the faces of interfacial cells
+would enter as a further face transfer of vapor mass, with $r_C$ from the gas-layer conductance. Not derived.
+\end{enumerate}
+
+\emph{Verification in a standalone driver} (NASG water and the vapor--air mixture of the validation case, as the
+\texttt{s3\_drivers}):
+\begin{enumerate}
+\item The entries \eqref{cf_KB} and \eqref{cf_SB_entries} against finite differences of the equations of state; the relations
+of rows and columns; $\mathcal{S}^B_{TT}=\mathcal{S}_T$; the bounds \eqref{cf_cap}.
+\item An isolated cell reproduces \eqref{seq_T}; with $r_M=0$, \eqref{cf_fixedV} is reproduced exactly and bounded.
+\item The tests T1--T7 and U1--U2 of Section~\ref{sec_tr_verification} with the coupled step in place of the heat step,
+against the same exact references and against the heat step.
+\item A small gas volume next to liquid with conduction, the case of~\cite{HeatFluxNote2026} discussed in
+Section~\ref{sec_cf_M}.
+\item $\Delta t/\tau^V_T$ from $10^{-2}$ to $10^{8}$: accuracy of the exponential, the bounds and \eqref{cf_metzler}.
+\end{enumerate}
+In the solver, the scheme would be a new value of the key \texttt{Heat step}, with every cell relaxed whole.

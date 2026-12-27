@@ -1,0 +1,291 @@
+diff --color -ru /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/Make.package mirror/src/amrmpsolvers/Make.package
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/Make.package	2026-12-26 13:53:02
++++ mirror/src/amrmpsolvers/Make.package	2026-12-26 19:05:46
+@@ -1,6 +1,6 @@
+ # AMR multiphase solvers
+ f90EXE_sources += amrvof_class.f90 amrvof_geometry.f90 amrmpflow_class.f90 amrmpcomp_class.f90 amrmpinc_class.f90
+-f90EXE_sources += heat_rate_tools.f90 interface_heat_rate.f90
++f90EXE_sources += trace_mod.f90 heat_rate_tools.f90 interface_heat_rate.f90
+ f90EXE_sources += gas_supply_tools.f90 gas_supply.f90
+ 
+ # PLICnet for interface normal reconstruction (from two_phase)
+diff --color -ru /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/gas_supply.f90 mirror/src/amrmpsolvers/gas_supply.f90
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/gas_supply.f90	2026-12-26 14:42:52
++++ mirror/src/amrmpsolvers/gas_supply.f90	2026-12-26 19:18:23
+@@ -40,6 +40,7 @@
+       use mpi_f08,         only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM,MPI_MAX,MPI_MIN
+       use parallel,        only: MPI_REAL_WP
+       use messager,        only: die
++      use trace_mod, only: tstep,tit,tu
+       implicit none
+       class(amrmpcomp), intent(inout) :: fs
+       real(WP), intent(in) :: dt,time,mu_g
+@@ -518,7 +519,7 @@
+       subroutine edges_and_faces()
+          real(WP), dimension(:,:,:,:), contiguous, pointer :: pCgh,pPL,pCD,pVx,pVy,pVz,pdM
+          real(WP), dimension(:,:,:), allocatable :: Wn,En,af1,af2,af3,zx,zy,zz
+-         real(WP), dimension(:,:,:,:), allocatable :: Nn,Am,Wm,dA
++         real(WP), dimension(:,:,:,:), allocatable :: Nn,Am,Wm,dA,AsT,EeT
+          real(WP), dimension(:,:,:,:,:), allocatable :: Ue
+          logical, dimension(:,:,:,:), allocatable :: cand
+          integer, dimension(3) :: lo,hi,glo,ghi,c,e,nd,ea,eb,fc,reach,lo_e,hi_e
+@@ -582,6 +583,7 @@
+             allocate(Wm(3,lo(1):hi(1)+1,lo(2):hi(2)+1,lo(3):hi(3)+1),Ue(3,3,lo(1):hi(1)+1,lo(2):hi(2)+1,lo(3):hi(3)+1))
+             allocate(dA(3,lo(1):hi(1)+1,lo(2):hi(2)+1,lo(3):hi(3)+1))
+             cand=.false.; Am=0.0_WP; Wm=0.0_WP; Ue=0.0_WP; dA=0.0_WP
++            allocate(AsT,mold=dA); allocate(EeT,mold=dA); AsT=0.0_WP; EeT=0.0_WP
+             do a=1,3
+                lo_e=lo; hi_e=hi+1; hi_e(a)=hi(a)
+                do k=lo_e(3),hi_e(3); do j=lo_e(2),hi_e(2); do i=lo_e(1),hi_e(1)
+@@ -661,11 +663,24 @@
+                         nrho=nrho+1
+                      end if
+                   end do; end do
++                  AsT(a,i,j,k)=Asol; EeT(a,i,j,k)=0.5_WP*(e1+e2)
+                   if (nrho.eq.0) cycle
+                   rhoe=mrho/real(nrho,WP)
+                   dA(a,i,j,k)=rhoe*gs_ramp(0.5_WP*(e1+e2))*(Am(a,i,j,k)/Wm(a,i,j,k)-Asol)
+                end do; end do; end do
+             end do
++            ! TRACE edges of cells with little gas
++            do k=lo(3),hi(3); do j=lo(2),hi(2); do i=lo(1),hi(1)
++               if (.not.trsmall(1.0_WP-pCgh(i,j,k,CG_VF),i,j,k)) cycle
++               write(tu,'(a,2i6,3i5,a,es14.6,a,6es12.4)') 'EDGES ',tstep,tit,i,j,k,' vg ',1.0_WP-pCgh(i,j,k,CG_VF),' af xl,xh,yl,yh,zl,zh ',af1(i,j,k),af1(i+1,j,k),af2(i,j,k),af2(i,j+1,k),af3(i,j,k),af3(i,j,k+1)
++               do a=1,3
++                  b1=mod(a,3)+1; b2=mod(a+1,3)+1
++                  do m2=0,1; do m1=0,1
++                     e=[i,j,k]+m1*eu(b1)+m2*eu(b2)
++                     write(tu,'(a,i2,3i5,a,l2,a,4es13.5)') '   edge dir',a,e,' cand',cand(a,e(1),e(2),e(3)),' eta,Amod,Asol,dA ',EeT(a,e(1),e(2),e(3)),Am(a,e(1),e(2),e(3))/max(Wm(a,e(1),e(2),e(3)),tiny(1.0_WP)),AsT(a,e(1),e(2),e(3)),dA(a,e(1),e(2),e(3))
++                  end do; end do
++               end do
++            end do; end do; end do
+             ! Face corrections as the circulation of the edge values, and the face gas fractions
+             do a=1,3
+                b1=mod(a,3)+1; b2=mod(a+1,3)+1
+@@ -691,7 +706,7 @@
+                   end do; end do; end do
+                end do
+             end block
+-            deallocate(af1,af2,af3,zx,zy,zz,Wn,En,Nn,cand,Am,Wm,Ue,dA)
++            deallocate(af1,af2,af3,zx,zy,zz,Wn,En,Nn,cand,Am,Wm,Ue,dA,AsT,EeT)
+          end do
+          call fs%amr%mfiter_destroy(mfi)
+       end subroutine edges_and_faces
+@@ -1283,6 +1298,13 @@
+          call fs%amr%mfiter_destroy(mfi)
+       end subroutine donor_values
+ 
++      pure logical function trsmall(vg,i,j,k)
++         use amrmpcomp_class, only: VFlo
++         real(WP), intent(in) :: vg
++         integer, intent(in) :: i,j,k
++         trsmall=vg.ge.VFlo.and.(vg.lt.1.0e-6_WP.or.(all([i,j,k].eq.[35,1,1]).and.vg.lt.0.5_WP)).and.(tstep.ge.1100.or.tstep.le.3)
++      end function trsmall
++
+       !> Face f (1..6) of cell c: direction a, outward sign s, face index fc and the cell cu across it
+       pure subroutine face_of(c,f,a,s,fc,cu)
+          integer, dimension(3), intent(in) :: c
+@@ -1425,6 +1447,19 @@
+                      ssum(19+b)=ssum(19+b)+sqrt(sum(V1**2))
+                      ssum(23+b)=ssum(23+b)+um_t
+                   end if
++               end if
++               if (trsmall(1.0_WP-pCgh(i,j,k,CG_VF),i,j,k)) then
++                  write(tu,'(a,2i6,3i5,a,l2,i3,a,8es14.6)') 'SUPPLY ',tstep,tit,i,j,k,' touched,cls',touched,cls,' vg,Q2,Q4,Q5,Q2old,Q5old,ddQ4,ddQ5 ',1.0_WP-pCgh(i,j,k,CG_VF),pQ(i,j,k,2),pQ(i,j,k,4),pQ(i,j,k,fs%Yg_lo),pQold(i,j,k,2),pQold(i,j,k,fs%Yg_lo),-dt*dxi*DE,-dt*dxi*DY
++                  write(tu,'(a,7es14.6,a,2es14.6)') '   YT(1:7) Y,T,-,-,flag,Y0,T0 ',pYT(i,j,k,1:7),' dt*dxi,FLG ',dt*dxi,pPD(i,j,k,PD_FLG)
++                  write(tu,'(a)') '    f  out*dt/dx:   MC           DM           MSY          MSE          PV       |  MOD   R          RT         YI         TI       |  Ydonor     Tdonor     Yc         Tc       |  YF         HF         CY          CE         AF         RHO'
++                  do f=1,6
++                     call face_of([i,j,k],f,a,s,fc,cu)
++                     p=>pFx; if (a.eq.2) p=>pFy; if (a.eq.3) p=>pFz
++                     cs=merge([i,j,k],cu,s*p(fc(1),fc(2),fc(3),FD_MC).gt.0.0_WP)
++                     Yc=p(fc(1),fc(2),fc(3),FD_R)*pYT(cs(1),cs(2),cs(3),1)+(1.0_WP-p(fc(1),fc(2),fc(3),FD_R))*p(fc(1),fc(2),fc(3),FD_YI)
++                     Tc=p(fc(1),fc(2),fc(3),FD_RT)*pYT(cs(1),cs(2),cs(3),2)+(1.0_WP-p(fc(1),fc(2),fc(3),FD_RT))*p(fc(1),fc(2),fc(3),FD_TI)
++                     write(tu,'(i5,5es13.5,a,f4.0,4es11.3,a,4es11.3,a,6es11.3)') f,s*dt*dxi*p(fc(1),fc(2),fc(3),FD_MC),s*dt*dxi*p(fc(1),fc(2),fc(3),FD_DM),s*dt*dxi*p(fc(1),fc(2),fc(3),FD_MSY),s*dt*dxi*p(fc(1),fc(2),fc(3),FD_MSE),s*dt*dxi*p(fc(1),fc(2),fc(3),FD_PV),' |',p(fc(1),fc(2),fc(3),FD_MOD),p(fc(1),fc(2),fc(3),FD_R),p(fc(1),fc(2),fc(3),FD_RT),p(fc(1),fc(2),fc(3),FD_YI),p(fc(1),fc(2),fc(3),FD_TI),' |',pYT(cs(1),cs(2),cs(3),1:2),Yc,Tc,' |',p(fc(1),fc(2),fc(3),FD_YF),p(fc(1),fc(2),fc(3),FD_HF),p(fc(1),fc(2),fc(3),FD_CY),p(fc(1),fc(2),fc(3),FD_CE),p(fc(1),fc(2),fc(3),FD_AF),p(fc(1),fc(2),fc(3),FD_RHO)
++                  end do
+                end if
+                if (touched) then
+                   pQ(i,j,k,4)=pQ(i,j,k,4)-dt*dxi*DE
+diff --color -ru /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/interface_heat_rate.f90 mirror/src/amrmpsolvers/interface_heat_rate.f90
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/interface_heat_rate.f90	2026-12-26 13:53:02
++++ mirror/src/amrmpsolvers/interface_heat_rate.f90	2026-12-26 19:05:46
+@@ -303,7 +303,8 @@
+       use parallel,            only: MPI_REAL_WP
+       use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
+       use messager,            only: die
+-      use relax_igmix_max_ent_finite_class, only: relax_igmix_max_ent_finite,face_C_input,face_C_output,FACE_C_COND,FACE_C_EVAP
++      use trace_mod, only: tr_flag,tstep,tit
++      use relax_igmix_max_ent_finite_class, only: trc,relax_igmix_max_ent_finite,face_C_input,face_C_output,FACE_C_COND,FACE_C_EVAP
+       implicit none
+       class(amrmpcomp), intent(inout) :: fs
+       real(WP), intent(in) :: dt,time
+@@ -649,6 +650,7 @@
+                         end do
+                      end do
+                      pdE(i,j,k,1:2)=dEI
++                     print '(a,2es13.5,a,2es13.5,a,2es13.5,a,2es13.5,a,2es13.5)','  FALLBACK dEI',dEI,' C',C,' sH',sH,' T start',T,' T explicit',T+dEI/max(C,tiny(1.0_WP))
+                      pdE(i,j,k,3)=0.0_WP
+                      st(4)=st(4)+1.0_WP
+                   end if
+@@ -830,7 +832,8 @@
+          integer, intent(in) :: i,j,k
+          logical, intent(in) :: closed
+          integer :: m
+-         real(WP) :: H,Yf,sHh,sHvB,mg0,Hmax
++         real(WP) :: H,Yf,sHh,sHvB,mg0,Hmax,VFsv
++         real(WP), dimension(size(qc)) :: qsv
+          sHv=0.0_WP; sHvY=0.0_WP; sHvh=0.0_WP; Srv=0.0_WP; sHh=0.0_WP; sHvB=0.0_WP
+          do m=1,nf
+             select case (rolev(m))
+@@ -868,8 +871,19 @@
+             fin%AUC=pRA(i,j,k,4)*UC
+          end if
+          fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2)
++         VFsv=VFc; qsv=qc
+          call rlx%coupled_face_step_C(VF=VFc,Q=qc,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
+-         if (ierc.ne.0) return
++         if (ierc.ne.0) then
++            call tr_flag(i,j,k)
++            print '(a,2i6,3i5,a,l2,a,i3)','HSFAIL step,it,cell',tstep,tit,i,j,k,' closed',closed,' ierc',ierc
++            print '(a,20es24.16)','  VF,Q,Pj,dt',VFsv,qsv(1:4),qsv(8),Pj,dt
++            print '(a,20es24.16)','  fin rBl,rBg,rBv,TBl,TBg,YvB,hB,Hrec,Yrec,AUl,AUg,A,kap,AUC',fin%rBl,fin%rBg,fin%rBv,fin%TBl,fin%TBg,fin%YvB,fin%hB,fin%Hrec,fin%Yrec,fin%AUl,fin%AUg,fin%A,fin%kap,fin%AUC
++            trc=.true.
++            call rlx%coupled_face_step_C(VF=VFsv,Q=qsv,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
++            trc=.false.
++            print '(a,6(3i5,l2,2i2,2es12.4,i3,es12.4,2es12.4))','  faces nb,I?,role l g,H l g,rolev,Hv,T nb',(nbc(:,m),nbE(m),role(:,m),Hf(:,m),rolev(m),Hv(m),pWk(nbc(1,m),nbc(2,m),nbc(3,m),5:6),m=1,nf)
++            return
++         end if
+          if (closed) then
+             where (fout%w.gt.0.0_WP) pPr(i,j,k,1:2)=fout%T/fout%w
+             if (fout%w(2).gt.0.0_WP) pPr(i,j,k,3)=max(0.0_WP,min(fout%Yv/fout%w(2),1.0_WP))
+Only in mirror/src/amrmpsolvers: trace_mod.f90
+diff --color -ru /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_max_ent_finite_class.f90 mirror/src/thermo/relax_igmix_max_ent_finite_class.f90
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-26 14:42:52
++++ mirror/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-26 19:05:46
+@@ -5,6 +5,7 @@
+    use relax_igmix_max_ent_inst_class, only: relax_igmix_max_ent_inst,phasic_state,max_ent_apply
+    use thermorelax_class,              only: RELAX_OK,RELAX_SINGULAR,RELAX_FAILED
+    implicit none
++   logical, public, save :: trc=.false.
+    private
+ 
+    public :: relax_igmix_max_ent_finite
+@@ -487,6 +488,7 @@
+          h=dt/real(N,WP)
+          outcome=FACE_C_FAIL
+          call face_C_start(this,VF,Q,Pjump,st,Y0,ierr)
++         if (trc) print '(a,i4,a,i4,a,9es14.6)','  attempt N ',N,' start ierr ',ierr,' VF,Q ',VF,Q(1:4),Q(8)
+          if (ierr.eq.RELAX_OK) then
+             substeps: do i=1,N
+                call vfc_solve(this,VF,Q,Pjump,st,in,h,h*real(N-i,WP),dt,Y0,out,outcome,dtp,held)
+@@ -505,6 +507,7 @@
+                ! Step 7 of algorithm.tex: restore M, and the state of the next sub-step
+                call this%relax_M(VF,Q,Pjump,ierr)
+                if (ierr.eq.RELAX_OK) call this%get_state(VF,Q,Pjump,st,ierr)
++               if (trc) print '(a,i4,a,i4,a,4es14.6)','   substep ',i,' outcome ',outcome,' pg,Tg,Tl,VF ',st%pg,st%Tg,st%Tl,VF
+                if (ierr.ne.RELAX_OK) then
+                   outcome=FACE_C_FAIL
+                   exit substeps
+@@ -878,15 +881,20 @@
+       logical :: ok,gate
+       outcome=FACE_C_FAIL
+       dtp=h
++      F=0.0_WP; G0=0.0_WP
+       held=.false.
+       c%st=st; c%in=in
+       c%pj=Pjump; c%dt=h; c%tleft=tleft; c%Y0=Y0
+       if (in%Yrec.ge.0.0_WP) c%Y0=in%Yrec
+       call vfc_coefs(this,c)
+       call vfc_end_state(this,c,c%mg,0.0_WP,h,G0,t)
++      if (trc) print '(a,l2,a,3es14.6,a,8es14.6,a,l2,3es14.6)','   start chem',c%chem,' h,G0,mg ',h,G0,c%mg,' st Vl,Vg,ml,pl,pg,Tl,Tg,ma ',st%Vl,st%Vg,st%ml,st%pl,st%pg,st%Tl,st%Tg,st%ma,' G0 state ok,Tl,Tg,pg ',t%ok,t%Tl,t%Tg,t%pg
+       if (.not.c%chem) then
+          ! No chemical rate in this cell: end state at m_g'=m_g0
+-         if (.not.t%ok) return
++         if (.not.t%ok) then
++            if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 1: h,G0,F ',1,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++            return
++         end if
+       else if (G0.lt.0.0_WP) then
+          ! Evaporates at its start: complete evaporation if eq. vfc_evaproot still evaporates at dt'=h
+          gate=in%rBl+c%Ah.gt.0.0_WP.or.c%f.le.0.0_WP
+@@ -909,9 +917,15 @@
+                lo=hi; flo=fhi
+                hi=4.0_WP*hi
+             end do
+-            if (fhi.lt.0.0_WP) return
++            if (fhi.lt.0.0_WP) then
++               if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 2: h,G0,F ',2,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++               return
++            end if
+             call vfc_brent(this,RES_DM,c,lo,hi,flo,fhi,root,ok)
+-            if (.not.ok) return
++            if (.not.ok) then
++               if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 3: h,G0,F ',3,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++               return
++            end if
+             call vfc_end_state(this,c,c%mg+root,root,h,F,t)
+          end block evaporation
+       else
+@@ -921,20 +935,29 @@
+             receiver: block
+                real(WP) :: mmin,Gmin
+                call vfc_min_mass(this,c,mmin,ok)
+-               if (.not.ok) return
++               if (.not.ok) then
++                  if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 4: h,G0,F ',4,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++                  return
++               end if
+                if (mmin.gt.c%lb) then
+                   call vfc_end_state(this,c,mmin,mmin-c%mg,h,Gmin,t)
+                   held=Gmin.ge.0.0_WP
+                   if (.not.held) then
+                      ! Root between m_g,min' and m_g0
+                      call vfc_brent(this,RES_W,c,log((mmin-c%lb)/(c%mg-c%lb)),0.0_WP,Gmin,G0,root,ok)
+-                     if (.not.ok) return
++                     if (.not.ok) then
++                        if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 5: h,G0,F ',5,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++                        return
++                     end if
+                      root=c%lb+(c%mg-c%lb)*exp(root)
+                      call vfc_end_state(this,c,root,root-c%mg,h,F,t)
+                   end if
+                else
+                   call vfc_solve_log(this,c,G0,t,ok)
+-                  if (.not.ok) return
++                  if (.not.ok) then
++                     if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 6: h,G0,F ',6,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++                     return
++                  end if
+                end if
+             end block receiver
+          else
+@@ -952,10 +975,16 @@
+             else
+                call vfc_solve_log(this,c,G0,t,ok)
+             end if
+-            if (.not.ok) return
++            if (.not.ok) then
++               if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 7: h,G0,F ',7,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++               return
++            end if
+          end if
+       end if
+-      if (.not.t%ok) return
++      if (.not.t%ok) then
++         if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 8: h,G0,F ',8,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++         return
++      end if
+       update: block
+          real(WP) :: dUBl,dUBg,hg
+          real(WP), dimension(size(Q)) :: Qn
+@@ -975,7 +1004,10 @@
+          Qn(2)=Q(2)+t%dm
+          Qn(iV)=Q(iV)+t%dm+t%dB
+          call this%admissible(VFn,Qn,Pjump,ier)
+-         if (ier.ne.RELAX_OK) return
++         if (ier.ne.RELAX_OK) then
++            if (trc) print '(a,i0,a,3es13.5,a,l2,4es14.6)','   vfc_solve exit 9: h,G0,F ',9,' ',h,G0,F,' t%ok,dm,Tl,Tg,pg ',t%ok,t%dm,t%Tl,t%Tg,t%pg
++            return
++         end if
+          VF=VFn; Q=Qn
+       end block update
+       outcome=FACE_C_BOTH

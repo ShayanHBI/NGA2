@@ -1,0 +1,446 @@
+\section{Verification}\label{sec_verification}
+% SOURCE: finite_rate_framework/drivers/coupled logs coupled_v1.txt, coupled_proto_v1.txt (T1-T6); finite_rate_verification.tex; NEW single-cell comparison with Sirianni and Re (2026)
+% STATUS: B3 draft (2026-12-15). Drivers drv_coupled.f90, drv_coupled_proto.f90, drv_verif.f90 (finite_rate_framework/drivers/coupled); logs coupled_v1.txt, coupled_proto_v1.txt (reproduced 2026-12-15), verif_v1_r2.txt, verif_v1_cases_r2.txt, verif_v1_cfg4_b{1,2,3}_r2.txt, verif_v2_r2.txt, verif_v3.txt, verif_v4_r2.txt (order check)
+This section checks the algorithm of Section~\ref{sec_algorithm} on single cells, with the relaxation system
+\eqref{relax_sys}--\eqref{rate_law} and no transport. All tests call the equation-of-state routines of NGA2 through
+standalone drivers. They check, in order, the forces and stiffnesses of Section~\ref{sec_coupled} and the limits of the
+frozen step, the conservation and the entropy of the actual step, the accuracy of the transfers of
+Section~\ref{sec_alg_W}, the accuracy of one frozen step against converged solutions of the relaxation system, the
+approach to equilibrium, and the test design of Sirianni and Re~\cite{Sirianni2026}.
+
+\subsection{Set-up}\label{sec_ver_setup}
+\emph{Equations of state.} The liquid is NASG water and the gas an ideal-gas mixture of water vapor and air, with the
+parameters of Table~\ref{tab_eos}. The water parameters are those of Pelanti~\cite[Table~3]{Pelanti2022} with $\gamma$
+rounded from 1.187 and 1.467 to 1.19 and 1.47; the checks compare the scheme with itself and with exact references on
+the same pair, so the rounding does not affect them. The NASG liquid is used without a bound on its co-volume term. All
+states are subcritical. The tests cover the cells that the relaxation receives in NGA2, where it acts through a
+split-and-remix treatment of each cell: two-phase states at $\alpha=0.5$ and near-pure cells that nucleate; extreme
+volume fractions are not tested.
+\begin{table}[!htbp]
+\centering
+\caption{Equation-of-state parameters of the verification.}
+\label{tab_eos}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
+\hline
+ & $\gamma$ & $p_\infty$ [Pa] & $b$ [m$^3$/kg] & $c_v$ [J/(kg\,K)] & $q$ [J/kg]; $q'$ [J/(kg\,K)] \\
+\hline
+liquid water (NASG) & 1.19 & $7.028\times10^{8}$ & $6.61\times10^{-4}$ & 3610 & $-1\,177\,788$; 0 \\
+water vapor & 1.47 & 0 & 0 & 955 & $2\,077\,616$; $14\,317$ \\
+air & 1.40 & 0 & 0 & 718 & 0; 0 \\
+\hline
+\end{tabular}}
+\end{table}
+
+\emph{Entropy and conservation.} The entropy of the cell is $S=m_ls_l+S_g$, with $S_g$ the entropy of the ideal-gas
+mixture (Section~\ref{sec_entropy}). The conserved quantities are the total volume, $U_l+U_g+\sigma A$, which at fixed
+$p_j$ is $U_l+U_g+p_jV_l$ by \eqref{dsigmaA}, the total mass $m_l+m_v$ and the air mass $m_a$. Errors of the masses and
+of the energy are relative to the cell totals.
+
+\emph{Rates.} In each test the rates are set from the dimensionless steps $r_k\mathcal{S}_{kk}\Delta t$, with
+$\bm{\mathcal{S}}$ at the start state restored for $\mathcal{I}$, and $\bm{\mathcal{S}}=\bm{\mathcal{K}}$ when $\mathcal{I}$ is empty.
+For $k=T,C$ this step is $\Delta t/\tau_k$ by \eqref{R_tau}, and $\Delta t/\tau_M$ denotes the same quantity for $k=M$.
+The algorithm and the reference solutions use the same rates.
+
+\emph{Reference solutions.} With all active transfers finite, the reference is the fourth-order Runge--Kutta solution
+of \eqref{relax_sys}--\eqref{rate_law}, with $p_I$ by \eqref{pI_imp} and $\hat{\mu}_I=\hat{\mu}_l$. It uses $N$ and $2N$ equal
+steps, with $N\ge2000$ and $N\ge20\max_kr_k\mathcal{S}_{kk}\Delta t$. With $\mathcal{I}$ not empty, the reference
+integrates the same system under the constraint $\hat{\bm{F}}_{\mathcal{I}}=0$:
+\begin{itemize}
+\item the transfers of $\mathcal{F}$ follow the rate law;
+\item those of $\mathcal{I}$ follow from the time derivative of the constraint,
+$\bm{\mathcal{K}}_{\mathcal{I}\mathcal{I}}\,d\tilde{\bm{x}}_{l,\mathcal{I}}=-\bm{\mathcal{K}}_{\mathcal{I}\mathcal{F}}\,d\tilde{\bm{x}}_{l,\mathcal{F}}$,
+with $\bm{\mathcal{K}}$ of \eqref{J_cols} at the current state;
+\item after each Runge--Kutta step, the state is returned to $\hat{\bm{F}}_{\mathcal{I}}=0$ by step~3 of
+Section~\ref{sec_alg_steps}.
+\end{itemize}
+This reference evaluates neither $\bm{W}$ nor a matrix exponential. Each reference is compared with its own
+solution on $2N$ steps. The constrained reference is also compared with 4096 repeated calls of the algorithm over
+$\Delta t/4096$: they agree to $6\times10^{-10}$ of the start state.
+
+\emph{Errors.} Let $\bm{x}_l^0$ be the start state, restored for $\mathcal{I}$, $\bm{x}_l$ the end state of the algorithm and
+$\bm{x}_l^{\mathrm{ref}}$ that of the reference. Two errors are reported, relative to the transfer and relative to the start
+state,
+\begin{equation}\label{err_def}
+\mathrm{err}_{\mathrm{tr}}=\max_{j}\frac{|x_{l,j}-x_{l,j}^{\mathrm{ref}}|}{|x_{l,j}^{\mathrm{ref}}-x_{l,j}^0|},\qquad
+\mathrm{err}_0=\max_{j}\frac{|x_{l,j}-x_{l,j}^{\mathrm{ref}}|}{|x_{l,j}^0|},
+\end{equation}
+with $j$ over the components $V_l$, $U_l$, $m_l$ of $\bm{x}_l$. $\mathrm{err}_{\mathrm{tr}}$ measures the transfers. It is
+large when one component of the net transfer is small, for example a mass transfer that reverses during the step.
+$\mathrm{err}_0$ measures the state, and its denominator does not depend on $\Delta t$, so local orders are measured
+with it.
+
+\subsection{Instantaneous relaxation}\label{sec_ver_inst}
+The instantaneous stages of Section~\ref{sec_seq} were measured in November 2026 with the two instantaneous relaxation classes of NGA2, the
+EOS-agnostic class and its NASG subclass (drivers of \texttt{examples/eos\_relax} and scratch drivers that were not kept); the numbers below were not rerun for this document.
+\begin{itemize}
+\item \emph{Robustness and cost.} Seven sets of $2\times10^5$ states at $\alpha=0.5$ (liquid pressures $10^8$ to
+$6\times10^9$ Pa, states near equilibrium, pure vapor near the critical pressure): the $p$, $pT$ and $pTg$ relaxations
+fail in no state. A $pTg$ call costs 0.57--0.80\,$\mu$s with the closed forms of \ref{app_nasg} and 1.3--2.8\,$\mu$s with
+the EOS-agnostic iterations; a $pT$ call 0.016\,$\mu$s with the closed form against 0.4--1.3\,$\mu$s by Newton's method.
+$2\times10^5$ cells that nucleate (cavitation and condensation seeds, 10\,\% of them exactly pure) fail in no case.
+\item \emph{Accuracy.} On a grid of 157\,780 states at $\alpha=0.5$, conservation holds to $6\times10^{-15}$, every force
+ends below its tolerance \eqref{conv_tol}, the entropy never decreases, and $m_v$ agrees with a bisection reference of
+$\hat{F}_C=0$ to $2\times10^{-10}$. At the end of $pTg$, $\hat{F}_M$ is at the round-off floor in about 18\,\% of the
+states. The volume of a liquid trace ($\alpha\sim10^{-9}$) is resolved only to about $4\times10^{-13}$, since $\alpha$ is one
+double and $\partial p_l/\partial V_l$ is large near the co-volume.
+\item \emph{Interface pressure of the mechanical stage.} With $p_I$ held at its start value \eqref{pI_imp}, 139\,000 of
+$2\times10^5$ states reach the maximum of $S$ on the path before the pressure equilibrium, up to 5\,\% of the step before
+it; the entropy given back is a median $3\times10^{-10}$ and at most $3\times10^{-3}$ of the entropy produced, and the end
+entropy is never below the start. With $p_I=p^*$, the slope of $S$ at the end state is $9\times10^{-8}$ of its start
+value, the round-off level, and the closed form costs 0.023\,$\mu$s against 0.61\,$\mu$s by Newton's method.
+\item \emph{Closed forms and Pelanti's procedures.} The $pT$ closed form agrees with Newton's method to $10^{-13}$.
+On Pelanti's thermal test state her one-pass procedure~\cite[eqs.~(68), (70)]{Pelanti2022} leaves
+$T_l-T_g=-3.8\times10^{-4}$ K, the closed form $10^{-13}$ K. On $2\times10^5$ states with the water of Pelanti and
+Shyue~\cite[Table~1]{Pelanti2014}, the $pT$ state equals their eqs.~(C.3)--(C.5) to $10^{-15}$ in $\alpha$ with one
+admissible root in every state; their mechanical step, $p_I=(p_I^0+p^*)/2$, differs from the stage with $p_I=p^*$ by up
+to $2.3\times10^{-2}$ in the liquid energy.
+\item \emph{Order of the chemical stage.} The direct $3\times3$ iteration and the $pT$ stage followed by the chemical stage
+reach the same state. The direct iteration fails in 0.7--1\,\% of the states far from equilibrium (a step leaves the
+admissible states or meets a non-positive pivot); the sequence converges in all of them at about half the cost.
+\item \emph{Update of the intensive state.} After one linear mechanical step on a test state, the mixture-energy closure
+(option 3) leaves $T_g=333.9$ K where the equations of state at the updated cell state (option 2) give 300.2 K.
+\item \emph{Seeds.} The analytic derivative of the seed limit (\ref{app_nucleation}) agrees with a finite difference of
+the exact limit to $7\times10^{-8}$, and at the cap the entropy gain is 0.49--0.50 of its first-order value, for
+cavitation at $p_l=2\times10^3$ to $6.3\times10^4$ Pa and condensation at $Y_v=0.5$ and in pure vapor with 0.1 to 10 K of
+subcooling, and for $p_j=-2\times10^4$, 0 and $2\times10^4$ Pa. A heating cap used before the present limit removed about
+3\,\% of $m_v$ near saturation with $dS<0$. The liquid Poynting effect shifts the saturation temperature by only
+0.003 K per $2\times10^4$ Pa of $p_j$.
+\end{itemize}
+
+\subsection{Forces, stiffnesses and limits}\label{sec_ver_consist}
+The first set of start states has $\alpha=0.5$, $p_l$ and $p_g$ log-uniform in $[10^5,5\times10^6]$ Pa, $T_l$ uniform in
+$[300,450]$ K, $T_g$ uniform in $[300,600]$ K, $Y_v$ log-uniform in $[0.01,0.9]$, and $p_j\in\{0,10^3\}$ Pa: 4400 states in
+all. Over these states:
+\begin{itemize}
+\item $\tilde{\bm{F}}=\bm{C}\hat{\bm{F}}$ holds to $1.7\times10^{-13}$ relative. $\tilde{\bm{F}}$ agrees with the central
+difference of $S$ along the transfers to $2\times10^{-5}$, which is the rounding level of the difference.
+\item The entries of $\bm{\mathcal{K}}$ by \eqref{J_cols} agree with central differences of $\hat{\bm{F}}$ along the
+directions $\bm{D}$ to $6.8\times10^{-8}$ relative. The largest difference is in the entry of $\hat{F}_M$ along the
+chemical transfer.
+\item The Schur complements equal the stiffnesses of the instantaneous stages: with $\mathcal{I}=\{M\}$,
+$\mathcal{S}_{TT}$ equals the thermal stiffness of \eqref{S_T} to $9.3\times10^{-14}$; with $\mathcal{I}=\{M,T\}$,
+$\mathcal{S}_{CC}$ equals the chemical stiffness of \eqref{S_C} to $1.9\times10^{-13}$.
+\end{itemize}
+When one transfer is finite and the earlier ones are instantaneous, the frozen step reduces to the sequential
+finite-rate stage of that transfer (Section~\ref{sec_inst_limit}). Against the sequential implementation of NGA2, the
+largest relative difference in $(\alpha,\bm{Q})$ is:
+\begin{itemize}
+\item $1.2\times10^{-16}$ with only $M$ finite;
+\item $2.9\times10^{-16}$ with $M$ instantaneous and $T$ finite;
+\item with $M$ and $T$ instantaneous and $C$ finite, from $2.1\times10^{-15}$ at $1-e^{-\Delta t/\tau_C}=10^{-3}$ to
+$1.0\times10^{-10}$ at $0.9$.
+\end{itemize}
+With all three transfers instantaneous, the two implementations give the same state to all digits. In the
+relaxation-time mode of \eqref{R_tau}, $1-e^{-r_k\mathcal{S}_{kk}\Delta t}$ equals $1-e^{-\Delta t/\tau_k}$ to
+$5\times10^{-16}$ for $\mathcal{I}=\emptyset$, $\{M\}$ and $\{M,T\}$.
+
+The shift of the entropy constants (Section~\ref{sec_ratelaw}) was checked with a second pair of equations of state, with
+$s_0=1000$ J/(kg\,K) added to the entropy constants of the liquid and of the vapor. At $T_l=T_g$, $p_l=p_g$, $\hat{F}_C$ is
+the same in the two pairs; at $T_l-T_g=20$ K it changes by $-2.0000\times10^4$ J/kg, which is $-s_0\hat{F}_T$ to
+$3\times10^{-15}$. How much the end state of a coupled step with $T_l\neq T_g$ depends on $s_0$ has not been measured.
+
+\subsection{Conservation and entropy of the step}\label{sec_ver_entropy}
+The same 4400 states are relaxed over $\Delta t=10^{-4}$ s in eight configurations. Each has a leading instantaneous
+set:
+\begin{itemize}
+\item all transfers finite, given by rates or by $\tau_T$ and $\tau_C$;
+\item $\mathcal{I}=\{M\}$ with $T$ and $C$ finite, given by rates or by relaxation times;
+\item $\mathcal{I}=\{M,T\}$ with $C$ finite, given by a rate or by $\tau_C$;
+\item $\mathcal{I}=\{M\}$ with $T$ finite and $C$ off;
+\item $\mathcal{I}=\{M,T,C\}$.
+\end{itemize}
+The finite rates give $1-e^{-r_k\mathcal{K}_{kk}\Delta t}$ between $10^{-3}$ and $0.95$. Of the $35\,200$ steps:
+\begin{itemize}
+\item none decreases the entropy;
+\item the conserved quantities hold to $7.5\times10^{-15}$;
+\item 113 return the failure flag, all with $\mathcal{I}=\{M,T\}$ and $C$ given by $\tau_C$. In each, the condensation would
+remove more vapor than the gas holds (step~8 of Section~\ref{sec_alg_steps}). The sequential implementation fails in the
+same cases.
+\end{itemize}
+The second restoration of $\mathcal{I}$, step~7, is needed for this result. Suppose the three instantaneous stages are
+instead taken as a single Newton step, from one linear solve, with no restoration afterwards. Then 12 of the 4400 steps
+decrease the entropy, and 1090 end with $m_v<0$.
+
+The one-step tests of Section~\ref{sec_ver_onestep} extend this check to start states up to the edge of the
+admissible set and to $\Delta t/\tau_k=10^3$:
+\begin{itemize}
+\item none of the 1644 completed steps decreases the entropy;
+\item the total mass and the energy hold to $4\times10^{-16}$;
+\item the air mass holds to $1.7\times10^{-10}$ of itself in the states with a nearly pure vapor, which is
+$2\times10^{-16}$ of the gas mass.
+\end{itemize}
+The entropy produced by one step differs from that of the reference. Far from equilibrium with
+$\zeta\ge0.5$ (Section~\ref{sec_ver_onestep}), one step produces as little as 53 to 83\,\% of the reference value at
+$\Delta t/\tau_k=10$, and 4 to 28\,\% at $10^2$ and $10^3$. Elsewhere it can produce slightly more, up to 2.5\,\%, for
+$\zeta\ge10^{-2}$ at $\Delta t/\tau_k\ge10$ (all finite or $\mathcal{I}=\{M\}$), $\Delta t/\tau_C\ge1$ (separated scales) and
+$\Delta t/\tau_C$ of $0.1$ to $1$ ($\mathcal{I}=\{M,T\}$).
+
+\subsection{Accuracy of the transfers}\label{sec_ver_expm}
+The transfers $\delta\tilde{\bm{x}}_{l,\mathcal{F}}$ of \eqref{alg_step}, computed as in Section~\ref{sec_alg_W}, are compared
+with the same augmented exponential evaluated with 80 significant digits (mpmath), from the same double-precision input.
+Evaluations with 60 and 80 digits agree to $2\times10^{-58}$. The test uses 4540 matrices:
+\begin{itemize}
+\item those of the one-step tests of Section~\ref{sec_ver_onestep} at the second base state;
+\item the same matrices with rescaled rates, so that $\lVert\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t\rVert_\infty$ runs from
+$10^{-3}$ to $10^{10}$ and the rates of the finite transfers differ by factors up to $10^{12}$.
+\end{itemize}
+The relative error of $\delta\tilde{\bm{x}}_{l,\mathcal{F}}$ grows roughly in proportion to the norm
+(Table~\ref{tab_expm}). It is at the rounding level for $\lVert\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t\rVert_\infty\le1$ and
+reaches $2.4\times10^{-6}$ at $10^{10}$, with up to 35 squarings. This is the rounding error of the squaring, which
+Section~\ref{sec_alg_W} could not bound.
+\begin{table}[!htbp]
+\centering
+\caption{Largest relative error of the transfers $\delta\tilde{\bm{x}}_{l,\mathcal{F}}$ against an 80-digit evaluation,
+per decade of $\lVert\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t\rVert_\infty$, and the range of the number of squarings.}
+\label{tab_expm}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\hline
+$\lVert\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}\Delta t\rVert_\infty$ & $10^{-3}$ & $10^{0}$ & $10^{2}$ & $10^{4}$ & $10^{6}$ & $10^{8}$ & $10^{10}$ \\
+\hline
+error & $6.8\times10^{-16}$ & $2.6\times10^{-15}$ & $1.1\times10^{-13}$ & $1.7\times10^{-11}$ & $1.7\times10^{-9}$ & $1.6\times10^{-7}$ & $2.4\times10^{-6}$ \\
+squarings & 2 & 2--5 & 2--10 & 4--17 & 11--24 & 17--30 & 24--35 \\
+\hline
+\end{tabular}}
+\end{table}
+
+\subsection{Accuracy of one frozen step}\label{sec_ver_onestep}
+Sections~\ref{sec_frozen} and~\ref{sec_alg_steps} left two questions open: how accurate one frozen step is away from
+equilibrium, and how many sub-steps $N_{\mathrm{sub}}$ a given accuracy needs.
+
+\emph{Repeated steps at moderate disequilibrium.} For start states drawn as in Section~\ref{sec_ver_consist}, with
+$1-e^{-r_k\mathcal{K}_{kk}\Delta t}$ between $0.3$ and $0.9$:
+\begin{itemize}
+\item all transfers finite: $n=1,\dots,32$ repeated calls over $\Delta t/n$ converge to the Runge--Kutta reference at
+observed orders 2.0 to 2.3 in the state, over the last three doublings of $n$;
+\item $M$ instantaneous: the calls converge at orders 2.0 to 2.6, against 1024 repeated calls.
+\end{itemize}
+Over these $n$ the orders are those of the exponential Rosenbrock--Euler method with the exact
+Jacobian~\cite[Thm.~2.22, p.~234]{Hochbruck2010}; at larger $n$ they fall to 1, as shown at the end of this section.
+
+\emph{Start states.} The one-step tests sweep the start disequilibrium. Three base states $(\bar{p},\bar{T})$ are used,
+$(10^5\,\mathrm{Pa},360\,\mathrm{K})$, $(10^6\,\mathrm{Pa},430\,\mathrm{K})$ and $(5\times10^6\,\mathrm{Pa},530\,\mathrm{K})$, each
+near the saturation of the pair of Table~\ref{tab_eos}. All start states are in a cell of volume $V=1~\mathrm{m^3}$ and have $\alpha=0.5$ and $p_j\in\{0,10^3\}$ Pa. An
+amplitude $\zeta\in\{10^{-3},10^{-2},10^{-1},0.5,1\}$ sets the start state with an upper sign (evaporating pattern) or a
+lower sign (condensing pattern):
+\begin{itemize}
+\item $p_l=\bar{p}(1\pm\zeta/2)$ and $p_g=\bar{p}(1\mp\zeta/2)$, so that $\hat{F}_M^0=\pm\zeta\bar{p}-p_j$;
+\item $T_l=\bar{T}\pm50\zeta$ K and $T_g=\bar{T}\mp50\zeta$ K, so that $\hat{F}_T^0=\pm100\zeta$ K;
+\item $Y_v$ such that $\hat{F}_C^0=\pm\zeta R_v\bar{T}$, where $R_v$ is the gas constant of the vapor.
+\end{itemize}
+In 20 of the 60 states no $Y_v$ reaches the target $\hat{F}_C^0$. These are all condensing-pattern states, with
+$\zeta\ge10^{-1}$, and with $\zeta\ge10^{-2}$ at the third base state. There the gas is $50\zeta$ to $100\zeta$ K hotter than
+the liquid, which lowers $\hat{\mu}_v$ below $\hat{\mu}_l$ for every $Y_v$. These states start with pure vapor and
+$\hat{F}_C^0>0$. Each state is relaxed with:
+\begin{itemize}
+\item all transfers finite, $\mathcal{I}=\{M\}$, and $\mathcal{I}=\{M,T\}$, all with equal $\Delta t/\tau_k$;
+\item $\mathcal{I}=\{M\}$ with separated scales, $\tau_T=\tau_C/100$;
+\end{itemize}
+in each case for $\Delta t/\tau_k$ (or $\Delta t/\tau_C$) from $10^{-3}$ to $10^3$, with $\Delta t=10^{-4}$ s.
+
+\emph{One step and sub-steps.} Table~\ref{tab_onestep} and Figure~\ref{fig_onestep} give the largest $\mathrm{err}_{\mathrm{tr}}$ of one step over the
+bases, $p_j$ and the two patterns, and the smallest $N_{\mathrm{sub}}$ of $1,2,4,\dots,64$ with
+$\mathrm{err}_{\mathrm{tr}}\le10^{-3}$. The step fails in 36 of the 1680 cases, all condensing-pattern states with
+$\zeta\ge0.5$ and $\Delta t/\tau_k\ge1$, where the condensation would remove more vapor than the gas holds.
+The results group into three regimes:
+\begin{itemize}
+\item Near equilibrium, $\zeta\le10^{-2}$: one step gives $\mathrm{err}_{\mathrm{tr}}\le1.2\times10^{-2}$ at every
+$\Delta t/\tau_k$ up to $10^3$ when $\mathcal{I}$ is empty or $\{M\}$, and $\le5.8\times10^{-2}$ with $\mathcal{I}=\{M,T\}$. At
+most four sub-steps reach $10^{-3}$, except in the separated set at $\Delta t/\tau_C=1$, where 16 are needed.
+\item At $\zeta=10^{-1}$: one step is accurate to $2\times10^{-3}$ up to $\Delta t/\tau_k=1$, or to
+$9\times10^{-2}$ with $\mathcal{I}=\{M,T\}$. Beyond that it needs up to 16 sub-steps, and 32 to 64 in single cases.
+\item Far from equilibrium, $\zeta\ge0.5$ with $\Delta t/\tau_k\ge10$: one step leaves an error of the order of the transfer
+itself, and 64 sub-steps do not always reach $10^{-3}$. The step under-relaxes: its entropy production is as low as 4\,\% of the reference value
+(Section~\ref{sec_ver_entropy}).
+\end{itemize}
+Where every transfer is fast, $\Delta t/\tau_k\gg1$, a step ends close to the zero of its linearized forces, so repeated
+steps act as Newton iterations toward the equilibrium. Section~\ref{sec_ver_sirianni} shows this regime. The
+algorithm therefore keeps $N_{\mathrm{sub}}$ as an input (Section~\ref{sec_alg_steps}), with the default
+$N_{\mathrm{sub}}=1$; Table~\ref{tab_onestep} is the guide for choosing it.
+\begin{table}[!htbp]
+\centering
+\caption{Largest error $\mathrm{err}_{\mathrm{tr}}$ of one frozen step and, in parentheses, the number of equal sub-steps
+$N_{\mathrm{sub}}$ that gives $\mathrm{err}_{\mathrm{tr}}\le10^{-3}$ (``$>$64'' if 64 do not). Separated scales: $\tau_T=\tau_C/100$,
+and the columns give $\Delta t/\tau_C$.}
+\label{tab_onestep}
+\resizebox{\textwidth}{!}{\begin{tabular}{llccccc}
+\hline
+set & $\zeta$ & $\Delta t/\tau_k=10^{-1}$ & $1$ & $10$ & $10^{2}$ & $10^{3}$ \\
+\hline
+all finite & $10^{-3}$ & $8.4\times10^{-7}$ (1) & $1.5\times10^{-6}$ (1) & $6.0\times10^{-5}$ (1) & $4.1\times10^{-5}$ (1) & $1.1\times10^{-3}$ (2) \\
+ & $10^{-2}$ & $1.6\times10^{-6}$ (1) & $2.4\times10^{-4}$ (1) & $5.5\times10^{-3}$ (2) & $3.0\times10^{-4}$ (1) & $1.2\times10^{-2}$ (4) \\
+ & $10^{-1}$ & $1.8\times10^{-5}$ (1) & $2.0\times10^{-3}$ (2) & $1.2\times10^{-2}$ (8) & $8.3\times10^{-3}$ (8) & $0.22$ (16) \\
+ & $0.5$ & $9.2\times10^{-5}$ (1) & $5.3\times10^{-3}$ (4) & $3.1$ (64) & $0.87$ (64) & $0.98$ ($>$64) \\
+ & $1$ & $1.6\times10^{-3}$ (2) & $0.15$ (16) & $0.84$ (64) & $3.4$ ($>$64) & $1.9$ ($>$64) \\
+$\mathcal{I}=\{M\}$ & $10^{-3}$ & $5.9\times10^{-6}$ (1) & $1.1\times10^{-6}$ (1) & $5.3\times10^{-4}$ (1) & $4.0\times10^{-5}$ (1) & $1.1\times10^{-3}$ (2) \\
+ & $10^{-2}$ & $1.4\times10^{-6}$ (1) & $2.1\times10^{-4}$ (1) & $8.5\times10^{-3}$ (2) & $3.0\times10^{-4}$ (1) & $1.2\times10^{-2}$ (4) \\
+ & $10^{-1}$ & $1.8\times10^{-5}$ (1) & $2.0\times10^{-3}$ (2) & $1.6$ (64) & $8.4\times10^{-3}$ (8) & $0.22$ (16) \\
+ & $0.5$ & $9.2\times10^{-5}$ (1) & $5.3\times10^{-3}$ (4) & $0.64$ (32) & $0.88$ (64) & $0.98$ ($>$64) \\
+ & $1$ & $1.6\times10^{-3}$ (2) & $0.15$ (16) & $0.84$ (32) & $3.4$ ($>$64) & $1.9$ ($>$64) \\
+$\mathcal{I}=\{M,T\}$ & $10^{-3}$ & $3.3\times10^{-5}$ (1) & $1.3\times10^{-3}$ (2) & $6.0\times10^{-3}$ (2) & $6.0\times10^{-3}$ (2) & $6.0\times10^{-3}$ (2) \\
+ & $10^{-2}$ & $1.9\times10^{-4}$ (1) & $1.2\times10^{-2}$ (4) & $5.8\times10^{-2}$ (2) & $5.8\times10^{-2}$ (2) & $5.8\times10^{-2}$ (2) \\
+ & $10^{-1}$ & $1.8\times10^{-3}$ (2) & $8.7\times10^{-2}$ (8) & $0.45$ (16) & $0.47$ (4) & $0.47$ (4) \\
+ & $0.5$ & $7.5\times10^{-3}$ (4) & $0.42$ (32) & $0.88$ (64) & $0.98$ ($>$64) & $0.99$ ($>$64) \\
+ & $1$ & $1.3\times10^{-2}$ (4) & $0.27$ (16) & $0.86$ (64) & $2.0$ ($>$64) & $2.4$ ($>$64) \\
+separated & $10^{-3}$ & $2.0\times10^{-5}$ (1) & $2.0\times10^{-3}$ (2) & $6.7\times10^{-5}$ (1) & $8.5\times10^{-5}$ (1) & $2.5\times10^{-3}$ (2) \\
+ & $10^{-2}$ & $8.4\times10^{-5}$ (1) & $8.0\times10^{-2}$ (16) & $1.1\times10^{-3}$ (2) & $9.3\times10^{-4}$ (1) & $2.6\times10^{-2}$ (4) \\
+ & $10^{-1}$ & $4.9\times10^{-3}$ (4) & $0.12$ (32) & $8.4\times10^{-3}$ (8) & $2.6\times10^{-2}$ (8) & $0.35$ (16) \\
+ & $0.5$ & $4.6\times10^{-2}$ (16) & $3.3\times10^{-2}$ (16) & $0.52$ (64) & $0.92$ (64) & $0.98$ ($>$64) \\
+ & $1$ & $0.11$ (16) & $0.25$ (64) & $0.86$ (64) & $3.2$ ($>$64) & $1.9$ ($>$64) \\
+\hline
+\end{tabular}}
+\end{table}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_onestep.pdf}
+\caption{Largest error $\mathrm{err}_{\mathrm{tr}}$ of one frozen step against $\Delta t/\tau_k$ (against $\Delta t/\tau_C$ in (d)), for the start amplitudes $\zeta$ of Table~\ref{tab_onestep}: (a) all transfers finite, (b) $\mathcal{I}=\{M\}$, (c) $\mathcal{I}=\{M,T\}$, (d) separated scales with $\mathcal{I}=\{M\}$. The maximum is over the base states, $p_j$ and the two patterns; failed steps and cases whose reference is at its noise level are left out. The dashed line is $10^{-3}$.}
+\label{fig_onestep}
+\end{figure}
+
+\emph{Order away from equilibrium.} $\bm{\mathcal{K}}$ omits the variation of $p_I$ and $\hat{\mu}_I$ along the step, a term
+proportional to $\hat{\bm{F}}$ (Section~\ref{sec_frozen}). The local order of one step is measured by the slope of
+$\log\mathrm{err}_0$ against $\log(\Delta t/\tau_k)$ between $\Delta t/\tau_k=10^{-3}$, $10^{-2}$ and $10^{-1}$. Only
+cases where the reference is accurate to $10^{-3}$ of the error are used. A slope of 3 is a second-order method and a
+slope of 2 a first-order one.
+\begin{itemize}
+\item $\mathcal{I}=\{M,T\}$, with only $C$ finite: the slopes are 2.9 to 3.0 for $\zeta\ge10^{-1}$.
+\item All transfers finite: the slopes are 1.9 to 2.0 at $\zeta=10^{-2}$, and between 1.0 and 3.9 at $\zeta\ge10^{-1}$.
+\item $\mathcal{I}=\{M\}$: the slopes are 2.0 to 2.2 where the error is above the rounding level of the restoration,
+$10^{-13}$ of the state. At smaller steps the restoration error dominates.
+\end{itemize}
+With only the chemical transfer finite, the local error is of third order in $\Delta t$, which is a second-order
+step. With more than one transfer finite, it is of second order in many states, which is a first-order step.
+
+The global order is measured with $n=1,2,4,\dots,1024$ repeated calls over $\Delta t/n$ (Figure~\ref{fig_order}), from the evaporating-pattern
+states at each base, $p_j=0$, $\Delta t/\tau_k\in\{1,10\}$, all transfers finite or $\mathcal{I}=\{M\}$. The reference uses
+$N\ge20\,000$ steps.
+\begin{itemize}
+\item $\zeta=10^{-2}$: $\mathrm{err}_0$ reaches the rounding level, $10^{-14}$ to $10^{-15}$, by $n\approx256$, before the
+order settles.
+\item $\zeta=10^{-1}$: the observed order falls steadily from 2.0 to 2.4 at $n=2$ to 1.0 to 1.1 at $n=1024$. At the second
+base, $\mathrm{err}_0$ is still $2\times10^{-12}$ there, a hundred times the rounding level.
+\item $\zeta=1$, $\Delta t/\tau_k=10$: the order is 1.7 to 2.3 up to $n=1024$.
+\end{itemize}
+An error $a\,\Delta t+b\,\Delta t^2$ with $a\ll b$ behaves this way: the frozen step is first order in $\Delta t$, as an
+exponential step with a Jacobian that is not exact (Section~\ref{sec_frozen}), and its first-order part is small. At the
+second base with $\zeta=10^{-1}$ and $\Delta t/\tau_k=10$, the first-order part, $n\,\mathrm{err}_0$ at $n=1024$, is
+$2\times10^{-9}$ of the state, against a one-step error of $2.2\times10^{-7}$.
+% B3 order check: drv_verif v4, log verif_v4_r2.txt (2026-12-16)
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_order.pdf}
+\caption{Error $\mathrm{err}_0$ of $n$ repeated calls over $\Delta t/n$ at the second base state, evaporating pattern, $p_j=0$: (a) all transfers finite, (b) $\mathcal{I}=\{M\}$. The dashed lines are $n^{-1}$ and $n^{-2}$.}
+\label{fig_order}
+\end{figure}
+
+\subsection{Approach to equilibrium}\label{sec_ver_equil}
+Three start states, with all transfers finite and constant rates, are advanced by repeated calls over
+$\Delta t=10^{-4}$ s:
+\begin{itemize}
+\item after 20\,000 calls, the end states agree with the $pTg$-relaxed state of the instantaneous relaxation
+(Section~\ref{sec_seq}) to $2\times10^{-10}$, $9\times10^{-14}$ and $2\times10^{-14}$ relative;
+\item no call decreases the entropy beyond its rounding error, $7\times10^{-16}$ of $S$.
+\end{itemize}
+Convergence is slow in the first state: after 2000 calls it is still $3\times10^{-4}$ from the equilibrium. With a
+constant $r_C$, $\mathcal{S}_{CC}$ decreases as the vapor mass grows, because the chemical potential of a dilute
+vapor varies with $\ln m_v$. The decay time $1/(r_C\mathcal{S}_{CC})$ therefore grows along the path.
+
+\subsection{Test design of Sirianni and Re}\label{sec_ver_sirianni}
+Sirianni and Re~\cite{Sirianni2026} verify their simultaneous finite-rate solver on three single-cell tests: a
+condensation, an evaporation from a metastable liquid, and a mixed case. Each test is relaxed over one interval
+$t_f=10^{-4}$ s with constant rates and compared with a converged ODE integration. Their rate laws have the form of
+\eqref{rate_P10}. With their phase~1 the vapor, their pressure, heat and mass rates $\mu$, $\theta$ and $\nu$ are
+$r_M$, $r_T$ and $r_C$, and are used here unchanged.
+
+Their model differs from the present one in three ways:
+\begin{itemize}
+\item it has two velocities, coupled by a drag rate that has no counterpart here;
+\item its transferred mass carries the volume $1/\rho_I$ and the energy $e_I$, whereas here it carries $\hat{\mu}_I$ and no
+volume;
+\item its fluids are R134a, MM and D6, with the Span--Wagner equation of state.
+\end{itemize}
+The design is therefore repeated with the water pair of Table~\ref{tab_eos}. The comparison is of methods, not of numbers.
+
+\emph{States.} The water states have the volume fractions of their Tables~1--3 and the same reduced temperatures
+$T_k/T_c$, with $T_c=647.1$ K for water. The phase pressures have the same ratios $p_k/p_{\mathrm{sat}}(T_k)$ to the saturation
+pressure at the phase temperature. These ratios were computed with CoolProp from the tabulated densities and temperatures
+of Sirianni and Re; here $p_{\mathrm{sat}}$ is that of the pair of Table~\ref{tab_eos}. The gas is vapor with an air mass
+fraction of $10^{-6}$. Table~\ref{tab_sirianni} lists the states, and Figure~\ref{fig_sirianni_hist} shows their relaxation.
+\begin{table}[!htbp]
+\centering
+\caption{Water states with the design of Sirianni and Re~\cite{Sirianni2026}, Tables~1--3, their mass-transfer rates,
+and the resulting dimensionless steps over $t_f$ at the start state.}
+\label{tab_sirianni}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccc}
+\hline
+case & $\alpha$ & $T_l$ [K] & $T_g$ [K] & $\dfrac{p_l}{p_{\mathrm{sat}}(T_l)}$ & $\dfrac{p_g}{p_{\mathrm{sat}}(T_g)}$ & $r_C$ & $r_T\mathcal{S}_{TT}t_f$; $r_C\mathcal{S}_{CC}t_f$ \\
+\hline
+condensation & 0.5 & 536.0 & 570.0 & 1.0655 & 0.9660 & $10^{2}$ & $6.9\times10^{3}$; $9.2\times10^{4}$ \\
+evaporation & 0.9 & 498.0 & 474.0 & 0.0780 & 0.7329 & $10^{3}$ & $1.6\times10^{5}$; $2.0\times10^{7}$ \\
+mixed & 0.9 & 517.0 & 526.0 & 1.0289 & 0.8657 & $10^{5}$ & $6.2\times10^{4}$; $8.1\times10^{8}$ \\
+\hline
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_sirianni_hist.pdf}
+\caption{Water cases of Table~\ref{tab_sirianni} relaxed over $t_f=10^{-4}$ s with 1024 equal frozen steps. (a)--(c) Paths of the liquid (solid) and the gas (dashed) in the $p$--$T$ plane with the saturation pressure of the pair (grey); circles mark the start. (d)--(f) Change of the liquid volume fraction from its start value $\alpha_0$.}
+\label{fig_sirianni_hist}
+\end{figure}
+
+All three cases use $r_T=10^{12}$ and $r_M=10^4$. The latter gives
+$r_M\mathcal{K}_{MM}t_f=2\times10^9$ to $4\times10^9$, so $M$ is taken as instantaneous, $\mathcal{I}=\{M\}$. Sirianni
+and Re also decouple the pressure relaxation from the thermal and chemical ones~\cite{Sirianni2026}.
+
+\emph{References.} With these rates the water pair relaxes much faster than $t_f$. The smallest eigenvalue of
+$\bm{\mathcal{S}}\bm{R}_{\mathcal{F}}t_f$ at the start state is 12, 240 and 102 in the three cases.
+\begin{itemize}
+\item Condensation: the reference is the constrained Runge--Kutta solution of Section~\ref{sec_ver_setup} on
+$2.5\times10^6$ steps. $N$ and $2N$ steps agree to $6\times10^{-12}$, and its end state is within $8\times10^{-8}$ of the
+$pTg$-relaxed state.
+\item Evaporation and mixed: the same reference would need $4\times10^8$ and $1.6\times10^{10}$ steps. The slowest mode
+decays by $e^{-240}$ and $e^{-102}$ over $t_f$, so the reference is the $pTg$-relaxed state.
+\end{itemize}
+
+\emph{Results.} The interval is divided into $N_{\mathrm{sub}}=1,2,4,\dots,256$ equal frozen steps
+(Table~\ref{tab_sirianni_err}, Figure~\ref{fig_sirianni_err}). Every step completes.
+\begin{itemize}
+\item One step leaves an error in the liquid pressure of $6\times10^{-2}$ in the condensation case and $0.16$ in the
+evaporation case. The temperatures and the volume fraction are closer.
+\item Four steps reduce every error to $4\times10^{-7}$ or less, and eight to the level of the reference.
+\end{itemize}
+Here $r_k\mathcal{S}_{kk}\Delta t\gg1$ for each step, so successive steps act as Newton iterations toward the
+equilibrium. The error falls faster than any fixed power of $1/N_{\mathrm{sub}}$: in the evaporation case it is
+$1.2\times10^{-2}$ at two steps and $1.1\times10^{-9}$ at four.
+
+Sirianni and Re report acceptable solutions with 8 to 28 adaptive sub-steps, for rates at which their fluids do not
+reach equilibrium within $t_f$. Here the same rates bring water to equilibrium within a fraction of $t_f$, so the two
+counts do not measure the same thing.
+\begin{table}[!htbp]
+\centering
+\caption{Relative errors at $t_f$ of the water cases of Table~\ref{tab_sirianni}, with $N_{\mathrm{sub}}$ equal frozen steps.}
+\label{tab_sirianni_err}
+\begin{tabular}{llcccc}
+\hline
+case & $N_{\mathrm{sub}}$ & $\alpha$ & $p_l$ & $T_l$ & $T_g$ \\
+\hline
+condensation & 1 & $1.4\times10^{-3}$ & $5.6\times10^{-2}$ & $6.5\times10^{-4}$ & $2.2\times10^{-2}$ \\
+ & 2 & $1.8\times10^{-5}$ & $1.1\times10^{-3}$ & $9.4\times10^{-6}$ & $7.4\times10^{-4}$ \\
+ & 4 & $1.3\times10^{-8}$ & $3.6\times10^{-7}$ & $5.7\times10^{-9}$ & $4.4\times10^{-9}$ \\
+ & 8 & $9.3\times10^{-10}$ & $2.5\times10^{-8}$ & $3.9\times10^{-10}$ & $3.1\times10^{-10}$ \\
+evaporation & 1 & $5.7\times10^{-4}$ & $0.16$ & $8.8\times10^{-5}$ & $2.1\times10^{-2}$ \\
+ & 2 & $3.9\times10^{-5}$ & $1.2\times10^{-2}$ & $5.0\times10^{-6}$ & $2.9\times10^{-3}$ \\
+ & 4 & $2.7\times10^{-12}$ & $1.1\times10^{-9}$ & $1.6\times10^{-13}$ & $7.0\times10^{-10}$ \\
+mixed & 1 & $5.2\times10^{-6}$ & $7.5\times10^{-4}$ & $1.1\times10^{-6}$ & $5.0\times10^{-4}$ \\
+ & 2 & $7.4\times10^{-9}$ & $1.1\times10^{-6}$ & $1.5\times10^{-9}$ & $6.5\times10^{-7}$ \\
+ & 4 & $1.2\times10^{-16}$ & $6.0\times10^{-14}$ & $0$ & $0$ \\
+\hline
+\end{tabular}
+\end{table}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_sirianni_err.pdf}
+\caption{Relative errors at $t_f$ of the water cases of Table~\ref{tab_sirianni} against the number $N_{\mathrm{sub}}$ of equal frozen steps, as in Table~\ref{tab_sirianni_err} with all $N_{\mathrm{sub}}$ up to 256. Values below $10^{-14}$ are at the level of the reference.}
+\label{fig_sirianni_err}
+\end{figure}

@@ -1,4 +1,4 @@
-!> Maximum-entropy relaxation (~/Desktop/relaxation_framework, maxent.tex, app_nasg.tex) for a NASG (or stiffened-gas, b=0) liquid: relax_igmix_max_ent_inst with
+!> Maximum-entropy relaxation (src/thermo/relaxation_framework, maxent.tex, app_nasg.tex) for a NASG (or stiffened-gas, b=0) liquid: relax_igmix_max_ent_inst with
 !> the closed forms of the mechanical stage with p_I=p* and of the pT-relaxed state (tex: app_nasg, Mechanical stage,
 !> app_nasg, Thermo-mechanical stage), and the liquid state from the NASG relations
 module relax_igmix_nasg_max_ent_inst_class

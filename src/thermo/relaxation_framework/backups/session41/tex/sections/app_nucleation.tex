@@ -1,0 +1,214 @@
+\section{Nucleation and vanishing phases}\label{app_nucleation}
+% SOURCE: NGA2/src/thermo/relaxation_ent_max.tex Sec. Nucleation (l.1001-1087); complete evaporation from relax_igmix_max_ent_inst%complete_evaporation
+% STATUS: B4 draft 2026-12-16
+
+The relaxation of Sections~\ref{sec_maxent}--\ref{sec_algorithm} needs both phases in the cell: the potentials
+$\bm{y}_k$ of \eqref{potentials} are intensive and undefined for a phase of zero mass. A cell that holds a single phase
+lies on the boundary $m_l=0$ or $m_g=0$ of the admissible states. It is the maximum of $S$ over all exchanges only if
+no creation of a small amount of the absent phase increases $S$. Otherwise the phase present is metastable, a
+superheated liquid or a supersaturated gas: a seed of the absent phase is then created, and the relaxation starts from
+the two-phase state. Conversely, the maximum of $S$ of a two-phase cell can lie on the boundary, when one phase is
+consumed by the chemical transfer.
+
+\subsection{Entropy of a seed}\label{sec_nuc_seed}
+Let the subscript $P$ denote the phase present, the parent, and let the seed be a mass $\delta m$ of the absent phase,
+a pure substance, at a uniform state $(p_s,T_s)$ with specific volume $v_s$, energy $e_s$, entropy $s_s$ and Gibbs
+energy $g_s=e_s+p_sv_s-T_ss_s$ by \eqref{hg}. The seed is exchanged under the constraints of the relaxation,
+$d\bm{x}_g=-\bm{A}\,d\bm{x}_l$ with $\bm{A}$ of \eqref{A_sigma} and the pressure jump $p_j$ of the cell ($p_j=0$ in a cell
+without interface). Let $\bm{x}_s\equiv[v_s,e_s,1]^T$ be the extensive state of the seed per unit mass. The parent
+changes by $\delta\bm{x}_P=-\delta m\,\bm{A}_P\bm{x}_s$, with $\bm{A}_P=\bm{A}^{-1}$ for a liquid parent, whose seed is gas, and
+$\bm{A}_P=\bm{A}$ for a gas parent, whose seed is liquid: per unit seed mass the liquid gives the energy $e_s-p_jv_s$ and the
+gas gives $e_s+p_jv_s$, so that $U_l+U_g+p_jV_l$ is conserved. The mass given is $m_l$ for a liquid parent and $m_v$, at
+fixed $m_a$, for a gas parent. $S$ is extensive, so the seed has the entropy $\delta m\,s_s$, and by \eqref{potentials}
+the entropy of the parent changes by $-\bm{y}_P\cdot\bm{A}_P\bm{x}_s\,\delta m$ to first order. The entropy gained per unit
+seed mass is therefore
+\begin{equation}\label{nuc_a}
+a_{\mathrm{nuc}}\equiv\frac{dS}{d\delta m}=s_s-\bm{y}_P\cdot\bm{A}_P\bm{x}_s=\frac{\hat{\mu}_P-B_s}{T_P},\qquad
+B_s\equiv e_s+p_P^Lv_s-T_Ps_s,
+\end{equation}
+with $\hat{\mu}_P=\hat{\mu}_l$ for a liquid parent and $\hat{\mu}_P=\hat{\mu}_v$ for a gas parent, and
+$p_P^L=p_l-p_j$ for a liquid parent, $p_P^L=p_g+p_j$ for a gas parent: the pressure of the seed phase in Laplace
+equilibrium with the parent.
+
+\emph{Best seed.} At fixed $(p_P^L,T_P)$, $B_s$ is a function of the seed state. By \eqref{first_thermo_law},
+$dB_s=(T_s-T_P)\,ds_s-(p_s-p_P^L)\,dv_s$, so $B_s$ is stationary at $T_s=T_P$, $p_s=p_P^L$. It is a minimum there,
+because $e_s(s_s,v_s)$ is convex for a stable phase and $B_s$ differs from it by a linear function of $(s_s,v_s)$; its
+minimum is $g_s(p_P^L,T_P)$. Hence some seed increases $S$ to first order if and only if
+\begin{equation}\label{nuc_cond}
+\hat{\mu}_P>g_s(p_P^L,T_P):
+\end{equation}
+the absent phase, at the temperature of the parent and in Laplace equilibrium with it, has the lower chemical potential.
+If \eqref{nuc_cond} fails, the single-phase state is the maximum of $S$ and the cell is not relaxed. For a seed at the
+temperature of the parent, $T_s=T_P=T$, \eqref{nuc_a} with $B_s=g_s+(p_P^L-p_s)v_s$ reads
+\begin{equation}\label{nuc_dS}
+a_{\mathrm{nuc}}=\frac{\hat{\mu}_P-g_s(p_s,T)+(p_s-p_P^L)\,v_s}{T}.
+\end{equation}
+
+\subsection{Cavitation}\label{sec_nuc_cav}
+The parent is the liquid and the seed is pure vapor. The saturation pressure $p_{v,\mathrm{sat}}(p_l,T)$ of the liquid is
+the pressure of the pure vapor in chemical equilibrium with the liquid at $(p_l,T)$,
+\begin{equation}\label{pvsat_def}
+g_v(p_{v,\mathrm{sat}},T)=g_l(p_l,T).
+\end{equation}
+With $\hat{\mu}_v=g_v(p_v,T_g)$ (Section~\ref{sec_entropy}) and the vapor an ideal gas, at $T_l=T_g=T$ the chemical force is
+$\hat{F}_C=g_v(p_{v,\mathrm{sat}},T)-g_v(p_v,T)=R_vT\ln(p_{v,\mathrm{sat}}/p_v)$: it measures the departure of the vapor
+partial pressure from saturation, and is positive (evaporation) for $p_v<p_{v,\mathrm{sat}}$.
+By \eqref{dh_dg}, $(\partial g_v/\partial p)_T=v_v>0$, so $g_v(p_l-p_j,T_l)<g_l(p_l,T_l)=g_v(p_{v,\mathrm{sat}},T_l)$ if and only if
+$p_l-p_j<p_{v,\mathrm{sat}}$, and \eqref{nuc_cond} is
+\begin{equation}\label{cav_crit}
+p_{v,\mathrm{sat}}(p_l,T_l)>p_l-p_j .
+\end{equation}
+For the NASG liquid and the ideal-gas vapor of~\ref{app_nasg}, with the specific heat at constant pressure
+$c_p=\gamma c_v$~\cite[eq.~(25)]{LeMetayer2016}, \eqref{nasg_eos} gives $g=c_pT+bp+q-Ts$ with
+$s=c_p\ln T-(c_p-c_v)\ln(p+p_\infty)+q'$, where $b=p_\infty=0$ and $c_{p,v}-c_{v,v}=R_v$ for the vapor. Dividing
+\eqref{pvsat_def} by $T$ gives the explicit form
+\begin{equation}\label{pvsat_nasg}
+\begin{aligned}
+R_v\ln p_{v,\mathrm{sat}}={}&c_{p,l}-c_{p,v}+q'_v-q'_l+\frac{q_l-q_v+b\,p_l}{T}\\
+&+(c_{p,v}-c_{p,l})\ln T+(c_{p,l}-c_{v,l})\ln(p_l+p_\infty),
+\end{aligned}
+\end{equation}
+in which the liquid pressure enters through $b$ and $p_\infty$; it is the saturation curve of Le M\'etayer and
+Saurel~\cite[eq.~(41)]{LeMetayer2016} with the liquid and the vapor at different pressures. The seed is vapor at
+$(p_{v,\mathrm{sat}}(p_l,T_l),T_l)$, in thermal and chemical equilibrium with the liquid, so by \eqref{nuc_dS}
+$a_{\mathrm{nuc}}=(p_{v,\mathrm{sat}}-p_l+p_j)\,v_v/T_l>0$, with $v_v$ at the seed state; the mechanical transfer then relaxes
+the pressure difference. The seed occupies its own volume $\delta m\,v_v$, taken from the liquid:
+$\delta V_l=-\delta m\,v_v$, $\delta U_l=-\delta m\,(e_v-p_jv_v)$, $\delta m_l=-\delta m$, and the gas receives
+$\delta m\,[v_v,e_v,1]^T$.
+
+\subsection{Condensation}\label{sec_nuc_cond}
+The parent is the gas and the seed is liquid. The saturation temperature $T_{\mathrm{sat}}(p_l,p_v)$ is defined by
+\begin{equation}\label{Tsat_def}
+g_l(p_l,T_{\mathrm{sat}})=g_v(p_v,T_{\mathrm{sat}}),
+\end{equation}
+the temperature at which liquid at $p_l$ is in chemical equilibrium with the vapor at the partial pressure $p_v$. At
+fixed $p_l$ and $p_v$, by \eqref{dh_dg}, $\partial(\hat{\mu}_v-\hat{\mu}_l)/\partial T=s_l-\bar{s}_v$ with
+$\hat{\mu}_v=g_v(p_v,T)$ and $\bar{s}_v=s_v(p_v,T)$, and at $T_{\mathrm{sat}}$, where $\hat{\mu}_l=\hat{\mu}_v$,
+$\bar{s}_v-s_l=(h_v-h_l)/T_{\mathrm{sat}}$ with $h_v(T)$ the enthalpy of the ideal-gas vapor. On the branch where the latent heat
+$h_v-h_l$ is positive, $\hat{\mu}_v>\hat{\mu}_l$ if and only if $T<T_{\mathrm{sat}}$, and \eqref{nuc_cond}, with the liquid at
+$p_g+p_j$, is
+\begin{equation}\label{cond_crit}
+T_g<T_{\mathrm{sat}}(p_g+p_j,p_v).
+\end{equation}
+For the NASG liquid, \eqref{Tsat_def} is \eqref{pvsat_nasg} with $p_{v,\mathrm{sat}}=p_v$, solved for $T$ by Newton's
+method on the branch where its right-hand side increases with $T$; differentiating \eqref{pvsat_def} at fixed $p_l$
+gives $d\ln p_{v,\mathrm{sat}}/dT=(h_v-h_l)/(R_vT^2)$, so this is the branch of positive latent heat. The seed is liquid
+at $(p_g+p_j,T_g)$, in Laplace and thermal equilibrium with the gas, which by the best seed gives the largest
+$a_{\mathrm{nuc}}=[\hat{\mu}_v-g_l(p_g+p_j,T_g)]/T_g>0$. It occupies its own volume $\delta m\,v_l$, taken from the gas:
+$\delta V_g=-\delta m\,v_l$, $\delta U_g=-\delta m\,(e_l+p_jv_l)$, $\delta m_v=-\delta m$, and the liquid receives
+$\delta m\,[v_l,e_l,1]^T$.
+
+\subsection{Thresholds}\label{sec_nuc_thr}
+\eqref{cav_crit} and \eqref{cond_crit} are the thermodynamic limits of metastability. Two model parameters delay
+nucleation beyond them: cavitation requires in addition $p_l<p_{\mathrm{cav}}$, and condensation
+$T_g<T_{\mathrm{sat}}-\Delta T_c$. The defaults $p_{\mathrm{cav}}=\infty$ and $\Delta T_c=0$ nucleate at the thermodynamic
+limits.
+
+\subsection{Size of the seed}\label{sec_nuc_size}
+The state of the seed is held while its mass grows, so the seed has the entropy $\delta m\,s_s$ at every size, and
+$dS/d\delta m=a_{\mathrm{nuc}}(\delta m)$, with $a_{\mathrm{nuc}}$ of \eqref{nuc_a} evaluated for the parent after it has given
+$\delta m$. By the trapezoidal rule, to second order,
+\begin{equation}\label{nuc_dS2}
+\delta S=\tfrac12\bigl[a_{\mathrm{nuc}}(0)+a_{\mathrm{nuc}}(\delta m)\bigr]\,\delta m .
+\end{equation}
+With the seed state held, $a_{\mathrm{nuc}}$ depends on $\delta m$ only through $\bm{y}_P$, and $d\bm{y}_P=-\bm{K}_P\,d\bm{x}_P$ by
+\eqref{stiffness}, so
+\begin{equation}\label{nuc_da}
+\frac{da_{\mathrm{nuc}}}{d\delta m}=-(\bm{A}_P\bm{x}_s)^T\bm{K}_P(\bm{A}_P\bm{x}_s)\le0,
+\end{equation}
+and $a_{\mathrm{nuc}}(\delta m)\le a_{\mathrm{nuc}}(0)$.
+The seed increases $S$ if $a_{\mathrm{nuc}}(\delta m)>-a_{\mathrm{nuc}}(0)$, and it keeps at least half of the first-order gain
+$a_{\mathrm{nuc}}(0)\,\delta m$ if $a_{\mathrm{nuc}}(\delta m)\ge0$, i.e.\ if it does not carry the parent past the state at which
+the seed is in equilibrium with it.
+
+\emph{Seed limit.} Write $\mathcal{A}_{\mathrm{nuc}}\equiv T_Pa_{\mathrm{nuc}}=\hat{\mu}_P-B_s$ by \eqref{nuc_a}; since $T_P>0$,
+$a_{\mathrm{nuc}}(\delta m)\ge0$ if and only if $\mathcal{A}_{\mathrm{nuc}}(\delta m)\ge0$. With the seed state held and $p_j$ constant,
+$dB_s=v_s\,dp_P-s_s\,dT_P$. The parent changes by $d\bm{x}_P=-\bm{A}_P\bm{x}_s\,d\delta m$, so
+\begin{equation}\label{nuc_dA}
+\frac{d\mathcal{A}_{\mathrm{nuc}}}{d\delta m}=-\Bigl(\frac{\partial\hat{\mu}_P}{\partial\bm{x}_P}-v_s\frac{\partial p_P}{\partial\bm{x}_P}
++s_s\frac{\partial T_P}{\partial\bm{x}_P}\Bigr)\cdot\bm{A}_P\bm{x}_s ,
+\end{equation}
+where the derivatives of $p_P$, $T_P$ and $\hat{\mu}_P$ with respect to $V_P$ and $E_P$ are \eqref{dz_fixed_m}; those with
+respect to the mass are \eqref{dz_mass_g} and \eqref{dgv} for the gas, and follow from \eqref{dz_mass_l} for the liquid.
+Linearizing $\mathcal{A}_{\mathrm{nuc}}$, the seed is limited by
+\begin{equation}\label{nuc_cap}
+\delta m\le\frac{\mathcal{A}_{\mathrm{nuc}}(0)}{|d\mathcal{A}_{\mathrm{nuc}}/d\delta m|}\qquad\text{when }\frac{d\mathcal{A}_{\mathrm{nuc}}}{d\delta m}<0,
+\end{equation}
+evaluated at the parent state before the seed. Then $a_{\mathrm{nuc}}(\delta m)=0$ to first order and
+$\delta S=\tfrac12\,a_{\mathrm{nuc}}(0)\,\delta m$ to second order by \eqref{nuc_dS2}: the seed does not carry the parent past
+the state at which it is in equilibrium with the seed.
+
+\emph{Cavitation.} For the liquid parent, $d\hat{\mu}_l=v_l\,dp_l-s_l\,dT_l$ by \eqref{dh_dg}, so \eqref{nuc_dA} is
+$d\mathcal{A}_{\mathrm{nuc}}/d\delta m=-(v_v-v_l)\,dp_l/d\delta m+(s_v-s_l)\,dT_l/d\delta m$. The liquid gives the volume
+$\delta m\,v_v$ and the mass $\delta m$, so per unit of its own mass it is compressed by $\delta m\,(v_v-v_l)$ and gives the
+energy $\delta m\,(e_v-p_jv_v-e_l)$; by \eqref{dz_fixed_m} and \eqref{dz_mass_l} its pressure rises by
+$dp_l/d\delta m=[K_{s,l}(v_v-v_l)-\Gamma_l(e_v-p_jv_v-e_l+p_l(v_v-v_l))]/V_l$. With
+$\mathcal{A}_{\mathrm{nuc}}(0)=(p_{v,\mathrm{sat}}-p_l+p_j)\,v_v$ by \eqref{nuc_dS}, and neglecting the temperature and $\Gamma_l$ terms
+and $v_l$ against $v_v$, which holds for a stiff liquid, \eqref{nuc_cap} becomes
+\begin{equation}\label{nuc_cap_cav}
+\delta m\le\frac{\rho_vV_l\,(p_{v,\mathrm{sat}}-p_l+p_j)}{K_{s,l}}:
+\end{equation}
+the liquid may be compressed at most to $p_{v,\mathrm{sat}}+p_j$, where the seed would be in Laplace equilibrium with it.
+
+\emph{Condensation.} For the gas parent, \eqref{nuc_dA} collects two effects. The gas loses vapor, which lowers
+$\hat{\mu}_v$ by $R_vT_g(1-x_v)\,\delta m/m_v$ by \eqref{dgv}, and it is heated at nearly fixed volume by the latent heat
+that the seed leaves in it. At fixed $V_g$ and masses, \eqref{dz_fixed_m}, \eqref{dg_phase} and $\Gamma_g=m_gR_g/C_{v,g}$
+give $dT_g=dU_g/C_{v,g}$, $dp_g=\Gamma_g\,dU_g/V_g$ and $d\hat{\mu}_v=(R_v-\bar{s}_v)\,dU_g/C_{v,g}$, so the heating changes
+$\mathcal{A}_{\mathrm{nuc}}$ by $[(R_v-\bar{s}_v+s_l)/C_{v,g}-v_l\Gamma_g/V_g]\,dU_g$, which is negative when $T(\bar{s}_v-s_l)$, the
+latent heat, exceeds $R_vT$. Both effects decrease $\mathcal{A}_{\mathrm{nuc}}$, and \eqref{nuc_cap} stops the seed before they
+cancel $\mathcal{A}_{\mathrm{nuc}}(0)$.
+
+\emph{Limits.} Both seeds are further limited to the volume fraction $\epsilon_n$ of the cell,
+$\delta m\le\epsilon_n\rho_sV$ with $\rho_s=1/v_s$ and $\epsilon_n=0.01$ by default, and to half of the mass that the parent
+gives: $\delta m\le m_l/2$ for cavitation and $\delta m\le\min(m_v,m_g)/2$ for condensation.
+
+\subsection{Relaxation from the seed}\label{sec_nuc_relax}
+Nucleation is tested only when the chemical transfer is not off, in cells with $\alpha<\epsilon_n$ or
+$\alpha>1-\epsilon_n$: cavitation if $\alpha>\tfrac12$, condensation otherwise. A dry gas cannot condense, since
+$\hat{\mu}_v\to-\infty$ as $m_v\to0$. In a near-pure cell the seed is added to the traces of its own phase, and the merged
+phase starts the relaxation. The seed conserves exactly
+\begin{equation}\label{nuc_cons}
+\delta V_l+\delta V_g=0,\qquad \delta m_l+\delta m_v=0,\qquad \delta m_a=0,\qquad \delta U_l+\delta U_g+p_j\,\delta V_l=0,
+\end{equation}
+as the transfers do; the interface of the seed itself is not resolved and carries no energy. With all transfers
+instantaneous the end state is the unique $\bm{F}=0$ (Section~\ref{sec_newton}) and does not depend on the seed, which only
+sets the start of the iteration of the stages; if the stages do not reach it, the seed is undone and the cell is
+returned unchanged. With a finite chemical rate the seed is a mass transfer not limited by the rate law
+\eqref{rate_law}, and the result of the relaxation depends on $\delta m$. With the chemical transfer off, $r_C=0$, no
+seed is placed (Section~\ref{sec_alg_steps}).
+
+\subsection{Complete evaporation}\label{sec_nuc_evap}
+Let $\bm{x}^e$ be the state in which the gas holds all the water as vapor in the whole volume $V=V_l+V_g$, with
+$U_l+U_g+p_jV_l$ unchanged:
+\begin{equation}\label{complete_evap}
+V_g^e=V,\qquad m_v^e=m_v+m_l,\qquad U_g^e=U_l+U_g+p_jV_l,\qquad m_l^e=0,
+\end{equation}
+with $p_g^e$, $T_g^e$ and $\hat{\mu}_v^e$ from the gas equation of state. With the air mass fixed, the masses of the cell
+are set by $m_v$, and $S^*(m_v)$, the maximum of $S$ at fixed masses, is concave with $\hat{F}_C/T$ non-increasing in $m_v$
+(Section~\ref{sec_seq}). As $m_v\to m_v+m_l$ on the $pT$-relaxed states, the liquid mass tends to zero at a finite
+density, so its volume and energy vanish, the gas tends to $\bm{x}^e$, and the liquid, held at $p_l=p_g+p_j$ and $T_l=T_g$,
+tends to the state $(p_g^e+p_j,T_g^e)$. If the liquid has a state there, $\hat{F}_C$ stays finite, and
+\begin{equation}\label{FC_evap}
+\lim_{m_l\to0}\hat{F}_C=g_l\bigl(p_g^e+p_j,T_g^e\bigr)-\hat{\mu}_v^e,
+\end{equation}
+the force on a liquid seed in Laplace and thermal equilibrium with the gas $\bm{x}^e$. If \eqref{FC_evap} is positive,
+then, since $\hat{F}_C/T$ is non-increasing in $m_v$, $\hat{F}_C>0$ at every two-phase $pT$-relaxed state: $S^*$ increases
+up to $m_l=0$, no root exists, and the maximum of $S$ is the boundary state $\bm{x}^e$. It is also the maximum of $S$ over
+the pure-gas states of the cell, since \eqref{nuc_cond} fails for a liquid seed at $(p_g^e+p_j,T_g^e)$. If
+\eqref{FC_evap} is negative, a root exists below $m_v+m_l$ (at the boundary if it is zero). The state $\bm{x}^e$ is tested in
+the chemical stage on the $pT$-relaxed states when the Newton mass step asks for at least the liquid mass,
+$m_v^n(e^{\delta u^n}-1)\ge m_l^n$. It is the end state if the gas has a state there, the liquid has a state at
+$(p_g^e+p_j,T_g^e)$, and $g_l(p_g^e+p_j,T_g^e)\ge\hat{\mu}_v^e$; otherwise the iteration continues. Unlike complete
+condensation, \eqref{FC_evap} involves no dilute limit, so complete evaporation does not require a gas without air.
+
+\subsection{Relation to Pelanti's three-phase relaxation}\label{sec_nuc_pelanti}
+Pelanti~\cite{Pelanti2026} does not create a phase: the absent phase is given a small volume fraction in the initial
+condition, and ``an initial vapor content in the liquid is numerically necessary to model
+cavitation''~\cite[Sec.~5.1]{Pelanti2026}. The mass transfer is activated where the liquid temperature exceeds the
+saturation temperature at the mixture pressure $p$, $T_l>T_{\mathrm{sat}}(p)$, in the cavitation test, and otherwise where
+the liquid and vapor volume fractions both exceed a tolerance~\cite[Sec.~5.1]{Pelanti2026}. Her vapor is a separate
+phase at the mixture pressure, so $T_l>T_{\mathrm{sat}}(p)$ is \eqref{cav_crit} at $p_l=p$ and $p_j=0$. The seed of
+Section~\ref{sec_nuc_seed} replaces this initial content of the absent phase. A phase that vanishes during the transfer
+she treats by setting its volume fraction to a small tolerance $\epsilon_\alpha$ and computing the rate that reaches it,
+the phase of higher entropy being kept~\cite[eq.~(44)]{Pelanti2026}; here the vanishing phase is the boundary maximum
+$\bm{x}^e$ of Section~\ref{sec_nuc_evap}, or $\bm{x}^c$ of \eqref{complete_cond}.

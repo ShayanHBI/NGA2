@@ -1,0 +1,186 @@
+\section{Transport equations}\label{sec_governing}
+% SOURCE: Lee et al. (~/Desktop/Chase_Solver_Paper) Sec. 2 (eq:filtered_vol0, eq:filtered, eq:sf_terms--eq:q_terms, eq:relaxed) and App. 6equation; phase-change reduction derived here
+% STATUS: rewritten 2026-12-18 on Lee et al.; entropy identities verified (scratch driver chase_entropy_check)
+
+The flow is a mixture of a liquid ($l$) and a gas ($g$); the gas is a mixture of the vapor of the liquid ($v$) and a
+noncondensable component ($a$). The governing equations are the volume-filtered equations of Lee et
+al.~\cite{Lee2026}, on which the staggered solver is built, reduced to a single velocity as in~\cite{Lee2026} with the
+phase-change terms retained. They are solved by a fractional step method~\cite{Saurel2009,Lee2026}: the transport terms
+are advanced first, and the interfacial exchanges are then applied by the relaxation step, which is the subject of
+this work. This section derives the one-velocity equations with phase change from the filtered equations and identifies the terms that the relaxation step advances; their closure is the subject of Section~\ref{sec_thermo}.
+
+\subsection{Volume-filtered equations}
+The notation is that of~\cite{Lee2026}. The phases are $k\in\{l,g\}$, and $k'$ denotes the other phase. $\overline{\bm{a}}$
+is the volume-filtered counterpart of a point property $\bm{a}$, $\chi_k$ the indicator function of phase $k$,
+$\alpha_k=\overline{\chi_k}$ its volume fraction, $\kbar{\bm{a}}$ its $k$-filtered counterpart, defined by
+$\alpha_k\kbar{\bm{a}}=\overline{\chi_k\bm{a}}$, and $\ktilde{\bm{a}}=\kbar{\rho_k\bm{a}}/\kbar{\rho_k}$ its Favre $k$-filtered
+counterpart. The interface $\partial\Omega_k$ bounding phase $k$ moves with the velocity $\bm{u}_I$ and has the normal
+$\bm{n}_k$ pointing out of phase $k$, so $\bm{n}_{k'}=-\bm{n}_k$; $\delta_k$ is its Dirac distribution, $\overline{\delta_k}$ the
+interface area per unit volume, and $\overline{\delta_k}\,\Ibar{\bm{a}_k}=\overline{\delta_k\bm{a}_k}$ defines the surface-filtered
+counterpart $\Ibar{\bm{a}_k}$ of a phase-$k$ quantity on its interface. The liquid volume fraction is $\alpha\equiv\alpha_l$.
+
+Each phase obeys the compressible Navier--Stokes equations with density $\rho_k$, velocity $\bm{u}_k$, pressure $p_k$,
+viscous stress $\bm{\tau}_k$, specific total energy $E_k=e_k+\tfrac12|\bm{u}_k|^2$, with $e_k$ the specific internal energy,
+and heat flux $\bm{q}_k$, the energy flux being $\rho_kE_k\bm{u}_k+\bm{u}_k\cdot(p_k\bm{I}-\bm{\tau}_k)-\bm{q}_k$. Filtering these
+equations gives~\cite[eqs.~(filtered\_vol0), (filtered)]{Lee2026}
+\begin{equation}\label{eq_filt}
+\begin{aligned}
+&\frac{\partial\alpha_k}{\partial t}+\nabla\cdot\bigl(\overline{\chi_k\ktilde{\bm{u}_k}}\bigr)-\alpha_k\overline{\nabla\cdot\ktilde{\bm{u}_k}}^{\,k}=\mathcal{V}^{\mathrm{sf}}_k+\mathcal{V}^{\mathrm{c}}_k,\\
+&\frac{\partial\alpha_k\kbar{\rho_k}}{\partial t}+\nabla\cdot\bigl(\alpha_k\kbar{\rho_k}\ktilde{\bm{u}_k}\bigr)=\mathcal{R}^{\mathrm{c}}_k,\\
+&\frac{\partial\alpha_k\kbar{\rho_k}\ktilde{\bm{u}_k}}{\partial t}+\nabla\cdot\bigl(\alpha_k(\kbar{\rho_k}\ktilde{\bm{u}_k}\otimes\ktilde{\bm{u}_k}+\kbar{p_k}\bm{I}-\kbar{\bm{\tau}_k})\bigr)\\
+&\qquad=\bm{\mathcal{M}}^{\mathrm{sf}}_k+\bm{\mathcal{M}}^{\mathrm{c}}_k+\bm{\mathcal{M}}^{\mathrm{s}}_k,\\
+&\frac{\partial\alpha_k\kbar{\rho_k}\ktilde{E_k}}{\partial t}+\nabla\cdot\bigl(\alpha_k(\kbar{\rho_k}\ktilde{E_k}\ktilde{\bm{u}_k}+\kbar{p_k}\ktilde{\bm{u}_k}-\ktilde{\bm{u}_k}\cdot\kbar{\bm{\tau}_k}-\kbar{\bm{q}_k})\bigr)\\
+&\qquad=\mathcal{E}^{\mathrm{sf}}_k+\mathcal{E}^{\mathrm{c}}_k+\mathcal{E}^{\mathrm{s}}_k+\mathcal{E}^{\mathrm{q}}_k .
+\end{aligned}
+\end{equation}
+The interfacial terms are the transfers by phase change, which vanish when $\bm{u}_I\cdot\bm{n}_k=\bm{u}_k\cdot\bm{n}_k$,
+\begin{equation}\label{eq_cterms}
+\begin{gathered}
+\mathcal{V}^{\mathrm{c}}_k=\overline{\delta_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k},\qquad
+\mathcal{R}^{\mathrm{c}}_k=\overline{\delta_k\rho_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k},\\
+\bm{\mathcal{M}}^{\mathrm{c}}_k=\overline{\delta_k\rho_k\bm{u}_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k},\qquad
+\mathcal{E}^{\mathrm{c}}_k=\overline{\delta_k\rho_kE_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k},
+\end{gathered}
+\end{equation}
+the transfers by the interfacial stresses and the heat flux,
+\begin{equation}\label{eq_sterms}
+\bm{\mathcal{M}}^{\mathrm{s}}_k=\overline{\delta_k(\bm{\tau}_k-p_k\bm{I})\cdot\bm{n}_k},\quad
+\mathcal{E}^{\mathrm{s}}_k=\overline{\delta_k\,\bm{u}_k\cdot(\bm{\tau}_k-p_k\bm{I})\cdot\bm{n}_k},\quad
+\mathcal{E}^{\mathrm{q}}_k=\overline{\delta_k\,\bm{q}_k\cdot\bm{n}_k},
+\end{equation}
+and the volume change by the departure of the phase velocity at the interface from its filtered value,
+$\mathcal{V}^{\mathrm{sf}}_k=\overline{\delta_k(\bm{u}_k-\ktilde{\bm{u}_k})\cdot\bm{n}_k}$. $\mathcal{R}^{\mathrm{c}}_k$ is the mass received by
+phase $k$ by phase change and $\mathcal{E}^{\mathrm{q}}_k$ the heat it receives through the interface, both per unit volume
+and time. The sub-filter fluxes are
+$\bm{\mathcal{M}}^{\mathrm{sf}}_k=\nabla\cdot\bigl(\alpha_k\kbar{\rho_k}(\ktilde{\bm{u}_k}\otimes\ktilde{\bm{u}_k}-\ktilde{\bm{u}_k\otimes\bm{u}_k})\bigr)$ and
+$\mathcal{E}^{\mathrm{sf}}_k=\nabla\cdot\bigl(\alpha_k\kbar{\rho_k}(\ktilde{E_k}\ktilde{\bm{u}_k}-\ktilde{E_k\bm{u}_k})+\alpha_k(\kbar{p_k}\ktilde{\bm{u}_k}-\kbar{p_k\bm{u}_k})-\alpha_k(\ktilde{\bm{u}_k}\cdot\kbar{\bm{\tau}_k}-\kbar{\bm{u}_k\cdot\bm{\tau}_k})\bigr)$;
+they are not interfacial exchanges and are closed in the transport step~\cite{Lee2026}.
+
+\emph{Interface averages of the transferred mass.} For a phase-$k$ quantity $a_k$ and $\mathcal{R}^{\mathrm{c}}_k\neq0$, let
+\begin{equation}\label{aI_def}
+a_k^I\equiv\frac{\overline{\delta_k\rho_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k\,a_k}}{\mathcal{R}^{\mathrm{c}}_k}
+\end{equation}
+be its average over the interface weighted by the mass flux. With the specific volume $v_k=1/\rho_k$,
+\eqref{eq_cterms} gives exactly
+\begin{equation}\label{cterms_aI}
+\mathcal{V}^{\mathrm{c}}_k=v_k^I\,\mathcal{R}^{\mathrm{c}}_k,\qquad \mathcal{E}^{\mathrm{c}}_k=E_k^I\,\mathcal{R}^{\mathrm{c}}_k:
+\end{equation}
+the mass received by phase $k$ brings the volume $v_k^I$ and the total energy $E_k^I$ per unit mass.
+
+\emph{Interface balances.} The interface carries no mass, and its tension $\sigma$ is constant. At each point of the
+interface, mass conservation, the normal momentum balance with the recoil $\rho_k^2[(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k]^2(v_{k'}-v_k)$
+and the viscous normal stresses neglected, and the energy balance with the kinetic energy of the relative motion and
+the viscous work neglected read
+\begin{equation}\label{jump}
+\begin{gathered}
+\sum_{k}\rho_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k=0,\qquad p_l-p_g=\sigma\kappa,\\
+\sum_{k}\bigl[\rho_k(\bm{u}_I-\bm{u}_k)\cdot\bm{n}_k\,h_k+\bm{q}_k\cdot\bm{n}_k\bigr]=0,
+\end{gathered}
+\end{equation}
+where $h_k=e_k+p_kv_k$ is the specific enthalpy and $\kappa$ the curvature, positive where the liquid is
+convex~\cite{Lee2026}. Since $\delta_l=\delta_g$ and $\bm{n}_g=-\bm{n}_l$, filtering \eqref{jump} with $\kappa$ uniform over the
+filter, and with $p_k$ uniform over the interface within the filter in the enthalpy, gives
+\begin{equation}\label{jump_filt}
+\begin{gathered}
+\mathcal{R}^{\mathrm{c}}_g=-\mathcal{R}^{\mathrm{c}}_l,\qquad \Ibar{p_g}=\Ibar{p_l}-p_j,\quad p_j\equiv\sigma\kappa,\\
+\mathcal{E}^{\mathrm{q}}_l+\mathcal{E}^{\mathrm{q}}_g=\mathcal{R}^{\mathrm{c}}_l\,(h_g^I-h_l^I),\quad h_k^I=e_k^I+\Ibar{p_k}\,v_k^I .
+\end{gathered}
+\end{equation}
+The heat received by the two phases differs by the enthalpy of phase change of the transferred mass.
+
+\subsection{One-velocity equations with phase change}
+As in~\cite{Lee2026}, the filtered velocities of the phases are taken equal, $\ktilde{\bm{u}_k}=\kptilde{\bm{u}_{k'}}=\widetilde{\bm{u}}$.
+Lee et al.\ reduce \eqref{eq_filt} under this assumption without phase change~\cite[App.~6equation]{Lee2026}; the same
+steps are repeated here with the phase-change terms, under two further approximations: the velocity of each phase at
+the interface is replaced by $\widetilde{\bm{u}}$ where it multiplies the transferred mass, so that
+$\bm{\mathcal{M}}^{\mathrm{c}}_k=\mathcal{R}^{\mathrm{c}}_k\widetilde{\bm{u}}$ and $E_k^I=e_k^I+\tfrac12|\widetilde{\bm{u}}|^2$, which neglects terms of the
+order of the recoil in \eqref{jump}.
+
+\emph{Momentum.} With the mass equation of \eqref{eq_filt}, the phasic momentum equation gives
+$\alpha_k\kbar{\rho_k}\,D\widetilde{\bm{u}}/Dt=\bm{\mathcal{M}}^{\mathrm{sf}}_k+\bm{\mathcal{M}}^{\mathrm{s}}_k+\bm{\mathcal{M}}^{\mathrm{c}}_k-\mathcal{R}^{\mathrm{c}}_k\widetilde{\bm{u}}+\nabla\cdot\bigl(\alpha_k(\kbar{\bm{\tau}_k}-\kbar{p_k}\bm{I})\bigr)$,
+in which the phase-change terms cancel. The relations of~\cite{Lee2026} between $\bm{\mathcal{M}}^{\mathrm{s}}_k$ and
+$\bm{\mathcal{M}}^{\mathrm{s}}_{k'}$ therefore hold unchanged; the momentum balance at the interface now gives
+$\bm{\mathcal{M}}^{\mathrm{s}}_k+\bm{\mathcal{M}}^{\mathrm{s}}_{k'}=\overline{\delta_k}\,\Ibar{\bm{f}_\sigma}-(\bm{\mathcal{M}}^{\mathrm{c}}_k+\bm{\mathcal{M}}^{\mathrm{c}}_{k'})$,
+and $\bm{\mathcal{M}}^{\mathrm{c}}_k+\bm{\mathcal{M}}^{\mathrm{c}}_{k'}=\widetilde{\bm{u}}(\mathcal{R}^{\mathrm{c}}_k+\mathcal{R}^{\mathrm{c}}_{k'})=0$ by \eqref{jump_filt}. The mixture
+momentum equation of~\cite{Lee2026} is unchanged by phase change.
+
+\emph{Energy.} Following~\cite[eq.~(interface\_energy\_approx)]{Lee2026}, with $\widetilde{\bm{u}}$ uniform over the filter, the
+interface nearly flat, the viscous work on the velocity departure neglected and $p_k$ replaced by $\Ibar{p_k}$,
+\begin{equation}\label{Es_approx}
+\mathcal{E}^{\mathrm{s}}_k=\widetilde{\bm{u}}\cdot\bm{\mathcal{M}}^{\mathrm{s}}_k-\overline{\delta_k\,p_k(\bm{u}_k-\widetilde{\bm{u}})\cdot\bm{n}_k}
+\approx\widetilde{\bm{u}}\cdot\bm{\mathcal{M}}^{\mathrm{s}}_k-\Ibar{p_k}\,\mathcal{V}^{\mathrm{sf}}_k .
+\end{equation}
+The pressure work is done on $\mathcal{V}^{\mathrm{sf}}_k$ only, because $\mathcal{V}^{\mathrm{sf}}_k$ is defined with the phase velocity
+$\bm{u}_k$; the work associated with $\mathcal{V}^{\mathrm{c}}_k$ is contained in $\mathcal{E}^{\mathrm{c}}_k$ through \eqref{cterms_aI} and
+\eqref{jump_filt}.
+
+\emph{Conservation equations.} As in~\cite{Lee2026}, the filtering notation is dropped from here on: $\bm{u}\equiv\widetilde{\bm{u}}$,
+phasic quantities are $k$-filtered, $\rho=\alpha_l\rho_l+\alpha_g\rho_g$, $p=\alpha_lp_l+\alpha_gp_g$,
+$\bm{\tau}=\alpha_l\bm{\tau}_l+\alpha_g\bm{\tau}_g$, $\bm{\mathcal{M}}^{\mathrm{sf}}=\bm{\mathcal{M}}^{\mathrm{sf}}_l+\bm{\mathcal{M}}^{\mathrm{sf}}_g$,
+$\bm{f}_\sigma\equiv\overline{\delta_k}\,\Ibar{\bm{f}_\sigma}$ is the surface-tension force per unit volume,
+$Y_k=\alpha_k\rho_k/\rho$ the mass fraction of phase $k$, and $p_k^I\equiv\Ibar{p_k}$ the interface pressure of phase $k$.
+Substituting \eqref{cterms_aI} and \eqref{Es_approx} into \eqref{eq_filt} and proceeding as in~\cite{Lee2026},
+\begin{equation}\label{eq_alpha}
+\frac{\partial\alpha_k}{\partial t}+\nabla\cdot\bigl(\overline{\chi_k\bm{u}}\bigr)-\alpha_k\overline{\nabla\cdot\bm{u}}^{\,k}=\mathcal{V}^{\mathrm{sf}}_k+\mathcal{V}^{\mathrm{c}}_k,
+\end{equation}
+\begin{equation}\label{eq_ml}
+\frac{\partial(\alpha_k\rho_k)}{\partial t}+\nabla\cdot(\alpha_k\rho_k\bm{u})=\mathcal{R}^{\mathrm{c}}_k,
+\end{equation}
+\begin{equation}\label{eq_mv}
+\frac{\partial(\alpha_g\rho_gY_v)}{\partial t}+\nabla\cdot\bigl(\alpha_g(\rho_gY_v\bm{u}-\bm{d}_v)\bigr)=\mathcal{R}^{\mathrm{c}}_g,
+\end{equation}
+\begin{equation}\label{eq_mom}
+\frac{\partial(\rho\bm{u})}{\partial t}+\nabla\cdot(\rho\bm{u}\otimes\bm{u}+p\bm{I}-\bm{\tau})=\bm{\mathcal{M}}^{\mathrm{sf}}+\bm{f}_\sigma,
+\end{equation}
+\begin{equation}\label{eq_El}
+\begin{aligned}
+&\frac{\partial(\alpha_k\rho_kE_k)}{\partial t}+\nabla\cdot\bigl(\alpha_k(\rho_kE_k\bm{u}-\bm{q}_k)\bigr)\\
+&\qquad+Y_k\,\bm{u}\cdot\nabla\cdot(p\bm{I}-\bm{\tau})+\alpha_k(p_k\bm{I}-\bm{\tau}_k):\nabla\bm{u}\\
+&\qquad=Y_k\,\bm{u}\cdot(\bm{\mathcal{M}}^{\mathrm{sf}}+\bm{f}_\sigma)-\bm{u}\cdot\bm{\mathcal{M}}^{\mathrm{sf}}_k+\mathcal{E}^{\mathrm{sf}}_k\\
+&\qquad\quad-p_k^I\,\mathcal{V}^{\mathrm{sf}}_k+\mathcal{E}^{\mathrm{q}}_k+\bigl(e_k^I+\tfrac12|\bm{u}|^2\bigr)\mathcal{R}^{\mathrm{c}}_k .
+\end{aligned}
+\end{equation}
+Without phase change these are the equations of Lee et al.~\cite[eq.~(relaxed)]{Lee2026}. Equation \eqref{eq_mv} for
+the vapor, with its mass fraction $Y_v$ in the gas and diffusive flux $\bm{d}_v$, extends~\cite{Lee2026}, whose gas is a
+single substance; all exchanged mass is vapor. The exchanged mass keeps the velocity $\bm{u}$, so it carries the
+kinetic energy $\tfrac12|\bm{u}|^2$ per unit mass in addition to $e_k^I$.
+
+% RESTRUCTURE 2026-12-18 (session 4): relaxation system per unit volume here; extensive state, closures and transfers moved to thermo.tex
+
+\subsection{Fractional step and the relaxation step}\label{sec_frac}
+The equations \eqref{eq_alpha}--\eqref{eq_El} are advanced in two steps~\cite{Saurel2009,Lee2026}. The transport step
+advances the fluxes, the sub-filter terms $\bm{\mathcal{M}}^{\mathrm{sf}}$ and $\mathcal{E}^{\mathrm{sf}}_k$, the surface-tension force
+$\bm{f}_\sigma$, and the viscous, conductive and diffusive terms $\bm{\tau}_k$, $\bm{q}_k$ and $\bm{d}_v$. The relaxation step
+advances the remaining terms, the interfacial exchanges $\mathcal{V}^{\mathrm{sf}}_k$, $\mathcal{V}^{\mathrm{c}}_k$, $\mathcal{R}^{\mathrm{c}}_k$ and
+$\mathcal{E}^{\mathrm{q}}_k$, at a fixed velocity. With \eqref{cterms_aI}, it is
+\begin{equation}\label{relax_vol}
+\begin{gathered}
+\frac{d\alpha_l}{dt}=\mathcal{V}^{\mathrm{sf}}_l+v_l^I\mathcal{R}^{\mathrm{c}}_l,\qquad
+\frac{d(\alpha_l\rho_l)}{dt}=\mathcal{R}^{\mathrm{c}}_l,\qquad
+\frac{d(\alpha_g\rho_gY_v)}{dt}=\mathcal{R}^{\mathrm{c}}_g,\\
+\frac{d(\alpha_k\rho_ke_k)}{dt}=-p_k^I\,\mathcal{V}^{\mathrm{sf}}_k+\mathcal{E}^{\mathrm{q}}_k+e_k^I\mathcal{R}^{\mathrm{c}}_k,\qquad k\in\{l,g\}.
+\end{gathered}
+\end{equation}
+The energy equation is \eqref{eq_El} without the transport terms and without the kinetic energy: at a fixed velocity,
+\eqref{eq_ml} gives $d(\alpha_k\rho_k\frac12|\bm{u}|^2)/dt=\frac12|\bm{u}|^2\mathcal{R}^{\mathrm{c}}_k$, the kinetic energy carried by
+the transferred mass, and the internal energy changes by the rest of the right-hand side of \eqref{eq_El}.
+
+\emph{Gas from the liquid.} By \eqref{jump_filt}, $\mathcal{R}^{\mathrm{c}}_g=-\mathcal{R}^{\mathrm{c}}_l$, $p_g^I=p_l^I-p_j$ and
+$\mathcal{E}^{\mathrm{q}}_g=-\mathcal{E}^{\mathrm{q}}_l+(h_g^I-h_l^I)\mathcal{R}^{\mathrm{c}}_l$, and $\alpha_g=1-\alpha_l$ gives
+$\mathcal{V}^{\mathrm{sf}}_g=-(\mathcal{V}^{\mathrm{sf}}_l+v_l^I\mathcal{R}^{\mathrm{c}}_l)+v_g^I\mathcal{R}^{\mathrm{c}}_l$. Substituting into the gas energy
+equation of \eqref{relax_vol}, with $h_k^I=e_k^I+p_k^Iv_k^I$,
+\begin{equation}\label{relax_vol_g}
+\begin{aligned}
+\frac{d(\alpha_g\rho_ge_g)}{dt}&=(p_l^I-p_j)\bigl(\mathcal{V}^{\mathrm{sf}}_l+v_l^I\mathcal{R}^{\mathrm{c}}_l\bigr)-\mathcal{E}^{\mathrm{q}}_l-h_l^I\mathcal{R}^{\mathrm{c}}_l\\
+&=-\frac{d(\alpha_l\rho_le_l)}{dt}-p_j\frac{d\alpha_l}{dt} .
+\end{aligned}
+\end{equation}
+The interface states of the gas, $v_g^I$ and $e_g^I$, and the heat received by the gas cancel: the exchange of the gas
+is fixed by that of the liquid. The term $-p_j\,d\alpha_l/dt$ is the work of the liquid volume change against the
+surface tension, stored as surface energy (Section~\ref{sec_sigma}).
+
+\emph{Terms to close.} The relaxation step \eqref{relax_vol}--\eqref{relax_vol_g} therefore needs $\mathcal{V}^{\mathrm{sf}}_l$,
+$\mathcal{R}^{\mathrm{c}}_l$ and $\mathcal{E}^{\mathrm{q}}_l$, and the liquid interface states $p_l^I$, $v_l^I$ and $e_l^I$. The volume terms of
+the two phases do not cancel separately: $\mathcal{V}^{\mathrm{sf}}_l+\mathcal{V}^{\mathrm{sf}}_g=(v_g^I-v_l^I)\mathcal{R}^{\mathrm{c}}_l$, the volume
+change of the transferred mass, which in the filtered equations is the jump of the normal velocity across the
+interface. Section~\ref{sec_thermo} closes these terms from the entropy of the phases.

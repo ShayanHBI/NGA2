@@ -1,0 +1,29 @@
+vf1 verification: igmix, V=1e-9 m3, N=10000 states per case, fixed default RNG seed
+Yv sampling: 50% log-uniform in [1e-4,0.1], 50% uniform in [0.1,0.99]
+CHECK1 rel step dr= 1.0E-05  max rel err dT,dp,dY =  1.827E-09  3.663E-10  1.210E-11  | finite swap: max|m-m0|/m0, max|Yv-(Yv0+d/m)|/Yv0 =  2.219E-16  6.676E-16
+CHECK1 rel step dr= 1.0E-06  max rel err dT,dp,dY =  1.944E-08  3.273E-09  8.427E-11  | finite swap: max|m-m0|/m0, max|Yv-(Yv0+d/m)|/Yv0 =  2.219E-16  6.263E-16
+CHECK1 rel step dr= 1.0E-07  max rel err dT,dp,dY =  2.241E-07  3.984E-08  1.139E-09  | finite swap: max|m-m0|/m0, max|Yv-(Yv0+d/m)|/Yv0 =  2.216E-16  6.899E-16
+CHECK2 (a) T0=T, p0=p
+   draws used = 10000 (delta=min(1e-3*m,0.05*min(mv,ma)); delta2=min(1e-5*m,..); Gibbs FD step 1e-3*m_k; sigma_num = Richardson-extrapolated central dStot/d(delta) times sgn)
+   |sig_num-sig_f|/(|res term|+|cell term|) max = 1.844E-05 ; plain rel err max = 1.099E-01 ; plain rel err max for |dY|>0.05 = 8.068E-05
+   count dS_tot<0: one-sided delta =14, delta2 =4 ; sigma_num<0 =0 ; sigma_formula<0 =0
+   sign mismatches (|sig_f|>1e-3*scale) = 0 ; min dS_tot(delta2)/(delta2*|dY|) =-3.252E+07
+CHECK2 (b) T0=T+dT, dT in [-30,30] K, p0=p
+   draws used = 10000 (delta=min(1e-3*m,0.05*min(mv,ma)); delta2=min(1e-5*m,..); Gibbs FD step 1e-3*m_k; sigma_num = Richardson-extrapolated central dStot/d(delta) times sgn)
+   |sig_num-sig_f|/(|res term|+|cell term|) max = 1.900E-05 ; plain rel err max = 1.910E-02 ; plain rel err max for |dY|>0.05 = 7.210E-05
+   count dS_tot<0: one-sided delta =9, delta2 =2 ; sigma_num<0 =0 ; sigma_formula<0 =0
+   sign mismatches (|sig_f|>1e-3*scale) = 0 ; min dS_tot(delta2)/(delta2*|dY|) =-7.459E+06
+   SMALL |dY| in [1e-6,1e-3] set, (b) T0=T+dT, dT in [-30,30] K, p0=p  draws used = 9766 (same delta rules)
+   |sig_num-sig_f|/(|res term|+|cell term|) max = 1.091E-05 ; plain rel err max = 5.886E+01 ; plain rel err max for |dY|>0.05 = 0.000E+00
+   count dS_tot<0: one-sided delta =7572, delta2 =1946 ; sigma_num<0 =668 ; sigma_formula<0 =668
+   sign mismatches (|sig_f|>1e-3*scale) = 0 ; min dS_tot(delta2)/(delta2*|dY|) =-8.271E+06
+CHECK2 (c) p0=p(1+dp), dp in [-0.05,0.05], T0=T
+   draws used = 10000 (delta=min(1e-3*m,0.05*min(mv,ma)); delta2=min(1e-5*m,..); Gibbs FD step 1e-3*m_k; sigma_num = Richardson-extrapolated central dStot/d(delta) times sgn)
+   |sig_num-sig_f|/(|res term|+|cell term|) max = 2.068E-05 ; plain rel err max = 6.129E-03 ; plain rel err max for |dY|>0.05 = 7.772E-05
+   count dS_tot<0: one-sided delta =22, delta2 =10 ; sigma_num<0 =8 ; sigma_formula<0 =8
+   sign mismatches (|sig_f|>1e-3*scale) = 0 ; min dS_tot(delta2)/(delta2*|dY|) =-3.720E+06
+   SMALL |dY| in [1e-6,1e-3] set, (c) p0=p(1+dp), dp in [-0.05,0.05], T0=T  draws used = 9802 (same delta rules)
+   |sig_num-sig_f|/(|res term|+|cell term|) max = 1.165E-05 ; plain rel err max = 2.134E+01 ; plain rel err max for |dY|>0.05 = 0.000E+00
+   count dS_tot<0: one-sided delta =5541, delta2 =3822 ; sigma_num<0 =3570 ; sigma_formula<0 =3572
+   sign mismatches (|sig_f|>1e-3*scale) = 0 ; min dS_tot(delta2)/(delta2*|dY|) =-1.302E+07
+NOTES: (a) one-sided dS_tot<0 draws (14 at delta, 4 at delta2) all have |Yv0-Yv| <~ delta/m (e.g. dY=-3.6e-6 with delta2/m=1e-5): finite step overshoots Yv0; derivative sigma_num>0 in all 10000.

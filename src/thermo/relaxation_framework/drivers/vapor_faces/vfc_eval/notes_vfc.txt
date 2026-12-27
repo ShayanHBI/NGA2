@@ -1,0 +1,31 @@
+notes_vfc.txt: departures from SPEC_VFC_EVAL.md, run times, diagnostics added (session 13, vfc_eval)
+
+Build: make -f drivers/vapor_faces/vfc_eval/Makefile all (BUILD=/private/tmp/claude-501/s/465480184844/scratchpad/vfc_build, absolute -J, -O2,
+  -framework Accelerate for dgeev). Sources: vfc_mod.f90 (candidates, references, real(16) expm/solve, CRAM), test_vfc_eval.f90 (EOS states, sets, report).
+  EOS setup, forces, kan, class_FC copied from vf2/test_vf2.f90; cf_closed2 and cf_expm linked from drivers/coupled_faces/cf_tools.f90 (read-only).
+Run: test_vfc_eval.exe E|N|D|K 50000 (about 60-70 s each), X 20000 (about 25 s), P (pre-checks and timing, 4 s). All foreground. RNG seed 20261221.
+
+Departures / interpretations
+1. Unstable draws. M=dt*S_Xi*L_Xi has an eigenvalue with negative real part in 2.7 % (E), 1.5 % (N), 0.2 % (D), 2.5 % (K) of the draws
+   (real(16) characteristic polynomial of -M, Routh-Hurwitz with tolerance 1e-24 of the natural scales), and in about 2 % the real(16) reference
+   overflows (non-finite). These draws are excluded from all tables (counted separately; candidates A, A-T, G, FA are non-finite on them, B/FB are finite
+   but meaningless). The spec does not say how to treat them; the pass tests are on the remaining "stable" draws. 1000-5000-draw pilots used dgeev with a
+   relative cut, which missed eigenvalues of about -30 next to 1e11; replaced by the Hurwitz test. The dgeev complex-eigenvalue count is kept (all draws).
+2. Sampling. VF mirrored: VFm=10^U(-5,0), VF=VFm or 1-VFm with equal probability, redrawn until 1e-5<=VF<=1-1e-5. Set N: VFm=10^U(-5,-3). Ul=ratio, Ug=1.
+   A is scaled from mu_T=dt*S_TT*r_T with |S_TT| (S_TT<=0 never occurred: counter "S_diag<=0 draws" = 0). rho,e,T of the state as vf2 at p_g=p_l-p_j, p_I=p_l (nominal).
+   T_l,T_g in the data are the EOS temperatures of the state (ax%Tl, ax%Tg); T^B = T +- 50 K.
+3. Mean in the error: e_Xi is taken on Xi(dt)-Xi0 and <Xi>-Xi0 (differences), the same scale s_i. G forms Xi(dt) and subtracts Xi0 in double (as a generic step does).
+4. w in B is Xi_inf-Xi0 formed literally as T_inf-T_0 (double), no weighted-difference form; Xi3_inf+F_C0 for the third component. The reference w comes from the
+   real(16) solve of L_Xi built from the ROUNDED double rates, whereas B uses det_TC and Ah in closed form from (A,Ul,Ug,UC). The two models differ by
+   (r_T r_C/det_TC)*1e-16 <= 1e-10 relative. Measured: B (and BQ) show 1e-10 errors at low stiffness for this reason (1e-2..1e0 decades, e about 1e-10), above 1e-12.
+5. Extra method BQ (not in the spec): candidate B executed in real(16) (same CRAM coefficients, Woodbury, w from double). Its errors equal those of B in
+   every decade (E,N,D,K), so B's failures are not double rounding of the solves; they are a property of the CRAM-16 rational function applied to this M.
+   Hypothesis (not tested): r(infinity)=alpha0=2.1e-16 times the large projector/eigenvector norms of the non-normal M, and the error of CRAM off the real axis.
+6. Reference reliability: the self-check (3 more halvings, Taylor 40, 1 % of the stable draws) differs from the reference by up to 4.5e-6 (E), 3.6e-9 (N),
+   1.2e-8 (D), 6.0e-8 (K) of the scale for R2, and 3e-11 for R1. So at the stiffest decade the R2 truth itself is uncertain at about that level; the floor
+   (|R1-R2|, up to 6.7e-2 in E, 6.2e-1 in K) is dominated by the inconsistency of the double S^B relations (side report: Schur in double vs real(16): up to 3e-11
+   relative) times the stiffness, not by the expm. The pre-check with S^B built as G S_Xi G^T in real(16) gives max scaled |R1-R2| = 2.1e-12 (100 draws), a pure expm
+   effect of order 1e-34 * 2^s * condition.
+7. X set: C off and r_Bv=0 forced, 20000 draws, none unstable. Diffs are max |T_k(method)-T_k(cf_closed2)|/range over end and mean of both phases.
+8. dxe/dxm of "A" at tiny stiffness (||X||_1<1e-5) are exactly 0 in some draws (all rates off); the decade 1e-6 holds 16 draws of such cases.
+9. Timing: per call, loop of 1e5, one draw with plane, C and all faces on (-O2, Apple arm64): A 3.9 us, B 2.7 us, G 28 us, cf_closed2 0.11 us.

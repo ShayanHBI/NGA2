@@ -1,0 +1,203 @@
+\documentclass[10pt]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,hyperref}
+\newcommand{\Fh}{\hat F}
+\newcommand{\lab}[1]{\textcolor{blue!50!black}{\textsf{[#1]}}}
+\newcommand{\R}{\mathcal R}
+\title{Local film closure for the finite thermal and chemical relaxation rates}
+\date{Theory note T1, 2026-12-12}
+\begin{document}
+\maketitle
+
+\noindent Labels: \lab{derived} follows from the stated assumptions; \lab{verified} checked numerically (driver named);
+\lab{hypothesis} not yet checked.
+
+\section{What the rates must reproduce}
+The finite-rate relaxation step (repo tex \texttt{relaxation\_ent\_max.tex}, eqs.~step\_laws, force\_exp) moves each finite
+coordinate $x_k$ with $\delta x_k=\omega\,\Phi_k/\mathcal K_k$, $\omega=1-e^{-\R_k\mathcal K_k\Delta t}$. For
+$\R_k\mathcal K_k\Delta t\ll1$ this is the rate law
+\begin{equation}\label{eq:law}
+\dot x_k=\R_k\,\Phi_k,\qquad \Phi_T=T_l-T_g,\qquad \Phi_C=e_l+(p_g+p_j)v_l-T_gs_l-\mu_v .
+\end{equation}
+A local closure supplies the physical interfacial fluxes and sets $\R_k$ so that Eq.~\eqref{eq:law} returns them at the
+step start. Let $a_I$ [m$^{-1}$] be the interface area per cell volume, $q$ [W\,m$^{-2}$] the heat flux from the gas to the
+liquid and $j$ [kg\,m$^{-2}$\,s$^{-1}$] the evaporation flux, both per unit interface area. Then
+\begin{equation}\label{eq:rates}
+\R_T=a_I\,h_s,\qquad h_s=\frac{h_lh_g}{h_l+h_g},\qquad\qquad \R_C=\frac{a_I\,j}{\Phi_C}.
+\end{equation}
+$\R_T$ is the films-in-series result of \texttt{local\_rates.tex} (eq.~theta) \lab{derived}. $\R_C$ replaces the former
+$\nu=a_Ij/\Fh_C$: the class drives mass with $\Phi_C$, which equals $\Fh_C$ only when $p$ and $T$ are equilibrated
+\lab{derived}. The sign convention of $x_C$ and the identity $\dot m=a_Ij$ at the step start are checked against the class
+in driver V1-C. Entropy production $\R_C\Phi_C^2/T\ge0$ needs $\R_C\ge0$, i.e.\ $j$ and $\Phi_C$ of the same sign
+(Sec.~\ref{sec:chem}).
+
+\section{Gas film: the unresolved boundary layer}
+Notation: $s$ is the distance along the interface, $y$ the distance from it into the gas, $u_t$ the tangential gas velocity
+relative to the interface, $U_e(s)$ its value at the edge of the boundary layer, $\nu_g$, $k_g$, $\rho_g$, $c_g$ the gas
+properties, $\mathrm{Pr}=\nu_g\rho_gc_g/k_g$.
+
+\subsection{Exact family}
+For an edge velocity $U_e=Cs^m$ (Falkner--Skan), with $\eta=y\sqrt{(m+1)U_e/(2\nu_gs)}$, $u_t=U_ef'(\eta)$ and
+$\beta=2m/(m+1)$,
+\begin{equation}\label{eq:fs}
+f'''+ff''+\beta(1-f'^2)=0,\qquad \theta''+\mathrm{Pr}\,f\theta'=0,
+\end{equation}
+with $f(0)=f'(0)=0$, $f'(\infty)=1$, $\theta(0)=0$, $\theta(\infty)=1$ for a uniform interface temperature. The wall heat
+flux gives
+\begin{equation}\label{eq:hexact}
+h_g=k_g\,\theta_m'(0)\sqrt{\frac{(m+1)U_e}{2\nu_gs}}=k_g\,\theta_m'(0)\,\frac{\eta}{y}.\qquad\lab{derived}
+\end{equation}
+Written as a local Nusselt number, $\mathrm{Nu}_s=h_gs/k_g=\theta_m'(0)\sqrt{(m+1)/2}\,\mathrm{Re}_s^{1/2}$,
+$\mathrm{Re}_s=U_es/\nu_g$. A local closure needs $U_e/s$, or equivalently $\eta/y$, from cell data.
+
+\subsection{Mode \texttt{inversion}: the velocity profile gives $\eta/y$}
+Take the flat-plate member $m=0$ (Blasius), the profile of the user's wall-model idea. Rows $r=1,2$ into the gas have
+centres at distances $y_1<y_2$ from the interface and tangential velocities $u_1,u_2$. The edge velocity is taken as
+$U_e\approx u_2$, so $q=u_1/u_2=f_0'(\eta_1)$ gives $\eta_1$ and, by Eq.~\eqref{eq:hexact},
+\begin{equation}\label{eq:hinv}
+h_{\rm inv}=k_g\,\theta_0'(0)\,\frac{\eta_1}{y_1},\qquad \eta_1=f_0'^{-1}\bigl(\min(q,q_{\max})\bigr),\quad q_{\max}=0.99.
+\end{equation}
+This is the route ``distance from the leading edge $\to\mathrm{Re}_s\to\mathrm{Nu}_s$'': $s=y_1^2U_e/(2\nu_g\eta_1^2)$, and
+$s$ cancels in $h$ \lab{derived}. When $q\ge q_{\max}$ the first gas row lies outside the layer and only a lower bound on
+$\eta_1$ exists; the clamp uses that bound. Limitation \lab{verified, P2}: near the interface $u_t$ is linear in $y$, which
+fixes the wall shear but not $U_e$ and $s$ separately, so $\eta_1$ is ill-determined both when the layer is unresolved and
+when it is finely resolved.
+
+\subsection{Mode \texttt{strain}: the outer strain gives $\eta/y$}
+Near a stagnation point the outer flow is $U=a\,x$, $W=b\,z$ along the two principal surface directions, normal velocity
+$-(a+b)y$, $c=b/a\in[0,1]$. Howarth's similarity, $\eta=y\sqrt{a/\nu_g}$, $u_t=(axf'(\eta),bzg'(\eta))$:
+\begin{equation}\label{eq:howarth}
+f'''+(f+cg)f''+1-f'^2=0,\quad g'''+(f+cg)g''+c(1-g'^2)=0,\quad \theta''+\mathrm{Pr}\,(f+cg)\theta'=0,
+\end{equation}
+so $h_g=k_g\theta_c'(0)\sqrt{a/\nu_g}$ \lab{derived}. With the surface divergence of the tangential velocity
+$D_s=\nabla_s\!\cdot u_t=a(1+c)$,
+\begin{equation}\label{eq:hstrain}
+h_{\rm str}=C(c)\,k_g\sqrt{D_s/\nu_g},\qquad C(c)=\theta_c'(0)/\sqrt{1+c}.
+\end{equation}
+$c=0$ is the planar (cylinder) case, $C(0)=0.4959$ at $\mathrm{Pr}=0.7$ \lab{verified, P2}, the classical
+$0.57\,\mathrm{Pr}^{0.4}$; $c=1$ is the axisymmetric (sphere) case. Whether $C(c)$ is nearly constant, so that one constant
+serves every 3D stagnation region, is checked in V1-A \lab{hypothesis}. In cells, $D_s=\mathrm{tr}\bigl[(\mathbf I-\mathbf
+n\mathbf n)\nabla\mathbf u\bigr]$ at the second row into the gas. This is the same Re-route with a local length: in the planar
+case $U_e=as$ gives $s=U_e/a$, $\mathrm{Re}_s=U_e^2/(a\nu_g)$ and $h=\theta_H'(0)k_g\sqrt{a/\nu_g}$ \lab{derived}.
+Limitation \lab{verified, P2}: away from the stagnation point $D_s$ falls to zero where $U_e$ peaks (shoulder) while the true
+$h$ stays finite; and on resolved grids the second row lies inside the layer, where $D_s$ is reduced by $f'$.
+
+\subsection{Conduction floor and mode \texttt{hybrid}}\label{sec:hybrid}
+The gas part of a cut cell has thickness $\ell_g=\alpha_g/a_I$ and one temperature $T_g$, its mean. Two limits:
+\begin{enumerate}
+\item Layer thicker than the gas part ($\ell_g\lesssim k_g/h_{\rm BL}$): the profile is linear across it, $T_g$ sits at
+$y=\ell_g/2$, and $q=(2k_g/\ell_g)(T_g-T_I)$. Floor: $h_F=2k_g/\ell_g$ \lab{derived}.
+\item Layer much thinner than the gas part: $T_g\approx T_\infty$ and $q=h_{\rm BL}(T_g-T_I)$.
+\end{enumerate}
+With the conduction thickness $\delta_T=k_g/h_{\rm BL}$, limit 1 has $h_F\ge2h_{\rm BL}$ and limit 2 has $h_F\ll h_{\rm BL}$,
+so
+\begin{equation}\label{eq:hybrid}
+h_g=\max\bigl(h_{\rm str},\,h_F\bigr)
+\end{equation}
+returns both limits with no switch constant: the thinner film controls \lab{derived}. On resolved grids the floor makes the
+cut cell equilibrate and the solver's own phasic conduction carries the layer.
+
+\subsection{Coupling with the resolved field}\label{sec:coupling}
+Limit 2 assumes the gas of the cut cell is replenished faster than the exchange depletes it. The exchange time is
+$\tau_T=\alpha_g\rho_gc_g/(a_Ih)=\rho_gc_g\ell_g/h$; with $h=C k_g\sqrt{a/\nu_g}$,
+$a\,\tau_T=(\ell_g/\sqrt{\nu_g/a})\,\mathrm{Pr}/C$, while convection renews the cell gas at rate $\sim a$. Depletion is
+therefore small when $\ell_g$ is several layer thicknesses and grows for thin gas slivers \lab{derived, order of magnitude}.
+For a sliver the delivered flux is limited by resolved conduction or convection from the next gas cell, which is
+under-resolved when the layer is thinner than a cell. The size of this error per mode and per conduction option of
+\texttt{amrmpcompstag} (none, \texttt{conduct\_mixed}, \texttt{conduct\_dist}) is measured in V1-B, a 1D stagnation-line
+finite-volume model with the exact Hiemenz velocity \lab{hypothesis until V1-B}.
+
+\section{Liquid film}
+Unchanged from \texttt{local\_rates.tex} (flow films): $h_l=\sqrt{2/\pi}\,\rho_lc_l\sqrt{\alpha_{th,l}a_s}$, $a_s=\varphi(K)a_l$,
+$a_l$ the strain at the second liquid row \lab{verified there against the NGA2 counterflow}, with the floor
+$\max(h_l,2k_l/\ell_l)$, $\ell_l=\alpha_l/a_I$, by the argument of Sec.~\ref{sec:hybrid} \lab{derived}.
+
+\section{Chemical rate}\label{sec:chem}
+Gas-side mass transfer by the Lewis-one analogy $k_m=h_g/(\rho_gc_g)$ and the Stefan form
+$j=\rho_gk_m\ln[(1-Y_v)/(1-Y_{v,I})]$, $Y_{v,I}$ from $x_{v,I}=p_s(p_l,T_I)/p_g$, as in \texttt{local\_rates.tex}. With $T$
+finite the phases have different temperatures, and the interface balance becomes
+\begin{equation}\label{eq:TI}
+h_l(T_l-T_I)+h_g(T_g-T_I)=L(T_I)\,j(T_I),
+\end{equation}
+one scalar root per cell; for $T_l=T_g$ it reduces to the former eq.~TI \lab{derived}. The root is bracketed and bisected;
+$J=a_Ij$ is then taken from the energy balance, $J=[h_l(T_l-T_I)+h_g(T_g-T_I)]a_I/L(T_I)$, which equals the Stefan form at the
+root and stays finite where the root sits at the boiling limit $x_{v,I}\to1$ (superheated liquid, $T_I=T_\mathrm{sat}(p_g)$,
+as for pure vapour) \lab{derived}. Then $\R_C=a_Ij/\Phi_C$
+(Eq.~\eqref{eq:rates}). Open point \lab{hypothesis}: with $T_l\ne T_g$ the sign of $j$ (set by $T_I$) and of $\Phi_C$ (set at
+$T_g$) can differ; there $\R_C<0$ would violate $\R_C\ge0$. Decision (2026-12-12, provisional): $\R_C=0$ in such a cell
+for that step, and each run reports the fraction of cut cells where this happens.
+
+\section{Implementation (2026-12-13, uncommitted)}
+\textbf{Relaxation class} (\texttt{relax\_igmix\_max\_ent\_finite}): the solver passes the film conductances
+$A_l=a_Ih_l$, $A_g=a_Ih_g$ [W\,m$^{-3}$K$^{-1}$] of the cell (fields \texttt{hAl}, \texttt{hAg}; negative = film model off).
+At each finite step start the class sets $\R_T=A_lA_g/(A_l+A_g)$ and, at the state where $\Phi_C$ is evaluated,
+$\R_C=J/\Phi_C$ if $J\Phi_C>0$, else $\R_C=0$ with a count (\texttt{nC\_clip}). Stages T and C are off where $A_g=0$ (no
+interface); nucleation is attempted only where $A_g>0$.
+
+\textbf{Solver} (\texttt{amrmpcompstag}, \texttt{apply\_relax\_splitremix(dt,time,R\_C,R\_T)}): \texttt{film\_model} =
+\texttt{film\_inversion}, \texttt{film\_strain} or \texttt{film\_hybrid}, phasic viscosities \texttt{film\_mu\_l},
+\texttt{film\_mu\_g}. Per cut cell, before its relaxation:
+\begin{itemize}
+\item $a_I$ = PLIC surface density; normal $\mathbf n$ = PLIC normal oriented into the gas by the barycentres; rows along the grid
+direction closest to $\mathbf n$, distances $y_r$ from the plane;
+\item cell-centred velocity (3 ghost cells), velocity gradient by central differences; $D_s$ and the strain ratio $c$ from the
+eigenvalues of the surface strain tensor $\mathbf P\,\mathrm{sym}(\nabla\mathbf u)\,\mathbf P$ at row 2; $C(c)$ from the
+V1-A1 table times $(\mathrm{Pr}/0.7)^{0.4}$;
+\item inversion: tangential velocities of rows 1, 2 relative to the cut cell, Blasius table, $\theta_0'(0)(\mathrm{Pr}/0.7)^{1/3}$;
+\item liquid film $\sqrt{2/\pi}\sqrt{k_l\rho_lc_la_s}$, $a_s=\varphi(K)D_{s,l}$ at the second liquid row, $\varphi(K)$ table of the
+two-fluid counterflow ($\rho_l/\rho_g\ge900$ row);
+\item $c_p$ of each phase by a centred difference of $h(p,T)$; $k$ from \texttt{diffL}, \texttt{diffG};
+\item a stencil leaving a non-periodic domain falls back to the conduction floors;
+\item split-remix reactor: $A_l/v_r$, $A_g/v_r$ (the reactor carries the cell's interface exchange).
+\end{itemize}
+Properties are taken at the local phase state; Fay--Riddell's $(\rho\mu)$ correction is not included \lab{hypothesis: small at
+the post-shock states}. Not yet wired into any case input; conduction options \texttt{conduct\_mixed}, \texttt{conduct\_dist}
+exist in the solver.
+
+\section{Verification (V1, \texttt{estimators/})}
+\textbf{References.} Falkner--Skan, Howarth and the 2D/Mangler marchers reproduce $f''(0)$ and $\mathrm{Nu}/\sqrt{\mathrm{Re}}$
+to $<10^{-4}$ (Blasius 0.4696/0.2927, Hiemenz 1.2326/0.4959, Homann 1.3119, Howarth separation) \lab{verified}.
+
+\textbf{3D constant.} $C(c)=0.4959,\,0.4796,\,0.4733,\,0.4710,\,0.4705$ for $c=0,0.25,0.5,0.75,1$ ($\mathrm{Pr}=0.7$); a 5\%
+spread, so one constant serves all stagnation regions to $\pm2.6\%$ \lab{verified, V1-A1}.
+
+\textbf{Estimators on exact layers} (front-integrated $h$, estimate/exact, $\mathrm{Re}_D=10^4$; cylinder Hiemenz law / sphere
+with $C(1)$): strain 0.90/0.93 at $\Delta\ge\delta_{99}$, falling as $\sqrt\Delta$ on resolved grids (0.31/0.32 at $\Delta/\delta=0.025$);
+inversion undefined (clamped: lower bound 0.39) at $\Delta\approx3\delta$, 1.34 at $\Delta\approx\delta$, 8--17 at
+$\Delta/\delta=0.025$ \lab{verified, P2, V1-A2/A3}.
+
+\textbf{Coupling (1D stagnation line, exact Hiemenz velocity).} Delivered/exact flux, mean over interface positions:
+\begin{center}\small
+\begin{tabular}{lcccccccc}\toprule
+$\Delta/\delta_{99}$ & 1/64 & 1/8 & 1/4 & 1/2 & 1 & 2 & 4 & 8\\\midrule
+strain, no conduction to the cut cell & 0.00 & 0.02 & 0.08 & 0.21 & 0.41 & 0.60 & 0.75 & 0.85\\
+strain + \texttt{conduct\_dist} & 1.00 & 1.03 & 1.06 & 1.11 & 1.09 & 1.02 & 0.97 & 0.96\\
+hybrid + \texttt{conduct\_dist} & 1.00 & 1.03 & 1.06 & 1.15 & 1.26 & 1.15 & 1.04 & 1.00\\
+hybrid + \texttt{conduct\_mixed} & 0.95 & 0.79 & 0.71 & 0.66 & 0.73 & 0.77 & 0.83 & 0.89\\\bottomrule
+\end{tabular}
+\end{center}
+Strain with the distance-weighted conduction is within 11\% at every resolution; the floor double counts the resolved path
+when \texttt{conduct\_dist} is on. Thin gas slivers deliver down to 0.40--0.45 of $q$ at $\Delta\ge2\delta_{99}$
+\lab{verified, V1-B}.
+
+\textbf{Rate identities against the class} (50 VF=0.5 states, both max-ent finite classes identical): $x_T$ is energy from
+liquid to gas, $x_C$ mass from liquid to vapour; $\R_T=a_Ih_s$ and $\R_C=a_Ij/\Phi_C$ return the prescribed heat and mass flux
+to $0.5\,\R\mathcal K\Delta t$. With $T$ not equilibrated, $\Phi_C/\Fh_C$ ranges from $-8.9$ to $22$ and the sign differs in
+13 of 50 states \lab{verified, V1-C}.
+
+\textbf{Film model in the class} (V2, \texttt{fortran/drv\_film.f90}, 60 VF=0.5 air+vapour states and 8 pure-vapour states, both
+max-ent finite classes): $J$ against an independent interface solve $\le10^{-11}$ for $A_l/A_g=10^{-3},1$; heat and mass at
+the step start within $0.5\,\R\mathcal K\Delta t$; clipped steps 1/60 ($A_l/A_g=1$), 4/60 ($10^3$); $A_l=A_g=0$ leaves T and
+C untouched and does not nucleate; film off gives output identical to before the change. At $A_l/A_g=10^3$ a few states
+have a superheated liquid; the class returns the finite energy-balance $J$ (the driver's own Stefan evaluation is singular
+there) \lab{verified}. \texttt{eos\_relax} \texttt{maxent}/\texttt{finite} pass (the \texttt{test\_pelanti\_ref}
+$7.6\times10^{-6}$ difference concerns \texttt{relax\_igmix\_nasg\_finite}, untouched). The shock--drop case compiles; the film
+model has not yet run in an AMReX case.
+
+\section{Next: validation case (I3, design to agree)}
+2D liquid cylinder in low-Mach crossflow, $\mathrm{Re}_D\approx10^3$, $\mu_l/\mu_g\approx10^3$, low Weber number,
+$T_g-T_l\approx50$\,K, relaxation pT (C off). (1) One step on an imposed potential flow at CPD 25--400: $h(\theta)$ of the solver
+against the offline strain estimator. (2) Developed runs at 2--3 CPD, one setting per run: local Nu$(\theta)$ on the front against
+Fr\"ossling, integrated Nu against Churchill--Bernstein (a lower bound).
+
+\end{document}

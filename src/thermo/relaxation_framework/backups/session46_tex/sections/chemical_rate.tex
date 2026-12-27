@@ -1,0 +1,417 @@
+% STATUS 2026-12-21 DRAFT: derivation + slab verification (drivers/chemical_rate: DESIGN_CR1.md, SPEC_CR1/2.md, cr1, cr2, cr2b, cr2c, elim.py, elim_Tl.py). Nothing implemented in NGA2.
+% Session 20 (2026-12-22): sec_cr_mass rewritten (T10_note): plane model solved for \dot{m}_I, p_v^e at T_I, Stefan flow; x_v^e, Y_v^e dropped; tables rerun (drivers/chemical_rate/cr4).
+% New symbols, approved 2026-12-21 (in nomenclature.tex): \Upsilon_l, \Upsilon_g, \Upsilon_C, \Upsilon_{\mathrm{dif}}, \Upsilon_{\mathrm{kin}}, \mathcal{Q}_l, \mathcal{Q}_g (per unit area here),
+% \dot{m}_I, \hat{F}_{C,I}, r_{TC}, r_{CT}, D_v, \varepsilon, p_v^{\mathrm{e}}, x_v^{\mathrm{e}}, Y_v^{\mathrm{e}}, d_{v,\mathrm{eff}}, \ell_v. HKS cited from Vaartstra2022 (extract ~/Desktop/lit_extracts/Vaartstra2022_6626.md).
+\section{Chemical relaxation rate}\label{sec_chemical_rate}
+Section~\ref{sec_thermal_rate} obtains the thermal rate $r_T$ of an interfacial cell by placing the interface on the PLIC
+plane, giving each phase a conduction resistance between its barycentre and the plane, and eliminating the plane
+temperature $T_I$. This section adds phase change to the same plane. The mass that evaporates or condenses crosses two
+resistances in series, the kinetics of the interface and the diffusion of the vapor through the gas, and its latent heat
+is taken at the plane, from the conduction of both phases. Eliminating $T_I$ then gives the thermal and the chemical
+rates together, as a $2\times2$ block of $\bm{R}$ with off-diagonal entries: with phase change, the heat given by the
+liquid depends on the chemical force and the evaporated mass on the thermal force. The interface is not taken at
+saturation; heat and mass transfer act at disequilibrium, and the second law holds at every state. Each result carries a
+label as in Section~\ref{sec_thermal_rate}.
+
+\subsection{Plane model}\label{sec_cr_plane}
+Per unit interface area, let $\mathcal{Q}_l$ and $\mathcal{Q}_g$ be the heat that the liquid and the gas give to the plane,
+and $\dot{m}_I$ the mass that evaporates at the plane ($\dot{m}_I<0$ for condensation). In the transfer coordinates of
+\eqref{xt_terms}, the heat given by the liquid and the evaporated mass of the cell are
+\begin{equation}\label{cr_fluxes}
+\dot{\tilde{U}}_l=A\,\mathcal{Q}_l,\qquad \dot{\tilde{m}}_l=A\,\dot{m}_I .
+\end{equation}
+The plane has no capacity. The mass leaves the liquid with the specific energy $e_l$ and the volume $v_l$ (direction
+$\bm{d}_C$ of \eqref{dirs}) and enters the gas as vapor, so the plane receives the heat that turns the liquid into vapor:
+\begin{equation}\label{cr_plane_energy}
+\mathcal{Q}_l+\mathcal{Q}_g=T_l\,(\bar{s}_v-s_l)\,\dot{m}_I ,
+\end{equation}
+with $\bar{s}_v$ the partial specific entropy of the vapor in the gas, $\bar{s}_v=(h_v-\hat{\mu}_v)/T_g$, $h_v$ its partial
+specific enthalpy, and $s_l$ the specific entropy of the liquid. The latent heat $T(\bar{s}_v-s_l)$ is taken at $T_l$;
+any temperature between $T_l$ and $T_g$ gives the same first-order model, and the choice of $T_l$ makes the block of
+Section~\ref{sec_cr_block} satisfy the second law exactly (Section~\ref{sec_cr_props}). \reslab{derived}
+
+\paragraph{Entropy production at the plane}
+By \eqref{dSdt}, the thermal and chemical part of the entropy production of the cell, per unit interface area, is
+$\mathcal{Q}_l(1/T_g-1/T_l)+\dot{m}_I\hat{F}_C/T_g$. Writing $1/T_g-1/T_l=(1/T_I-1/T_l)+(1/T_g-1/T_I)$ and using
+\eqref{cr_plane_energy} for $\mathcal{Q}_l$ in the second part,
+\begin{equation}\label{cr_split}
+\frac{\mathcal{Q}_l\hat{F}_T}{T_lT_g}+\frac{\dot{m}_I\hat{F}_C}{T_g}
+=\mathcal{Q}_l\Bigl(\frac1{T_I}-\frac1{T_l}\Bigr)+\mathcal{Q}_g\Bigl(\frac1{T_I}-\frac1{T_g}\Bigr)
++\frac{\dot{m}_I}{T_g}\Bigl[\hat{F}_C+\frac{T_l}{T_I}(\bar{s}_v-s_l)(T_I-T_g)\Bigr] .
+\end{equation}
+The three terms are the production of conduction in the liquid, of conduction in the gas, and of the phase change at the
+plane. To first order in the departures from equilibrium, $T_l/T_I=1$ in the last term, which defines the chemical force
+at the plane,
+\begin{equation}\label{cr_FCI}
+\hat{F}_{C,I}\equiv\hat{F}_C+(\bar{s}_v-s_l)\,(T_I-T_g) .
+\end{equation}
+Since $\partial(\hat{\mu}_{l|g}-\hat{\mu}_v)/\partial T_g=\bar{s}_v-s_l$ at fixed pressures and composition,
+$\hat{F}_{C,I}$ is to first order the force \eqref{Fhat_vec} formed with the liquid and the vapor at the plane temperature.
+\reslab{derived}
+
+\paragraph{Transfer laws}
+Each term of \eqref{cr_split} is made nonnegative by a flux proportional to its force:
+\begin{equation}\label{cr_laws}
+\mathcal{Q}_l=\Upsilon_l\,(T_l-T_I),\qquad \mathcal{Q}_g=\Upsilon_g\,(T_g-T_I),\qquad \dot{m}_I=\Upsilon_C\,\hat{F}_{C,I},
+\end{equation}
+with conductances per unit area $\Upsilon_l,\Upsilon_g,\Upsilon_C\ge0$. The heat conductances are those of
+Section~\ref{sec_thermal_rate}, $\Upsilon_l=k_l/d_l$ and $\Upsilon_g=k_g/d_g$ for the resolved flux \eqref{tr_resolved} or
+$k_g/d_{g,\mathrm{eff}}$ for the modeled flux \eqref{tr_modeled}. The mass conductance $\Upsilon_C$ is derived in
+Section~\ref{sec_cr_mass}. Without phase change ($\Upsilon_C=0$), \eqref{cr_plane_energy} and \eqref{cr_laws} are
+\eqref{tr_TI}.
+
+\subsection{Elimination of the plane temperature}\label{sec_cr_block}
+With $\hat{F}_T=T_l-T_g$ and $\theta=T_I-T_g$, \eqref{cr_laws} in \eqref{cr_plane_energy} gives
+$\Upsilon_l(\hat{F}_T-\theta)-\Upsilon_g\theta=T_l(\bar{s}_v-s_l)\Upsilon_C[\hat{F}_C+(\bar{s}_v-s_l)\theta]$, which is linear in
+$\theta$. Substituting its root in \eqref{cr_laws} and \eqref{cr_fluxes},
+$[\dot{\tilde{U}}_l,\dot{\tilde{m}}_l]^T$ is linear in $[\hat{F}_T,\hat{F}_C]^T$, with the thermal--chemical rates
+\begin{equation}\label{cr_block}
+\begin{aligned}
+r_T&=\frac{A\,\Upsilon_l\bigl[\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2\bigr]}{\Upsilon_l+\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2},&
+r_C&=\frac{A\,\Upsilon_C(\Upsilon_l+\Upsilon_g)}{\Upsilon_l+\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2},\\
+r_{TC}&=T_l\,r_{CT},&
+r_{CT}&=\frac{A\,\Upsilon_l\Upsilon_C(\bar{s}_v-s_l)}{\Upsilon_l+\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2},
+\end{aligned}
+\end{equation}
+so that \eqref{rate_law} holds with
+\begin{equation}\label{cr_R}
+\bm{R}=\begin{bmatrix}r_M&0&0\\0&r_T&r_{TC}\\0&r_{CT}&r_C\end{bmatrix}.
+\end{equation}
+\reslab{derived; verified: \texttt{elim\_Tl.py} (symbolic), and, with the latent heat at $T_g$, the closed form equals a direct
+solve of the plane problem to $5\times10^{-15}$ at 100 random states, \texttt{cr1/checks12.py}} The off-diagonal entries vanish only when
+$\Upsilon_l=0$ or $\Upsilon_C=0$. They place the latent heat at the plane: with \eqref{cr_R} diagonal, the mass would leave
+the liquid at its own state and take its latent heat from the gas of the cell (direction $\bm{d}_C$), and the liquid would
+supply that heat only through the series conductance of both phases.
+
+\subsection{Properties}\label{sec_cr_props}
+\paragraph{Second law}
+With $\bm{C}$ of \eqref{dSdt}, the block of $\bm{C}\bm{R}$ is symmetric, since
+$r_{TC}/(T_lT_g)=r_{CT}/T_g$, and its determinant is
+\begin{equation}\label{cr_det}
+\det\begin{bmatrix}r_T/(T_lT_g)&r_{TC}/(T_lT_g)\\ r_{CT}/T_g&r_C/T_g\end{bmatrix}
+=\frac{A^2\,\Upsilon_l\Upsilon_g\Upsilon_C}{T_lT_g^2\bigl[\Upsilon_l+\Upsilon_g+T_l\Upsilon_C(\bar{s}_v-s_l)^2\bigr]}\ge0 ,
+\end{equation}
+with nonnegative diagonal entries. $\bm{C}\bm{R}$ is therefore symmetric positive semi-definite, and
+$d S/dt=\hat{\bm{F}}^T\bm{C}\bm{R}\hat{\bm{F}}\ge0$ at every state, for every $T_l$, $T_g$ and every set of conductances.
+\reslab{derived; verified: \texttt{elim\_Tl.py}, and 20000 random states with $T_l,T_g\in[280,400]$~K: asymmetry
+$4\times10^{-19}$, no negative eigenvalue, \texttt{cr2c/check\_i.py}} With the latent heat of \eqref{cr_plane_energy}
+taken at $T_g$ instead of $T_l$, $\bm{C}\bm{R}$ is not symmetric when $T_l\ne T_g$, and its symmetric part had a negative
+eigenvalue at 1547 of the same 20000 states. \reslab{verified: \texttt{cr2c/check\_i.py}} The diagonal statement after
+\eqref{dSdt} becomes: the second law rests on $\bm{C}\bm{R}$ being symmetric positive semi-definite, of which
+$\bm{C}$ and $\bm{R}$ diagonal is the special case.
+
+\paragraph{Decay rates}
+The argument of Section~\ref{sec_props} carries over with $\bm{P}\equiv\bm{C}\bm{R}$ in place of the diagonal product:
+near equilibrium, $\bm{\mathcal{K}}\bm{R}=\bm{C}^{-1}\tilde{\bm{K}}\bm{C}^{-1}\bm{P}$ is similar to
+$\bm{P}^{1/2}\bm{C}^{-1}\tilde{\bm{K}}\bm{C}^{-1}\bm{P}^{1/2}$, which is symmetric positive definite when $\bm{P}$ is
+positive definite, so the eigenvalues of $\bm{\mathcal{K}}\bm{R}$ remain real and positive. \eqref{lin_entropy} holds
+unchanged. \reslab{derived}
+
+\paragraph{Limits}
+\begin{itemize}
+\item $\Upsilon_C=0$: $r_T=A\Upsilon_l\Upsilon_g/(\Upsilon_l+\Upsilon_g)=Ah$, \eqref{tr_resolved} and \eqref{tr_modeled};
+$r_{TC}=r_{CT}=r_C=0$.
+\item $\Upsilon_l=0$: the block is diagonal, $r_T=0$ and $r_C=A\Upsilon_C$; the latent heat comes from the gas only.
+\item $\Upsilon_C\to\infty$ (no resistance to the phase change): $r_T\to A\Upsilon_l$, $r_{TC}\to A\Upsilon_l/(\bar{s}_v-s_l)$,
+$r_{CT}\to A\Upsilon_l/[T_l(\bar{s}_v-s_l)]$, $r_C\to A(\Upsilon_l+\Upsilon_g)/[T_l(\bar{s}_v-s_l)^2]$. The block stays finite:
+the plane is at chemical equilibrium, $\hat{F}_{C,I}=0$, and the phase change is limited by the conduction that brings its
+latent heat to the plane. The instantaneous chemical transfer of the framework, $\hat{F}_C=0$ in the cell, is the further
+limit $\Upsilon_l,\Upsilon_g\to\infty$.
+\item Thermal transfer instantaneous ($T\in\mathcal{I}$): $\hat{F}_T=0$ after the restoration of $\mathcal{I}$, and the
+chemical transfer proceeds with $r_C$ alone. As $\Upsilon_l,\Upsilon_g\to\infty$, $r_C\to A\Upsilon_C$.
+\end{itemize}
+\reslab{derived}
+
+\subsection{Mass conductance}\label{sec_cr_mass}
+The vapor forms at the plane, crossing the kinetic resistance of the interface, and diffuses through the gas to the
+barycentre of the gas of the cell. Both steps carry the same mass flux $\dot{m}_I$. The plane model is solved once for this flux, at
+the state at which the rates are evaluated, and $\Upsilon_C$ is the ratio of the flux to the force $\hat{F}_{C,I}$ of
+\eqref{cr_laws}.
+
+\paragraph{Force and temperature of the plane}
+With the heat fluxes of \eqref{cr_laws} in \eqref{cr_plane_energy}, $T_I$ is linear in $\dot{m}_I$, and by \eqref{cr_FCI}
+\begin{equation}\label{cr_FCm}
+\hat{F}_{C,I}=\hat{F}_C+\frac{\Upsilon_l\,(\bar{s}_v-s_l)}{\Upsilon_l+\Upsilon_g}\,(T_l-T_g)
+-\frac{T_l\,(\bar{s}_v-s_l)^2}{\Upsilon_l+\Upsilon_g}\,\dot{m}_I,\qquad
+T_I=T_g+\frac{\hat{F}_{C,I}-\hat{F}_C}{\bar{s}_v-s_l} .
+\end{equation}
+\reslab{derived}
+
+\paragraph{Equilibrium partial pressure}
+The vapor is an ideal-gas component of the gas, $\hat{\mu}_v=\hat{\mu}_v^{\circ}(T)+R_vT\ln p_v$, with $p_v=x_vp_g$
+its partial pressure. To first order $\hat{F}_{C,I}$ is the chemical force with both phases at $T_I$. The partial pressure at which the vapor would
+be in chemical equilibrium with the liquid at the plane is therefore
+\begin{equation}\label{cr_pve}
+p_v^{\mathrm{e}}=p_v\exp\Bigl(\frac{\hat{F}_{C,I}}{R_vT_I}\Bigr),
+\end{equation}
+for any equation of state of the liquid, which enters through $\hat{F}_C$. $p_v^{\mathrm{e}}-p_v$ has the sign
+of $\hat{F}_{C,I}$ at every state. In dry gas, $p_v\to0$, the terms in $\ln p_v$ of $\hat{F}_C$ and $\bar{s}_v$ cancel the factor $p_v$, and $p_v^{\mathrm{e}}$ stays finite at every $T_I$. \reslab{derived}
+
+\paragraph{Diffusion}
+The vapor diffuses in the gas with the flux $\bm{d}_v=-\rho_gD_v\nabla Y_v$ of the transport equations
+(Section~\ref{sec_governing}), $D_v$ the diffusivity of the vapor in the gas. The plane is impermeable to the air, so the gas moves away from an evaporating plane
+with the mass flux $\dot{m}_I$, the Stefan flow. With the distance $y$ from the plane and steady diffusion between the plane and the barycentre, $\dot{m}_IY_v-\rho_gD_v\,dY_v/dy=\dot{m}_I$, and with $\rho_gD_v$ constant and
+$Y_v^I$ the mass fraction at the plane,
+\begin{equation}\label{cr_dif}
+1-Y_v^I=(1-Y_v)\,\exp\Bigl(-\frac{\dot{m}_I\,d_g}{\rho_gD_v}\Bigr),\qquad\text{or}\qquad
+\dot{m}_I=\frac{\rho_gD_v}{d_g}\,\ln\frac{1-Y_v}{1-Y_v^I} .
+\end{equation}
+For a small flux in dilute vapor this is $\rho_gD_v(Y_v^I-Y_v)/d_g$, the resolved flux of Section~\ref{sec_tr_resolved} for the mass fraction. In pure vapor $Y_v^I=1$ for every flux: there is no diffusion resistance. \reslab{derived}
+
+A diffusion law on the vapor density, $-D_v\nabla\rho_v$, differs from $\bm{d}_v$ across a temperature difference: the
+force at the plane would change by $R_v(T_I-T_g)$, which is $R_vT/[T(\bar{s}_v-s_l)]\approx6\,\%$ of the thermal term of
+\eqref{cr_FCI} for water. In the slab test of Section~\ref{sec_cr_verification} this law left a mass error that did not
+decrease with the mesh; with $\bm{d}_v$ (in its dilute form) the error converges at second order. \reslab{verified: \texttt{cr2},
+\texttt{cr2b}}
+
+\paragraph{Modeled flux}
+When the gas flows along the interface, the vapor mass fraction changes from its value at the plane to the outer value
+across a concentration layer whose thickness $\ell_v$ can be smaller than $d_g$; the resolved flux
+\eqref{cr_dif} is then too low, as the resolved heat flux is in Section~\ref{sec_tr_subgrid}. For $\rho_gD_v$ constant, dilute vapor and no Stefan flow, the species equation of the layer is the energy
+equation with the thermal diffusivity $k_g/(\rho_gc_{p,g})$ replaced by $D_v$, with boundary conditions of the same form;
+heat and mass transfer relations of one geometry are then interchangeable by replacing the Prandtl number by the Schmidt
+number $\mathrm{Sc}=\mu_g/(\rho_gD_v)$~\cite[Sec.~6.7.1, eq.~(7.26)]{Bergman2011}. The construction of
+Section~\ref{sec_tr_subgrid} therefore carries over: the profile \eqref{tr_profile} of $Y_v$ between its value at the
+plane and its outer value, with the cell value $Y_v$ its mean \eqref{tr_mean} over the gas of the cell ($\rho_g$
+constant across the layer), gives the flux $\rho_gD_v(Y_v^I-Y_v)/d_{v,\mathrm{eff}}$, so that $d_g$ in \eqref{cr_dif} is replaced by
+\begin{equation}\label{cr_dif_mod}
+d_{v,\mathrm{eff}}=\ell_v\,\mathcal{G}\Bigl(\frac{2d_g}{\ell_v}\Bigr),
+\end{equation}
+with the vapor layer thickness from \eqref{tr_ell} with $\mathrm{Sc}$ in place of $\mathrm{Pr}$,
+\begin{equation}\label{cr_ellv}
+\frac1{\ell_v}=\max\Bigl(c_F\,\mathrm{Sc}^{n_F}\sqrt{\frac{a}{\nu_g}},\;0.332\,\mathrm{Sc}^{1/3}\sqrt{\frac{u_s}{\nu_gL}}\Bigr).
+\end{equation}
+$a$, $u_s$ and $L$ are those of the thermal layer (Section~\ref{sec_tr_fit}), since the gas flow is the same, and the
+constants $c_F$, $n_F$ those of Section~\ref{sec_tr_subgrid}, whose accuracy at a given $\mathrm{Sc}$ is that of
+Table~\ref{tab_tr_frossling} at the same $\mathrm{Pr}$; $\ell_v$ differs from $\ell$ unless $\mathrm{Sc}=\mathrm{Pr}$. The
+resolved flux is the case $1/\ell_v=0$. By \eqref{tr_deff_bound}, $d_{v,\mathrm{eff}}\le\min(d_g,\ell_v)$,
+so the modeled flux is never smaller than the resolved one for the same $Y_v^I$. The properties of
+Section~\ref{sec_cr_props} use only $\Upsilon_l,\Upsilon_g,\Upsilon_C\ge0$ and hold unchanged. \reslab{derived; the
+replacement of $\mathrm{Pr}$ by $\mathrm{Sc}$ requires a low mass-transfer rate~\cite[p.~396]{Bergman2011}, so the
+layer thickness carries no effect of the Stefan flow} The diffusion is resolved or modeled together with the heat conductance
+$\Upsilon_g$: one gas flow sets both layers (decision).
+
+\paragraph{Kinetics}
+At the plane, the explicit form of the Hertz--Knudsen--Schrage law~\cite[eq.~(7)]{Vaartstra2022} gives the mass flux
+$[2\varepsilon/(2-\varepsilon)]\,(p_{v,\mathrm{sat}}(T_I)-p_v^I)/\sqrt{2\pi R_vT_I}$, with $\varepsilon\in(0,1]$ the
+accommodation coefficient and $p_v^I$ the partial pressure of the vapor next to the plane. The source divides the two
+pressures by the square roots of the liquid and of the vapor temperatures; at the plane both are $T_I$. Against the
+kinetic-theory solution this form overpredicts the flux by 16 to 25\,\% for complete accommodation and is typically
+within 10\,\% for $\varepsilon<0.5$, as for water~\cite{Vaartstra2022}. Here $p_v^{\mathrm{e}}$ takes the place of $p_{v,\mathrm{sat}}(T_I)$, $p_v^I=x_v(Y_v^I)\,p_g$ with $x_v(Y_v^I)$ the mole fraction of the vapor at the mass fraction $Y_v^I$, and
+the square root is taken at $T_g$, which keeps the equation below monotone.
+
+\paragraph{Conductance}
+The mass flux is the solution of the scalar equation
+\begin{equation}\label{cr_kin}
+\dot{m}_I=\frac{2\varepsilon}{2-\varepsilon}\,\frac{p_v^{\mathrm{e}}-x_v(Y_v^I)\,p_g}{\sqrt{2\pi R_vT_g}},
+\end{equation}
+with $\hat{F}_{C,I}$, $T_I$, $p_v^{\mathrm{e}}$ and $Y_v^I$ the functions of $\dot{m}_I$ in \eqref{cr_FCm}, \eqref{cr_pve} and \eqref{cr_dif}, and
+\begin{equation}\label{cr_UC}
+\Upsilon_C=\frac{\dot{m}_I}{\hat{F}_{C,I}} .
+\end{equation}
+
+\emph{One solution.} $\hat{F}_{C,I}/T_I=\bar{s}_v-s_l-[T_g(\bar{s}_v-s_l)-\hat{F}_C]/T_I$, and the bracket is the difference of the specific enthalpies of the vapor and of the liquid, positive at subcritical
+states. As $\dot{m}_I$ rises, $T_I$ falls and with it $p_v^{\mathrm{e}}$, while $Y_v^I$ rises, so the right side of \eqref{cr_kin} falls. At $\dot{m}_I=0$ it has the sign of $\hat{F}_{C,I}$ there. At the flux for which
+$\hat{F}_{C,I}=0$, $p_v^{\mathrm{e}}=p_v$, and the right side has the opposite sign or is zero. There is therefore exactly one solution, between these two fluxes, found by a bracketed iteration. A flux at which \eqref{cr_dif} gives $Y_v^I<0$ is evaluated
+with $x_v=0$ and is never the solution. $\dot{m}_I$ and $\hat{F}_{C,I}$ have the same sign, so
+$\Upsilon_C\ge0$ at every state. \reslab{derived}
+
+\emph{Properties.}
+\begin{itemize}
+\item At the state at which it is evaluated, the block \eqref{cr_block} with \eqref{cr_UC} gives $\dot{\tilde{m}}_l=A\,\dot{m}_I$ exactly: the secant is taken at the solution of the plane model.
+\item $p_v^{\mathrm{e}}\ge p_g$, boiling at the plane, needs no separate treatment: $Y_v^I$ of \eqref{cr_dif} stays below one, and the flux is limited by the kinetics and by the heat that reaches the plane.
+\item \emph{Pure vapor.} $x_v(Y_v^I)=1$, and only the kinetic resistance is left. The limit $Y_v\to1$ is continuous.
+\item \emph{Small force.} As $\hat{F}_{C,I}\to0$ the two resistances are in series,
+\begin{equation}\label{cr_series}
+\begin{gathered}
+\frac1{\Upsilon_C}\to\frac1{\Upsilon_{\mathrm{kin}}}+\frac1{\Upsilon_{\mathrm{dif}}},\\
+\Upsilon_{\mathrm{kin}}=\frac{2\varepsilon}{2-\varepsilon}\,\frac{p_v}{R_vT_I\sqrt{2\pi R_vT_g}},\qquad
+\Upsilon_{\mathrm{dif}}=\frac{\rho_gD_v\,Y_v}{(1-x_v)\,R_vT_I\,d_g},
+\end{gathered}
+\end{equation}
+with $T_I$ the plane temperature at $\hat{F}_{C,I}=0$. The factor $R_vT_I$ comes from \eqref{cr_pve}, whose linear form is $p_v^{\mathrm{e}}-p_v\to p_v\hat{F}_{C,I}/(R_vT_I)$; the square root is that of \eqref{cr_kin} and stays at $T_g$.
+For $T_l=T_g$, $T_I=T_g$ and $A\Upsilon_{\mathrm{dif}}$ is \eqref{RC_film} with $k_m=D_v/d_g$ and $VA_I=A$. With air, $\Upsilon_{\mathrm{dif}}$ is the smaller conductance by orders of magnitude at cell sizes of interest.
+\end{itemize}
+\reslab{derived; verified: \texttt{drivers/vapor\_faces/vfc\_gas/film.py}, NASG water with vapor and air, 16 states with $T_g$ from 300 to 900~K and $Y_v$ from 0.01 to 1: the start rate of the block equals $A\dot{m}_I$ to $2\times10^{-15}$}
+Taking the secants of the two resistances at $T_g$ instead, with $p_v\exp[\hat{F}_C/(R_vT_g)]$ for $p_v^{\mathrm{e}}$, leaves the diffusion undefined where this pressure exceeds $p_g$, at $10^5$~Pa for any gas above about $365$~K even over a liquid
+at $300$~K, and drives the vapor with the equilibrium pressure at $T_g$ while the plane is colder (Section~\ref{sec_cr_verification_mod}).
+
+\emph{Limit.} The block \eqref{cr_block} is of first order in $T_g-T_l$, and \eqref{cr_UC} does not change this. Against the plane model with the saturation pressure, the kinetics and the latent heat at $T_I$, at $10^5$~Pa, $Y_v=0.01$ and distances of $0.1$~mm, the
+mass flux is $4\,\%$ low at $T_l=300$, $T_g=340$~K, $12\,\%$ at $330$ and $400$~K, $41\,\%$ at $350$ and $600$~K, and $73\,\%$ at $350$ and $900$~K. \reslab{measured: \texttt{film.py}}
+
+\subsection{Plane model at a large temperature difference}\label{sec_cr_hot}
+The block \eqref{cr_block} is of first order in $T_g-T_l$. Behind a strong shock the gas is several times hotter than the liquid, and the
+departure from equilibrium at the plane is no longer small. This subsection solves the plane without that expansion, inside the implicit
+step of the cell.
+
+\paragraph{Heat balance}
+The liquid reaches the plane at its own state (direction $\bm{d}_C$), and the vapor leaves the plane at $T_I$. The plane therefore receives
+\begin{equation}\label{cr_hot_bal}
+\mathcal{Q}_l+\mathcal{Q}_g=\dot{m}_I\,\bigl[h_v(T_I)-h_l\bigr],\qquad \mathcal{Q}_l=\Upsilon_l\,(T_l-T_I),
+\end{equation}
+with $h_v$ and $h_l$ the specific enthalpies of the vapor and of the liquid. In the gas the vapor carries its enthalpy away from the plane while the heat is conducted
+towards it. For a steady film of constant conductivity between the plane and the gas of the cell, with $c_{p,v}$ the specific heat of the vapor at constant pressure,
+\begin{equation}\label{cr_hot_Qg}
+\mathcal{Q}_g=\Upsilon_g\,\frac{\dot{m}_Ic_{p,v}/\Upsilon_g}{\exp(\dot{m}_Ic_{p,v}/\Upsilon_g)-1}\,(T_g-T_I),
+\end{equation}
+which is $\Upsilon_g(T_g-T_I)$ for $\dot{m}_I\to0$. Evaporation lowers the heat that reaches the plane, condensation raises it. For a given $\dot{m}_I$, \eqref{cr_hot_bal} is linear in $T_I$. \reslab{derived}
+
+\paragraph{Force and mass flux}
+The chemical force at the plane is formed with the vapor at $T_I$ and at its partial pressure $p_v$ in the cell, $\bar{s}_v(T_I)$ being its specific entropy there,
+\begin{equation}\label{cr_hot_FCI}
+\hat{F}_{C,I}=T_I\bigl[\bar{s}_v(T_I)-s_l\bigr]-\bigl[h_v(T_I)-h_l\bigr] ,
+\end{equation}
+in place of \eqref{cr_FCI}, its first-order form. $p_v^{\mathrm{e}}$ follows from \eqref{cr_pve}, $Y_v^I$ from \eqref{cr_dif}, and
+\begin{equation}\label{cr_hot_kin}
+\dot{m}_I=\frac{2\varepsilon}{2-\varepsilon}\,\frac{p_v^{\mathrm{e}}-x_v(Y_v^I)\,p_g}{\sqrt{2\pi R_vT_I}}
+\end{equation}
+is one scalar equation in $\dot{m}_I$, solved by a bracketed iteration.
+
+\paragraph{Second law}
+The production of \eqref{cr_split} is $\sigma=\mathcal{Q}_l(1/T_g-1/T_l)+\dot{m}_I\hat{F}_C/T_g$ per unit area. With \eqref{cr_hot_bal} and
+$\bar{s}_v(T_g)-\bar{s}_v(T_I)=c_{p,v}\ln(T_g/T_I)$ at fixed $p_v$,
+\begin{equation}\label{cr_hot_sigma}
+\sigma=\mathcal{Q}_l\Bigl(\frac1{T_I}-\frac1{T_l}\Bigr)+\frac{\dot{m}_I\hat{F}_{C,I}}{T_I}
++\Bigl\{\mathcal{Q}_g\Bigl(\frac1{T_I}-\frac1{T_g}\Bigr)+\dot{m}_Ic_{p,v}\Bigl[\frac{T_I}{T_g}-1-\ln\frac{T_I}{T_g}\Bigr]\Bigr\},
+\end{equation}
+without any expansion. The first term is $\Upsilon_l(T_l-T_I)^2/(T_lT_I)$. In the second, $\dot{m}_I$ and $\hat{F}_{C,I}$ have the same sign by \eqref{cr_hot_kin} and \eqref{cr_dif}.
+The braces are the entropy produced by conduction in the film, the integral of $k_g(dT/d\eta)^2/T^2$ across it, for evaporation and for condensation. Hence $\sigma\ge0$ at every state. \reslab{derived; verified: \eqref{cr_hot_sigma} to $2\times10^{-11}$
+at $2\times10^5$ states with $T_l$ from 280 to 450~K, $T_g$ from 280 to 2000~K and $p_g$ from 0.5 to 50~bar, no negative $\sigma$, \texttt{drivers/hot\_plane/hotv.py}}
+
+\paragraph{Implicit step}
+The coupled step of Section~\ref{sec_vf_C} iterates on the evaporated mass alone. For a trial value, $\dot{m}_I$ is known and \eqref{cr_hot_bal} with \eqref{cr_hot_Qg} is linear in the two end temperatures. With
+$b=\Upsilon_g\,z/(e^z-1)$, $z=\dot{m}_Ic_{p,v}/\Upsilon_g$, and $q_v$ the reference energy of the vapor, $h_v(T)=c_{p,v}T+q_v$,
+\begin{equation}\label{cr_hot_Ql}
+\begin{gathered}
+T_I=\frac{\Upsilon_lT_l+b\,T_g-\dot{m}_I(q_v-h_l)}{\Upsilon_l+b+\dot{m}_Ic_{p,v}},\\
+\mathcal{Q}_l=\Upsilon_l\,\frac{(b+\dot{m}_Ic_{p,v})\,T_l-b\,T_g+\dot{m}_I(q_v-h_l)}{\Upsilon_l+b+\dot{m}_Ic_{p,v}} .
+\end{gathered}
+\end{equation}
+Since $b+\dot{m}_Ic_{p,v}=\Upsilon_g\,z/(1-e^{-z})\ge0$, both coefficients of the exchange between the phases are nonnegative for evaporation and for condensation. The end state of the cell follows from \eqref{cr_hot_Ql} and the balances of the step, and the residual of the
+iteration is \eqref{cr_hot_kin} with $T_I$, $p_g$ and $Y_v$ of the end state. Only $\Upsilon_l$, $\Upsilon_g$ and the diffusive conductance are held fixed over the step; $\Upsilon_C$ is not needed.
+\reslab{derived}
+
+The entropy of the cell and of its face exchange cannot decrease, whatever the time step. Removing liquid at its start state changes the entropy of the liquid by exactly $-s_l$ per unit mass. The heat and the volume work then add at least their value at the
+end temperature, because the entropy is concave, and the same holds for the gas. What remains is \eqref{cr_hot_sigma} at the end state. The enthalpy $h_l$ in \eqref{cr_hot_Ql} is taken at the start pressure, which leaves an error of third order in the departure from equilibrium.
+\reslab{derived; verified: entropy production positive in every step of a single cell with face exchange, $T_g$ up to 1800~K, 1 to 256 sub-steps, \texttt{drivers/hot\_plane}}
+
+A rate matrix fitted to the fluxes of the plane at the start state and held over the step is not a substitute: $\hat{F}_C$ is not linear in $T_g$, and once the gas has cooled the fitted matrix gives negative production and a liquid that is too cold. \reslab{measured: \texttt{drivers/hot\_plane/failed\_block}}
+
+\paragraph{Size of the effect}
+At $10^5$~Pa, $Y_v=0.01$ and distances of $0.1$~mm, the mass flux of \eqref{cr_block} is $4\,\%$ below that of the present model at $T_l=300$, $T_g=340$~K, $38\,\%$ at $350$ and $600$~K and $71\,\%$ at $350$ and $900$~K. At $350$ and $1800$~K it has the wrong sign: the block condenses where the
+plane evaporates. \reslab{measured: \texttt{drivers/hot\_plane/hotv.py}}
+
+In a two-dimensional shock--drop impact with gas up to nine times hotter than the liquid, the evaporated mass rises by $27\,\%$ with resolved and by $6\,\%$ with modeled conductances against \eqref{cr_block}. Eight sub-steps change it by $0.1\,\%$ with the plane of this subsection and by $0.6\,\%$ with \eqref{cr_block}, both with modeled conductances. These are differences between models; the case has no reference. \reslab{measured: \texttt{drivers/impact\_coupled}}
+
+\subsection{Verification: one-dimensional slab}\label{sec_cr_verification}
+\paragraph{Test}
+A liquid layer of 1~mm and a gas layer of 2~mm meet at a fixed plane. The liquid conducts, its far end adiabatic; the gas
+conducts and its vapor diffuses, with the far end held at fixed temperature and vapor content. At the plane, the
+temperature is continuous, the kinetic law above sets the mass flux, and the latent heat is taken at the plane. Properties
+are constant, the pressure uniform, and the plane does not move (water and air, latent heat constant). The reference
+resolves both layers (up to 2000 cells per mm; converged to $10^{-8}$ in the evaporated mass, second order, and equal to
+the analytic steady state to $3\times10^{-9}$~K). The coarse model has cells of size $\Delta x$, the plane inside one
+interfacial cell with liquid fraction $\alpha$, and the block \eqref{cr_block} between the liquid and the gas of that
+cell, against the diagonal $\bm{R}$ with $r_T=Ah$ and $r_C=A\Upsilon_C$. Both models use the same equations everywhere
+else. The gas is dilute and without Stefan flow in A--C, in the reference and in the coarse model, so \eqref{cr_dif} is used there in its dilute form. Cases: A, evaporative cooling (300~K, gas at 20~\% of saturation); B, hot gas (gas at 350~K); C, condensation
+(liquid 290~K, gas 310~K at 80~\% of saturation); D, pure vapor superheated to 320~K over liquid at 300~K, with a
+uniform Stefan flow; E, pure vapor at 300~K condensing on liquid at 290~K. $\varepsilon=1$, and 0.04 in D.
+
+\paragraph{Results}
+Table~\ref{tab_cr_slab} gives the largest error of the mean liquid temperature over 40~s and the relative error of the
+evaporated mass at 10~s, at $\alpha=0.5$. Energy and vapor mass are conserved to $5\times10^{-14}$ in all runs. The
+mass error of the block converges at order 1.8--2.1 in $\Delta x$ in A--C and at about 1 in D and 0.9--1.4 in E; that of the
+diagonal $\bm{R}$ at 0.6--1.1. The block reduces the error of the diagonal $\bm{R}$ by one to three orders of magnitude.
+\reslab{verified: \texttt{cr4} (block \eqref{cr_block} with \eqref{cr_UC}; reference and diagonal $\bm{R}$ of \texttt{cr2c})}
+\begin{table}[!htbp]
+\centering\small
+\caption{Slab test, $\alpha=0.5$: largest error of the mean liquid temperature (K) / relative error of the evaporated mass
+at 10~s, for the diagonal $\bm{R}$ and the block \eqref{cr_block}.}\label{tab_cr_slab}
+\begin{tabular}{llcc}
+\hline
+Case & $\Delta x$ (mm) & diagonal & block\\
+\hline
+A & 0.25 & $0.35$ / $7.7\times10^{-2}$ & $2.4\times10^{-3}$ / $5.7\times10^{-4}$\\
+ & 0.05 & $8.5\times10^{-2}$ / $1.8\times10^{-2}$ & $1.7\times10^{-4}$ / $2.7\times10^{-5}$\\
+B & 0.25 & $6.1\times10^{-2}$ / $1.6\times10^{-2}$ & $5.6\times10^{-5}$ / $3.1\times10^{-5}$\\
+ & 0.05 & $1.5\times10^{-2}$ / $3.2\times10^{-3}$ & $9.6\times10^{-6}$ / $1.1\times10^{-6}$\\
+C & 0.25 & $0.46$ / $8.5\times10^{-2}$ & $3.1\times10^{-3}$ / $6.0\times10^{-4}$\\
+ & 0.05 & $0.11$ / $1.8\times10^{-2}$ & $8.7\times10^{-5}$ / $3.1\times10^{-5}$\\
+D, $\varepsilon=1$ & 0.25 & $9.2\times10^{-5}$ / $3.3\times10^{-2}$ & $7.5\times10^{-6}$ / $1.8\times10^{-3}$\\
+ & 0.05 & $4.3\times10^{-5}$ / $6.7\times10^{-3}$ & $5.8\times10^{-6}$ / $4.1\times10^{-4}$\\
+D, $\varepsilon=0.04$ & 0.25 & $4.4\times10^{-3}$ / $4.4\times10^{-2}$ & $1.1\times10^{-4}$ / $1.8\times10^{-3}$\\
+ & 0.05 & $2.0\times10^{-3}$ / $9.0\times10^{-3}$ & $2.1\times10^{-5}$ / $3.9\times10^{-4}$\\
+E & 0.25 & $5.6$ / $0.55$ & $0.19$ / $4.5\times10^{-3}$\\
+ & 0.05 & $2.5$ / $0.13$ & $4.0\times10^{-2}$ / $7.5\times10^{-4}$\\
+\hline
+\end{tabular}
+\end{table}
+
+In D the liquid stays near saturation and its temperature error is small with both closures; the evaporated mass shows
+the difference. The errors of the block are close to those of the plane problem solved without linearization in the cell, in every case. With
+the secants of $\Upsilon_C$ at $T_g$ and $(h_v-h_l)/T_g$ in place of $\bar{s}_v-s_l$, the errors in the hot gas B are 30 to 100 times larger, and those of the mass in the condensation case C three to four times smaller,
+where the plane problem without linearization has the larger error as well. \reslab{verified: \texttt{cr4}}
+
+\subsection{Verification: modeled layers}\label{sec_cr_verification_mod}
+The modeled conductances are tested on steady laminar layers in which the plane problem can be solved exactly: a planar
+and an axisymmetric stagnation-point flow and a flat plate. The gas profiles of temperature and of vapor partial pressure
+are the similarity solutions of the energy and species equations, with $\mathrm{Pr}$ and $\mathrm{Sc}$, between their
+values at the plane and their outer values; the simplifications are those of Section~\ref{sec_cr_verification}, with
+Fick's law in its partial-pressure form, and the plane obeys \eqref{cr_plane_energy}, \eqref{cr_laws} and the kinetic law.
+The coarse interfacial cell has its gas on $0\le\eta\le2d_g$, with $T_g$ and $p_v$ the means of the reference profiles
+over it, and the liquid of the reference with $\Upsilon_l=k_l/d_l$. Its fluxes are computed three ways: the block
+\eqref{cr_block} with the resolved distance $d_g$; the block with the modeled distances \eqref{tr_modeled} and
+\eqref{cr_dif_mod}, in the dilute form of \eqref{cr_dif}; and, with the same modeled conductances, the plane problem solved without linearization. The third
+separates the error of the layer model from that of the linearization in \eqref{cr_block}. Water and air at
+$300$~K, $\mathrm{Pr}=0.715$, $\mathrm{Sc}=0.629$; Table~\ref{tab_cr_mod}.
+
+\begin{table}[!htbp]\centering
+\caption{Modeled layers, planar stagnation point: relative error of the evaporated mass flux of the coarse cell,
+$\dot{m}/\dot{m}_{\mathrm{ref}}-1$, against $2d_g/\ell$. Resolved: block with $d_g$; modeled: block with
+$d_{g,\mathrm{eff}}$, $d_{v,\mathrm{eff}}$; nonlin.: the modeled conductances in the plane problem without linearization.
+\reslab{verified: \texttt{layers\_leveque.py}}}\label{tab_cr_mod}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrrrrrr}
+\hline
+& \multicolumn{3}{c}{dry air, 300~K} & \multicolumn{2}{c}{half-saturated} & \multicolumn{2}{c}{$0.5$~K, 99\,\% sat.} & \multicolumn{2}{c}{dry air, 350~K}\\
+$2d_g/\ell$ & resolved & modeled & nonlin. & modeled & nonlin. & modeled & nonlin. & modeled & nonlin.\\
+\hline
+0.1 & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$ & $<10^{-3}$\\
+1   & $-0.065$ & $-0.017$ & $-0.013$ & $-0.015$ & $-0.013$ & $-0.015$ & $-0.015$ & $-0.018$ & $-0.015$\\
+10  & $-0.740$ & $-0.053$ & $-0.002$ & $-0.014$ & $-0.002$ & $-0.003$ & $-0.002$ & $-0.054$ & $-0.002$\\
+\hline
+\end{tabular}
+\end{table}
+
+The resolved flux is exact as $2d_g/\ell\to0$ and falls to $-73$ to $-81\,\%$ at $2d_g/\ell=10$; the modeled flux removes
+most of this deficit. Two errors remain. \reslab{verified: \texttt{layers\_leveque.py}}
+
+\emph{Profile shape.} The nonlinear form isolates the error of the profile \eqref{tr_profile}: at most $1.5\,\%$ in Table~\ref{tab_cr_mod}, for
+$\mathrm{Pr}$ and $\mathrm{Sc}$ alike and in all three flows. With the exponential profile \eqref{tr_exp} the flux is $21$ to $27\,\%$ too high at
+$2d_g/\ell=1$ and $3$ to $5\,\%$ at $0.1$ and $10$. The same holds for the modeled heat flux
+\eqref{tr_modeled}. \reslab{verified: \texttt{layers\_leveque.py}, \texttt{cr4}}
+
+\emph{Linearization.} The mass flux of the block is within about $10\,\%$ of that of the plane problem without linearization in five cases (the four of the table and condensation from gas at $310$~K on liquid at $290$~K), three flows and
+$2d_g/\ell$ from 0.1 to 30. The rest comes from the latent heat: the block takes $T_l(\bar{s}_v-s_l)$, and $T_g(\bar{s}_v-s_l)=h_v-h_l+\hat{F}_C$ exceeds the enthalpy difference in dry gas. In dry air at $2d_g/\ell=10$ the error of the
+liquid heat is $0.10$ of the latent heat flux, against less than $0.002$ without linearization. With the secants of $\Upsilon_C$ at $T_g$ the block drives the vapor with the equilibrium pressure at $T_g$, while the plane is colder, and the mass flux at $2d_g/\ell=10$ is $27\,\%$
+too high into dry air at $300$~K and $350\,\%$ too high into dry air at $350$~K. \reslab{numbers verified: \texttt{layers\_leveque.py}; causes derived}
+
+Replacing $\mathrm{Sc}$ by $\mathrm{Pr}$ in $\ell_v$ changes the mass flux error by up to $3$ percentage points. The
+three flows agree within $0.013$ in the first three cases of Table~\ref{tab_cr_mod}. \reslab{verified: \texttt{layers\_leveque.py}}
+
+\subsection{Decisions and open items}\label{sec_cr_open}
+\begin{enumerate}
+\item The rates of the thermal and chemical transfers form the block \eqref{cr_block}; $\bm{R}$ is no longer diagonal, and
+the relaxation-time form \eqref{R_tau} does not apply to $T$ and $C$ when both are finite.
+\item Latent heat in \eqref{cr_plane_energy} at $T_l$ (exact second law); conductances and $\bar{s}_v-s_l$ at the cell
+state, $\Upsilon_C$ the secant \eqref{cr_UC} at the solution of the plane model, frozen over the step as the other rates.
+\item $p_v^{\mathrm{e}}$ is taken at the plane temperature, and $p_v^{\mathrm{e}}\ge p_g$ with air in the cell is covered by \eqref{cr_kin} (user, 2026-12-22).
+\item The Stefan flow is part of \eqref{cr_dif}. Open: a test against a resolved layer with air and Stefan flow, and the effect of this flow on $\Upsilon_g$ and on the layer thicknesses.
+\item The diffusion is resolved \eqref{cr_dif} or modeled \eqref{cr_dif_mod} together with the heat
+conductance, both layers with the profile \eqref{tr_profile} (note in Section~\ref{sec_tr_subgrid}).
+\item The block \eqref{cr_block} is kept, with one scalar equation for $\Upsilon_C$ per cell and step and no iteration of the block. Open: its first-order error at large $T_g-T_l$ (Section~\ref{sec_cr_mass}).
+\item Open: the vapor counterpart of the face conduction of Section~\ref{sec_cf}, the diffusion of vapor across the faces
+of an interfacial cell inside the step.
+\item Not implemented in NGA2: the frozen step \eqref{alg_step} with the full $\bm{R}_{\mathcal{F}}$ (the code passes the
+diagonal), $\bar{s}_v$ from the partial enthalpy of the vapor, and $\Upsilon_C$ from $D_v$ and $\varepsilon$.
+\end{enumerate}

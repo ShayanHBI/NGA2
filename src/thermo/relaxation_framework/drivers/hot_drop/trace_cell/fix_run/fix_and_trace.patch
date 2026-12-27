@@ -1,0 +1,145 @@
+--- gas_supply_before.f90	2026-12-26 20:59:37
++++ mirror/src/amrmpsolvers/gas_supply.f90	2026-12-26 21:01:08
+@@ -1109,6 +1109,7 @@
+          end do
+          call fs%amr%mfiter_destroy(mfi)
+          call fill_ghosts(YT,0,signs([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]),[0,0,0,0,0,0,0])
++         call mark_end_cells()
+          ! Faces that are not modeled: end value with r=1, else the solver's face value or the start value upwind
+          call fs%amr%mfiter_build(lvl,mfi,tiling=.false.)
+          do while (mfi%next())
+@@ -1122,18 +1123,19 @@
+                   Mcf=p(i,j,k,FD_MC); dM=p(i,j,k,FD_DM)
+                   cu=merge([i,j,k]-m,[i,j,k],Mcf.gt.0.0_WP)
+                   if (p(i,j,k,FD_MOD).gt.0.0_WP) then
+-                     if (Mcf.ne.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).eq.2) then
++                     if (Mcf.ne.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).ge.2) then
+                         ! A cell with the end value gives it to all its outflow faces (L eq. (r1))
+                         p(i,j,k,FD_R)=1.0_WP; p(i,j,k,FD_RT)=1.0_WP
+                         if (merge(i,merge(j,k,a.eq.2),a.eq.1).le.bx%hi(a)) ssum(31)=ssum(31)+1.0_WP
+                      end if
+                      cycle
+                   end if
+-                  if (dM.eq.0.0_WP) cycle
++                  ! Without a correction of its own a face changes only if its donor cell gives the end value to all outflow faces
++                  if (dM.eq.0.0_WP.and.nint(pYT(cu(1),cu(2),cu(3),5)).ne.3) cycle
+                   ! The solver's face value MsY/Ms holds only without a swept volume (gas of both sides) and without a change of direction
+                   Ms=Mcf-dM
+                   swept=maxval(pBand(i-m(1):i,j-m(2):j,k-m(3):k,1)).gt.0.0_WP
+-                  if (Mcf.ne.0.0_WP.and.(nint(pYT(cu(1),cu(2),cu(3),5)).eq.2.or.swept.or.Ms*Mcf.le.0.0_WP)) then
++                  if (Mcf.ne.0.0_WP.and.(nint(pYT(cu(1),cu(2),cu(3),5)).ge.2.or.swept.or.Ms*Mcf.le.0.0_WP)) then
+                      ! The whole flux Mc carries the value of the cell it comes from
+                      p(i,j,k,FD_MOD)=2.0_WP
+                      p(i,j,k,FD_R)=1.0_WP; p(i,j,k,FD_RT)=1.0_WP
+@@ -1298,6 +1300,60 @@
+          call fs%amr%mfiter_destroy(mfi)
+       end subroutine donor_values
+ 
++      !> Cells that receive a corrected flux and fail the donor test over all outflow faces give the end value to all of them (flag 3)
++      subroutine mark_end_cells()
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: pQ,pQold,pPGold,pRHOGold,pCgh,pYT,pFx,pFy,pFz,p
++         real(WP), dimension(6) :: Mc,one
++         real(WP) :: s,m0,m1,Y0,T0,Mf1,nnew
++         integer :: i,j,k,f,a,nf,npass
++         integer, dimension(3) :: fc,cu
++         logical :: got,st,ok
++         npass=0
++         do
++            nnew=0.0_WP; npass=npass+1
++            call fs%amr%mfiter_build(lvl,mfi,tiling=.false.)
++            do while (mfi%next())
++               pQ=>fs%Q%mf(lvl)%dataptr(mfi); pQold=>fs%Qold%mf(lvl)%dataptr(mfi)
++               pPGold=>fs%PGold%mf(lvl)%dataptr(mfi); pRHOGold=>fs%RHOGold%mf(lvl)%dataptr(mfi)
++               pYT=>YT%dataptr(mfi); pCgh=>Cg%dataptr(mfi)
++               pFx=>FD(1)%dataptr(mfi); pFy=>FD(2)%dataptr(mfi); pFz=>FD(3)%dataptr(mfi)
++               bx=mfi%tilebox()
++               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++                  if (nint(pYT(i,j,k,5)).eq.3) cycle
++                  got=.false.; nf=0
++                  do f=1,6
++                     call face_of([i,j,k],f,a,s,fc,cu)
++                     p=>pFx; if (a.eq.2) p=>pFy; if (a.eq.3) p=>pFz
++                     Mf1=s*p(fc(1),fc(2),fc(3),FD_MC)
++                     if (Mf1.lt.0.0_WP) then
++                        got=got.or.p(fc(1),fc(2),fc(3),FD_MOD).gt.0.0_WP.or.p(fc(1),fc(2),fc(3),FD_DM).ne.0.0_WP.or.nint(pYT(cu(1),cu(2),cu(3),5)).eq.3
++                     else if (Mf1.gt.0.0_WP) then
++                        nf=nf+1
++                        Mc(nf)=Mf1*dxi; one(nf)=1.0_WP
++                     end if
++                  end do
++                  if (.not.got.or.nf.eq.0) cycle
++                  ! Total outflow against the gas of the cell: dt*sum(M_out)<=min(m0,m1)
++                  m0=pQold(i,j,k,2); m1=pQ(i,j,k,2)
++                  st=gs_donor_test(nf,dt,m0,m1,Mc(1:nf),one(1:nf))
++                  if (st) cycle
++                  write(tu,'(a,2i6,i3,3i5,i3,4es13.5)') 'MARK ',tstep,tit,npass,i,j,k,nint(pYT(i,j,k,5)),1.0_WP-pCgh(i,j,k,CG_VF),m0,m1,dt*sum(Mc(1:nf))
++                  if (nint(pYT(i,j,k,5)).eq.0) then
++                     call start_values(pQold,pPGold,pRHOGold,[i,j,k],Y0,T0,ok)
++                     if (ok) then; pYT(i,j,k,6)=Y0; pYT(i,j,k,7)=T0; end if
++                  end if
++                  pYT(i,j,k,1)=pCgh(i,j,k,CG_YV); pYT(i,j,k,2)=pCgh(i,j,k,CG_TG)
++                  pYT(i,j,k,5)=3.0_WP
++                  nnew=nnew+1.0_WP
++               end do; end do; end do
++            end do
++            call fs%amr%mfiter_destroy(mfi)
++            call MPI_ALLREDUCE(MPI_IN_PLACE,nnew,1,MPI_REAL_WP,MPI_SUM,fs%amr%comm,ierr)
++            if (nnew.eq.0.0_WP) exit
++            call fill_ghosts(YT,0,signs([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]),[0,0,0,0,0,0,0])
++         end do
++      end subroutine mark_end_cells
++
+       pure logical function trsmall(vg,i,j,k)
+          use amrmpcomp_class, only: VFlo
+          real(WP), intent(in) :: vg
+@@ -1305,6 +1361,23 @@
+          trsmall=vg.ge.VFlo.and.(vg.lt.1.0e-6_WP.or.(all([i,j,k].eq.[35,1,1]).and.vg.lt.0.5_WP)).and.(tstep.ge.1100.or.tstep.le.3)
+       end function trsmall
+ 
++      !> Trace only: gas of an interfacial cell below 280 K after the changes -dDY, -dDE
++      logical function trcold(pQ,pU,pV,pW,i,j,k,dDY,dDE)
++         use amrmpcomp_class, only: VFlo
++         real(WP), dimension(:,:,:,:), contiguous, pointer, intent(in) :: pQ,pU,pV,pW
++         integer, intent(in) :: i,j,k
++         real(WP), intent(in) :: dDY,dDE
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: pVF
++         real(WP) :: mk(2),Eint,Ym
++         trcold=.false.
++         pVF=>fs%VF%mf(lvl)%dataptr(mfi)
++         if (pVF(i,j,k,1).lt.VFlo.or.pVF(i,j,k,1).gt.VFhi.or.pQ(i,j,k,2).le.0.0_WP) return
++         mk=max(pQ(i,j,k,1:2),0.0_WP)
++         Eint=pQ(i,j,k,4)-dDE-mk(2)/max(sum(mk),fs%rho_floor)*cell_kin(pQ,pU,pV,pW,i,j,k)
++         Ym=(pQ(i,j,k,fs%Yg_lo)-dDY)/pQ(i,j,k,2)
++         trcold=(Eint/pQ(i,j,k,2)-(Ym*gq(1)+(1.0_WP-Ym)*gq(2)))/(Ym*gcv(1)+(1.0_WP-Ym)*gcv(2)).lt.280.0_WP
++      end function trcold
++
+       !> Face f (1..6) of cell c: direction a, outward sign s, face index fc and the cell cu across it
+       pure subroutine face_of(c,f,a,s,fc,cu)
+          integer, dimension(3), intent(in) :: c
+@@ -1448,7 +1521,7 @@
+                      ssum(23+b)=ssum(23+b)+um_t
+                   end if
+                end if
+-               if (trsmall(1.0_WP-pCgh(i,j,k,CG_VF),i,j,k)) then
++               if (trsmall(1.0_WP-pCgh(i,j,k,CG_VF),i,j,k).or.trcold(pQ,pU,pV,pW,i,j,k,dt*dxi*DY,dt*dxi*DE)) then
+                   write(tu,'(a,2i6,3i5,a,l2,i3,a,8es14.6)') 'SUPPLY ',tstep,tit,i,j,k,' touched,cls',touched,cls,' vg,Q2,Q4,Q5,Q2old,Q5old,ddQ4,ddQ5 ',1.0_WP-pCgh(i,j,k,CG_VF),pQ(i,j,k,2),pQ(i,j,k,4),pQ(i,j,k,fs%Yg_lo),pQold(i,j,k,2),pQold(i,j,k,fs%Yg_lo),-dt*dxi*DE,-dt*dxi*DY
+                   write(tu,'(a,7es14.6,a,2es14.6)') '   YT(1:7) Y,T,-,-,flag,Y0,T0 ',pYT(i,j,k,1:7),' dt*dxi,FLG ',dt*dxi,pPD(i,j,k,PD_FLG)
+                   write(tu,'(a)') '    f  out*dt/dx:   MC           DM           MSY          MSE          PV       |  MOD   R          RT         YI         TI       |  Ydonor     Tdonor     Yc         Tc       |  YF         HF         CY          CE         AF         RHO'
+--- trace_mod_before.f90	2026-12-26 20:59:37
++++ mirror/src/amrmpsolvers/trace_mod.f90	2026-12-26 20:59:37
+@@ -76,9 +76,13 @@
+       integer, intent(in) :: i,j,k
+       integer :: n
+       do n=1,nflag
+-         if (all(flag(1:3,n).eq.[i,j,k])) return
++         if (all(flag(1:3,n).eq.[i,j,k])) then; flag(4,n)=tstep; return; end if
+       end do
+-      if (nflag.ge.mxf) return
++      ! Reuse the slots of expired cells
++      do n=1,nflag
++         if (tstep-flag(4,n).gt.keep) then; flag(:,n)=[i,j,k,tstep]; return; end if
++      end do
++      if (nflag.ge.mxf) then; write(tu,'(a,4i6)') 'TRACE FULL ',tstep,i,j,k; return; end if
+       nflag=nflag+1; flag(:,nflag)=[i,j,k,tstep]
+    end subroutine tr_flag
+    !> After stage 6: new-cell log, small-gas log, cold cells, and the stages of the flagged cells

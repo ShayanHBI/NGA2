@@ -1,0 +1,21 @@
+--- /private/tmp/claude-501/s/204226005702/scratchpad/new/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 15:49:54
++++ /private/tmp/claude-501/s/204226005702/scratchpad/dbgs/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 16:13:43
+@@ -165,6 +165,7 @@
+             if (kl.gt.0.0_WP) pRT(i,j,k,1)=lr_rate(Sigma,dl,dg,kl,kg,inv_ell)
+             ! Conductances of the plane (eqs. tr_resolved or tr_modeled, cr_dif_mod); distances floored as in face_H
+             if (present(rates)) pRA(i,j,k,:)=[kl/max(dl,1.0e-12_WP*dx),kg/max(deff,1.0e-12_WP*dx),rhoD/max(lr_deff(dg,inv_ellv),1.0e-12_WP*dx),Sigma]
++            if (present(rates).and.i*i+j*j+k*k.gt.42.and.lvl.eq.fs%amr%maxlvl) pRA(i,j,k,4)=1.0e3_WP*Sigma
+             h=pRT(i,j,k,1)/Sigma
+             if (present(diag)) pDG(i,j,k,:)=[Sigma,dl,dg,inv_ell,deff,Us,a,real(nfit,WP),merge(1.0_WP,0.0_WP,fallback),h]
+          end do; end do; end do
+@@ -711,7 +712,10 @@
+          call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
+          if (ierc.ne.0) return
+          fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2); fin%AUC=pRA(i,j,k,4)*UC
++         if (i.eq.10.and.j.eq.2.and.k.eq.2) write(*,'(a,3i4,a,5es13.5,a,4es11.3,a,es11.3)') 'DBG',i,j,k,' VF,Q',VFc,qc(1:4),' RA',pRA(i,j,k,:),' UC',UC
++         if (i.eq.10.and.j.eq.2.and.k.eq.2) write(*,'(a,11es11.3)') '   in ',fin%rBl*dt,fin%rBg*dt,fin%rBv*dt,fin%TBl,fin%TBg,fin%YvB,fin%Hrec,pWk(i,j,k,5:6),pWk(i,j,k,1:2)
+          call rlx%coupled_face_step_C(VF=VFc,Q=qc,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
++         if (i.eq.10.and.j.eq.2.and.k.eq.2) write(*,'(a,2i4,9es12.4)') '   out',ierc,fout%outcome,fout%w,fout%T,fout%Yv,fout%dm,fout%dmBv,VFc,qc(1)
+          if (ierc.ne.0) return
+          Tlm=fout%T(1); Tgm=fout%T(2); dUT=fout%dUT
+          pTp(i,j,k,3:4)=fout%w

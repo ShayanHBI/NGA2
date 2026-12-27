@@ -20,6 +20,8 @@ module relax_igmix_max_ent_finite_class
    !> Inputs of the coupled face step with C on, per unit cell volume and fixed over the step (vapor_faces.tex, sec_vf_C)
    type :: face_C_input
       real(WP) :: AUl=0.0_WP,AUg=0.0_WP,AUC=0.0_WP   !< A*Upsilon_l, A*Upsilon_g, A*Upsilon_C of the plane
+      logical  :: plane=.false.                      !< True: plane solved at the end state from AUl,AUg,A,kap, AUC unused
+      real(WP) :: A=0.0_WP,kap=0.0_WP                !< Interface area per volume, rho_g*D_v/d_v per unit area
       real(WP) :: rBl=0.0_WP,rBg=0.0_WP,rBv=0.0_WP   !< Face rates of the liquid heat, the gas heat and the vapor
       real(WP) :: TBl=0.0_WP,TBg=0.0_WP,YvB=0.0_WP   !< Neighbour values T_l^B, T_g^B, Y_v^B
       real(WP) :: hB=0.0_WP                          !< Energy h^B received per unit mass of vapor through the faces
@@ -40,7 +42,7 @@ module relax_igmix_max_ent_finite_class
    end type face_C_output
 
    !> Kinds of vfc_resid, residual of a trial without state, and size beyond which vfc_brent only bisects
-   integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6
+   integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6,RES_PLANE=7
    real(WP), parameter :: big=1.0e300_WP,Fbis=1.0e100_WP
    real(WP), parameter :: Pi=acos(-1.0_WP)
 
@@ -52,7 +54,7 @@ module relax_igmix_max_ent_finite_class
       real(WP) :: f,lam,invrC,Ah
       logical  :: chem
       real(WP) :: pj,dt,tleft,Y0,lb
-      ! Plane model of get_UpsilonC, per unit area
+      ! Plane model of get_UpsilonC and get_plane per unit area; with in%plane, AUl and AUg are per volume
       real(WP) :: AUl,AUg,kap,sig,Yv
    end type vfc_ctx
 
@@ -61,6 +63,7 @@ module relax_igmix_max_ent_finite_class
       logical  :: ok=.false.
       real(WP) :: dm=0.0_WP,dB=0.0_WP,Yv=0.0_WP,mv=0.0_WP,ma=0.0_WP
       real(WP) :: Tl=0.0_WP,Tg=0.0_WP,dTlg=0.0_WP,pg=0.0_WP,dV=0.0_WP,hl=0.0_WP
+      real(WP) :: Ql=0.0_WP   !< Heat from the liquid to the plane per unit time, in%plane only
    end type vfc_trial
 
    type, extends(relax_igmix_max_ent_inst) :: relax_igmix_max_ent_finite
@@ -70,6 +73,9 @@ module relax_igmix_max_ent_finite_class
       !> p_I: inherited default pI_end, p* for the instantaneous mechanical stage (NR_stage_pI_end); the finite mechanical step
       !> holds the impedance p_I of its start state, between the pressures (tex: Choice of p_I)
       real(WP) :: accom=1.0_WP        !< Accommodation coefficient of the kinetic law at the plane (eq. cr_kin)
+      logical  :: nucleate_inst=.false. !< With R_C=tauC=0 under PTgrelax, near-pure cells are still tried for instantaneous nucleation
+      integer  :: n_nuc=0               !< Cells seeded by nucleate_inst, accumulated until the caller resets it
+      logical  :: plane_nonlinear=.false.   !< Caller's switch: rates of the face step from get_plane instead of get_UpsilonC
    contains
       procedure :: apply
       procedure :: p_relax
@@ -87,6 +93,8 @@ module relax_igmix_max_ent_finite_class
       procedure :: coupled_face_step_C
       procedure :: face_rec_cap_C
       procedure :: get_UpsilonC
+      procedure :: get_plane
+      procedure :: get_plane_A0
    end type relax_igmix_max_ent_finite
 
    !> expm1 of the C library (Fortran has no intrinsic)
@@ -110,6 +118,30 @@ contains
       real(WP),                          intent(in)    :: Pjump
       integer,  optional,                intent(out)   :: ierr
       logical :: nuc0
+      ! Instantaneous nucleation of a near-pure cell ahead of the mechanical call, kept only if a seed survived
+      nucleate_first: block
+         use relax_igmix_sg_class, only: PTgrelax
+         real(WP), parameter :: VF_nuc=0.01_WP
+         real(WP), dimension(size(Q)) :: Qn
+         real(WP) :: VFn,rM,rT,rC,tT,tC
+         logical :: dn,rnp
+         integer :: ier
+         if (.not.(this%nucleate_inst.and.this%model.eq.PTgrelax.and.this%R_C.le.0.0_WP.and.this%tauC.le.0.0_WP)) exit nucleate_first
+         if (VF.ge.VF_nuc.and.VF.le.1.0_WP-VF_nuc) exit nucleate_first
+         dn=this%do_nucleate; rnp=this%relax_near_pure
+         rM=this%R_M; rT=this%R_T; rC=this%R_C; tT=this%tau_T; tC=this%tauC
+         this%do_nucleate=.true.; this%relax_near_pure=.false.
+         this%R_M=huge(1.0_WP); this%R_T=huge(1.0_WP); this%R_C=huge(1.0_WP); this%tau_T=-1.0_WP; this%tauC=-1.0_WP
+         VFn=VF; Qn=Q
+         call max_ent_apply(this,dt,VFn,Qn,Pjump,ier)
+         this%do_nucleate=dn; this%relax_near_pure=rnp
+         this%R_M=rM; this%R_T=rT; this%R_C=rC; this%tau_T=tT; this%tauC=tC
+         if (this%nucleated.and.ier.eq.RELAX_OK) then
+            VF=VFn; Q=Qn; this%n_nuc=this%n_nuc+1
+            if (present(ierr)) ierr=ier
+            return
+         end if
+      end block nucleate_first
       ! No nucleation at zero chemical rate: the seed is itself a phase change
       nuc0=this%do_nucleate
       if (this%R_C.le.0.0_WP.and.this%tauC.le.0.0_WP) this%do_nucleate=.false.
@@ -499,7 +531,7 @@ contains
 
    !> Largest sum of vapor conductances a cell may receive with C on (eqs. vfc_FCI0, vfc_reccap), at most HFrec, on a copy of the state;
    !> AUl,AUg,rBv its own rates before the caps of its receivers. Zero in the range of complete condensation (eq. vfc_condlim as a sharp test)
-   subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim)
+   subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim,FCplane)
       implicit none
       class(relax_igmix_max_ent_finite), intent(inout) :: this
       real(WP),                          intent(in)    :: VF
@@ -508,6 +540,7 @@ contains
       real(WP),                          intent(out)   :: Hrec
       integer,                           intent(out)   :: ierr
       logical, optional,                 intent(in)    :: no_condlim
+      real(WP), optional,                intent(in)    :: FCplane   !< A_I at zero flux of get_plane
       type(phasic_state) :: st
       real(WP), dimension(size(Q)) :: Qc
       real(WP) :: VFc,Y0,FCI0,wl
@@ -521,7 +554,9 @@ contains
       if (.not.skip.and.st%Vg.le.(st%pl-Pjump)/(st%ml/st%Vl*st%cl**2)) return
       ! Eq. vfc_FCI0; without conductances of the plane the cell does not condense
       FCI0=0.0_WP
-      if (AUl+AUg.gt.0.0_WP) then
+      if (present(FCplane)) then
+         FCI0=FCplane
+      else if (AUl+AUg.gt.0.0_WP) then
          wl=AUl/(AUl+AUg)
          FCI0=st%F(3)+wl*(st%sv-st%sl)*st%F(2)
       end if
@@ -582,6 +617,223 @@ contains
       if (present(TI)) TI=c%st%Tg+(FCI-c%st%F(3))/c%sig
    end subroutine get_UpsilonC
 
+   !> Kinetic factor 2*eps/(2-eps)/sqrt(2*pi*R_v)
+   pure real(WP) function plane_K(this,c) result(K)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in) :: this
+      type(vfc_ctx),                     intent(in) :: c
+      K=2.0_WP*this%accom/(2.0_WP-this%accom)/sqrt(2.0_WP*Pi*this%gas%R(this%indV))
+   end function plane_K
+
+   !> z/(e^z-1)
+   real(WP) function plane_bern(z) result(b)
+      implicit none
+      real(WP), intent(in) :: z
+      if (abs(z).le.1.0e-10_WP) then
+         b=1.0_WP-0.5_WP*z
+      else if (z.gt.700.0_WP) then
+         b=0.0_WP
+      else if (z.lt.-700.0_WP) then
+         b=-z
+      else
+         b=z/expm1(z)
+      end if
+   end function plane_bern
+
+   !> Gas heat conductance with Stefan flow b=Ug*z/(e^z-1) at the flux m, and den=Ul+b+m*cp_v
+   subroutine plane_cond(this,c,m,b,den)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in)  :: this
+      type(vfc_ctx),                     intent(in)  :: c
+      real(WP),                          intent(in)  :: m
+      real(WP),                          intent(out) :: b,den
+      real(WP) :: cpv
+      cpv=this%gas%cp(this%indV)
+      if (c%AUg.gt.0.0_WP) then
+         b=c%AUg*plane_bern(m*cpv/c%AUg)
+         den=c%AUl+c%AUg*plane_bern(-m*cpv/c%AUg)
+      else
+         b=max(-m*cpv,0.0_WP)
+         den=c%AUl+max(m*cpv,0.0_WP)
+      end if
+   end subroutine plane_cond
+
+   !> Force A_I of the plane at the temperature T
+   pure real(WP) function plane_A(this,c,T) result(AI)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in) :: this
+      type(vfc_ctx),                     intent(in) :: c
+      real(WP),                          intent(in) :: T
+      associate (st=>c%st,g=>this%gas,i=>this%indV)
+         AI=T*(g%cp(i)*log(T)-g%R(i)*log(max(st%xv*st%pg,tiny(1.0_WP)))+g%qp(i)-st%sl)-(g%cp(i)*T+g%q(i)-c%e-(st%pg+c%pj)*c%v)
+      end associate
+   end function plane_A
+
+   !> Temperature (zero if not positive) and force of the plane at the flux m, from its heat balance
+   subroutine plane_state(this,c,m,TI,AI)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in)  :: this
+      type(vfc_ctx),                     intent(in)  :: c
+      real(WP),                          intent(in)  :: m
+      real(WP),                          intent(out) :: TI,AI
+      real(WP) :: b,den
+      call plane_cond(this,c,m,b,den)
+      TI=0.0_WP; AI=0.0_WP
+      if (den.le.0.0_WP) return
+      TI=(c%AUl*c%st%Tl+b*c%st%Tg-m*(this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v))/den
+      if (TI.le.0.0_WP) then
+         TI=0.0_WP
+         return
+      end if
+      AI=plane_A(this,c,TI)
+   end subroutine plane_state
+
+   !> Plane coefficients of the face step at the flux m per volume: al=AUl*b/den, alp=AUl*(b+m*cp_v)/den, Lam=AUl*(cp_v*Tg+q_v-h0)/den
+   subroutine plane_coefs(this,c,m,al,alp,Lam,b,den)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in)  :: this
+      type(vfc_ctx),                     intent(in)  :: c
+      real(WP),                          intent(in)  :: m
+      real(WP),                          intent(out) :: al,alp,Lam,b,den
+      real(WP) :: cpv
+      al=0.0_WP; alp=0.0_WP; Lam=0.0_WP; b=0.0_WP; den=0.0_WP
+      ! Without chemical rate the two phases conduct in series
+      if (.not.c%chem) then
+         if (c%AUl+c%AUg.gt.0.0_WP) al=c%AUl*c%AUg/(c%AUl+c%AUg)
+         alp=al
+         return
+      end if
+      call plane_cond(this,c,m,b,den)
+      if (.not.den.gt.0.0_WP) return
+      cpv=this%gas%cp(this%indV)
+      al=c%AUl*b/den
+      alp=c%AUl*(b+m*cpv)/den
+      Lam=c%AUl*(cpv*c%st%Tg+this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v)/den
+   end subroutine plane_coefs
+
+   !> Kinetic law at the plane temperature of the end state t of a trial at the flux m per volume, in J/kg, negative if m is too small
+   real(WP) function plane_G(this,c,m,b,den,t,Ya) result(G)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in) :: this
+      type(vfc_ctx),                     intent(in) :: c
+      real(WP),                          intent(in) :: m,b,den,Ya
+      type(vfc_trial),                   intent(in) :: t
+      real(WP) :: TI,xI,YI,z,arg
+      associate (gs=>this%gas,i=>this%indV)
+         TI=(c%AUl*t%Tl+b*t%Tg-m*(gs%q(i)-c%e-(c%st%pg+c%pj)*c%v))/den
+         if (.not.TI.gt.0.0_WP) then
+            G=sign(big,m)
+            return
+         end if
+         ! x_v at Y_I, 1-Y_I=(1-Y_v)*exp(-m/(A*kap))
+         xI=1.0_WP
+         if (c%kap.gt.0.0_WP.and.Ya.gt.0.0_WP) then
+            z=min(-m/(c%in%A*c%kap),500.0_WP)
+            YI=t%Yv-Ya*expm1(z)
+            xI=0.0_WP
+            if (YI.gt.0.0_WP) xI=vfc_xv(this,YI,Ya*exp(z))
+         end if
+         arg=xI*t%pg+m*sqrt(TI)/(c%in%A*plane_K(this,c))
+         if (.not.arg.gt.0.0_WP) then
+            G=-big
+            return
+         end if
+         G=gs%R(i)*TI*log(arg)-(TI*(gs%cp(i)*log(TI)+gs%qp(i)-c%st%sl)-(gs%cp(i)*TI+gs%q(i)-c%e-(t%pg+c%pj)*c%v))
+      end associate
+   end function plane_G
+
+   !> Nonlinear interface plane per unit area at the start state (drivers/hot_plane): flux mdot, temperature TI, liquid heat Ql,
+   !> AI0 the force of the plane at zero flux
+   subroutine get_plane(this,VF,Q,Pjump,Ul,Ug,kap,ierr,mdot,TI,Ql,AI0)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(inout) :: this
+      real(WP),                          intent(in)    :: VF
+      real(WP), dimension(:),            intent(in)    :: Q
+      real(WP),                          intent(in)    :: Pjump,Ul,Ug,kap
+      integer,                           intent(out)   :: ierr
+      real(WP),                          intent(out)   :: mdot,TI,Ql
+      real(WP), optional,                intent(out)   :: AI0
+      real(WP), dimension(size(Q)) :: Qc
+      type(vfc_ctx) :: c
+      real(WP) :: VFc,Y0,T0,A0,m,AI,b,den
+      mdot=0.0_WP; TI=0.0_WP; Ql=0.0_WP
+      if (present(AI0)) AI0=0.0_WP
+      VFc=VF; Qc=Q
+      call face_C_start(this,VFc,Qc,Pjump,c%st,Y0,ierr)
+      if (ierr.ne.RELAX_OK) return
+      if (Ul+Ug.le.0.0_WP) return
+      c%Yv=c%st%mv/(c%st%mv+c%st%ma)
+      c%AUl=Ul; c%AUg=Ug; c%kap=kap; c%pj=Pjump
+      c%v=c%st%Vl/c%st%ml
+      c%e=c%st%El/c%st%ml
+      T0=(Ul*c%st%Tl+Ug*c%st%Tg)/(Ul+Ug)
+      A0=plane_A(this,c,T0)
+      if (present(AI0)) AI0=A0
+      ! No mass flux with air and no diffusion, or without vapor pressure: series heat conductance only
+      if (c%st%xv*c%st%pg.le.0.0_WP.or.(kap.le.0.0_WP.and.c%Yv.lt.1.0_WP)) then
+         TI=T0
+         Ql=Ul*(c%st%Tl-T0)
+         return
+      end if
+      flux: block
+         real(WP) :: s,a,fa,d,fd,r0
+         logical :: ok
+         integer :: it
+         m=0.0_WP
+         r0=vfc_resid(this,RES_PLANE,c,0.0_WP)
+         if (r0.ne.0.0_WP) then
+            ! Expand from m=0 against the sign of the residual, then bracketed iteration
+            s=-sign(1.0_WP,r0)
+            a=0.0_WP; fa=r0
+            d=s*1.0e-12_WP
+            do it=1,200
+               fd=vfc_resid(this,RES_PLANE,c,d)
+               if (fd*s.ge.0.0_WP) exit
+               a=d; fa=fd
+               d=4.0_WP*d
+            end do
+            ok=fd*s.ge.0.0_WP
+            if (ok) call vfc_brent(this,RES_PLANE,c,a,d,fa,fd,m,ok)
+            if (.not.ok) then
+               ierr=RELAX_FAILED
+               return
+            end if
+         end if
+      end block flux
+      call plane_state(this,c,m,TI,AI)
+      if (TI.le.0.0_WP) then
+         ierr=RELAX_FAILED
+         return
+      end if
+      mdot=m
+      call plane_cond(this,c,m,b,den)
+      ! T_l-T_I from its own numerator
+      Ql=Ul*(b*(c%st%Tl-c%st%Tg)+m*(this%gas%cp(this%indV)*c%st%Tl+this%gas%q(this%indV)-c%e-(c%st%pg+Pjump)*c%v))/den
+   end subroutine get_plane
+
+   !> Force A_I of the plane at zero mass flux, the FCplane of face_rec_cap_C (get_plane without its flux solve)
+   subroutine get_plane_A0(this,VF,Q,Pjump,Ul,Ug,ierr,AI0)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(inout) :: this
+      real(WP),                          intent(in)    :: VF
+      real(WP), dimension(:),            intent(in)    :: Q
+      real(WP),                          intent(in)    :: Pjump,Ul,Ug
+      integer,                           intent(out)   :: ierr
+      real(WP),                          intent(out)   :: AI0
+      real(WP), dimension(size(Q)) :: Qc
+      type(vfc_ctx) :: c
+      real(WP) :: VFc,Y0
+      AI0=0.0_WP
+      VFc=VF; Qc=Q
+      call face_C_start(this,VFc,Qc,Pjump,c%st,Y0,ierr)
+      if (ierr.ne.RELAX_OK) return
+      if (Ul+Ug.le.0.0_WP) return
+      c%pj=Pjump
+      c%v=c%st%Vl/c%st%ml
+      c%e=c%st%El/c%st%ml
+      AI0=plane_A(this,c,(Ul*c%st%Tl+Ug*c%st%Tg)/(Ul+Ug))
+   end subroutine get_plane_A0
+
    !> Start of the step with C on: a negative transported vapor is zero, a dry gas is seeded along d_C, M is restored; Y0 is the start Y_v before the seed
    subroutine face_C_start(this,VF,Q,Pjump,st,Y0,ierr)
       implicit none
@@ -623,7 +875,7 @@ contains
       type(vfc_ctx) :: c
       type(vfc_trial) :: t
       real(WP) :: G0,F,root
-      logical :: ok
+      logical :: ok,gate
       outcome=FACE_C_FAIL
       dtp=h
       held=.false.
@@ -637,7 +889,9 @@ contains
          if (.not.t%ok) return
       else if (G0.lt.0.0_WP) then
          ! Evaporates at its start: complete evaporation if eq. vfc_evaproot still evaporates at dt'=h
-         if (in%rBl+c%Ah.gt.0.0_WP.or.c%f.le.0.0_WP) then
+         gate=in%rBl+c%Ah.gt.0.0_WP.or.c%f.le.0.0_WP
+         if (in%plane) gate=in%rBl+in%AUg.gt.0.0_WP.or.in%AUl.le.0.0_WP
+         if (gate) then
             call vfc_evap_state(this,c,h,F,t)
             if (t%ok.and.F.le.0.0_WP) then
                call vfc_complete_evap(this,VF,Q,c,F,dt,out,outcome,dtp)
@@ -703,19 +957,24 @@ contains
       end if
       if (.not.t%ok) return
       update: block
-         real(WP) :: dUBl,dUBg,hg
+         real(WP) :: dUBl,dUBg,hg,Qex
          real(WP), dimension(size(Q)) :: Qn
          real(WP) :: VFn
          integer :: iV,ier
          iV=this%iVQ()
          dUBl=h*in%rBl*(in%TBl-t%Tl)
          dUBg=h*in%rBg*(in%TBg-t%Tg)
-         ! dt*h_g=dU_Bg+Q_l with Q_l=dU_Bl-dt*h_l
-         hg=dUBg+(dUBl-t%hl)
+         ! dt*h_g=dU_Bg+Q_l, Q_l from the exchange itself: dU_Bl-dt*h_l carries the round-off of the liquid heat
+         if (in%plane) then
+            Qex=h*t%Ql
+         else
+            Qex=h*c%Ah*t%dTlg+c%lam*t%dm
+         end if
+         hg=dUBg+Qex
          ! Eq. vfc_update
          Qn=Q
          VFn=VF+(t%dV-c%v*t%dm)
-         Qn(3)=Q(3)-st%pl*t%dV+t%hl-c%e*t%dm
+         Qn(3)=Q(3)-st%pl*t%dV+(dUBl-Qex)-c%e*t%dm
          Qn(4)=Q(4)+(st%pl-Pjump)*t%dV+hg+(c%e+Pjump*c%v)*t%dm+in%hB*t%dB
          Qn(1)=Q(1)-t%dm
          Qn(2)=Q(2)+t%dm
@@ -755,6 +1014,12 @@ contains
             c%f=wl*sig
             c%lam=st%Tl*c%f
             c%invrC=1.0_WP/in%AUC+st%Tl*sig**2/(in%AUl+in%AUg)
+         end if
+         ! Plane at the end state: only the conductances are fixed over the step
+         if (in%plane) then
+            c%AUl=in%AUl; c%AUg=in%AUg; c%kap=in%kap
+            c%chem=in%AUl+in%AUg.gt.0.0_WP.and.(in%kap.gt.0.0_WP.or.st%ma.le.0.0_WP)
+            c%Ah=0.0_WP; c%f=0.0_WP; c%lam=0.0_WP; c%invrC=0.0_WP
          end if
       end associate
    end subroutine vfc_coefs
@@ -805,6 +1070,10 @@ contains
       real(WP) :: bl,bg,a,Ya,ml,Cvl,Cv,Rm,W,A1,A2,det,epsB
       real(WP) :: r1,r2,s1,s2,t01,t02,t03,t11,t12,t13,H0,H1
       real(WP) :: aP,P0,dVm,Vm,Pm,Tm,B,Dq,yy,FC
+      if (c%in%plane) then
+         call vfc_end_plane(this,c,mg,dm,dt,G,t)
+         return
+      end if
       associate (st=>c%st,in=>c%in)
          t%dm=dm
          ml=st%ml-dm
@@ -915,6 +1184,10 @@ contains
       real(WP),                          intent(out) :: F
       type(vfc_trial),                   intent(out) :: t
       real(WP) :: mg,Ya,Cv,Rm,Dl,w,k,epsB,FC
+      if (c%in%plane) then
+         call vfc_evap_plane(this,c,dt,F,t)
+         return
+      end if
       associate (st=>c%st,in=>c%in)
          mg=c%mg+st%ml
          t%dm=st%ml
@@ -953,6 +1226,173 @@ contains
          end if
       end associate
    end subroutine vfc_evap_state
+
+   !> vfc_end_state with the plane at the end state: heat system with al,alp,Lam of the flux dm/dt, G = the kinetic law at T_I
+   subroutine vfc_end_plane(this,c,mg,dm,dt,G,t)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in)  :: this
+      type(vfc_ctx),                     intent(in)  :: c
+      real(WP),                          intent(in)  :: mg,dm,dt
+      real(WP),                          intent(out) :: G
+      type(vfc_trial),                   intent(out) :: t
+      real(WP) :: bl,bg,Ya,ml,Cvl,Cv,Rm,W,A1,A2,det,epsB,m,al,alp,Lam,b,den,a,ap,xl
+      real(WP) :: r1,r2,s1,s2,t01,t02,t03,t11,t12,t13,H0,H1,Kv,P0,dVm,Vm,Pm,Tm,Bv,Dq,yy
+      associate (st=>c%st,in=>c%in)
+         t%dm=dm
+         ml=st%ml-dm
+         if (ml.le.0.0_WP) then
+            G=big
+            return
+         end if
+         bl=dt*in%rBl
+         bg=dt*in%rBg
+         call vfc_comp(c,mg,dt,t%Yv,Ya)
+         if (.not.c%chem) t%Yv=max(t%Yv,0.0_WP)
+         if (c%chem.and.t%Yv.le.0.0_WP) then
+            G=-big
+            return
+         end if
+         t%mv=t%Yv*mg
+         t%ma=Ya*mg
+         t%dB=st%ma-t%ma
+         m=dm/dt
+         call plane_coefs(this,c,m,al,alp,Lam,b,den)
+         if (c%chem.and..not.den.gt.0.0_WP) then
+            G=sign(big,dm)
+            return
+         end if
+         a=dt*al
+         ap=dt*alp
+         temperatures: block
+            Cv=t%mv*this%gas%cv(this%indV)+t%ma*this%gas%cv(this%indA)
+            Rm=t%mv*this%gas%R(this%indV)+t%ma*this%gas%R(this%indA)
+            W=st%Vg+c%v*dm
+            Cvl=ml*c%cvl
+            epsB=in%hB-c%ev+c%ea
+            ! [A1+ap,-a;-ap,A2+a]*[x_l;x_g]=[r1+s1*dV;r2+s2*dV], x_k=T_k'-T_g0
+            A1=Cvl+bl
+            A2=Cv+bg
+            det=A1*A2+a*A1+ap*A2
+            r1=Cvl*(st%Tl-st%Tg)+bl*(in%TBl-st%Tg)-Lam*dm
+            r2=bg*(in%TBg-st%Tg)+(Lam+c%e+c%pj*c%v-c%ev)*dm+epsB*t%dB
+            s1=-c%Gl*st%Tl*c%cvl/c%v
+            s2=st%pl-c%pj
+            if (det.le.0.0_WP) then
+               G=big
+               if (r2+s2*W.gt.0.0_WP) G=-big
+               return
+            end if
+            t01=((A2+a)*r1+a*r2)/det
+            t02=(ap*r1+(A1+ap)*r2)/det
+            t11=((A2+a)*s1+a*s2)/det
+            t12=(ap*s1+(A1+ap)*s2)/det
+            ! x_l-x_g from its own numerator, ap-a=dt*AUl*m*cp_v/den
+            t03=((A2-(ap-a))*r1-(A1+(ap-a))*r2)/det
+            t13=((A2-(ap-a))*s1-(A1+(ap-a))*s2)/det
+         end block temperatures
+         ! Volume and pressure as in vfc_end_state
+         volume: block
+            H0=Cvl*(t01-(st%Tl-st%Tg))
+            H1=Cvl*t11-s1
+            Kv=(c%Ks-c%Gl*H1)/(ml*c%v)
+            P0=st%pl-c%pj+c%Gl*H0/(ml*c%v)
+            if (P0.ge.Kv*W) then
+               dVm=W
+               Vm=0.0_WP
+               Pm=P0-Kv*W
+            else
+               dVm=P0/Kv
+               Vm=W-dVm
+               Pm=0.0_WP
+            end if
+            Tm=st%Tg+t02+t12*dVm
+            if (Tm.le.0.0_WP) then
+               G=big
+               return
+            end if
+            Bv=Kv*Vm+Pm+Rm*t12
+            Dq=sqrt(Bv*Bv+4.0_WP*Kv*Rm*Tm)
+            if (Bv.gt.0.0_WP) then
+               yy=2.0_WP*Rm*Tm/(Bv+Dq)
+            else
+               yy=(Dq-Bv)/(2.0_WP*Kv)
+            end if
+            t%dV=dVm-yy
+            t%pg=Pm+Kv*yy
+            xl=t01+t11*t%dV
+            t%Tl=st%Tg+xl
+            t%Tg=st%Tg+t02+t12*t%dV
+            t%dTlg=t03+t13*t%dV
+            t%hl=H0+H1*t%dV
+         end block volume
+         if (t%Tg.le.0.0_WP) then
+            G=big
+            return
+         end if
+         if (t%pg.le.0.0_WP) then
+            G=-big
+            return
+         end if
+         t%ok=.true.
+         G=0.0_WP
+         t%Ql=al*t%dTlg
+         if (.not.c%chem) return
+         ! Q_l=al*(x_l-x_g)+(alp-al)*x_l+Lam*m
+         t%Ql=t%Ql+c%AUl*m*(this%gas%cp(this%indV)*t%Tl+this%gas%q(this%indV)-c%e-(st%pg+c%pj)*c%v)/den
+         G=plane_G(this,c,m,b,den,t,Ya)
+      end associate
+   end subroutine vfc_end_plane
+
+   !> vfc_evap_state with the plane at the end state: limit m_l'->0 at the flux ml/dt
+   subroutine vfc_evap_plane(this,c,dt,F,t)
+      implicit none
+      class(relax_igmix_max_ent_finite), intent(in)  :: this
+      type(vfc_ctx),                     intent(in)  :: c
+      real(WP),                          intent(in)  :: dt
+      real(WP),                          intent(out) :: F
+      type(vfc_trial),                   intent(out) :: t
+      real(WP) :: mg,Ya,Cv,Rm,Dl,w,k,epsB,m,al,alp,Lam,b,den,xl,xg
+      associate (st=>c%st,in=>c%in)
+         mg=c%mg+st%ml
+         t%dm=st%ml
+         call vfc_comp(c,mg,dt,t%Yv,Ya)
+         t%mv=t%Yv*mg
+         t%ma=Ya*mg
+         t%dB=st%ma-t%ma
+         Cv=t%mv*this%gas%cv(this%indV)+t%ma*this%gas%cv(this%indA)
+         Rm=t%mv*this%gas%R(this%indV)+t%ma*this%gas%R(this%indA)
+         epsB=in%hB-c%ev+c%ea
+         m=st%ml/dt
+         call plane_coefs(this,c,m,al,alp,Lam,b,den)
+         if (c%chem.and..not.den.gt.0.0_WP) then
+            F=big
+            return
+         end if
+         ! Without liquid heat capacity; Dl=0 only with AUl=0 and rBl=0, then Q_l=0 and x_l=x_g
+         Dl=in%rBl+alp
+         w=0.0_WP
+         k=0.0_WP
+         if (Dl.gt.0.0_WP) then
+            w=in%rBl/Dl
+            k=in%rBl*al/Dl
+         end if
+         xg=(dt*in%rBg*(in%TBg-st%Tg)+epsB*t%dB+(c%e+c%pj*c%v-c%ev)*st%ml+dt*w*(alp*(in%TBl-st%Tg)+Lam*m))/(Cv+dt*(in%rBg+k))
+         xl=xg
+         if (Dl.gt.0.0_WP) xl=(in%rBl*(in%TBl-st%Tg)+al*xg-Lam*m)/Dl
+         t%Tg=st%Tg+xg
+         if (t%Tg.le.0.0_WP) then
+            F=big
+            return
+         end if
+         t%pg=Rm*t%Tg/(st%Vl+st%Vg)
+         t%Tl=st%Tg+xl
+         t%dTlg=xl-xg
+         t%Ql=alp*xl-al*xg+Lam*m
+         t%ok=.true.
+         F=0.0_WP
+         if (c%chem) F=plane_G(this,c,m,b,den,t,Ya)
+      end associate
+   end subroutine vfc_evap_plane
 
    !> Residuals of the bracketed iterations of the step with C on
    real(WP) function vfc_resid(this,kind,c,x) result(r)
@@ -995,6 +1435,30 @@ contains
             end if
             r=x-2.0_WP*this%accom/(2.0_WP-this%accom)*(pe-xI*st%pg)/sqrt(2.0_WP*Pi*Rv*st%Tg)
          end associate
+      case (RES_PLANE)
+         ! Kinetic law at T_I minus the flux x, TI and A_I from the plane at x
+         plane: block
+            real(WP) :: TI,AI,dxm
+            call plane_state(this,c,x,TI,AI)
+            ! Without a positive T_I the sign of x says on which side the root is
+            if (TI.le.0.0_WP) then
+               r=sign(big,x)
+            else
+               associate (st=>c%st,Rv=>this%gas%R(this%indV),Ra=>this%gas%R(this%indA))
+                  ! x_v-x_v(Y_I) from Y_I-Y_v
+                  dxm=0.0_WP
+                  if (c%Yv.lt.1.0_WP) then
+                     YI=-(1.0_WP-c%Yv)*expm1(min(-x/c%kap,500.0_WP))
+                     if (c%Yv+YI.gt.0.0_WP) then
+                        dxm=-Rv*Ra*YI/((c%Yv*Rv+(1.0_WP-c%Yv)*Ra)*((c%Yv+YI)*Rv+(1.0_WP-c%Yv-YI)*Ra))
+                     else
+                        dxm=st%xv
+                     end if
+                  end if
+                  r=x-plane_K(this,c)/sqrt(TI)*(st%xv*st%pg*expm1(max(min(AI/(Rv*TI),300.0_WP),-600.0_WP))+st%pg*dxm)
+               end associate
+            end if
+         end block plane
       case default
          r=0.0_WP
       end select
@@ -1243,7 +1707,11 @@ contains
       out%dm=out%dm+t%dm
       out%dmBv=out%dmBv+t%dB
       ! Heat given by the liquid to the plane, r_T*F_T+r_TC*F_C over the step
-      out%dUT=out%dUT+h*c%Ah*t%dTlg+c%lam*t%dm
+      if (c%in%plane) then
+         out%dUT=out%dUT+h*t%Ql
+      else
+         out%dUT=out%dUT+h*c%Ah*t%dTlg+c%lam*t%dm
+      end if
    end subroutine vfc_accumulate
 
    !> Rest of the step of a pure liquid at fixed volume and mass (eq. vfc_condT)

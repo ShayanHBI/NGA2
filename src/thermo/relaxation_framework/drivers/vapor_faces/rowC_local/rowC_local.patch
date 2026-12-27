@@ -1,0 +1,30 @@
+--- a/src/thermo/relax_igmix_max_ent_finite_class.f90
++++ b/src/thermo/relax_igmix_max_ent_finite_class.f90
+@@ -237,15 +237,26 @@
+    end subroutine finite_relax
+ 
+    !> Coefficients at a state (coupled.tex): D=[d_M,d_T,d_C] of get_dir with d_C=[-v_l,-e_l,-1] (eq. state_I), p_I of get_dir,
+-   !> and the stiffness K=-J^ (eq. J_cols)
++   !> and the stiffness K=-J^ (eq. J_cols). Row C is that of the force T_g*F^_C/T_g(x~) along the directions fixed at the start (vapor_faces.tex)
+    subroutine coupled_coefs(this,st,Pjump,D,K)
+       implicit none
+       class(relax_igmix_max_ent_finite), intent(in)  :: this
+       type(phasic_state),                intent(in)  :: st
+       real(WP),                          intent(in)  :: Pjump
+       real(WP), dimension(3,3),          intent(out) :: D,K
++      real(WP), dimension(3) :: dvl,dsl,dTg
++      real(WP) :: vl,el
+       D=this%get_dir(st,Pjump)
+       K=-this%get_jac(st,D,Pjump)
++      ! No derivatives of v_l and s_l: the directions stay at their start values
++      vl=st%Vl/st%ml; el=st%El/st%ml
++      dvl=[1.0_WP,0.0_WP,-vl]/st%ml
++      dsl=[st%pl,1.0_WP,-(el+st%pl*vl)]/(st%ml*st%Tl)
++      K(3,:)=K(3,:)+matmul(st%F(2)*dsl-st%F(1)*dvl,D)
++      ! T_g of the force F^_C/T_g
++      dTg=-st%Zg(2,:)
++      dTg(1)=dTg(1)-Pjump*st%Zg(2,2)
++      K(3,:)=K(3,:)+st%F(3)/st%Tg*matmul(dTg,D)
+    end subroutine coupled_coefs
+ 
+    !> Coefficients of the coupled face step at the state (VF,Q) (coupled_faces.tex): K^B (eq. cf_KB), S^B (eq. cf_SB), the 2x2 block

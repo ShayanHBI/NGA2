@@ -1,0 +1,107 @@
+# AMR grid (3D: ny = nz = nx, cube side Domain length*D)
+Dimension     : 3
+Domain        : octant
+Domain length : 6.4
+Base nx       : 16
+Max level     : 2
+
+# Regridding parameters
+Regrid nsteps         : 10
+Tag vorticity value   : 0.05
+Tag temperature value : 0.006
+
+# Geometry
+Wall BC : slip
+
+# Sponge zone (distances in D from the drop centre, rate in c_inf/D)
+Sponge radius : 4.5
+Sponge length : 1.9
+Sponge rate   : 1.0
+
+# Relaxation
+Relaxation type                           : pT
+VF relaxation band                        : 0.45
+Cavitation pressure threshold coefficient : 1
+Condensation temperature tolerance        : 100
+Mechanical relaxation rate                : huge
+
+# Local heat rate and heat step
+Film model                    : off
+Heat rate : modeled
+Heat step : coupled
+Conduction into mixed cells   : false
+Interface distance conduction : false
+
+# EOS parameters
+# Air ideal gas (carrier)
+GammaA : 1.4
+Air cv : 717.50
+# Vapor water (amrcomp_impact Ms 5.12 values in SI: rho2=7.3065 kg/m3, U=1429.2 m/s, T2=1439.8 K)
+GammaV   : 1.3115622
+Vapor cv : 1482.33
+Vapor q  : 3.26560e6
+Vapor qp : 4045.78
+# Liquid water: NASG of amrcomp_impact in SI (same scales)
+GammaL          : 1.4592522
+# Re 0: pinf lowered, covolume reset to keep rho_l(1 atm, T_l) = 1009.475 kg/m3 and cp, cv; c_l 1539 -> 854 m/s
+Liquid pinf     : 4.5e8
+Liquid covolume : 1.06170e-4
+Liquid cv       : 2956.92
+Liquid q        : 0.0
+Liquid qp       : 8812.79
+
+# Drop and free stream (U = Mach*c_g = 52.351 m/s, sigma = rho_g U^2 D/We)
+Drop diameter        : 1.0e-3
+Mach number          : 0.15
+# Re 0: no flow for sigma to resist; We 2 (sigma/4) so the capillary dt does not bind
+Weber number         : 2.0
+Gas temperature      : 303.15
+Drop temperature     : 293.15
+Gas pressure         : 101325.0
+Isothermal companion : false
+
+# Initial flow
+Initial flow            : potential
+Initial layer thickness : 1.000e-05
+
+# Viscous parameters (constant properties: Sutherland exponent 1, temperature 0)
+Reynolds number        : 0
+Property Reynolds number : 10
+Prandtl number         : 0.7
+Viscosity ratio        : 55.0
+Diffusivity ratio      : 24.0
+Sutherland exponent    : 1.0
+Sutherland temperature : 0.0
+Edge viscosity         : harmonic
+
+# Momentum transport in the interface band
+CTU alpha : 0.5
+
+# Time integration
+# D^2/alpha_g = 1.3371e-04 s; Max time 2.7e-4 s = t* 2.02; Max dt from probe: CFLa 0.43 (binds), CFLv 0.21, CFLst 0.21
+Max dt        : 5.0e-8
+Max CFL       : 0.5
+Max time      : 2.7e-4
+Subiterations : 3
+
+# Output
+Output period     : 1.0e-5
+Checkpoint period : 5.0e-5
+
+# Restart
+Restart from : 1.00000E-04
+
+# Heat-transfer diagnostics
+Diagnostic period     : 1.0e-6
+Interfacial cell dump : false
+
+Mass step : true
+Accommodation coefficient : 1.0
+Coupled sub-steps : 1
+Schmidt number : 0.6
+Gas supply : off
+Profile conduction : false
+Face layer : cell
+Layer profile : leveque
+Outer flow fit : laminar
+Max steps : 200

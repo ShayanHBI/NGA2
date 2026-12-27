@@ -1,0 +1,223 @@
+results_t1.txt: stability of the frozen 4x4 system M=dt*S_Xi*L_Xi, variants V0,V1,V3,V13,V4,V5 (task T1, 2026-12-22)
+Build: make -f ~/Desktop/relaxation_framework/drivers/vapor_faces/vfc_stab/Makefile all   (BUILD=/private/tmp/claude-501/s/465422229972/scratchpad/vfc_t1, gfortran -O2, -framework Accelerate)
+Run:   vfc_stab.exe E|N|D|K 50000   (foreground, ~4 s per set), RNG seed 20261221, RNG call order identical to vfc_eval make_draw (all variants evaluated per draw in one loop)
+Variants: V0 as is; V1 K(3,4)=0 and K(3,2)=K(3,2)-FT/(ml*Tl) before the Schur step; V3 V0 with r_Bv=0; V13 V1 with r_Bv=0; V4 V0 with r_C=r_TC=r_CT=0;
+          V5 liquid rebuilt at T_l=T_g (p_l, V_l kept; rho_l, e_l from p_l,T_g), then kan/Schur/rates as V0.
+Rates: from the same mu/ratio/kappa/switch draws, r=mu/(dt*|S_kk|) etc. recomputed with the S^B of the variant (identical to V0 for V1: the diagonal entries used do not involve row C; recomputed for V5).
+Tests: (a) sign of det S_Xi, real(16) LU with partial pivoting on the double S_Xi. (b) Routh-Hurwitz, zero tolerance, real(16) polynomial det(sI+M)=s^4+c3 s^3+c2 s^2+c1 s+c0:
+       unstable if any c_k<=0 or c3c2-c1<=0 or c1(c3c2-c1)-c3^2 c0<=0. c_k=E_{4-k}(M), E_k = sum of principal k-minors of S L evaluated by Cauchy-Binet in real(16); c0=det S*det L (closed form of det L).
+       Zero roots divided out: nz = nullity of L_Xi from its rates (r_Bv=0 -> 1; C off or plane off -> 1 plus 0/1/2 from the T-plane 2x2 block; r_C>0 and r_Bl=r_Bg=0 -> 1); c_k=0 exactly for k<nz
+       and RH is applied to the reduced polynomial s^{4-nz}+c3 s^{3-nz}+...+c_nz (degree 0: stable). zdev column = max |discarded raw E_k|/sum|terms| (0 = discarded values were exactly zero).
+       (c) dgeevx('B') on M rounded to double: unstable if min Re(lam)<-1e-12 max|lam|; complex if any |Im|>1e-12|lam|.
+Columns: n used; a,b,c = unstable counts; ab,ac,bc,abc overlaps; b!a = b and not a; a!b; c!b; b!c; cplx = draws with complex eigenvalues (c); nz>0 = draws with c0==0 exactly (zero root divided out).
+Scope: no draw was out of scope (T_l,T_g in 280-450 K; skipped(scope)=0, skipped(get_state)=0 in all sets, V5 skipped 0).
+Old-run sanity (set E, V0): this run (b)=2117 of 50000 (old Hurwitz with tolerance: 1347). Same count with the unrounded real(16) Schur S (line "V0 (b) with the unrounded...").
+Row-C relation check (V1): max |K32-(K35-K34)|/max|K(3,:)| over all draws of all sets = 1.6E-18 (limit 1e-12).
+
+=================== set E ===================
+SET E: V0 draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; V5 skipped (get_state/scope)=0 ; time      3.8 s
+row-C relation max |K32-(K35-K34)|/max|K3:| (V0 as is, V1, V5):   1.20E-18  1.19E-18  1.41E-18 ; V5 max |T_l-T_g| (K) =   7.96E-13
+variant      n       a       b       c      ab      ac      bc     abc    b!a     a!b     c!b     b!c   cplx   nz>0   | %a    %b    %c | zdev
+V0      50000       0    2117    1781       0       0    1781       0    2117       0       0     336    1496   18223 |  0.00  4.23  3.56 | 0.00E+00
+V1      50000       0    2094    1759       0       0    1759       0    2094       0       0     335    1367   18223 |  0.00  4.19  3.52 | 0.00E+00
+V3      50000       0     849     825       0       0     825       0     849       0       0      24     709   50000 |  0.00  1.70  1.65 | 0.00E+00
+V13     50000       0     814     791       0       0     791       0     814       0       0      23     602   50000 |  0.00  1.63  1.58 | 0.00E+00
+V4      50000       0       0       0       0       0       0       0       0       0       0       0       0   50000 |  0.00  0.00  0.00 | 0.00E+00
+V5      50000       0    1806    1485       0       0    1484       0    1806       0       1     322    1333   18223 |  0.00  3.61  2.97 | 0.00E+00
+V0 (b) with the unrounded real(16) Schur S (old vfc_eval data): 2117 of 50000
+Unstable fraction by (b), V0 and V1, set E (n, unstable V0, %, unstable V1, %)
+|T_l-T_g| [K] bin
+  0-5         2960     115    3.89     115    3.89
+  5-20        8127     292    3.59     292    3.59
+  20-50      14112     554    3.93     546    3.87
+  50-100     16423     728    4.43     719    4.38
+  >100        8378     428    5.11     422    5.04
+log10 VF decade
+  dec  -5    5097     159    3.12     150    2.94
+  dec  -4    4942     193    3.91     181    3.66
+  dec  -3    5078     236    4.65     230    4.53
+  dec  -2    5106     269    5.27     271    5.31
+  dec  -1   29777    1260    4.23    1262    4.24
+log10(1-VF) decade
+  dec  -5    5057      61    1.21      61    1.21
+  dec  -4    5052     107    2.12     107    2.12
+  dec  -3    4940     183    3.70     183    3.70
+  dec  -2    5273     280    5.31     281    5.33
+  dec  -1   29678    1486    5.01    1462    4.93
+log10 Y_v decade
+  dec  -4   12427     156    1.26     156    1.26
+  dec  -3   12549     277    2.21     278    2.22
+  dec  -2   12707     439    3.45     444    3.49
+  dec  -1   12317    1245   10.11    1216    9.87
+log10 Cvl/Cvg decade
+  dec  -4    1294      27    2.09      27    2.09
+  dec  -3    4479     149    3.33     141    3.15
+  dec  -2    4950     195    3.94     188    3.80
+  dec  -1    5027     234    4.65     227    4.52
+  dec   0    4814     267    5.55     264    5.48
+  dec   1    5042     317    6.29     318    6.31
+  dec   2    4955     321    6.48     322    6.50
+  dec   3    5022     247    4.92     247    4.92
+  dec   4    5049     190    3.76     190    3.76
+  dec   5    5008     109    2.18     109    2.18
+  dec   6    3853      53    1.38      53    1.38
+  dec   7     494       7    1.42       7    1.42
+  dec   8      13       1    7.69       1    7.69
+(bins: log10 VF dec -1 = VF in [0.1,1); log10(1-VF) dec -1 = 1-VF in [0.1,1); Y_v dec -1 = [0.1,0.95])
+First 5 draws of set E unstable in V0 by (b)
+DUMP 1
+ VF=  7.887340456349532E-01 p_l=  3.246284122909056E+06 T_l=  4.442313053318631E+02 T_g=  3.125970715221672E+02 Y_v=  4.070495529570138E-03
+ m_l=  5.608850577748798E+02 m_g=  1.338985358405555E+01 F_C= -1.464360736649818E+06
+ r_T=  4.352895120194855E-01 r_C=  3.829809613486203E-10 r_TC=  2.721260314597776E-04 r_CT=  6.125773402135309E-07
+ r_Bl=  6.408908591282513E+10 r_Bg=  0.000000000000000E+00 r_Bv=  1.311955204038619E+06 dt=  1.000000000000000E+00
+ S_Xi V0 (rows/cols Bl,Bg,C,Bv):
+   4.474588692472669E-07   1.390071907160666E-07  -6.141277161035834E-02   1.418189651032322E-01
+   9.781670093219578E-08   4.537402008433503E-05  -8.378197609700966E+01   3.647414068492785E+00
+  -2.083291103942994E-04  -5.546450751161201E-02   2.740644228220767E+06   2.636501142901606E+06
+   0.000000000000000E+00   0.000000000000000E+00   7.437941708760497E-02   7.468341559692529E-02
+ S_Xi V1:
+   4.474588692472669E-07   1.390071907160666E-07  -6.141277161035834E-02   1.418189651032322E-01
+   9.781670093219578E-08   4.537402008433503E-05  -8.378197609700966E+01   3.647414068492785E+00
+   3.199772255583252E-04  -5.546450751161201E-02   2.740644228220767E+06   2.636501142901606E+06
+   0.000000000000000E+00   0.000000000000000E+00   7.437941708760497E-02   7.468341559692529E-02
+ eig(M) V0 (re, im):
+   2.86772E+04   0.00000E+00     9.79813E+04   0.00000E+00    -6.95899E-10   0.00000E+00    -4.89967E-06   0.00000E+00
+ eig(M) V1 (re, im):
+   2.86772E+04   0.00000E+00     9.79813E+04   0.00000E+00    -4.85269E-06   0.00000E+00    -6.95584E-10   0.00000E+00
+DUMP 2
+ VF=  1.057735203212062E-03 p_l=  3.512883739050288E+06 T_l=  4.226695993754859E+02 T_g=  2.851358092735998E+02 Y_v=  3.702483022312318E-01
+ m_l=  7.939169037462847E-01 m_g=  4.507186004551573E+01 F_C= -2.072195181166707E+06
+ r_T=  2.068448312698436E+06 r_C=  1.129473381353503E-01 r_TC= -9.932742778625094E+03 r_CT= -2.350001701873328E+01
+ r_Bl=  2.975025165512503E+09 r_Bg=  2.060831455211572E+05 r_Bv=  1.256951304846713E+13 dt=  1.000000000000000E+00
+ S_Xi V0 (rows/cols Bl,Bg,C,Bv):
+   3.133871233290831E-04   6.628619958879974E-08  -8.294869789655024E-02   3.422914706129561E-02
+   4.471712465564179E-08   1.623830317781262E-05  -3.062670493209250E+01   1.460909778835102E+00
+  -4.097292098506758E-01   1.059926029983444E-02  -1.245728690418924E+04   8.718254776854610E+03
+   0.000000000000000E+00   0.000000000000000E+00   1.397217015523243E-02   2.218679235758524E-02
+ S_Xi V1:
+   3.133871233290831E-04   6.628619958879974E-08  -8.294869789655024E-02   3.422914706129561E-02
+   4.471712465564179E-08   1.623830317781262E-05  -3.062670493209250E+01   1.460909778835102E+00
+   1.287276055566726E-04   1.059926029983444E-02  -1.245728690418924E+04   8.718254776854610E+03
+   0.000000000000000E+00   0.000000000000000E+00   1.397217015523243E-02   2.218679235758524E-02
+ eig(M) V0 (re, im):
+   2.78877E+11   0.00000E+00     9.28932E+05   0.00000E+00    -1.37471E+03   0.00000E+00    -7.44893E-01   0.00000E+00
+ eig(M) V1 (re, im):
+   2.78877E+11   0.00000E+00     9.32980E+05   0.00000E+00    -7.44931E-01   0.00000E+00    -1.35244E+03   0.00000E+00
+DUMP 3
+ VF=  3.215371722629725E-03 p_l=  3.775086216322229E+06 T_l=  4.480860177611937E+02 T_g=  4.255430850576254E+02 Y_v=  4.720900141474071E-01
+ m_l=  2.286006562583128E+00 m_g=  2.912285071162494E+01 F_C= -2.098076788692904E+06
+ r_T=  2.590670876004441E+15 r_C=  1.697498140086742E+10 r_TC=  1.397832933305555E+14 r_CT=  3.119563829038126E+11
+ r_Bl=  3.869608480094224E+02 r_Bg=  5.364534161557622E+11 r_Bv=  1.675800972028915E-02 dt=  1.000000000000000E+00
+ S_Xi V0 (rows/cols Bl,Bg,C,Bv):
+   1.088384370725640E-04   8.219039002739782E-08  -9.038427198154431E-02   5.523349716349239E-02
+   7.805544191961041E-08   2.650190249321300E-05  -5.075179003535037E+01   3.420421931707628E+00
+  -2.182441366297744E-02   1.140010638689029E-02  -8.107915911026093E+03   1.556236354884012E+04
+   0.000000000000000E+00   0.000000000000000E+00   1.812700243805005E-02   3.433729788000565E-02
+ S_Xi V1:
+   1.088384370725640E-04   8.219039002739782E-08  -9.038427198154431E-02   5.523349716349239E-02
+   7.805544191961041E-08   2.650190249321300E-05  -5.075179003535037E+01   3.420421931707628E+00
+   1.831288510151397E-04   1.140010638689029E-02  -8.107915911026093E+03   1.556236354884012E+04
+   0.000000000000000E+00   0.000000000000000E+00   1.812700243805005E-02   3.433729788000565E-02
+ eig(M) V0 (re, im):
+  -1.48440E+14   0.00000E+00    -1.52223E+09   0.00000E+00     3.48342E+07   0.00000E+00     2.63626E-04   0.00000E+00
+ eig(M) V1 (re, im):
+  -1.51519E+14   0.00000E+00     1.30761E+09   0.00000E+00    -3.96883E+07   0.00000E+00     2.63518E-04   0.00000E+00
+DUMP 4
+ VF=  7.623913211499109E-01 p_l=  2.567516988432876E+06 T_l=  3.910673745898895E+02 T_g=  3.188011647362310E+02 Y_v=  2.049247786310748E-01
+ m_l=  6.091740870558040E+02 m_g=  8.539702231514772E+00 F_C= -2.000956267587737E+06
+ r_T=  4.145152734161932E+11 r_C=  3.123040798264731E+03 r_TC=  7.115159453260375E+08 r_CT=  1.819420364770139E+06
+ r_Bl=  1.933874844391688E+03 r_Bg=  6.455914293947330E+11 r_Bv=  2.984417469725000E+12 dt=  1.000000000000000E+00
+ S_Xi V0 (rows/cols Bl,Bg,C,Bv):
+   4.111117863120649E-07   1.727084232055944E-07  -1.882988361945146E-01   1.242032642111021E-01
+   1.407932495914347E-07   7.774749681116537E-05  -1.600830608526766E+02   6.023995731232501E+00
+   9.884064027041864E-05  -1.415841696454305E-02   1.078107372113738E+05   7.987712602110901E+04
+   0.000000000000000E+00   0.000000000000000E+00   9.310338930024903E-02   1.171001017236429E-01
+ S_Xi V1:
+   4.111117863120649E-07   1.727084232055944E-07  -1.882988361945146E-01   1.242032642111021E-01
+   1.407932495914347E-07   7.774749681116537E-05  -1.600830608526766E+02   6.023995731232501E+00
+   4.021894330838944E-04  -1.415841696454305E-02   1.078107372113738E+05   7.987712602110901E+04
+   0.000000000000000E+00   0.000000000000000E+00   9.310338930024903E-02   1.171001017236429E-01
+ eig(M) V0 (re, im):
+   3.49682E+11   0.00000E+00    -4.43469E+07   1.63409E+07    -4.43469E+07  -1.63409E+07     1.99308E-01   0.00000E+00
+ eig(M) V1 (re, im):
+   3.49682E+11   0.00000E+00    -4.44548E+07   1.57041E+07    -4.44548E+07  -1.57041E+07     1.99457E-01   0.00000E+00
+DUMP 5
+ VF=  9.884337326528008E-01 p_l=  6.783024427106361E+05 T_l=  4.054579471604342E+02 T_g=  4.476085417561421E+02 Y_v=  5.788081794142036E-01
+ m_l=  7.385033803855102E+02 m_g=  5.166768113213432E-02 F_C= -1.757732793956866E+06
+ r_T=  1.245822296640606E+01 r_C=  2.034008735074165E-08 r_TC=  1.013572692083140E-02 r_CT=  2.499821989386444E-05
+ r_Bl=  6.573727156224423E+02 r_Bg=  1.574550427917595E+00 r_Bv=  8.789768495378410E-02 dt=  1.000000000000000E+00
+ S_Xi V0 (rows/cols Bl,Bg,C,Bv):
+   3.462669518638630E-07   3.663580834154299E-06  -4.959445512131508E+00   2.246500708446277E+00
+   4.044439346339141E-06   1.401452052559975E-02  -3.083466199318079E+04   8.737591205972237E+02
+   3.791333652129017E-03  -1.385335420415356E+01   3.474227938259714E+07   4.335739516344633E+06
+   0.000000000000000E+00   0.000000000000000E+00   8.151939691441646E+00   1.935445868845191E+01
+ S_Xi V1:
+   3.462669518638630E-07   3.663580834154299E-06  -4.959445512131508E+00   2.246500708446277E+00
+   4.044439346339141E-06   1.401452052559975E-02  -3.083466199318079E+04   8.737591205972237E+02
+   3.650565178804265E-03  -1.385335420415356E+01   3.474227938259714E+07   4.335739516344633E+06
+   0.000000000000000E+00   0.000000000000000E+00   8.151939691441646E+00   1.935445868845191E+01
+ eig(M) V0 (re, im):
+   1.74558E+00   0.00000E+00    -2.61341E-02   1.48842E-02    -2.61341E-02  -1.48842E-02     2.22023E-04   0.00000E+00
+ eig(M) V1 (re, im):
+   1.74558E+00   0.00000E+00    -2.61335E-02   1.48863E-02    -2.61335E-02  -1.48863E-02     2.22117E-04   0.00000E+00
+
+=================== set N ===================
+SET N: V0 draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; V5 skipped (get_state/scope)=0 ; time      3.8 s
+row-C relation max |K32-(K35-K34)|/max|K3:| (V0 as is, V1, V5):   1.56E-18  1.57E-18  1.25E-18 ; V5 max |T_l-T_g| (K) =   7.96E-13
+variant      n       a       b       c      ab      ac      bc     abc    b!a     a!b     c!b     b!c   cplx   nz>0   | %a    %b    %c | zdev
+V0      50000       0    1401    1106       0       0    1103       0    1401       0       3     298    1177   18223 |  0.00  2.80  2.21 | 0.00E+00
+V1      50000       0    1344    1050       0       0    1048       0    1344       0       2     296     893   18223 |  0.00  2.69  2.10 | 0.00E+00
+V3      50000       0     527     505       0       0     505       0     527       0       0      22     532   50000 |  0.00  1.05  1.01 | 0.00E+00
+V13     50000       0     469     449       0       0     449       0     469       0       0      20     326   50000 |  0.00  0.94  0.90 | 0.00E+00
+V4      50000       0       0       0       0       0       0       0       0       0       0       0       0   50000 |  0.00  0.00  0.00 | 0.00E+00
+V5      50000       0    1074     794       0       0     794       0    1074       0       0     280     902   18223 |  0.00  2.15  1.59 | 0.00E+00
+V0 (b) with the unrounded real(16) Schur S (old vfc_eval data): 1401 of 50000
+
+=================== set D ===================
+SET D: V0 draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; V5 skipped (get_state/scope)=0 ; time      3.7 s
+row-C relation max |K32-(K35-K34)|/max|K3:| (V0 as is, V1, V5):   7.87E-20  7.93E-20  4.00E-20 ; V5 max |T_l-T_g| (K) =   2.84E-13
+variant      n       a       b       c      ab      ac      bc     abc    b!a     a!b     c!b     b!c   cplx   nz>0   | %a    %b    %c | zdev
+V0      50000       0     880     612       0       0     611       0     880       0       1     269    1340   18243 |  0.00  1.76  1.22 | 0.00E+00
+V1      50000       0     876     610       0       0     608       0     876       0       2     268    1266   18243 |  0.00  1.75  1.22 | 0.00E+00
+V3      50000       0       0       0       0       0       0       0       0       0       0       0      42   50000 |  0.00  0.00  0.00 | 0.00E+00
+V13     50000       0       0       0       0       0       0       0       0       0       0       0      25   50000 |  0.00  0.00  0.00 | 0.00E+00
+V4      50000       0       0       0       0       0       0       0       0       0       0       0       0   50000 |  0.00  0.00  0.00 | 0.00E+00
+V5      50000       0     832     576       0       0     575       0     832       0       1     257    1250   18243 |  0.00  1.66  1.15 | 0.00E+00
+V0 (b) with the unrounded real(16) Schur S (old vfc_eval data): 880 of 50000
+
+=================== set K ===================
+SET K: V0 draws used=50000 skipped(scope)=0 skipped(get_state)=0 ; V5 skipped (get_state/scope)=0 ; time      3.8 s
+row-C relation max |K32-(K35-K34)|/max|K3:| (V0 as is, V1, V5):   1.20E-18  1.19E-18  1.41E-18 ; V5 max |T_l-T_g| (K) =   7.96E-13
+variant      n       a       b       c      ab      ac      bc     abc    b!a     a!b     c!b     b!c   cplx   nz>0   | %a    %b    %c | zdev
+V0      50000       0    2079    1380       0       0    1380       0    2079       0       0     699    1868   18223 |  0.00  4.16  2.76 | 0.00E+00
+V1      50000       0    2071    1380       0       0    1380       0    2071       0       0     691    1703   18223 |  0.00  4.14  2.76 | 0.00E+00
+V3      50000       0     842     729       0       0     729       0     842       0       0     113    1028   50000 |  0.00  1.68  1.46 | 0.00E+00
+V13     50000       0     809     702       0       0     702       0     809       0       0     107     866   50000 |  0.00  1.62  1.40 | 0.00E+00
+V4      50000       0       0       0       0       0       0       0       0       0       0       0       0   50000 |  0.00  0.00  0.00 | 0.00E+00
+V5      50000       0    1751    1140       0       0    1140       0    1751       0       0     611    1623   18223 |  0.00  3.50  2.28 | 0.00E+00
+V0 (b) with the unrounded real(16) Schur S (old vfc_eval data): 2079 of 50000
+
+=================== T1b (2026-12-22) ===================
+Source: vfc_stab.f90 (extended; the T1 variants/RNG stream are unchanged, V0..V5 rows reproduce the tables above exactly). 50000 draws per set, ~6.7 s per set, 0 out-of-scope, 0 V5 skips.
+Ops act on the 6x6 K (order M,T,C,Bl,Bg,Bv) after the V1 change, before the Schur on M, for all b=1..6:
+  FC = st%glg - st%gv of the class at the state (class_FC), Tg=st%Tg, pg=st%pg, Yv, dmu as in kan, a_D=dmu/(1-Yv), Dh=hv-ha (kan's hkk at pg,Tg), hB=hBB of the draw.
+  Op3: K(3,b) <- K(3,b)+(FC/Tg)*K(5,b).
+  OpV: K(6,b) <- K(6,b)+((Rv-Ra)*Tg/pg*dpg(b)+(hB-Dh)/Tg*K(5,b))/a_D.
+  dpg(b): central difference of gas p(rho,e,y) along the gas part (dVg,dUg,dmv,dma) of direction b, step h=1e-6*min_i(|x_i|/|d_i|) over the changing components (x=(Vg,Ug,mv,ma)):
+    M (-1,pI-pj,0,0); T (0,1,0,0); C (vl,el+pj*vl,1,0); Bl none; Bg (0,1,0,0); Bv (0,hB,1,-1). (These gas parts were derived from kan's K(5,b), K(6,b); the dpg check vs K(1,b) tests them.)
+Variants: V6=V1+Op3 ; V6z=V6+Z(r_Bv=0) ; V7=V6+OpV (state, rates of V0) ; V56z = V5 state + V1 + Op3 + Z ; V57 = V5 state + V1 + Op3 + OpV (rates of V5).
+Counts (n=50000 each; a,b,c = unstable counts of the tests, cplx = complex-eigenvalue draws by (c)); all other columns (ab,ac,bc,b!a,nz>0, ...) were zero except nz>0 = 18223 (18243 in D) for V6,V7,V57 and 50000 for V6z,V56z; V6z and V56z have r_Bv=0:
+  set E: V6 a0 b0 c0 cplx110 | V6z 0 0 0 1 | V7 0 0 0 94 | V56z 0 0 0 0 | V57 0 0 0 82
+  set N: V6 0 0 0 145 | V6z 0 0 0 1 | V7 0 0 0 109 | V56z 0 0 0 0 | V57 0 0 0 91
+  set D: V6 a0 b3 c3 cplx162 | V6z 0 0 0 1 | V7 a0 b5 c4 cplx130 | V56z 0 0 0 0 | V57 0 0 0 113
+  set K: V6 0 0 0 285 | V6z 0 0 0 0 | V7 0 0 0 232 | V56z 0 0 0 1 | V57 0 0 0 250
+  (V6z, V56z, V57 and the V56z/V57 offender dumps: no offending draw in any set, so no dump and no asymmetry check was triggered.)
+Set E (b)% bins for V6 and V7: 0 unstable in every bin of |Tl-Tg| (n 2960, 8127, 14112, 16423, 8378) and of log10 Y_v decade -4..-1 (n 12427, 12549, 12707, 12317).
+Op sizes, max over draws: max_b|dK3b|/max_b|K3b| (K after V1): E,N,K 2.06E+01 (V0 state), 2.17E+01 (V5 state); D 1.19E-01, 1.21E-01.
+                          max_b|dK6b|/max_b|K6b|: E,N,K 2.21E+01 (both states); D 7.62E-02.
+dpg check, max |dpg(b)-K(1,b)|/|K(1,b)| over draws, b=C,Bg,Bv (V0 state | V5 state), step 1e-6:
+  E: 1.00E-03 2.90E-10 1.53E-06 | 1.37E-03 2.90E-10 1.53E-06
+  N: 1.31E-02 2.77E-10 1.68E-06 | 1.65E-03 2.77E-10 1.68E-06
+  D: 4.86E-03 2.86E-10 1.53E-06 | 7.35E-02 2.86E-10 1.53E-06
+  K: 1.00E-03 2.90E-10 1.53E-06 | 1.37E-03 2.90E-10 1.53E-06
+  With step 1e-4 (one-off rebuild, not kept): E: 3.0E-05 3.5E-12 1.6E-08 | 9.0E-05 ; D: 2.1E-05 2.8E-12 1.6E-08 | 1.9E-03 (the C-column error falls with the step: finite-difference noise at small m_v; hypothesis).

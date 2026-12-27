@@ -1,0 +1,6 @@
+=== NOTES round 3
+1. heat_rate_tools.f90: lr_fit now uses surface coordinates (osculating sphere/circle of kappa_c, planar frame for kappa_c=0) and no limiter; Us=|U_s| fitted, a=max(0,trLambda); signature unchanged. Earlier rounds are kept verbatim in results_s2_rounds12.txt; heat_rate_tools_var.f90 keeps the icoord/ilim variants.
+2. Stencil +-4 in all clean driver runs (face array enlarged to 3000). Earlier rounds used +-3.
+3. 3D acceptance: R=5 e_U = 0.0950 vs limit 0.09 (5.6 % over); all other limits met, no fallback.
+4. test_fit_diag.f90 now only checks lr_fit == lr_fit_var(1,2) (identical, difference 0). C2 lives in test_fit_sphere.f90 (surface-coordinate brute force, acos for the angle).
+5. Mutation discriminators: sphere (e > max(acceptance,1.5*clean) at some R, 3D), fallback count, C1 > 1e-8 (3D or 2D), driver B 3D max|div|/D > 10*clean, C2 mismatch > 0. Not caught by the sphere test alone: M5a (sphere e_U/e_a within the thresholds), M7a (+-3, sphere errors equal to clean); they are caught by C1 (M5a) and C2 (M7a). M5b, M5c are caught only by sphere e_a and driver B (C1 shares lr_un). M1: partial fallbacks (3D R=8 all cells).

@@ -1,0 +1,1027 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/interface_heat_rate.f90	2026-12-22 19:23:41
++++ src/amrmpsolvers/interface_heat_rate.f90	2026-12-25 14:35:59
+@@ -17,7 +17,7 @@
+ 
+    !> Thermal rate R_T of the finest level and optional diagnostics [Sigma,d_l,d_g,1/ell,d_eff,U_s,a,nfit,fallback,h]
+    !> optional rates: conductances of the plane [Upsilon_l,Upsilon_g,rho_g*D_v/d_v] per unit area and Sigma, for the mass step of apply_heat_step
+-   subroutine get_heat_rate(fs,R_T,model,mu_g,diag,rates)
++   subroutine get_heat_rate(fs,R_T,model,mu_g,diag,rates,mu_field)
+       use amrmpcomp_class, only: amrmpcomp,VFlo
+       use amrdata_class,       only: amrdata
+       use heat_rate_tools,     only: lr_fit,lr_rate,lr_deff,lr_inv_ell,lr_L
+@@ -30,6 +30,9 @@
+       integer, intent(in) :: model
+       real(WP), intent(in) :: mu_g
+       type(amrdata), intent(inout), optional :: diag,rates
++      type(amrdata), intent(inout), optional :: mu_field !< Gas viscosity per cell, used in place of mu_g
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pMU
++      real(WP) :: mu_c
+       integer :: lvl,i,j,k,d,kf,jf,if_,ns,nfit,dim,nsg
+       integer, dimension(3) :: dlo,dhi,ic,lo,hi,flo,fhi,fc,fm
+       logical, dimension(3) :: per,act
+@@ -85,6 +88,7 @@
+          pRHOG=>fs%RHOG%mf(lvl)%dataptr(mfi); pPG=>fs%PG%mf(lvl)%dataptr(mfi); pTG=>fs%TG%mf(lvl)%dataptr(mfi); pQ=>fs%Q%mf(lvl)%dataptr(mfi)
+          pRT=>R_T%mf(lvl)%dataptr(mfi)
+          if (present(diag)) pDG=>diag%mf(lvl)%dataptr(mfi)
++         if (present(mu_field)) pMU=>mu_field%mf(lvl)%dataptr(mfi)
+          if (present(rates)) then; pRA=>rates%mf(lvl)%dataptr(mfi); pRhoD=>fs%rhoDG%mf(lvl)%dataptr(mfi); end if
+          pVFg=>VFg%dataptr(mfi); pU=>Ug%dataptr(mfi); pV=>Vg%dataptr(mfi); pW=>Wg%dataptr(mfi)
+          bx=mfi%tilebox()
+@@ -151,12 +155,13 @@
+                   y(nsg)=max(0.0_WP,1.0_WP-sum(y(1:nsg-1)))
+                   T0=pTG(i,j,k,1); eps=1.0e-6_WP
+                   cpg=(fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP+eps),y=y)-fs%gas%get_h_from_p_T(p=pPG(i,j,k,1),T=T0*(1.0_WP-eps),y=y))/(2.0_WP*eps*T0)
+-                  nu_g=mu_g/pRHOG(i,j,k,1)
+-                  Pr=mu_g*cpg/kg
++                  mu_c=mu_g; if (present(mu_field)) mu_c=pMU(i,j,k,1)
++                  nu_g=mu_c/pRHOG(i,j,k,1)
++                  Pr=mu_c*cpg/kg
+                   L=lr_L(kappa,dx,dim)
+                   inv_ell=lr_inv_ell(a,Us,nu_g,Pr,L,dim)
+                   ! Vapor layer of the same flow with Sc in place of Pr (eq. cr_ellv)
+-                  if (rhoD.gt.0.0_WP) inv_ellv=lr_inv_ell(a,Us,nu_g,mu_g/rhoD,L,dim)
++                  if (rhoD.gt.0.0_WP) inv_ellv=lr_inv_ell(a,Us,nu_g,mu_c/rhoD,L,dim)
+                else
+                   fallback=.true.; Us=0.0_WP; a=0.0_WP
+                end if
+@@ -250,7 +255,7 @@
+       type(face_C_output) :: fout
+       integer, dimension(6) :: rolev
+       real(WP), dimension(6) :: Hv,mst
+-      real(WP) :: sHv,sHvY,sHvh,Srv,UC,M0,mv0
++      real(WP) :: sHv,sHvY,sHvh,Srv,UC,M0,mv0,AI0
+       real(WP), dimension(:), allocatable :: hk
+       integer, dimension(3) :: dlo,dhi,ic,cn
+       integer, dimension(3,6) :: nbc
+@@ -438,7 +443,13 @@
+                      if (rolev(m).eq.2) Srv=Srv+Hv(m)
+                   end do
+                   if (Srv.gt.0.0_WP) then
+-                     call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc)
++                     if (rlx%plane_nonlinear) then
++                        ! Nonlinear plane: the force at zero flux is that of the plane solve
++                        call rlx%get_plane_A0(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),ierr=ierc,AI0=AI0)
++                        if (ierc.eq.0) call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc,FCplane=AI0)
++                     else
++                        call rlx%face_rec_cap_C(VF=VFc,Q=qc,Pjump=Pj,AUl=pRA(i,j,k,4)*pRA(i,j,k,1),AUg=pRA(i,j,k,4)*pRA(i,j,k,2),rBv=sHv/dt,dt=dt,HFrec=Srv,Hrec=UC,ierr=ierc)
++                     end if
+                      if (ierc.eq.0) pWk(i,j,k,14)=UC/Srv
+                   end if
+                end if
+@@ -781,9 +792,15 @@
+             fin%Yrec=pPr(i,j,k,3)
+          end if
+          pTp(i,j,k,5:7)=0.0_WP
+-         call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
+-         if (ierc.ne.0) return
+-         fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2); fin%AUC=pRA(i,j,k,4)*UC
++         if (rlx%plane_nonlinear) then
++            ! Nonlinear plane at the end state: interface area and vapor conductance of the plane, no rate matrix
++            fin%plane=.true.; fin%A=pRA(i,j,k,4); fin%kap=pRA(i,j,k,3)
++         else
++            call rlx%get_UpsilonC(VF=VFc,Q=qc,Pjump=Pj,Ul=pRA(i,j,k,1),Ug=pRA(i,j,k,2),kap=pRA(i,j,k,3),UC=UC,ierr=ierc)
++            if (ierc.ne.0) return
++            fin%AUC=pRA(i,j,k,4)*UC
++         end if
++         fin%AUl=pRA(i,j,k,4)*pRA(i,j,k,1); fin%AUg=pRA(i,j,k,4)*pRA(i,j,k,2)
+          call rlx%coupled_face_step_C(VF=VFc,Q=qc,Pjump=Pj,in=fin,dt=dt,out=fout,ierr=ierc)
+          if (ierc.ne.0) return
+          if (closed) then
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-22 19:23:41
++++ src/thermo/relax_igmix_max_ent_finite_class.f90	2026-12-25 14:35:59
+@@ -20,6 +20,8 @@
+    !> Inputs of the coupled face step with C on, per unit cell volume and fixed over the step (vapor_faces.tex, sec_vf_C)
+    type :: face_C_input
+       real(WP) :: AUl=0.0_WP,AUg=0.0_WP,AUC=0.0_WP   !< A*Upsilon_l, A*Upsilon_g, A*Upsilon_C of the plane
++      logical  :: plane=.false.                      !< True: plane solved at the end state from AUl,AUg,A,kap, AUC unused
++      real(WP) :: A=0.0_WP,kap=0.0_WP                !< Interface area per volume, rho_g*D_v/d_v per unit area
+       real(WP) :: rBl=0.0_WP,rBg=0.0_WP,rBv=0.0_WP   !< Face rates of the liquid heat, the gas heat and the vapor
+       real(WP) :: TBl=0.0_WP,TBg=0.0_WP,YvB=0.0_WP   !< Neighbour values T_l^B, T_g^B, Y_v^B
+       real(WP) :: hB=0.0_WP                          !< Energy h^B received per unit mass of vapor through the faces
+@@ -40,7 +42,7 @@
+    end type face_C_output
+ 
+    !> Kinds of vfc_resid, residual of a trial without state, and size beyond which vfc_brent only bisects
+-   integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6
++   integer,  parameter :: RES_W=1,RES_DM=2,RES_COND=3,RES_EVAP=4,RES_CAP=5,RES_FILM=6,RES_PLANE=7
+    real(WP), parameter :: big=1.0e300_WP,Fbis=1.0e100_WP
+    real(WP), parameter :: Pi=acos(-1.0_WP)
+ 
+@@ -52,7 +54,7 @@
+       real(WP) :: f,lam,invrC,Ah
+       logical  :: chem
+       real(WP) :: pj,dt,tleft,Y0,lb
+-      ! Plane model of get_UpsilonC, per unit area
++      ! Plane model of get_UpsilonC and get_plane per unit area; with in%plane, AUl and AUg are per volume
+       real(WP) :: AUl,AUg,kap,sig,Yv
+    end type vfc_ctx
+ 
+@@ -61,6 +63,7 @@
+       logical  :: ok=.false.
+       real(WP) :: dm=0.0_WP,dB=0.0_WP,Yv=0.0_WP,mv=0.0_WP,ma=0.0_WP
+       real(WP) :: Tl=0.0_WP,Tg=0.0_WP,dTlg=0.0_WP,pg=0.0_WP,dV=0.0_WP,hl=0.0_WP
++      real(WP) :: Ql=0.0_WP   !< Heat from the liquid to the plane per unit time, in%plane only
+    end type vfc_trial
+ 
+    type, extends(relax_igmix_max_ent_inst) :: relax_igmix_max_ent_finite
+@@ -70,6 +73,9 @@
+       !> p_I: inherited default pI_end, p* for the instantaneous mechanical stage (NR_stage_pI_end); the finite mechanical step
+       !> holds the impedance p_I of its start state, between the pressures (tex: Choice of p_I)
+       real(WP) :: accom=1.0_WP        !< Accommodation coefficient of the kinetic law at the plane (eq. cr_kin)
++      logical  :: nucleate_inst=.false. !< With R_C=tauC=0 under PTgrelax, near-pure cells are still tried for instantaneous nucleation
++      integer  :: n_nuc=0               !< Cells seeded by nucleate_inst, accumulated until the caller resets it
++      logical  :: plane_nonlinear=.false.   !< Caller's switch: rates of the face step from get_plane instead of get_UpsilonC
+    contains
+       procedure :: apply
+       procedure :: p_relax
+@@ -87,6 +93,8 @@
+       procedure :: coupled_face_step_C
+       procedure :: face_rec_cap_C
+       procedure :: get_UpsilonC
++      procedure :: get_plane
++      procedure :: get_plane_A0
+    end type relax_igmix_max_ent_finite
+ 
+    !> expm1 of the C library (Fortran has no intrinsic)
+@@ -110,6 +118,30 @@
+       real(WP),                          intent(in)    :: Pjump
+       integer,  optional,                intent(out)   :: ierr
+       logical :: nuc0
++      ! Instantaneous nucleation of a near-pure cell ahead of the mechanical call, kept only if a seed survived
++      nucleate_first: block
++         use relax_igmix_sg_class, only: PTgrelax
++         real(WP), parameter :: VF_nuc=0.01_WP
++         real(WP), dimension(size(Q)) :: Qn
++         real(WP) :: VFn,rM,rT,rC,tT,tC
++         logical :: dn,rnp
++         integer :: ier
++         if (.not.(this%nucleate_inst.and.this%model.eq.PTgrelax.and.this%R_C.le.0.0_WP.and.this%tauC.le.0.0_WP)) exit nucleate_first
++         if (VF.ge.VF_nuc.and.VF.le.1.0_WP-VF_nuc) exit nucleate_first
++         dn=this%do_nucleate; rnp=this%relax_near_pure
++         rM=this%R_M; rT=this%R_T; rC=this%R_C; tT=this%tau_T; tC=this%tauC
++         this%do_nucleate=.true.; this%relax_near_pure=.false.
++         this%R_M=huge(1.0_WP); this%R_T=huge(1.0_WP); this%R_C=huge(1.0_WP); this%tau_T=-1.0_WP; this%tauC=-1.0_WP
++         VFn=VF; Qn=Q
++         call max_ent_apply(this,dt,VFn,Qn,Pjump,ier)
++         this%do_nucleate=dn; this%relax_near_pure=rnp
++         this%R_M=rM; this%R_T=rT; this%R_C=rC; this%tau_T=tT; this%tauC=tC
++         if (this%nucleated.and.ier.eq.RELAX_OK) then
++            VF=VFn; Q=Qn; this%n_nuc=this%n_nuc+1
++            if (present(ierr)) ierr=ier
++            return
++         end if
++      end block nucleate_first
+       ! No nucleation at zero chemical rate: the seed is itself a phase change
+       nuc0=this%do_nucleate
+       if (this%R_C.le.0.0_WP.and.this%tauC.le.0.0_WP) this%do_nucleate=.false.
+@@ -499,7 +531,7 @@
+ 
+    !> Largest sum of vapor conductances a cell may receive with C on (eqs. vfc_FCI0, vfc_reccap), at most HFrec, on a copy of the state;
+    !> AUl,AUg,rBv its own rates before the caps of its receivers. Zero in the range of complete condensation (eq. vfc_condlim as a sharp test)
+-   subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim)
++   subroutine face_rec_cap_C(this,VF,Q,Pjump,AUl,AUg,rBv,dt,HFrec,Hrec,ierr,no_condlim,FCplane)
+       implicit none
+       class(relax_igmix_max_ent_finite), intent(inout) :: this
+       real(WP),                          intent(in)    :: VF
+@@ -508,6 +540,7 @@
+       real(WP),                          intent(out)   :: Hrec
+       integer,                           intent(out)   :: ierr
+       logical, optional,                 intent(in)    :: no_condlim
++      real(WP), optional,                intent(in)    :: FCplane   !< A_I at zero flux of get_plane
+       type(phasic_state) :: st
+       real(WP), dimension(size(Q)) :: Qc
+       real(WP) :: VFc,Y0,FCI0,wl
+@@ -521,7 +554,9 @@
+       if (.not.skip.and.st%Vg.le.(st%pl-Pjump)/(st%ml/st%Vl*st%cl**2)) return
+       ! Eq. vfc_FCI0; without conductances of the plane the cell does not condense
+       FCI0=0.0_WP
+-      if (AUl+AUg.gt.0.0_WP) then
++      if (present(FCplane)) then
++         FCI0=FCplane
++      else if (AUl+AUg.gt.0.0_WP) then
+          wl=AUl/(AUl+AUg)
+          FCI0=st%F(3)+wl*(st%sv-st%sl)*st%F(2)
+       end if
+@@ -581,7 +616,224 @@
+       if (present(mdot)) mdot=m
+       if (present(TI)) TI=c%st%Tg+(FCI-c%st%F(3))/c%sig
+    end subroutine get_UpsilonC
++
++   !> Kinetic factor 2*eps/(2-eps)/sqrt(2*pi*R_v)
++   pure real(WP) function plane_K(this,c) result(K)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in) :: this
++      type(vfc_ctx),                     intent(in) :: c
++      K=2.0_WP*this%accom/(2.0_WP-this%accom)/sqrt(2.0_WP*Pi*this%gas%R(this%indV))
++   end function plane_K
++
++   !> z/(e^z-1)
++   real(WP) function plane_bern(z) result(b)
++      implicit none
++      real(WP), intent(in) :: z
++      if (abs(z).le.1.0e-10_WP) then
++         b=1.0_WP-0.5_WP*z
++      else if (z.gt.700.0_WP) then
++         b=0.0_WP
++      else if (z.lt.-700.0_WP) then
++         b=-z
++      else
++         b=z/expm1(z)
++      end if
++   end function plane_bern
++
++   !> Gas heat conductance with Stefan flow b=Ug*z/(e^z-1) at the flux m, and den=Ul+b+m*cp_v
++   subroutine plane_cond(this,c,m,b,den)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in)  :: this
++      type(vfc_ctx),                     intent(in)  :: c
++      real(WP),                          intent(in)  :: m
++      real(WP),                          intent(out) :: b,den
++      real(WP) :: cpv
++      cpv=this%gas%cp(this%indV)
++      if (c%AUg.gt.0.0_WP) then
++         b=c%AUg*plane_bern(m*cpv/c%AUg)
++         den=c%AUl+c%AUg*plane_bern(-m*cpv/c%AUg)
++      else
++         b=max(-m*cpv,0.0_WP)
++         den=c%AUl+max(m*cpv,0.0_WP)
++      end if
++   end subroutine plane_cond
++
++   !> Force A_I of the plane at the temperature T
++   pure real(WP) function plane_A(this,c,T) result(AI)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in) :: this
++      type(vfc_ctx),                     intent(in) :: c
++      real(WP),                          intent(in) :: T
++      associate (st=>c%st,g=>this%gas,i=>this%indV)
++         AI=T*(g%cp(i)*log(T)-g%R(i)*log(max(st%xv*st%pg,tiny(1.0_WP)))+g%qp(i)-st%sl)-(g%cp(i)*T+g%q(i)-c%e-(st%pg+c%pj)*c%v)
++      end associate
++   end function plane_A
++
++   !> Temperature (zero if outside 100..5000 K) and force of the plane at the flux m, from its heat balance
++   subroutine plane_state(this,c,m,TI,AI)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in)  :: this
++      type(vfc_ctx),                     intent(in)  :: c
++      real(WP),                          intent(in)  :: m
++      real(WP),                          intent(out) :: TI,AI
++      real(WP) :: b,den
++      call plane_cond(this,c,m,b,den)
++      TI=0.0_WP; AI=0.0_WP
++      if (den.le.0.0_WP) return
++      TI=(c%AUl*c%st%Tl+b*c%st%Tg-m*(this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v))/den
++      if (.not.(TI.gt.100.0_WP.and.TI.lt.5000.0_WP)) then
++         TI=0.0_WP
++         return
++      end if
++      AI=plane_A(this,c,TI)
++   end subroutine plane_state
++
++   !> Plane coefficients of the face step at the flux m per volume: al=AUl*b/den, alp=AUl*(b+m*cp_v)/den, Lam=AUl*(cp_v*Tg+q_v-h0)/den
++   subroutine plane_coefs(this,c,m,al,alp,Lam,b,den)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in)  :: this
++      type(vfc_ctx),                     intent(in)  :: c
++      real(WP),                          intent(in)  :: m
++      real(WP),                          intent(out) :: al,alp,Lam,b,den
++      real(WP) :: cpv
++      al=0.0_WP; alp=0.0_WP; Lam=0.0_WP; b=0.0_WP; den=0.0_WP
++      ! Without chemical rate the two phases conduct in series
++      if (.not.c%chem) then
++         if (c%AUl+c%AUg.gt.0.0_WP) al=c%AUl*c%AUg/(c%AUl+c%AUg)
++         alp=al
++         return
++      end if
++      call plane_cond(this,c,m,b,den)
++      if (.not.den.gt.0.0_WP) return
++      cpv=this%gas%cp(this%indV)
++      al=c%AUl*b/den
++      alp=c%AUl*(b+m*cpv)/den
++      Lam=c%AUl*(cpv*c%st%Tg+this%gas%q(this%indV)-c%e-(c%st%pg+c%pj)*c%v)/den
++   end subroutine plane_coefs
+ 
++   !> Kinetic law at the plane temperature of the end state t of a trial at the flux m per volume, in J/kg, negative if m is too small
++   real(WP) function plane_G(this,c,m,b,den,t,Ya) result(G)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in) :: this
++      type(vfc_ctx),                     intent(in) :: c
++      real(WP),                          intent(in) :: m,b,den,Ya
++      type(vfc_trial),                   intent(in) :: t
++      real(WP) :: TI,xI,YI,z,arg
++      associate (gs=>this%gas,i=>this%indV)
++         TI=(c%AUl*t%Tl+b*t%Tg-m*(gs%q(i)-c%e-(c%st%pg+c%pj)*c%v))/den
++         if (.not.TI.gt.0.0_WP) then
++            G=sign(big,m)
++            return
++         end if
++         ! x_v at Y_I, 1-Y_I=(1-Y_v)*exp(-m/(A*kap))
++         xI=1.0_WP
++         if (c%kap.gt.0.0_WP.and.Ya.gt.0.0_WP) then
++            z=min(-m/(c%in%A*c%kap),500.0_WP)
++            YI=t%Yv-Ya*expm1(z)
++            xI=0.0_WP
++            if (YI.gt.0.0_WP) xI=vfc_xv(this,YI,Ya*exp(z))
++         end if
++         arg=xI*t%pg+m*sqrt(TI)/(c%in%A*plane_K(this,c))
++         if (.not.arg.gt.0.0_WP) then
++            G=-big
++            return
++         end if
++         G=gs%R(i)*TI*log(arg)-(TI*(gs%cp(i)*log(TI)+gs%qp(i)-c%st%sl)-(gs%cp(i)*TI+gs%q(i)-c%e-(t%pg+c%pj)*c%v))
++      end associate
++   end function plane_G
++
++   !> Nonlinear interface plane per unit area at the start state (drivers/hot_plane): flux mdot, temperature TI, liquid heat Ql,
++   !> AI0 the force of the plane at zero flux
++   subroutine get_plane(this,VF,Q,Pjump,Ul,Ug,kap,ierr,mdot,TI,Ql,AI0)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(inout) :: this
++      real(WP),                          intent(in)    :: VF
++      real(WP), dimension(:),            intent(in)    :: Q
++      real(WP),                          intent(in)    :: Pjump,Ul,Ug,kap
++      integer,                           intent(out)   :: ierr
++      real(WP),                          intent(out)   :: mdot,TI,Ql
++      real(WP), optional,                intent(out)   :: AI0
++      real(WP), dimension(size(Q)) :: Qc
++      type(vfc_ctx) :: c
++      real(WP) :: VFc,Y0,T0,A0,m,AI,b,den
++      mdot=0.0_WP; TI=0.0_WP; Ql=0.0_WP
++      if (present(AI0)) AI0=0.0_WP
++      VFc=VF; Qc=Q
++      call face_C_start(this,VFc,Qc,Pjump,c%st,Y0,ierr)
++      if (ierr.ne.RELAX_OK) return
++      if (Ul+Ug.le.0.0_WP) return
++      c%Yv=c%st%mv/(c%st%mv+c%st%ma)
++      c%AUl=Ul; c%AUg=Ug; c%kap=kap; c%pj=Pjump
++      c%v=c%st%Vl/c%st%ml
++      c%e=c%st%El/c%st%ml
++      T0=(Ul*c%st%Tl+Ug*c%st%Tg)/(Ul+Ug)
++      A0=plane_A(this,c,T0)
++      if (present(AI0)) AI0=A0
++      ! No mass flux with air and no diffusion, or without vapor pressure: series heat conductance only
++      if (c%st%xv*c%st%pg.le.0.0_WP.or.(kap.le.0.0_WP.and.c%Yv.lt.1.0_WP)) then
++         TI=T0
++         Ql=Ul*(c%st%Tl-T0)
++         return
++      end if
++      flux: block
++         real(WP) :: s,a,fa,d,fd,r0
++         logical :: ok
++         integer :: it
++         m=0.0_WP
++         r0=vfc_resid(this,RES_PLANE,c,0.0_WP)
++         if (r0.ne.0.0_WP) then
++            ! Expand from m=0 against the sign of the residual, then bracketed iteration
++            s=-sign(1.0_WP,r0)
++            a=0.0_WP; fa=r0
++            d=s*1.0e-12_WP
++            do it=1,200
++               fd=vfc_resid(this,RES_PLANE,c,d)
++               if (fd*s.ge.0.0_WP) exit
++               a=d; fa=fd
++               d=4.0_WP*d
++            end do
++            ok=fd*s.ge.0.0_WP
++            if (ok) call vfc_brent(this,RES_PLANE,c,a,d,fa,fd,m,ok)
++            if (.not.ok) then
++               ierr=RELAX_FAILED
++               return
++            end if
++         end if
++      end block flux
++      call plane_state(this,c,m,TI,AI)
++      if (TI.le.0.0_WP) then
++         ierr=RELAX_FAILED
++         return
++      end if
++      mdot=m
++      call plane_cond(this,c,m,b,den)
++      ! T_l-T_I from its own numerator
++      Ql=Ul*(b*(c%st%Tl-c%st%Tg)+m*(this%gas%cp(this%indV)*c%st%Tl+this%gas%q(this%indV)-c%e-(c%st%pg+Pjump)*c%v))/den
++   end subroutine get_plane
++
++   !> Force A_I of the plane at zero mass flux, the FCplane of face_rec_cap_C (get_plane without its flux solve)
++   subroutine get_plane_A0(this,VF,Q,Pjump,Ul,Ug,ierr,AI0)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(inout) :: this
++      real(WP),                          intent(in)    :: VF
++      real(WP), dimension(:),            intent(in)    :: Q
++      real(WP),                          intent(in)    :: Pjump,Ul,Ug
++      integer,                           intent(out)   :: ierr
++      real(WP),                          intent(out)   :: AI0
++      real(WP), dimension(size(Q)) :: Qc
++      type(vfc_ctx) :: c
++      real(WP) :: VFc,Y0
++      AI0=0.0_WP
++      VFc=VF; Qc=Q
++      call face_C_start(this,VFc,Qc,Pjump,c%st,Y0,ierr)
++      if (ierr.ne.RELAX_OK) return
++      if (Ul+Ug.le.0.0_WP) return
++      c%pj=Pjump
++      c%v=c%st%Vl/c%st%ml
++      c%e=c%st%El/c%st%ml
++      AI0=plane_A(this,c,(Ul*c%st%Tl+Ug*c%st%Tg)/(Ul+Ug))
++   end subroutine get_plane_A0
++
+    !> Start of the step with C on: a negative transported vapor is zero, a dry gas is seeded along d_C, M is restored; Y0 is the start Y_v before the seed
+    subroutine face_C_start(this,VF,Q,Pjump,st,Y0,ierr)
+       implicit none
+@@ -623,7 +875,7 @@
+       type(vfc_ctx) :: c
+       type(vfc_trial) :: t
+       real(WP) :: G0,F,root
+-      logical :: ok
++      logical :: ok,gate
+       outcome=FACE_C_FAIL
+       dtp=h
+       held=.false.
+@@ -637,7 +889,9 @@
+          if (.not.t%ok) return
+       else if (G0.lt.0.0_WP) then
+          ! Evaporates at its start: complete evaporation if eq. vfc_evaproot still evaporates at dt'=h
+-         if (in%rBl+c%Ah.gt.0.0_WP.or.c%f.le.0.0_WP) then
++         gate=in%rBl+c%Ah.gt.0.0_WP.or.c%f.le.0.0_WP
++         if (in%plane) gate=in%rBl+in%AUg.gt.0.0_WP.or.in%AUl.le.0.0_WP
++         if (gate) then
+             call vfc_evap_state(this,c,h,F,t)
+             if (t%ok.and.F.le.0.0_WP) then
+                call vfc_complete_evap(this,VF,Q,c,F,dt,out,outcome,dtp)
+@@ -756,6 +1010,12 @@
+             c%lam=st%Tl*c%f
+             c%invrC=1.0_WP/in%AUC+st%Tl*sig**2/(in%AUl+in%AUg)
+          end if
++         ! Plane at the end state: only the conductances are fixed over the step
++         if (in%plane) then
++            c%AUl=in%AUl; c%AUg=in%AUg; c%kap=in%kap
++            c%chem=in%AUl+in%AUg.gt.0.0_WP.and.(in%kap.gt.0.0_WP.or.st%ma.le.0.0_WP)
++            c%Ah=0.0_WP; c%f=0.0_WP; c%lam=0.0_WP; c%invrC=0.0_WP
++         end if
+       end associate
+    end subroutine vfc_coefs
+ 
+@@ -805,6 +1065,10 @@
+       real(WP) :: bl,bg,a,Ya,ml,Cvl,Cv,Rm,W,A1,A2,det,epsB
+       real(WP) :: r1,r2,s1,s2,t01,t02,t03,t11,t12,t13,H0,H1
+       real(WP) :: aP,P0,dVm,Vm,Pm,Tm,B,Dq,yy,FC
++      if (c%in%plane) then
++         call vfc_end_plane(this,c,mg,dm,dt,G,t)
++         return
++      end if
+       associate (st=>c%st,in=>c%in)
+          t%dm=dm
+          ml=st%ml-dm
+@@ -915,6 +1179,10 @@
+       real(WP),                          intent(out) :: F
+       type(vfc_trial),                   intent(out) :: t
+       real(WP) :: mg,Ya,Cv,Rm,Dl,w,k,epsB,FC
++      if (c%in%plane) then
++         call vfc_evap_plane(this,c,dt,F,t)
++         return
++      end if
+       associate (st=>c%st,in=>c%in)
+          mg=c%mg+st%ml
+          t%dm=st%ml
+@@ -953,6 +1221,173 @@
+          end if
+       end associate
+    end subroutine vfc_evap_state
++
++   !> vfc_end_state with the plane at the end state: heat system with al,alp,Lam of the flux dm/dt, G = the kinetic law at T_I
++   subroutine vfc_end_plane(this,c,mg,dm,dt,G,t)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in)  :: this
++      type(vfc_ctx),                     intent(in)  :: c
++      real(WP),                          intent(in)  :: mg,dm,dt
++      real(WP),                          intent(out) :: G
++      type(vfc_trial),                   intent(out) :: t
++      real(WP) :: bl,bg,Ya,ml,Cvl,Cv,Rm,W,A1,A2,det,epsB,m,al,alp,Lam,b,den,a,ap,xl
++      real(WP) :: r1,r2,s1,s2,t01,t02,t03,t11,t12,t13,H0,H1,Kv,P0,dVm,Vm,Pm,Tm,Bv,Dq,yy
++      associate (st=>c%st,in=>c%in)
++         t%dm=dm
++         ml=st%ml-dm
++         if (ml.le.0.0_WP) then
++            G=big
++            return
++         end if
++         bl=dt*in%rBl
++         bg=dt*in%rBg
++         call vfc_comp(c,mg,dt,t%Yv,Ya)
++         if (.not.c%chem) t%Yv=max(t%Yv,0.0_WP)
++         if (c%chem.and.t%Yv.le.0.0_WP) then
++            G=-big
++            return
++         end if
++         t%mv=t%Yv*mg
++         t%ma=Ya*mg
++         t%dB=st%ma-t%ma
++         m=dm/dt
++         call plane_coefs(this,c,m,al,alp,Lam,b,den)
++         if (c%chem.and..not.den.gt.0.0_WP) then
++            G=sign(big,dm)
++            return
++         end if
++         a=dt*al
++         ap=dt*alp
++         temperatures: block
++            Cv=t%mv*this%gas%cv(this%indV)+t%ma*this%gas%cv(this%indA)
++            Rm=t%mv*this%gas%R(this%indV)+t%ma*this%gas%R(this%indA)
++            W=st%Vg+c%v*dm
++            Cvl=ml*c%cvl
++            epsB=in%hB-c%ev+c%ea
++            ! [A1+ap,-a;-ap,A2+a]*[x_l;x_g]=[r1+s1*dV;r2+s2*dV], x_k=T_k'-T_g0
++            A1=Cvl+bl
++            A2=Cv+bg
++            det=A1*A2+a*A1+ap*A2
++            r1=Cvl*(st%Tl-st%Tg)+bl*(in%TBl-st%Tg)-Lam*dm
++            r2=bg*(in%TBg-st%Tg)+(Lam+c%e+c%pj*c%v-c%ev)*dm+epsB*t%dB
++            s1=-c%Gl*st%Tl*c%cvl/c%v
++            s2=st%pl-c%pj
++            if (det.le.0.0_WP) then
++               G=big
++               if (r2+s2*W.gt.0.0_WP) G=-big
++               return
++            end if
++            t01=((A2+a)*r1+a*r2)/det
++            t02=(ap*r1+(A1+ap)*r2)/det
++            t11=((A2+a)*s1+a*s2)/det
++            t12=(ap*s1+(A1+ap)*s2)/det
++            ! x_l-x_g from its own numerator, ap-a=dt*AUl*m*cp_v/den
++            t03=((A2-(ap-a))*r1-(A1+(ap-a))*r2)/det
++            t13=((A2-(ap-a))*s1-(A1+(ap-a))*s2)/det
++         end block temperatures
++         ! Volume and pressure as in vfc_end_state
++         volume: block
++            H0=Cvl*(t01-(st%Tl-st%Tg))
++            H1=Cvl*t11-s1
++            Kv=(c%Ks-c%Gl*H1)/(ml*c%v)
++            P0=st%pl-c%pj+c%Gl*H0/(ml*c%v)
++            if (P0.ge.Kv*W) then
++               dVm=W
++               Vm=0.0_WP
++               Pm=P0-Kv*W
++            else
++               dVm=P0/Kv
++               Vm=W-dVm
++               Pm=0.0_WP
++            end if
++            Tm=st%Tg+t02+t12*dVm
++            if (Tm.le.0.0_WP) then
++               G=big
++               return
++            end if
++            Bv=Kv*Vm+Pm+Rm*t12
++            Dq=sqrt(Bv*Bv+4.0_WP*Kv*Rm*Tm)
++            if (Bv.gt.0.0_WP) then
++               yy=2.0_WP*Rm*Tm/(Bv+Dq)
++            else
++               yy=(Dq-Bv)/(2.0_WP*Kv)
++            end if
++            t%dV=dVm-yy
++            t%pg=Pm+Kv*yy
++            xl=t01+t11*t%dV
++            t%Tl=st%Tg+xl
++            t%Tg=st%Tg+t02+t12*t%dV
++            t%dTlg=t03+t13*t%dV
++            t%hl=H0+H1*t%dV
++         end block volume
++         if (t%Tg.le.0.0_WP) then
++            G=big
++            return
++         end if
++         if (t%pg.le.0.0_WP) then
++            G=-big
++            return
++         end if
++         t%ok=.true.
++         G=0.0_WP
++         t%Ql=al*t%dTlg
++         if (.not.c%chem) return
++         ! Q_l=al*(x_l-x_g)+(alp-al)*x_l+Lam*m
++         t%Ql=t%Ql+c%AUl*m*(this%gas%cp(this%indV)*t%Tl+this%gas%q(this%indV)-c%e-(st%pg+c%pj)*c%v)/den
++         G=plane_G(this,c,m,b,den,t,Ya)
++      end associate
++   end subroutine vfc_end_plane
++
++   !> vfc_evap_state with the plane at the end state: limit m_l'->0 at the flux ml/dt
++   subroutine vfc_evap_plane(this,c,dt,F,t)
++      implicit none
++      class(relax_igmix_max_ent_finite), intent(in)  :: this
++      type(vfc_ctx),                     intent(in)  :: c
++      real(WP),                          intent(in)  :: dt
++      real(WP),                          intent(out) :: F
++      type(vfc_trial),                   intent(out) :: t
++      real(WP) :: mg,Ya,Cv,Rm,Dl,w,k,epsB,m,al,alp,Lam,b,den,xl,xg
++      associate (st=>c%st,in=>c%in)
++         mg=c%mg+st%ml
++         t%dm=st%ml
++         call vfc_comp(c,mg,dt,t%Yv,Ya)
++         t%mv=t%Yv*mg
++         t%ma=Ya*mg
++         t%dB=st%ma-t%ma
++         Cv=t%mv*this%gas%cv(this%indV)+t%ma*this%gas%cv(this%indA)
++         Rm=t%mv*this%gas%R(this%indV)+t%ma*this%gas%R(this%indA)
++         epsB=in%hB-c%ev+c%ea
++         m=st%ml/dt
++         call plane_coefs(this,c,m,al,alp,Lam,b,den)
++         if (c%chem.and..not.den.gt.0.0_WP) then
++            F=big
++            return
++         end if
++         ! Without liquid heat capacity; Dl=0 only with AUl=0 and rBl=0, then Q_l=0 and x_l=x_g
++         Dl=in%rBl+alp
++         w=0.0_WP
++         k=0.0_WP
++         if (Dl.gt.0.0_WP) then
++            w=in%rBl/Dl
++            k=in%rBl*al/Dl
++         end if
++         xg=(dt*in%rBg*(in%TBg-st%Tg)+epsB*t%dB+(c%e+c%pj*c%v-c%ev)*st%ml+dt*w*(alp*(in%TBl-st%Tg)+Lam*m))/(Cv+dt*(in%rBg+k))
++         xl=xg
++         if (Dl.gt.0.0_WP) xl=(in%rBl*(in%TBl-st%Tg)+al*xg-Lam*m)/Dl
++         t%Tg=st%Tg+xg
++         if (t%Tg.le.0.0_WP) then
++            F=big
++            return
++         end if
++         t%pg=Rm*t%Tg/(st%Vl+st%Vg)
++         t%Tl=st%Tg+xl
++         t%dTlg=xl-xg
++         t%Ql=alp*xl-al*xg+Lam*m
++         t%ok=.true.
++         F=0.0_WP
++         if (c%chem) F=plane_G(this,c,m,b,den,t,Ya)
++      end associate
++   end subroutine vfc_evap_plane
+ 
+    !> Residuals of the bracketed iterations of the step with C on
+    real(WP) function vfc_resid(this,kind,c,x) result(r)
+@@ -995,6 +1430,30 @@
+             end if
+             r=x-2.0_WP*this%accom/(2.0_WP-this%accom)*(pe-xI*st%pg)/sqrt(2.0_WP*Pi*Rv*st%Tg)
+          end associate
++      case (RES_PLANE)
++         ! Kinetic law at T_I minus the flux x, TI and A_I from the plane at x
++         plane: block
++            real(WP) :: TI,AI,dxm
++            call plane_state(this,c,x,TI,AI)
++            ! Outside the temperature window the sign of x says on which side the root is
++            if (TI.le.0.0_WP) then
++               r=sign(big,x)
++            else
++               associate (st=>c%st,Rv=>this%gas%R(this%indV),Ra=>this%gas%R(this%indA))
++                  ! x_v-x_v(Y_I) from Y_I-Y_v
++                  dxm=0.0_WP
++                  if (c%Yv.lt.1.0_WP) then
++                     YI=-(1.0_WP-c%Yv)*expm1(min(-x/c%kap,500.0_WP))
++                     if (c%Yv+YI.gt.0.0_WP) then
++                        dxm=-Rv*Ra*YI/((c%Yv*Rv+(1.0_WP-c%Yv)*Ra)*((c%Yv+YI)*Rv+(1.0_WP-c%Yv-YI)*Ra))
++                     else
++                        dxm=st%xv
++                     end if
++                  end if
++                  r=x-plane_K(this,c)/sqrt(TI)*(st%xv*st%pg*expm1(max(min(AI/(Rv*TI),300.0_WP),-600.0_WP))+st%pg*dxm)
++               end associate
++            end if
++         end block plane
+       case default
+          r=0.0_WP
+       end select
+@@ -1243,7 +1702,11 @@
+       out%dm=out%dm+t%dm
+       out%dmBv=out%dmBv+t%dB
+       ! Heat given by the liquid to the plane, r_T*F_T+r_TC*F_C over the step
+-      out%dUT=out%dUT+h*c%Ah*t%dTlg+c%lam*t%dm
++      if (c%in%plane) then
++         out%dUT=out%dUT+h*t%Ql
++      else
++         out%dUT=out%dUT+h*c%Ah*t%dTlg+c%lam*t%dm
++      end if
+    end subroutine vfc_accumulate
+ 
+    !> Rest of the step of a pure liquid at fixed volume and mass (eq. vfc_condT)
+--- /Users/shayanhbi/Repositories/NGA2/examples/amrcomp_impact/src/simulation.f90	2026-12-22 14:38:52
++++ examples/amrcomp_impact/src/simulation.f90	2026-12-25 14:35:59
+@@ -27,6 +27,21 @@
+    type(amrdata) :: dQdt,drhoUdt,drhoVdt,drhoWdt,Umag,Mach
+    type(amrdata) :: R_C    !< Chemical relaxation rate per cell
+ 
++   !> Coupled heat and mass step: flags, fields and sums
++   logical  :: heat_coupled=.false.   !< Heat step coupled (default local: the split-remix relaxation)
++   integer  :: heat_rate=0            !< HR_RESOLVED or HR_MODELED
++   real(WP) :: Sc=1.0_WP              !< Schmidt number mu_g/(rho_g*D_v)
++   type(amrdata) :: R_T,HQ,HR,RA,mu_gas
++   real(WP), dimension(4) :: hs=0.0_WP   !< Heat step sums [interfacial cells, sum Q*V, residual, failed cells]
++   real(WP), dimension(6) :: msum=0.0_WP   !< Mass step sums [evaporated mass, cells evaporated, condensed, held, mass and vapor residuals]
++   real(WP), target :: hs_n=0.0_WP,hs_QV=0.0_WP,hs_res=0.0_WP,hs_rel=0.0_WP,hs_fail=0.0_WP,hs_fallback=0.0_WP,hs_layer=0.0_WP
++   real(WP), target :: ms_mon(6)=0.0_WP,ms_acc=0.0_WP
++   !> Relaxation failures and nucleated cells: end-of-step sub-iteration and totals over all sub-iterations
++   real(WP), target :: rx_fail=0.0_WP,rx_nuc=0.0_WP,rx_fail_tot=0.0_WP,rx_nuc_tot=0.0_WP,hs_fail_tot=0.0_WP
++   real(WP) :: rx_loc(2)=0.0_WP
++   real(WP), target :: wt_step=0.0_WP !< Wall time of the step
++   type(monitor) :: hsfile,msfile
++
+    !> Previous sub-iterate, for the convergence monitor
+    type(amrdata) :: Qprev,rhoUprev
+ 
+@@ -138,7 +153,7 @@
+       integer :: lvl,i,j,k
+       type(amrex_mfiter) :: mfi
+       type(amrex_box) :: bx
+-      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pTG,pVF,pVisc,pBeta,pDiffL,pDiffG,pRhoD,pMu
+       real(WP) :: mu_g,mu_l
+       real(WP), parameter :: Tmax_visc=10.0_WP
+       real(WP), parameter :: myeps=1.0e-15_WP
+@@ -155,8 +170,10 @@
+             pBeta=>fs%beta%mf(lvl)%dataptr(mfi)
+             pDiffL=>fs%diffL%mf(lvl)%dataptr(mfi)
+             pDiffG=>fs%diffG%mf(lvl)%dataptr(mfi)
++            pRhoD=>fs%rhoDG%mf(lvl)%dataptr(mfi)
++            if (heat_coupled) pMu=>mu_gas%mf(lvl)%dataptr(mfi)
+             ! Get tilebox with the ghosts all these fields hold
+-            bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng,fs%TG%ng))
++            bx=mfi%growntilebox(min(fs%visc%ng,fs%beta%ng,fs%diffL%ng,fs%diffG%ng,fs%rhoDG%ng,fs%TG%ng))
+             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                ! Gas viscosity from Sutherland
+                mu_g=(1.0_WP+Suth_T)*min(pTG(i,j,k,1),Tmax_visc)**Suth_n/(Reynolds*(min(pTG(i,j,k,1),Tmax_visc)+Suth_T))
+@@ -169,6 +186,12 @@
+                ! Phasic heat diffusivities: gas k=cp*mu/Pr (air, carrier species 2), liquid from ratio
+                pDiffG(i,j,k,1)=gas%cp(2)*mu_g/Prandtl
+                pDiffL(i,j,k,1)=diff_ratio*gas%cp(2)/(Reynolds*Prandtl)
++               ! Molecular gas viscosity of the heat rate, and vapor diffusivity rho_g*D_v from the Schmidt number
++               pRhoD(i,j,k,1)=0.0_WP
++               if (heat_coupled) then
++                  pMu(i,j,k,1)=mu_g
++                  pRhoD(i,j,k,1)=mu_g/Sc
++               end if
+                ! No sponge viscosity here - the sponge is a relaxation term, see apply_sponge
+                ! Apply sponge layer viscosity
+                !r_cyl=sqrt((amr%ylo+(real(j,WP)+0.5_WP)*amr%dy(lvl))**2+(amr%zlo+(real(k,WP)+0.5_WP)*amr%dz(lvl))**2)
+@@ -763,6 +786,45 @@
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Set relaxation model for the flow solver
+          fs%relax=>relax_model
++         ! Heat step: local (split-remix relaxation) or coupled (mechanical relaxation around the coupled heat and mass step)
++         heat_step_setup: block
++            use messager,            only: log
++            use interface_heat_rate, only: HR_RESOLVED,HR_MODELED
++            character(len=str_medium) :: hmode
++            call param_read('Heat step',hmode,default='local')
++            select case (trim(hmode))
++            case ('local');   heat_coupled=.false.
++            case ('coupled'); heat_coupled=.true.
++            case default; call die('[simulation_init] Heat step must be local or coupled')
++            end select
++            if (.not.heat_coupled) exit heat_step_setup
++            if (trim(relaxation_type).ne.'pTg') call die('[simulation_init] Heat step coupled requires Relaxation type pTg')
++            if (.not.fs%calculate_curv) call die('[simulation_init] Heat step coupled requires the surface density (calculate_curv)')
++            call param_read('Heat rate',hmode)
++            select case (trim(hmode))
++            case ('resolved'); heat_rate=HR_RESOLVED
++            case ('modeled');  heat_rate=HR_MODELED
++            case default; call die('[simulation_init] Heat rate must be resolved or modeled')
++            end select
++            call param_read('Interface plane',hmode,default='linear')
++            select case (trim(hmode))
++            case ('linear');    relax_model%plane_nonlinear=.false.
++            case ('nonlinear'); relax_model%plane_nonlinear=.true.
++            case default; call die('[simulation_init] Interface plane must be linear or nonlinear')
++            end select
++            call param_read('Schmidt number',Sc)
++            if (Sc.le.0.0_WP) call die('[simulation_init] Schmidt number must be positive')
++            call param_read('Accommodation coefficient',relax_model%accom,default=1.0_WP)
++            if (relax_model%accom.le.0.0_WP.or.relax_model%accom.gt.1.0_WP) call die('[simulation_init] Accommodation coefficient must be in (0,1]')
++            call param_read('Coupled sub-steps',relax_model%N_sub,default=1)
++            if (relax_model%N_sub.lt.1) call die('[simulation_init] Coupled sub-steps must be at least 1')
++            ! The heat step owns only the faces of the interfacial cells: pure-pure faces in the band conduct as elsewhere
++            fs%conduct_mixed=.false.; fs%conduct_band=.true.
++            relax_model%R_T=0.0_WP; relax_model%R_C=0.0_WP; relax_model%tau_T=-1.0_WP; relax_model%tauC=-1.0_WP
++            tauC_is_dt=.false.; tauT_is_dt=.false.
++            fs%relax_whole_cell=.true.
++            call log('[Heat step] coupled: mechanical relaxation only (R_T=R_C=0), relax_whole_cell')
++         end block heat_step_setup
+          ! Set initial conditions
+          fs%user_init=>shockdrop_init
+ 
+@@ -812,6 +874,13 @@
+          call Umag%initialize(amr,name='Umag',ncomp=1,ng=0,interp=interp_none); call Umag%register()
+          call Mach%initialize(amr,name='Mach',ncomp=1,ng=0,interp=interp_none); call Mach%register()
+          call R_C%initialize(amr,name='R_C',ncomp=1  ,ng=0,interp=interp_const); call R_C%register()
++         if (heat_coupled) then
++            call R_T%initialize(amr,name='R_T',ncomp=1,ng=0,interp=interp_const); call R_T%register()
++            call HQ%initialize(amr,name='HQ',ncomp=1,ng=0,interp=interp_none); call HQ%register(); call HQ%setval(val=0.0_WP)
++            call HR%initialize(amr,name='HR',ncomp=10,ng=0,interp=interp_none); call HR%register(); call HR%setval(val=0.0_WP)
++            call RA%initialize(amr,name='RA',ncomp=4,ng=0,interp=interp_none); call RA%register(); call RA%setval(val=0.0_WP)
++            call mu_gas%initialize(amr,name='mu_gas',ncomp=1,ng=1,interp=interp_const); call mu_gas%register()
++         end if
+       end block create_workspace
+ 
+       ! Initialize regridding
+@@ -850,6 +919,7 @@
+          call Mach%copy(src=Umag); call Mach%divide(src=fs%C)
+          ! Chemical rate per cell starts at the rate of the relaxation
+          call R_C%setval(val=relax_model%R_C)
++         if (heat_coupled) call R_T%setval(val=0.0_WP)
+          if (tauC_is_dt) relax_model%tauC=time%dt
+          if (tauT_is_dt) relax_model%tau_T=time%dt
+       end block init_regridding
+@@ -999,7 +1069,40 @@
+          call tfile%add_column(fs%wtmax_prim,'prim_max')
+          call tfile%add_column(fs%wtmax_relax,'relax_max')
+          call tfile%add_column(fs%wtmax_visc,'visc_max')
++         call tfile%add_column(wt_step,'step_wall')
+          if (.not.app) call tfile%write()
++         ! Create heat and mass step monitors: values of the end-of-step sub-iteration, totals over all sub-iterations
++         if (heat_coupled) then
++            app=restart_monitor(trim(case_name)//'_heatstep')
++            hsfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_heatstep',restart=app)
++            call hsfile%add_column(time%t,'Time')
++            call hsfile%add_column(time%n,'Step')
++            call hsfile%add_column(hs_n,'Interfacial cells')
++            call hsfile%add_column(hs_QV,'Sum Q V')
++            call hsfile%add_column(hs_res,'Residual')
++            call hsfile%add_column(hs_rel,'Relative residual')
++            call hsfile%add_column(hs_fail,'Failed cells')
++            call hsfile%add_column(hs_fail_tot,'Failed total')
++            call hsfile%add_column(rx_fail,'Relax failed')
++            call hsfile%add_column(rx_fail_tot,'Relax fail total')
++            call hsfile%add_column(rx_nuc,'Nucleated')
++            call hsfile%add_column(rx_nuc_tot,'Nucleated total')
++            call hsfile%add_column(hs_fallback,'Fallback fraction')
++            call hsfile%add_column(hs_layer,'Mean 2dg/ell')
++            if (.not.app) call hsfile%write()
++            app=restart_monitor(trim(case_name)//'_massstep')
++            msfile=monitor(amRoot=amr%amRoot,name=trim(case_name)//'_massstep',restart=app)
++            call msfile%add_column(time%t,'Time')
++            call msfile%add_column(time%n,'Step')
++            call msfile%add_column(ms_mon(1),'Evap mass')
++            call msfile%add_column(ms_acc,'Evap total')
++            call msfile%add_column(ms_mon(2),'Cells evap')
++            call msfile%add_column(ms_mon(3),'Cells cond')
++            call msfile%add_column(ms_mon(4),'Cells held')
++            call msfile%add_column(ms_mon(5),'Mass residual')
++            call msfile%add_column(ms_mon(6),'Vapor residual')
++            if (.not.app) call msfile%write()
++         end if
+          ! Create sub-iteration convergence monitor
+          cvgQ=0.0_WP; cvgU=0.0_WP
+          app=restart_monitor(trim(case_name)//'_convergence')
+@@ -1015,12 +1118,15 @@
+ 
+    !> Perform an NGA2 simulation
+    subroutine simulation_run
++      use mpi_f08, only: MPI_Wtime
+       implicit none
++      real(WP) :: tw
+ 
+       ! Perform time integration
+       do while (.not.time%done())
+ 
+          ! Increment time
++         tw=MPI_Wtime()
+          call fs%get_cfl(dt=time%dt,cfl=time%cfl)
+          call time%adjust_dt()
+          call time%increment()
+@@ -1059,7 +1165,11 @@
+             call fs%build_plic(time=time%t)
+ 
+             ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
+-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
++            if (heat_coupled) then
++               call coupled_relaxation()
++            else
++               call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
++            end if
+ 
+             ! Get primitive variables of the new iterate
+             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
+@@ -1074,6 +1184,15 @@
+          end do
+          ! =================================================================================
+ 
++         ! Heat and mass step monitors of the end-of-step sub-iteration
++         if (heat_coupled) then
++            hs_n=hs(1); hs_QV=hs(2); hs_res=hs(3); hs_rel=hs(3)/max(abs(hs(2)),tiny(1.0_WP)); hs_fail=hs(4)
++            call layer_stats()
++            ms_mon=msum; ms_acc=ms_acc+msum(1)
++            call hsfile%write()
++            call msfile%write()
++         end if
++
+          ! Stop on nonfinite or negative state
+          call check_state()
+ 
+@@ -1109,6 +1228,7 @@
+          call mfile%write()
+          call consfile%write()
+          call cflfile%write()
++         wt_step=MPI_Wtime()-tw
+          call tfile%write()
+ 
+       end do
+@@ -1121,6 +1241,68 @@
+ 
+    end subroutine simulation_run
+ 
++   !> Coupled step of a sub-iteration: mechanical relaxation (with nucleation), heat and mass step, mechanical relaxation again
++   subroutine coupled_relaxation()
++      use interface_heat_rate, only: get_heat_rate,apply_heat_step
++      use mpi_f08,             only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
++      use parallel,            only: MPI_REAL_WP
++      implicit none
++      integer :: ierr
++      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++      call fs%get_cell_velocity()
++      ! Only the first mechanical relaxation nucleates
++      relax_model%n_nuc=0; relax_model%nucleate_inst=.true.
++      call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
++      relax_model%nucleate_inst=.false.
++      rx_loc(1)=fs%cnt%nrelax_fail; rx_loc(2)=real(relax_model%n_nuc,WP)
++      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++      call HR%setval(val=0.0_WP)
++      call get_heat_rate(fs=fs,R_T=R_T,model=heat_rate,mu_g=1.0_WP/Reynolds,diag=HR,rates=RA,mu_field=mu_gas)
++      call apply_heat_step(fs=fs,dt=time%dt,time=time%t,R_T=R_T,heat=HQ,stats=hs,coupled=.true.,rates=RA,mstats=msum)
++      call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++      call fs%apply_relax_splitremix(dt=time%dt,time=time%t,R_C=R_C)
++      rx_loc(1)=rx_loc(1)+fs%cnt%nrelax_fail
++      call MPI_ALLREDUCE(MPI_IN_PLACE,rx_loc,2,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
++      rx_fail=rx_loc(1); rx_nuc=rx_loc(2)
++      rx_fail_tot=rx_fail_tot+rx_fail; rx_nuc_tot=rx_nuc_tot+rx_nuc; hs_fail_tot=hs_fail_tot+hs(4)
++   end subroutine coupled_relaxation
++
++   !> Fraction of interfacial cells whose flow fit failed, and Sigma-weighted mean 2*d_g/ell over the cells with a fit
++   subroutine layer_stats()
++      use amrex_amr_module, only: amrex_mfiter,amrex_box
++      use mpi_f08,          only: MPI_ALLREDUCE,MPI_IN_PLACE,MPI_SUM
++      use parallel,         only: MPI_REAL_WP
++      type(amrex_mfiter) :: mfi
++      type(amrex_box) :: bx
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pHR
++      real(WP), dimension(4) :: s
++      integer :: lvl,i,j,k,ierr
++      hs_fallback=0.0_WP; hs_layer=0.0_WP
++      lvl=amr%maxlvl
++      if (amr%clvl().lt.lvl) return
++      ! Sums: cells, cells without a fit, Sigma and Sigma*2*d_g/ell of the cells with a fit
++      s=0.0_WP
++      call amr%mfiter_build(lvl,mfi)
++      do while (mfi%next())
++         pHR=>HR%mf(lvl)%dataptr(mfi)
++         bx=mfi%tilebox()
++         do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++            if (pHR(i,j,k,1).le.0.0_WP) cycle
++            s(1)=s(1)+1.0_WP
++            if (pHR(i,j,k,9).gt.0.5_WP) then
++               s(2)=s(2)+1.0_WP
++            else
++               s(3)=s(3)+pHR(i,j,k,1)
++               s(4)=s(4)+pHR(i,j,k,1)*2.0_WP*pHR(i,j,k,3)*pHR(i,j,k,4)
++            end if
++         end do; end do; end do
++      end do
++      call amr%mfiter_destroy(mfi)
++      call MPI_ALLREDUCE(MPI_IN_PLACE,s,4,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
++      if (s(1).gt.0.0_WP) hs_fallback=s(2)/s(1)
++      if (s(3).gt.0.0_WP) hs_layer=s(4)/s(3)
++   end subroutine layer_stats
++
+    !> Change between two sub-iterates (level 0, L-infinity), relative to the new iterate
+    subroutine get_convergence()
+       implicit none
+@@ -1145,16 +1327,20 @@
+       use messager, only: die
+       type(amrex_mfiter) :: mfi
+       type(amrex_box) :: bx
+-      real(WP), contiguous, pointer :: pQ(:,:,:,:),pP(:,:,:,:)
+-      integer :: bad,ierr,i,j,k,lvl
+-      bad=0
++      real(WP), contiguous, pointer :: pQ(:,:,:,:),pP(:,:,:,:),pVF(:,:,:,:)
++      integer :: bad,ierr,i,j,k,lvl,nprint
++      bad=0; nprint=0
+       do lvl=0,amr%clvl()
+          call amr%mfiter_build(lvl,mfi)
+          do while(mfi%next())
+-            bx=mfi%tilebox(); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pP=>fs%P%mf(lvl)%dataptr(mfi)
++            bx=mfi%tilebox(); pQ=>fs%Q%mf(lvl)%dataptr(mfi); pP=>fs%P%mf(lvl)%dataptr(mfi); pVF=>fs%VF%mf(lvl)%dataptr(mfi)
+             do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+                if (.not.all(ieee_is_finite(pQ(i,j,k,:))).or..not.ieee_is_finite(pP(i,j,k,1))) bad=1
+                if (min(pQ(i,j,k,1),pQ(i,j,k,2)).lt.0.0_WP) bad=1
++               if (bad.eq.1.and.nprint.lt.3.and.(.not.all(ieee_is_finite(pQ(i,j,k,:))).or..not.ieee_is_finite(pP(i,j,k,1)).or.min(pQ(i,j,k,1),pQ(i,j,k,2)).lt.0.0_WP)) then
++                  nprint=nprint+1
++                  print '(a,i0,a,es14.6,a,i0,3(1x,i0),a,es25.16,a,es25.16,a,*(es25.16))','[check_state] step ',time%n,' t=',time%t,' lvl,cell=',lvl,i,j,k,' P=',pP(i,j,k,1),' VF=',pVF(i,j,k,1),' Q=',pQ(i,j,k,:)
++               end if
+             end do; end do; end do
+          end do
+          call amr%mfiter_destroy(mfi)
+@@ -1221,6 +1407,10 @@
+       ! Finalize checkpoint
+       call save_evt%finalize()
+       call io%finalize()
++      if (heat_coupled) then
++         call R_T%finalize(); call HQ%finalize(); call HR%finalize(); call RA%finalize(); call mu_gas%finalize()
++         call hsfile%finalize(); call msfile%finalize()
++      end if
+       ! Finalize monitoring
+       call mfile%finalize()
+       call cflfile%finalize()

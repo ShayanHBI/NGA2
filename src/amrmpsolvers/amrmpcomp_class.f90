@@ -116,6 +116,8 @@ module amrmpcomp_class
       type(amrex_multifab) :: band                                    !< Semi-Lagrangian band (finest level)
       type(amrex_multifab), dimension(3) :: SLF                       !< Band face fluxes of phasic Q and CTU donor moments (finest level)
       type(amrex_multifab), dimension(3) :: SLV                       !< Band face volume moment fluxes (finest level)
+      type(amrex_multifab), dimension(3) :: Gconv                     !< Convected gas energy and vapor fluxes, without conduction and diffusion (finest level)
+      logical :: keep_gas_conv=.false.                                !< Keep Gconv (set before initialize)
       type(amrex_multifab) :: curvold,SDold                           !< Start-of-step curvature and surface density (finest level)
       type(amrex_multifab), dimension(3) :: Pj                        !< Surface tension pressure jump to add to -grad(P) on faces (finest level)
       type(amrex_multifab) :: PGwork                                  !< Gas work pressure: own midpoint part, weight of the time levels without gas (finest level)
@@ -734,6 +736,7 @@ contains
             call mfab_rebuild(this%SLF(a),ba,dm,nc=this%nSLF,ng=1,nodal=eu(:,a).eq.1)
             call mfab_rebuild(this%SLV(a),ba,dm,nc=8   ,ng=0,nodal=eu(:,a).eq.1)
             call mfab_rebuild(this%Pj(a) ,ba,dm,nc=1   ,ng=0,nodal=eu(:,a).eq.1)
+            if (this%keep_gas_conv) call mfab_rebuild(this%Gconv(a),ba,dm,nc=2,ng=0,nodal=eu(:,a).eq.1)
          end do
       end if
    end subroutine build_fluxes
@@ -769,6 +772,7 @@ contains
       call amrex_multifab_destroy(this%curvold); call amrex_multifab_destroy(this%SDold)
       call amrex_multifab_destroy(this%Pj)
       call amrex_multifab_destroy(this%PGwork)
+      if (this%keep_gas_conv) call amrex_multifab_destroy(this%Gconv)
    end subroutine destroy_fluxes
 
    !> Override post_regrid: average down and fill, rebuild momentum from the regridded face velocity, give new fine cells the
@@ -1880,7 +1884,8 @@ end subroutine get_cell_velocity
          real(WP), dimension(-2: 0) :: wxp,wyp,wzp
          real(WP), dimension(-1:+1) :: wxm,wym,wzm
          real(WP), parameter :: eps=1.0e-15_WP
-         logical :: bandx,bandy,bandz,efx,efy,efz
+         logical :: bandx,bandy,bandz,efx,efy,efz,gkeep
+         real(WP), dimension(:,:,:,:), contiguous, pointer :: pGx,pGy,pGz
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pU,pV,pW,pPL,pPG,pVisc,pBeta
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pRHOIL,pRHOIG
          real(WP), dimension(:,:,:,:), contiguous, pointer :: pDiffL,pDiffG
@@ -1923,6 +1928,10 @@ end subroutine get_cell_velocity
                pFx=>this%Fx(lvl)%dataptr(mfi)
                pFy=>this%Fy(lvl)%dataptr(mfi)
                pFz=>this%Fz(lvl)%dataptr(mfi)
+               gkeep=this%keep_gas_conv.and.on_sl
+               if (gkeep) then
+                  pGx=>this%Gconv(1)%dataptr(mfi); pGy=>this%Gconv(2)%dataptr(mfi); pGz=>this%Gconv(3)%dataptr(mfi)
+               end if
                pFUx=>this%FUx(lvl)%dataptr(mfi)
                pFUy=>this%FUy(lvl)%dataptr(mfi)
                pFUz=>this%FUz(lvl)%dataptr(mfi)
@@ -1989,6 +1998,10 @@ end subroutine get_cell_velocity
                         &            -0.5_WP*(pU(i,j,k,1)-abs(pU(i,j,k,1)))*this%gas%get_rhoe_from_p_rho(p=sum(wxm*pPG(i-1:i+1,j,k,1)),rho=rhom,y=yGm)
                      end if
                   end if
+                  ! Convected gas energy and vapor fluxes, before conduction and diffusion are added
+                  if (gkeep.and.efx) then
+                     pGx(i,j,k,1)=pFx(i,j,k,4); pGx(i,j,k,2)=pFx(i,j,k,this%Yg_lo)
+                  end if
                   if (this%conduct_mixed.and.efx) then
                      cL=0.0_WP; cG=0.0_WP
                      if (all(pVF(i-1:i,j,k,1).ge.VFlo).and.all(pTL(i-1:i,j,k,1).gt.0.0_WP)) cL=cond_weight(pVF(i-1,j,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i-1:i,j,k,1))*dxi*(pTL(i,j,k,1)-pTL(i-1,j,k,1))
@@ -2048,6 +2061,10 @@ end subroutine get_cell_velocity
                         &            -0.5_WP*(pV(i,j,k,1)-abs(pV(i,j,k,1)))*this%gas%get_rhoe_from_p_rho(p=sum(wym*pPG(i,j-1:j+1,k,1)),rho=rhom,y=yGm)
                      end if
                   end if
+                  ! Convected gas energy and vapor fluxes, before conduction and diffusion are added
+                  if (gkeep.and.efy) then
+                     pGy(i,j,k,1)=pFy(i,j,k,4); pGy(i,j,k,2)=pFy(i,j,k,this%Yg_lo)
+                  end if
                   if (this%conduct_mixed.and.efy) then
                      cL=0.0_WP; cG=0.0_WP
                      if (all(pVF(i,j-1:j,k,1).ge.VFlo).and.all(pTL(i,j-1:j,k,1).gt.0.0_WP)) cL=cond_weight(pVF(i,j-1,k,1),pVF(i,j,k,1))*0.5_WP*sum(pDiffL(i,j-1:j,k,1))*dyi*(pTL(i,j,k,1)-pTL(i,j-1,k,1))
@@ -2106,6 +2123,10 @@ end subroutine get_cell_velocity
                         pFz(i,j,k,4)=-0.5_WP*(pW(i,j,k,1)+abs(pW(i,j,k,1)))*this%gas%get_rhoe_from_p_rho(p=sum(wzp*pPG(i,j,k-2:k  ,1)),rho=rhop,y=yGp) &
                         &            -0.5_WP*(pW(i,j,k,1)-abs(pW(i,j,k,1)))*this%gas%get_rhoe_from_p_rho(p=sum(wzm*pPG(i,j,k-1:k+1,1)),rho=rhom,y=yGm)
                      end if
+                  end if
+                  ! Convected gas energy and vapor fluxes, before conduction and diffusion are added
+                  if (gkeep.and.efz) then
+                     pGz(i,j,k,1)=pFz(i,j,k,4); pGz(i,j,k,2)=pFz(i,j,k,this%Yg_lo)
                   end if
                   if (this%conduct_mixed.and.efz) then
                      cL=0.0_WP; cG=0.0_WP
