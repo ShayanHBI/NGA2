@@ -1,0 +1,71 @@
+\section{Threshold model}\label{sec:model}
+The model has two parts. The first is the threshold tension at which nucleation becomes detectable, which depends on temperature. The second is the tension at which the nucleated bubbles relieve a liquid that the flow continues to stretch, which depends also on the rate of stretching. The cavitation pressure is set by the larger of the two.
+
+\subsection{Temperature-dependent threshold}\label{sec:model:T}
+The threshold tension is eq.~\eqref{eq:scav} with the effective surface tension $\sigma_E=\Psi(T_l)\,\sigma(T_l)$ of \citet{DeAndrade2021},
+\begin{equation}\label{eq:sDA}
+\scav(T_l)=\frac1\zeta\left[\frac{16\pi\,\sigma_E^3}{3k_BT_l\ln(J_0V\tau)}\right]^{1/2},\qquad J_0=\frac{\rho_l}{m}\left(\frac{2\sigma_E}{\pi m}\right)^{1/2},
+\end{equation}
+with $\Psi$ from eq.~\eqref{eq:psi}, held at its value at \SI{110}{\celsius} above that temperature, and $\sigma$ the IAPWS surface tension. Two choices are needed to use their fit in a flow solver. The product $V\tau$ is fixed at the value of the fit, \SI{8.65e-17}{\metre\cubed\second}, because the stretched volume and its duration are not known before a simulation; one decade of $V\tau$ changes $\scav$ by about 2\,\%. The saturation pressure and the densities in $\zeta$ are taken from the equations of state of the solver, so that the threshold refers to the saturation state to which a cavitated cell is relaxed. The source does not state whether the surface tension in $J_0$ is $\sigma$ or $\sigma_E$; $\sigma_E$ is used here, and the choice changes $\scav$ by less than 0.6\,\%. At \SI{20}{\celsius}, $\psat-\scav=-28.7$~MPa.
+
+\subsection{Relief of a stretched liquid}\label{sec:model:rate}
+\paragraph{Balance.} Consider liquid of density $\rho_l$ and bulk modulus $K_l=\rho_lc_l^2$, with $c_l$ the speed of sound, stretched at the volumetric rate $E$. Let $\alpha$ be the volume fraction of the bubbles that have nucleated. The tension $s$ rises by the stretching and falls by the growth of the bubbles,
+\begin{equation}\label{eq:ds}
+\frac{\mathrm{d}s}{\mathrm{d}t}=K_l\left(E-\frac{\mathrm{d}\alpha}{\mathrm{d}t}\right),
+\end{equation}
+so that the tension is largest when $\mathrm{d}\alpha/\mathrm{d}t=E$. This is the spall condition of \citet{Kuksin2010}.
+
+\paragraph{Nucleation.} Eq.~\eqref{eq:sDA} gives the tension at which one bubble appears in $V$ during $\tau$, but not the rate at larger tension. The rate is written with a finite density $n_0$ of nucleation sites, each with the attempt frequency $k_BT_l/h$, where $h$ is the Planck constant \citep[eq.~15]{Herbert2006},
+\begin{equation}\label{eq:Jn0}
+J(s)=J_s\exp\left[-\Lambda\left(\frac{\scav}{s}\right)^2\right],\qquad J_s=n_0\frac{k_BT_l}{h},\qquad \Lambda=\ln(J_sV\tau).
+\end{equation}
+The exponent has the $s^{-2}$ dependence of the barrier \eqref{eq:Wstar}, and $\Lambda$ follows from the condition $J(\scav)V\tau=1$, so that eq.~\eqref{eq:Jn0} contains the threshold \eqref{eq:sDA} unchanged. The site density affects the steepness of the rate, $\mathrm{d}\ln J/\mathrm{d}\ln s=2\Lambda$ at $\scav$. \citet{Herbert2006} measured a steepness of $43.3\pm1$ at \SI{20}{\celsius} and inferred $n_0=1.4\times10^{16}$~m$^{-3}$ at \SI{0.1}{\celsius} and $9.1\times10^{13}$~m$^{-3}$ at \SI{80}{\celsius}. A log-linear interpolation between these values gives $2\Lambda=57$ at \SI{20}{\celsius}; the prefactor $J_0$ of \citet{DeAndrade2021}, in which every molecule is a site, gives 112. The authors state that the uncertainty of $n_0$ is large and that their evidence disfavours nucleation on impurities. Here $n_0$ is used only to bring the steepness close to its measured value, and no statement on the nature of the sites is implied. This choice was made when the spall strengths of Section~\ref{sec:val:spall} were already known to the authors; its effect is quantified there.
+
+\paragraph{Growth.} A bubble much larger than its critical radius grows at the inertial speed of eq.~\eqref{eq:rayleigh}, $u=[2s/(3\rho_l)]^{1/2}$. The critical radius, which is of the order of nanometres, the viscosity and the thermal limitation of growth are neglected.
+
+\paragraph{Closed form.} Before the bubbles act on the tension, $\mathrm{d}s/\mathrm{d}t=K_lE$, and the nucleation rate increases in time as $\exp(bt)$ with
+\begin{equation}\label{eq:b}
+b=\frac{\mathrm{d}\ln J}{\mathrm{d}s}\,K_lE=2\Lambda\left(\frac{\scav}{s}\right)^2\frac{K_lE}{s}.
+\end{equation}
+Bubbles that nucleated at the time $t'$ have the radius $u(t-t')$. Over the time $1/b$ the change of $u$ is small and is neglected. The rate of change of the void is then
+\begin{equation}\label{eq:adot}
+\frac{\mathrm{d}\alpha}{\mathrm{d}t}=4\pi u\int_{-\infty}^{t}J(t)\,e^{-b(t-t')}\,u^2(t-t')^2\,\mathrm{d}t'=\frac{8\pi u^3J}{b^3}.
+\end{equation}
+With $\mathrm{d}\alpha/\mathrm{d}t=E$, the relief tension $s_r(T_l,E)$ is the solution of
+\begin{equation}\label{eq:law}
+8\pi\,u^3(s_r)\,J(s_r)=E\,b^3(s_r,E).
+\end{equation}
+The logarithm of the ratio of the two sides increases monotonically with $s$, so the solution is unique. Differentiation of eq.~\eqref{eq:law} gives its sensitivity to the rate,
+\begin{equation}\label{eq:slope}
+\frac{\mathrm{d}\ln s_r}{\mathrm{d}\ln E}=\frac{4}{10.5+2\Lambda(\scav/s_r)^2},
+\end{equation}
+which is 0.105 at \SI{20}{\celsius} and $E=\SI{1.8e5}{\per\second}$: a factor of two in the rate changes the tension by 7 to 8\,\%.
+
+\subsection{Cavitation pressure}\label{sec:model:pcav}
+A liquid cell cavitates when
+\begin{equation}\label{eq:pcav}
+p_l<\pcav(T_l,E)=\psat(T_l)-\max\left[\scav(T_l),\,s_r(T_l,E)\right].
+\end{equation}
+The density $\rho_l$ and the modulus $K_l$ in $s_r$ are those of the liquid at the temperature $T_l$ and the pressure $\psat-\scav$, so that $\pcav$ is a function of $T_l$ and $E$ only. At \SI{20}{\celsius} the two terms are equal at $E=\SI{1.8e3}{\per\second}$. At smaller rates $\scav$ is retained, because eq.~\eqref{eq:law} would there extrapolate the nucleation rate to tensions below the measured threshold. For $E=0$ the model is the threshold of \citet{DeAndrade2021}.
+
+Once a cell cavitates, its tension is relieved within the time step. The finite growth of the bubbles is represented by the larger tension at which relief starts, not by a finite duration of the relief.
+
+\subsection{Tension rate}\label{sec:model:E}
+The tension rate $E$ is an input of each case, evaluated from the loading and not from the cavitation observed. In a homogeneous expansion it is the volumetric strain rate. In a wave field it is the rate at which the tension increases along the path of the tensile wave, as the following case shows.
+
+\paragraph{Reflection of a decaying pulse.} Let a planar pulse with a steep front and a linear decay reach a free surface. At a fixed point its pressure decreases at the rate $K_l\dot\varepsilon$, where $\dot\varepsilon=(\mathrm{d}W/\mathrm{d}t)/(2c_l)$ is the strain rate inferred from the free-surface velocity $W$ in spall experiments. The reflected front travels into the pulse, and the pressure behind it is the sum of the incident and the reflected waves. As both vary linearly, an element that the front has passed is held at constant tension, while the tension at the front increases at the rate $2K_l\dot\varepsilon$. Therefore
+\begin{equation}\label{eq:E2}
+E=2\dot\varepsilon .
+\end{equation}
+The elements are held at constant tension, whereas eq.~\eqref{eq:law} assumes a constant rate. For an element that is held at the tension $s$, the void $\tfrac13\pi Ju^3t^4$ of the bubbles relieves it after the time $t_r$ given by
+\begin{equation}\label{eq:tr}
+\tfrac13\pi J u^3t_r^4=\frac{s}{K_l}.
+\end{equation}
+The front reaches the tension $s$ at the time $s/(2K_l\dot\varepsilon)$, so the first element to be relieved minimises $s/(2K_l\dot\varepsilon)+t_r(s)$. Retaining only the exponential in $J$, this gives $t_r=4/b$ with $b$ evaluated at $E=2\dot\varepsilon$, and eq.~\eqref{eq:tr} becomes
+\begin{equation}\label{eq:held}
+8\pi u^3J=\frac{3}{16}\,\Lambda\left(\frac{\scav}{s}\right)^2E\,b^3 .
+\end{equation}
+This is eq.~\eqref{eq:law} with an additional factor, which is 2.6 for $E=\SI{1.8e5}{\per\second}$ at \SI{20}{\celsius} and increases the tension by 1.0~MPa. The difference between the two histories is therefore small, and eq.~\eqref{eq:law} is used for both.
+
+\paragraph{Other flows.} Where the tensile wave is not planar, $E$ is obtained from a simulation without phase change, as the rate at which the tension rises where and when it first exceeds $\scav$, divided by $K_l$. An estimate from the instantaneous local flow field would remove this input. Appendix~\ref{app:local} describes such an estimate and why it was not adopted.
+

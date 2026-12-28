@@ -83,6 +83,7 @@ module relax_igmix_sg_class
       real(WP) :: cav_Vtau=8.65e-17_WP     !< CNT stretched volume times tension duration [m^3 s] (De Andrade 2021 V0*tN)
       real(WP) :: cav_psi_a=0.4869_WP      !< CNT activity factor Psi=a-b*T[K] (De Andrade 2021 eq. 17): intercept
       real(WP) :: cav_psi_b=6.1425e-4_WP   !< CNT activity factor slope b [1/K]
+      real(WP) :: cav_rate=0.0_WP          !< Tension rate E [1/s] of the case; >0 deepens the CNT threshold to the relief tension, 0 = CNT threshold alone
       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
@@ -1540,7 +1541,36 @@ contains
          J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
          ! Eq. 11: p_cav=p_sat-(1/zeta)*[16*pi*(Psi*sigma)^3/(3*kB*T*ln(J0*Vtau))]^(1/2)
          pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*kB*T*log(J0*this%cav_Vtau)))/zeta
+         ! Rate dependence: the deeper of the CNT threshold and the relief tension
+         if (this%cav_rate.gt.0.0_WP) pcav=psat-relief_tension(scav=psat-pcav,pcav=pcav)
       end function cnt_p_cav
+      !> Tension at which nucleation and inertial growth relieve a liquid stretched at the rate E, not below the CNT threshold tension scav:
+      !> 8*pi*u^3*J=E*b^3, u=sqrt(2*s/(3*rho)), J=Js*exp(-B), B=L*(scav/s)^2, b=2*B*K*E/s
+      real(WP) function relief_tension(scav,pcav) result(s)
+         real(WP), intent(in) :: scav,pcav
+         real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,hP=6.62607015e-34_WP
+         real(WP) :: rho,K,n0,Js,L,B,f,dlns
+         integer  :: it
+         s=scav
+         ! Density and bulk modulus of the liquid at the CNT threshold
+         rho=this%liq%get_rho_from_p_T(p=pcav,T=T,y=[1.0_WP])
+         K=rho*this%liq%get_c_from_p_rho(p=pcav,rho=rho,y=[1.0_WP])**2
+         ! Site density of Herbert et al. (2006): 1.4e16 1/m^3 at 0.1 C, 9.1e13 1/m^3 at 80 C, log-linear in T
+         n0=1.4e16_WP*(9.1e13_WP/1.4e16_WP)**((T-273.25_WP)/79.9_WP)
+         ! Site attempt rate Js=n0*kB*T/h; L from the condition J(scav)*Vtau=1
+         Js=n0*kB*T/hP
+         L=log(Js*this%cav_Vtau)
+         if (L.le.0.0_WP) return
+         ! Newton in ln(s) from s=scav: f is increasing and concave, the iterates stay below the root
+         do it=1,50
+            B=L*(scav/s)**2
+            f=log(8.0_WP*Pi*Js/this%cav_rate)+1.5_WP*log(2.0_WP*s/(3.0_WP*rho))-B-3.0_WP*log(2.0_WP*B*K*this%cav_rate/s)
+            if (it.eq.1.and.f.ge.0.0_WP) return
+            dlns=-f/(10.5_WP+2.0_WP*B)
+            s=s*exp(dlns)
+            if (abs(dlns).lt.1.0e-10_WP) exit
+         end do
+      end function relief_tension
    end function get_p_cav
 
    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)

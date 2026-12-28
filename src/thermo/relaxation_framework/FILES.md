@@ -4,7 +4,7 @@ All paths in ~/Repositories/NGA2/src/thermo/relaxation_framework/.
 - main.tex (elsarticle, \input of sections), notation.tex (macros: \Fhat \Ftil \xl \xtl \muh \Kc \Sc; add
   macros here only), ref.bib, main.pdf (last build).
 - sections/: nomenclature, intro, transport, thermo, stiffness, maxent, coupled, algorithm, verification, thermal_rate, app_nasg,
-  coupled_faces, chemical_rate, vapor_faces, validation, app_nucleation, app_phase, app_rates (drafts, all \input); gas_flow, conclusions.
+  coupled_faces, chemical_rate, vapor_faces, validation, app_nucleation, app_phase (drafts, all \input); gas_flow, conclusions.
 - notation_table.md: Table A = coupled-note symbols, Table B = old max-ent symbols → coupled equivalent. Where it
   differs from the decisions below, the decisions win.
 - Literature extracts: ~/Desktop/lit_extracts/<Author><Year>_<id>.md. backups/: copies before each session.
@@ -16,6 +16,7 @@ All paths in ~/Repositories/NGA2/src/thermo/relaxation_framework/.
 - drivers/nonlocal_M/chk_M.py (s17, M with the faces); sections/nonlocal_mechanical_relaxation.tex = the user's note on non-local M (not \input).
 - refs/: heat_flux_note.pdf (advisor's note, the ONLY source from him) + advisor_note_extract.md; refs/old_film_closure/
   (local_rates_old, rate_closure tex/pdf: our failed film closures, phi(K) table cited in amrmpcomp l.3741).
+  refs/local_rates/: sources and notes of the former folder ~/Desktop/local_rates that existed nowhere else (superseded: two-film rates, stag/ = script of the phi(K) table, estimators, lr_*.tex, i3/ = scripts, case source and inputs of the old film runs, no run output). Paths inside these notes are the old ones.
 - s30: drivers/profile_shape/ (prof.py exact layers, coarse.py, coarse2.py coarse 1D mesh, RESULTS.md); drivers/gas_velocity/ (vel.py, vf.py stored fields, slow.py 1D, RESULTS.md); drivers/gas_supply/ (supply.py options A, B, C, exchange.py option C in detail; import the profile_shape scripts); design/gas_supply.{tex,pdf} (design note).
 - s31: drivers/gas_supply/oblique/ (2D test of option C on a mesh oblique to the interface: SPEC.md, oblique.py, diag.py, diag2.py, xcheck1d.py, RESULTS.md).
 - s31: design/modeled_face_flux.{tex,pdf} (derivation); drivers/gas_supply/oblique/value.py (its checks); drivers/gas_supply/modflux/ (2D test: SPEC.md, modflux.py, diagsplit.py, fitdiag.py, RESULTS.md; imports ../oblique).

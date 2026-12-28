@@ -1,0 +1,151 @@
+\section{Physics of cavitation onset in water}\label{sec:physics}
+
+\subsection{Tension and metastability}\label{sec:phys:tension}
+A liquid at temperature $T$ and pressure $p_l$ below its saturation pressure $\psat(T)$ is \emph{metastable}: vapour is the stable phase, but the liquid persists until a vapour cavity larger than a critical size forms. It is convenient to measure the departure from saturation by the \emph{tension}
+\begin{equation}\label{eq:s}
+s\equiv\psat(T)-p_l .
+\end{equation}
+At room temperature $\psat\approx\SI{2.3}{\kilo\pascal}$, so a tension of tens of MPa corresponds to an absolute pressure of minus tens of MPa. The liquid branch of the equation of state continues into negative pressure down to a limit of mechanical stability, the spinodal, where the isothermal compressibility diverges; for water it lies near $-200$~MPa at room temperature \citep[and references therein]{Caupin2006}. Cavitation always occurs well before the spinodal, by nucleation. A cavitation threshold $\pcav$ is the liquid pressure at which cavities appear on the time and volume scales of an experiment; equivalently, $\scav=\psat-\pcav$ is the threshold tension. Three mechanisms set $\pcav$ in different waters: homogeneous nucleation in the pure liquid, nucleation on ubiquitous impurities, and the growth of pre-existing gas bubbles. They are reviewed in turn.
+
+\subsection{Classical nucleation theory}\label{sec:phys:cnt}
+Classical nucleation theory (CNT) treats the critical cavity as a sphere of radius $R$ bounded by a thin interface with the flat-interface surface tension $\sigma$ and filled with vapour at a pressure $P'$. Forming such a cavity in liquid at pressure $p_l$ costs the surface energy and recovers the work of the pressure difference $s=P'-p_l$ on the cavity volume,
+\begin{equation}\label{eq:W}
+W(R)=4\pi R^2\sigma-\tfrac43\pi R^3 s .
+\end{equation}
+$W$ has a maximum at the critical radius $R^*=2\sigma/s$, which is the Laplace condition, and the barrier height is
+\begin{equation}\label{eq:Wstar}
+W^*=\frac{16\pi\sigma^3}{3s^2}
+\end{equation}
+\citep[ch.~1, eqs.~1.4--1.6]{Brennen2013ch1}. Smaller cavities shrink, larger ones grow. Thermal fluctuations cross the barrier at a rate per unit volume and time
+\begin{equation}\label{eq:J}
+J=J_0\exp\!\left(-\frac{W^*}{k_BT}\right),\qquad J_0=\frac{\rho_l}{m}\left(\frac{2\sigma}{\pi m}\right)^{1/2},
+\end{equation}
+where $k_B$ is the Boltzmann constant, $m$ the mass of a water molecule and $\rho_l/m$ the number density of molecules \citep[eq.~8]{DeAndrade2021}; the kinetic prefactor $J_0$ is of order $10^{40}$~m$^{-3}$s$^{-1}$ and its exact form matters little, as shown next.
+
+\paragraph{From a rate to a threshold.} If a volume $V$ is held at constant tension for a time $\tau$, the expected number of nucleation events is $JV\tau$, and the probability that at least one occurs is $\Sigma=1-\exp(-JV\tau)$. Setting $JV\tau=1$, i.e.\ one nucleus on average (the number that \citet{DeAndrade2021} call $\Sigma$, not the probability used here), gives the barrier $W^*=k_BT\ln(J_0V\tau)$. The vapour pressure $P'$ in the critical nucleus is fixed by equal chemical potentials of vapour and liquid, $\mu_v(P',T)=\mu_l(p_l,T)$, and lies slightly below $\psat$; \citet[eq.~11 and the text below it]{DeAndrade2021} write $P'-p_l=\zeta\,(\psat-p_l)$ with the Poynting correction $\zeta=1-\rho_v/\rho_l+\tfrac12(\rho_v/\rho_l)^2$ of the saturated densities. With $s=\zeta(\psat-p_l)$ in eq.~\eqref{eq:Wstar}, the threshold tension with respect to the saturation pressure is
+\begin{equation}\label{eq:scav}
+\scav=\frac{1}{\zeta}\left[\frac{16\pi\sigma^3}{3\,k_BT\,\ln(J_0V\tau)}\right]^{1/2},\qquad \zeta=1-\frac{\rho_v}{\rho_l}+\frac12\left(\frac{\rho_v}{\rho_l}\right)^2 ,
+\end{equation}
+\citep[eq.~11]{DeAndrade2021}, with $\zeta-1\approx-2\times10^{-5}$ at room temperature. The factor $\zeta$ multiplies the tension, so it enters the barrier squared and the threshold as $1/\zeta$. For an ideal vapour and an incompressible liquid the equality of chemical potentials gives $(P'-p_l)/(\psat-p_l)=0.999984$ at \SI{20}{\celsius} and $p_l=-28.65$~MPa, against $\zeta=0.999983$. Defining the threshold by $\Sigma=1/2$ instead replaces $V\tau$ by $V\tau/\ln2$ \citep[eq.~3]{Herbert2006}; this form goes back to \citet{Fisher1948}. Two properties of eq.~\eqref{eq:scav} are central to everything that follows.
+\begin{enumerate}
+\item \emph{The threshold is sharp.} Near $\scav$ the rate changes with tension as $\mathrm{d}\ln J/\mathrm{d}\ln s=2W^*/k_BT=2\ln(J_0V\tau)$, which is about 100 for laboratory values of $V\tau$. A one-percent increase in tension therefore raises the nucleation rate by a factor of about $e$; below the threshold the liquid is safe, above it nucleation is practically certain.
+\item \emph{The threshold depends only weakly on $V$ and $\tau$.} Because $V\tau$ enters through a logarithm, $\mathrm{d}\ln\scav/\mathrm{d}\ln(V\tau)=-1/[2\ln(J_0V\tau)]$: one decade of $V\tau$ changes $\scav$ by about 2\,\% (2.1--2.3\,\% with the numbers of Section~\ref{sec:model}). In the words of \citet[p.~041603-3]{Herbert2006}, the cavitation pressure ``can be considered as an intrinsic property of the liquid''.
+\end{enumerate}
+
+\paragraph{The homogeneous limit.} With the flat-interface surface tension, $V=(\SI{10}{\micro\metre})^3$ and $\tau=\SI{1}{\second}$, eq.~\eqref{eq:scav} gives $\pcav=-168$~MPa at \SI{20}{\celsius} \citep[p.~1001]{Caupin2006}. The thin-interface assumption overestimates the barrier of a nanometre-sized cavity. Molecular dynamics of TIP4P/2005 water with a curvature (Tolman) correction gives about $-126$~MPa at \SI{296.4}{\kelvin} and shows that plain CNT underestimates the rate by more than 15 orders of magnitude \citep[p.~13585]{Menzl2016}; fluctuating hydrodynamics with the IAPWS-95 equation of state gives $-127.6$~MPa at \SI{25}{\celsius}, changing by less than 10\,\% over six decades of $V\tau$ \citep{Magaletti2021}. Tensions of this size have been measured only in microscopic water inclusions in quartz: about $-140$~MPa at 40--\SI{47}{\celsius} (Zheng et al., in \citealp[Table~I]{Herbert2006}) and about $-120$~MPa near \SI{55}{\celsius} \citep{Azouzi2013}. These values define the \emph{homogeneous} limit: the tension pure water sustains without any impurity.
+
+\subsection{The measured threshold of clean water}\label{sec:phys:plateau}
+Bulk experiments with carefully prepared water do not reach the homogeneous limit. Berthelot-tube, centrifuge, acoustic and shock experiments ``all obtain Pcav around $-25$\,MPa at room temperature'' \citep[p.~1009]{Caupin2006}, a factor of five below the inclusion values. Four representative data sets are used in this document.
+\begin{itemize}
+\item \citet{Herbert2006} focused \SI{1}{\mega\hertz} acoustic bursts into ultrapure, degassed water, sampling a focal volume of about $\SI{2.1e-4}{\milli\metre\cubed}$ for about \SI{45}{\nano\second}. They obtained $-24$~MPa at \SI{20}{\celsius}, a tension decreasing monotonically from 26.4~MPa at \SI{0.1}{\celsius} to 16.5~MPa at \SI{80}{\celsius}, and no dependence on the static pressure between 0.5 and \SI{9}{\mega\pascal}.
+\item In single histotripsy pulses (focused ultrasound of less than two cycles) in distilled water degassed to 15\,\% oxygen saturation, the threshold decreased from 29.8~MPa at \SI{10}{\celsius} to 14.9~MPa at \SI{90}{\celsius} \citep[Table~II]{Vlaisavljevich2016}.
+\item With the same technique, \citet[p.~457]{Maxwell2013} measured 26.0--26.4~MPa in unfiltered tap water at 90\,\% oxygen saturation, 26.9--28.1~MPa in degassed distilled water, and similar values in 5--15\,\% gelatine gels. The threshold of this ``intrinsic'' regime is therefore nearly insensitive to dissolved gas and to the gelatine matrix; \citet[p.~1029]{Mancia2021} report the same insensitivity at 40\,\% air saturation.
+\item \citet[Table~2]{Vlaisavljevich2015} repeated these measurements at 345~kHz, 500~kHz, 1.5~MHz and 3~MHz, with $-6$~dB focal volumes of 47.07, 7.89, 2.30 and 0.072~mm$^3$. In distilled water at 15\,\% oxygen saturation the mean threshold rose from 25.9 to 26.1, 27.2 and 27.3~MPa, and over all frequencies the thresholds of this water, of agarose phantoms and of tissues lay between 24.8 and 30.6~MPa. Water at 90\,\% oxygen saturation gave the intrinsic value only at the two higher frequencies (26.3 and 27.4~MPa) and failed at 12.3 and 19.6~MPa at 345 and 500~kHz. The intrinsic threshold therefore depends weakly on the sampled volume and duration, and dissolved gas lowers it only in the largest and longest pulses.
+\end{itemize}
+
+\paragraph{Interpretation.} Why clean water fails at $-25$ rather than $-130$~MPa is not settled. \citet[Sec.~VI]{Herbert2006} distinguished two kinds of impurities. Type-I impurities lower the nucleation barrier and are never depleted, so they act like a modified CNT. Type-II impurities each have a deterministic, Blake-like threshold (Section~\ref{sec:phys:gas}) and can be used up. Since their probability curve did not change with the focal volume, they excluded type II, and concluded that the sites, if heterogeneous, are type I, ``present in all the water samples we have tested''. The histotripsy groups interpret the same regime as nanometre gas nuclei stabilised against dissolution: a threshold of 24~MPa corresponds to a nucleus radius of \SI{2.32}{\nano\metre} by the Blake criterion \citep[p.~1029]{Mancia2021}. The two readings predict different dependence on $V\tau$ (logarithmic for type-I sites, a counting law for a nuclei population) and different behaviour after compression; the data do not yet decide between them.
+
+\paragraph{The threshold is statistical.} \citet[eqs.~9--12]{Herbert2006} measured the probability of cavitation $\Sigma$ against the minimum pressure $p_\mathrm{min}$ of the wave and fitted it with the form that follows from $\Sigma=1-\exp(-JV\tau)$ by linearising $W^*$ about $\pcav$,
+\begin{equation}\label{eq:sigma}
+\Sigma(p_\mathrm{min})=1-\exp\!\left\{-\ln 2\,\exp\!\left[\xi\left(\frac{p_\mathrm{min}}{\pcav}-1\right)\right]\right\}.
+\end{equation}
+The steepness $\xi$ measures how sharp the threshold is. The measured $\xi$ is 43--45 at \SI{4}{\celsius} \citep[Table~II]{Herbert2006}, about half the thin-wall CNT value of about 95, which is part of the evidence that the plateau is heterogeneous. With $\xi=44$, $\Sigma$ rises from 25 to 75\,\% within $\pm2.5\,\%$ of $\pcav$: a deterministic threshold is accurate to this level.
+
+\paragraph{An empirical CNT for modelling.} \citet{DeAndrade2021} used eq.~\eqref{eq:scav} with an \emph{effective} surface tension $\sigma_E=\Psi(T)\,\sigma(T)$, where $\sigma(T)$ is the IAPWS flat-interface value and the activity factor $\Psi$ absorbs the effect of the impurities. With $V\tau=V_0\Delta t_N=\SI{1.73}{\milli\metre\cubed}\times\SI{50}{\nano\second}$, the $-3$~dB focal volume of a 2~MHz transducer and a tenth of its period (the paper prints ``$V_0=1.73$~m$^3$'' on p.~2875, but the detectable rate it quotes on p.~2874, $J^*\approx\SI{1.16e16}{\per\metre\cubed\per\second}=1/(V_0\Delta t_N)$, requires mm$^3$), they fitted $\Psi$ at each temperature to the histotripsy data of \citet{Vlaisavljevich2016}, the acoustic data of Davitt, Arvengas and Caupin (2010, cited in \citealp{DeAndrade2021}) and the centrifuge data of \citet{Briggs1950}, obtaining values between 0.26 and 0.32, and represented them for 0--\SI{90}{\celsius} by the linear regression \citep[eq.~17]{DeAndrade2021}
+\begin{equation}\label{eq:psi}
+\Psi(T)=0.4869-6.1425\times10^{-4}\,T/\mathrm{K}.
+\end{equation}
+Since $\scav\propto\sigma_E^{3/2}$, a factor $\Psi\approx0.3$ lowers the threshold tension by a factor of about six relative to the flat-interface CNT, from the homogeneous value to the plateau. Eq.~\eqref{eq:psi} is the basis of the model of Section~\ref{sec:model}. Because the fit used the Vlaisavljevich, Davitt and Briggs data, those data are not independent tests of it; the data of \citet{Herbert2006}, from the same laboratory and technique as Davitt et al., are at best quasi-independent.
+
+\subsection{Free gas nuclei and the Blake threshold}\label{sec:phys:gas}
+Ordinary water fails at much smaller tensions. Tap or sea water has a tensile strength ``typically well below 1 bar'' \citep{Morch2015}, because it contains micrometre-sized gas bubbles, stabilised in crevices of particles or walls or by organic skins, which ``seem to persist almost indefinitely and are almost impossible to remove completely'' \citep[pp.~8, 18--19]{Brennen2013ch1}. Galloway's acoustic measurements, quoted in \citet{Herbert2006} and \citet{Caupin2006}, span the range: $-0.1$~MPa in air-saturated distilled water and $-20$~MPa after degassing to 0.02\,\% saturation.
+
+\paragraph{Blake threshold.} A gas nucleus of equilibrium radius $R_0$ holds gas at the pressure $p_{g0}=p_0-\psat+2\sigma/R_0$ at the ambient pressure $p_0$. When the liquid pressure is lowered slowly, the nucleus grows along a sequence of equilibria until a critical radius $R_c$, beyond which no equilibrium exists and it grows without bound. The corresponding liquid pressure is the Blake threshold \citep[eqs.~2.1--2.4]{Franc2004},
+\begin{equation}\label{eq:blake}
+p_c=\psat-\frac{4\sigma}{3R_c},\qquad R_c=R_0\left(\frac{3p_{g0}R_0}{2\sigma}\right)^{1/2},\qquad
+\psat-p_c\approx\frac{4\sigma}{3\sqrt3\,R_0}\quad\text{for}\quad\frac{2\sigma}{R_0}\gg p_0 .
+\end{equation}
+With the full expressions, a \SI{1}{\micro\metre} nucleus activates at a tension of 0.04~MPa, a \SI{10}{\nano\metre} nucleus at 5.5~MPa. Eq.~\eqref{eq:blake} is quasi-static. Under a short pulse, a nucleus also needs time to grow from $R_0$ to $R_c$, so its dynamic threshold is higher \citep[eqs.~7--9]{Holland1989}. For a single nucleus in a pulse of duration $\tau$, \citet{Coulombel2026} find the critical tension equal to the Blake value when $\tau$ exceeds about $10^3$ inertial times $R_0(\rho_l/\Delta p)^{1/2}$, with $\Delta p$ the driving pressure difference.
+
+\paragraph{Content and variability.} The nuclei content of water is far less reproducible than the intrinsic threshold. Size spectra are approximately power laws in radius, $N(R)\propto R^{-4}$ above \SI{5}{\micro\metre} in tunnels and the ocean \citep[p.~17]{Brennen2013ch1}, with exponents of 2.5--4 used in practice \citep[p.~59]{Hsiao2005}. Concentrations measured by cavitation susceptibility vary by $\pm1$ decade over two years and fall tenfold within a week \citep{Khoo2020}. The relative gas volume of tap water falls from \num{2.8e-4} when fresh to below \num{e-6} after \SI{21}{\hour} of settling, and settled distilled water carries a nearly monodisperse population of radius $1.5\pm\SI{0.2}{\micro\metre}$ \citep[pp.~227, 274]{Kedrinskii2005}. Nuclei also remember their history: pre-pressurisation strengthens water (Strasberg), a lithotripter compression of about \SI{240}{\bar} suppressed nucleation on smooth particles in the subsequent tension (Arora et al.), and repeated activation depletes nuclei; these studies are reviewed by \citet{Morch2015}. In tap water, the probability curve of \citet[Fig.~23]{Herbert2006} kept its centre at the intrinsic value but gained a broad foot attributed to ``a broad distribution of dilute impurities''. The same laboratory water can thus fail at 0.1~MPa under slow loading and reach the intrinsic plateau under a short pulse that samples a small volume.
+
+\subsection{Loading rate, duration and the relief of tension}\label{sec:phys:dynamic}
+A nucleus that has crossed its threshold relieves the tension only by growing. This makes the outcome of a fast experiment depend on the loading rate, and it separates two quantities that are easily confused: the tension at which the first bubble appears (a \emph{detection} threshold) and the tension at which the bubble population relieves the liquid (a \emph{relief} or \emph{strength} value).
+
+\paragraph{Growth.} Under a tension step, a cavity of radius $R$ in liquid of density $\rho_l$ approaches the inertial (Rayleigh) wall velocity \citep[eq.~2.33]{Brennen2013ch2}
+\begin{equation}\label{eq:rayleigh}
+\dot R\to U_R=\left[\frac{2s}{3\rho_l}\right]^{1/2},
+\end{equation}
+which is \SI{130}{\metre\per\second} at $s=25$~MPa; for water at room temperature growth is inertially controlled \citep[pp.~45--47]{Brennen2013ch2}.
+
+\paragraph{Relief time.} Suppose $n_c$ cavities per unit volume start growing together in liquid of bulk modulus $K_l$ under a tension $s$. The tension is relieved when the cavity volume fraction reaches $\alpha\approx s/K_l$, i.e.\ when $\tfrac43\pi n_c(U_Rt)^3=s/K_l$. This gives the relief time
+\begin{equation}\label{eq:trelief}
+t_r=\left(\frac{3}{4\pi}\right)^{1/3}\!\left(\frac32\right)^{1/2}\frac{\rho_l^{1/2}}{K_l^{1/3}\,s^{1/6}\,n_c^{1/3}}\approx0.76\,\frac{\rho_l^{1/2}}{K_l^{1/3}\,s^{1/6}\,n_c^{1/3}} .
+\end{equation}
+\citet[eq.~7]{Stan2016} give the same expression with the coefficient 0.353 for a 10\,\% decay of the tension ($0.76\times0.1^{1/3}=0.353$). Table~\ref{tab:trelief} evaluates eq.~\eqref{eq:trelief} for water. A dense population of nucleation sites relieves tens of MPa within tens of nanoseconds; sparse micrometre gas nuclei need microseconds. Whether relief can be treated as instantaneous therefore depends on the nuclei and on the time $t_\mathrm{load}$ over which the flow raises the tension.
+\begin{table}[H]\centering\small
+\caption{Relief time eq.~\eqref{eq:trelief} for water ($\rho_l=\SI{998}{\kilo\gram\per\metre\cubed}$, $K_l=\SI{2.2}{\giga\pascal}$).}\label{tab:trelief}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$n_c$ [m$^{-3}$] & $10^{8}$ & $10^{10}$ & $10^{12}$ & $10^{13}$ & $10^{15}$\\
+\midrule
+$t_r$ at $s=3$~MPa & \SI{3.3}{\micro\second} & \SI{0.71}{\micro\second} & \SI{0.15}{\micro\second} & \SI{71}{\nano\second} & \SI{15}{\nano\second}\\
+$t_r$ at $s=25$~MPa & \SI{2.3}{\micro\second} & \SI{0.50}{\micro\second} & \SI{0.11}{\micro\second} & \SI{50}{\nano\second} & \SI{11}{\nano\second}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Spall: the strength of shocked water.} In planar plate impact on water at \SI{20}{\celsius}, with compression pulses of 150--430~MPa and about \SI{1}{\micro\second} duration diagnosed by laser interferometry (VISAR), \citet[Table~1]{Bogach2000} measured spall strengths of 39--46~MPa. The values were the same in fresh tap water (41.0~MPa) as in distilled water, nearly independent of strain rate between \num{2e4} and \SI{1.4e5}{\per\second}, and only 22.5~MPa after a 1050~MPa shock. \citet{Kuksin2010} reproduced this rate insensitivity by nucleation and growth: ``an order of magnitude change in strain rate changes spall strength just by several percent'', while neglecting growth over-predicts the strength by about 20\,\% (pp.~174101-7/8). Spall strengths are relief values: they exceed the acoustic plateau of 24--29~MPa by about 50\,\% because the liquid continues to be stretched while the first bubbles grow. The same technique gave much lower values in another laboratory. \citet[Table~III]{Boteler2004} drove 197--368~MPa shocks through 12.7~mm of HPLC-grade deionised water at \SI{24}{\celsius}, filtered at \SI{0.2}{\micro\metre}, and measured 7.2, 8.8 and 10.2~MPa (mean 8.7~MPa) through a \SI{5}{\micro\metre} Mylar diaphragm, with no pull-back at all after the 368~MPa shock. The authors state that ``it is doubtful that all gas bubbles were removed'' by their degassing, and attribute the slow, 0.7~\si{\micro\second} decline of the free-surface velocity during spall to heterogeneous nucleation in a thick cavitating layer (p.~6922). At equal loading and diagnostic, the spall strength of these two waters differs by a factor of four to five, so it is set by the nuclei of the sample, not by the loading. Slower bullet-piston loading gave only 1--1.7~MPa \citep[Table~4]{Grady1988}; \citet{Williams2002} showed that earlier bullet-piston pressure records had been misread, and in degassed, deionised water at \SI{20}{\celsius} recorded a maximum tension of $9.0\pm0.5$~MPa with a transducer (p.~2226) and estimated $9.6\pm0.5$~MPa from the static pressure that suppresses cavitation, a method that needs no pressure transducer (p.~2228). They attribute the difference from the 10--11~MPa obtained with a \SI{1.7}{\micro\second} pulse (Marston and Unger, cited there) to their stress development time of 50--\SI{100}{\micro\second} (p.~2228). Corrected for wave reflection at the transducer, the recorded 9.0~MPa would correspond to 13.4~MPa or, with the measured return speed of the wave, about 30~MPa (pp.~2227--2228).
+
+\paragraph{Nanosecond loading.} At nanosecond scales the attainable tension rises toward the homogeneous limit: $-60\pm5$~MPa in air-saturated water under a laser-shock reflection shorter than \SI{10}{\nano\second}, inferred by matching bubble positions to a simulated pressure contour \citep{Ando2012}, and $-137$ to $-152$~MPa in microdrops decompressed in about \SI{2}{\nano\second} \citep[p.~2058]{Stan2016}, for which the relief time of the intrinsic population exceeds the loading time. In the configuration of \citet{Ando2012}, a laser shock reflected at an air--water interface in a microchannel \SI{85}{\micro\metre} high, \citet[pp.~2159--2160]{Li2015} obtained the incident shock pressure from the measured shock speed $u_s$ and interface velocity $v$, $p=\rho_lu_sv/2$ (their eq.~2), and took its value at the largest stand-off distance at which bubbles still nucleated, \SI{260.2}{\micro\metre}, as the tensile strength: $-33.3\pm2.8$~MPa in air-saturated deionised water at \SI{20}{\celsius}, observed \SI{40}{\nano\second} after the reflection. This value assumes that the tension equals the incident amplitude, as in an acoustic reflection at a free surface. It is about half the simulation-matched value of \citet{Ando2012} in the same configuration and 15--40\,\% above the plateau values of Section~\ref{sec:phys:plateau}.
+
+\paragraph{Microsecond pulses in water with gas nuclei.} \citet[\S6.2.4, Table~6.2]{Kedrinskii2005} sent compression pulses up a column of distilled water to its free surface, where they reflect as tension, and detected cavitation by a change in the motion of the surface. The threshold amplitude of the \emph{incident} pulse fell from 6.5 to 3.4 and 1.8~MPa as the pulse duration increased from 2.9 to 4 and \SI{6}{\micro\second}. The same laboratory measured free gas bubbles of radius $1.5\pm\SI{0.2}{\micro\metre}$ in this water. A threshold that depends on duration at fixed water is the signature of growth-limited relief by sparse nuclei: the nuclei activate at small tension, but they need most of the pulse to grow a void large enough to be detected, so a shorter pulse needs a larger amplitude.
+
+\subsection{Observations in impacted and shocked drops and columns}\label{sec:phys:drops}
+The drop and column experiments that motivate this work were not designed to measure tension, and none of them characterises the water.
+\begin{itemize}
+\item \citet{Field1989} impacted two-dimensional discs of 12\,wt\,\% gelatine gel, 10~mm in diameter and 3~mm thick between glass plates, with a metal slider at \SI{110}{\metre\per\second} and filmed them at \SI{1}{\micro\second} intervals. The shock reflects from the free surface of the drop as a tensile wave (frame i of their Fig.~5) that focuses about a third of a diameter below the top ``to produce a cavitation darkened region'' (frame j) \citep[p.~534]{Field1989}. No tension was measured. A later review of the same group attributes the roughening of the liquid--solid interface to cavities as well \citep{Field2012}.
+\item \citet{Sembian2016} struck a 22~mm water column with planar shocks of Mach 1.75 and 2.4. A bubble cloud appeared on the axis near the downstream surface only at Mach 2.4. Their pressure sensors were ``unable to qualitatively measure the negative pressure'', and water type, gas content and temperature are not stated.
+\item \citet{Liang2020} hit water drops of 1.1--3.0~mm containing a vapour cavity of 0.55--0.92 of the drop diameter, produced by holding the drop at the saturation pressure at \SI{34}{\celsius}, with shocks of Mach 2.08--2.43 in a shock tube. The cavity first collapsed, forming a transverse jet inside the drop, and then re-expanded, ejecting a jet at the downstream pole; the authors attribute part of the evolution to condensation during collapse and evaporation during re-expansion. This experiment concerns the dynamics of an existing vapour cavity, not onset.
+\item \citet{Rossello2023} inferred ``a consistent cavitation threshold of approximately 4.5\,MPa'' in an unfiltered deionised drop, by matching the cumulative minimum pressure of their own simulation without phase change to the observed bubble clouds; they considered the cavitation ``most likely heterogeneous'' (p.~A19-11).
+\item Impacted drops of unstated water cavitated above about 140--\SI{150}{\metre\per\second} \citep{Agrez2026}, and accelerated distilled-water columns cavitated at wall pressures of only about $-0.04$~MPa on millisecond scales \citep{Sobral2024}.
+\end{itemize}
+Every threshold quoted for drops and columns in the literature ($-2.3$~MPa attributed to \citealp{Sembian2016}, $-4.5$~MPa of \citealp{Rossello2023}, $-20$~MPa for the gel of \citealp{Field1989} by \citealp{Kondo2016}, $-24.4$~MPa for the gel of \citealp{Oguri2018}) is a simulated pressure, not a measurement. Table~\ref{tab:pcav} collects the measured values discussed in this section.
+
+\begin{table}[p]
+\centering
+\caption{Representative onset (cavitation or spall) pressures of water by regime (\emph{measured} unless stated). Values are near \SI{20}{\celsius} unless stated. ``Sim.-matched'': inferred by matching observed bubble positions to a simulation without phase change. Values quoted through a review are given with the citing source.}
+\label{tab:pcav}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm} L L >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Regime & Technique & Water & Loading time & $\pcav$ [MPa] & Source\\
+\midrule
+Homogeneous & CNT, flat interface (theory) & pure & \SI{1}{\second}, $(\SI{10}{\micro\metre})^3$ & $-168$ & \citet{Caupin2006}\\
+ & Molecular dynamics, TIP4P/2005 & pure & \SI{1}{\second}, \SI{1000}{\micro\metre\cubed} & $\approx-126$ (\SI{296}{\kelvin}) & \citet{Menzl2016}\\
+ & Fluctuating hydrodynamics & pure & $V\tau=\SI{1000}{\micro\metre\cubed\second}$ & $-127.6$ (\SI{25}{\celsius}) & \citet{Magaletti2021}\\
+ & Quartz inclusions & sealed & quasi-static & $-140$ (40--\SI{47}{\celsius}); $\approx-120$ (\SI{55}{\celsius}) & \citet{Herbert2006}; \citet{Azouzi2013}\\
+\midrule
+Intrinsic plateau & Focused acoustics, \SI{1}{\mega\hertz} & ultrapure, degassed & \SI{45}{\nano\second} & $-24$ & \citet{Herbert2006}\\
+ & Histotripsy, $<2$ cycles & distilled, 15\,\% O$_2$ & $<\SI{1}{\micro\second}$ & $-28.9$ & \citet{Vlaisavljevich2016}\\
+ & Histotripsy, 2 cycles & tap, 90\,\% O$_2$ & $<\SI{2}{\micro\second}$ & $-26.0$ to $-26.4$ & \citet{Maxwell2013}\\
+ & Histotripsy, $<2$ cycles, 0.345--3~MHz & distilled, 15\,\% O$_2$ & 0.33--\SI{2.9}{\micro\second} (one period) & $-25.9$ to $-27.3$ (means) & \citet{Vlaisavljevich2015}\\
+ & Centrifuge & boiled distilled & \SI{10}{\second} & $\approx-27$ & \citet{Briggs1950}\\
+\midrule
+Spall & Plate impact, VISAR & distilled; tap & $\approx\SI{1}{\micro\second}$ & $-39$ to $-46$ & \citet{Bogach2000}\\
+ & Plate impact, VISAR & HPLC deionised, degassed & $\sim$\si{\micro\second} & $-7.2$ to $-10.2$ (\SI{24}{\celsius}) & \citet{Boteler2004}\\
+Nanosecond & Laser shock, microchannel & air-saturated & $<\SI{10}{\nano\second}$ & $-60\pm5$ (sim.-matched) & \citet{Ando2012}\\
+ & Laser shock, microchannel & air-saturated deionised & \SI{40}{\nano\second} & $-33.3\pm2.8$ (incident amplitude) & \citet{Li2015}\\
+ & X-ray laser, microdrops & deionised & $\approx\SI{2}{\nano\second}$ & $-137$ to $-152$ (5--\SI{10}{\celsius}) & \citet{Stan2016}\\
+\midrule
+Gas nuclei & Free-surface pulse reflection & distilled, settled & \SIrange{2.9}{6}{\micro\second} & 6.5 to 1.8 (incident amplitude) & \citet{Kedrinskii2005}\\
+ & Histotripsy, 345 and 500~kHz & distilled, 90\,\% O$_2$ & 2.9, \SI{2.0}{\micro\second} (one period) & $-12.3$, $-19.6$ & \citet{Vlaisavljevich2015}\\
+ & Bullet-piston & --- & --- & $-1$ to $-1.7$ & \citet{Grady1988}\\
+ & Bullet-piston & degassed deionised & 50--\SI{100}{\micro\second} & $-9.0$; $-9.6$ & \citet{Williams2002}\\
+ & Acoustics & air-saturated distilled & --- & $-0.1$ & Galloway, in \citet{Herbert2006}\\
+ & Accelerated column & distilled, degassed & $\sim$\si{\milli\second} & $\approx-0.04$ (wall sensor) & \citet{Sobral2024}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+

@@ -1,0 +1,522 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index cfe8a96..076e315 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -124,10 +124,9 @@ All store EOS objects as `liq`/`gas` pointers (pass `target` objects) and share
+ | `relax_igmix_nasg_max_ent_inst` | `relax_igmix_max_ent_inst` | same | SG/NASG liquid: closed forms `relax_M` (p_I=p\*, eq. nasg_mech_quad) and `relax_MT` (eq. nasg_pT_quad), NASG `liq_state`, closed `admissible` (W0>0, T_l>0, T_g>0); module procedures `nasg_relax_M`/`nasg_relax_MT`/`nasg_admissible`/`nasg_liq_state` shared with the NASG finite class; closed forms set K^M, K^T |
+ | `relax_igmix_max_ent_finite` | `relax_igmix_max_ent_inst` | same | EOS-agnostic coupled finite-rate relaxation (src/thermo/relaxation_framework coupled.tex, algorithm.tex): rate law dx̃/dt=R·F̂, R=diag(`R_M`,`R_T`,`R_C`) (inherited from `relax_igmix_sg`; huge = instantaneous, 0 = off); `tau_T`/`tauC`>0 set R=1/(𝒮_kk·τ), written back into `R_T`/`R_C`. Instantaneous transfers only as a leading set (I = none, {M}, {M,T}, {M,T,C}), else dies. `coupled_step`: dry-gas seed, restore I (`restore_inst`: `relax_M`/`relax_MT`/+`relax_C`), 𝒦=−Ĵ (`coupled_coefs`, directions of `get_dir`) and Schur 𝒮 at the restored state, one frozen exponential step of all finite transfers (`phi1_step`, augmented `expm`), restore I, `admissible`; any failure returns the start state. `N_sub` equal sub-steps (default 1). Rates are inputs: the class does not compute them |
+ | `relax_igmix_nasg_max_ent_finite` | `relax_igmix_max_ent_finite` | same | SG/NASG liquid: the closed forms and `admissible` of `relax_igmix_nasg_max_ent_inst` |
+-| `relax_igmix_nasg_void` | `relax_igmix_nasg_max_ent_finite` | same | Growth-limited relief of nucleated vapour (`examples/spall`): bubbly liquid (void < `alpha_h`, no air) takes one void step with saturated vapour, growth speed sqrt(2s/3ρ_l), s = p_vs+p_j−p_l; every other cell goes to the parent. Needs `liq%ns=4`: species 1–3 are the bubble moments M0–M2 scaled by `Sm`; whole-cell relaxation only. `nuc_model` = `NUC_SITES` (Herbert 2006, default) or `NUC_CNT` (De Andrade 2021) |
+ | `relax_numerical` | `thermorelax` | `(liq,gas)` | Mechanical-only Newton, any `material` |
+ 
+-`indV`/`indA` are the vapor/air species indices in the `igmix` gas. Model constants (`Prelax`, …) are exported by `relax_igmix_sg_class`.
++`indV`/`indA` are the vapor/air species indices in the `igmix` gas. Model constants (`Prelax`, …) are exported by `relax_igmix_sg_class`. `get_p_cav(T)` (`relax_igmix_sg`) is the cavitation threshold: `cav_model=CAV_CNT` = De Andrade 2021; `cav_rate`>0 (tension rate E [1/s], one input per case, 2×strain rate for planar spall) deepens it to the relief tension; nothing is transported.
+ 
+ ---
+ 
+diff --git a/examples/spall/input b/examples/spall/input
+index ae23d6d..360d12b 100644
+--- a/examples/spall/input
++++ b/examples/spall/input
+@@ -44,16 +44,12 @@ Cavitation Vtau                    : 8.65e-17
+ # CNT activity factor Psi=a-b*T[K] of the water (De Andrade 2021 eq. 17)
+ Cavitation Psi a                   : 0.4869
+ Cavitation Psi b                   : 6.1425e-4
++# Tension rate E [1/s]: twice the unloading strain rate of the pulse (test 2: 2*9e4); 0: threshold of De Andrade alone
++Cavitation tension rate            : 1.8e5
+ # Superheat and condensation tolerances [K]
+ Cavitation superheat tolerance     : 0
+ Condensation temperature tolerance : 5
+ Whole-cell relaxation : .true.
+-# Growth-limited relief of nucleated vapour (needs whole-cell relaxation); .false.: instantaneous relief
+-Growth-limited relief : .true.
+-# Nucleation rate above the threshold: sites (Herbert et al. 2006 site density) or CNT (De Andrade et al. 2021 prefactor)
+-Nucleation rate : sites
+-# Void fraction above which a bubbly cell is relaxed instantaneously
+-Hand-over void fraction : 0.1
+ VF relaxation band    : 0.49
+ Sliver fraction       : 1e-2
+ Kinetic-energy dual faces : .true.
+diff --git a/examples/spall/src/simulation.f90 b/examples/spall/src/simulation.f90
+index 321fd98..27b938a 100644
+--- a/examples/spall/src/simulation.f90
++++ b/examples/spall/src/simulation.f90
+@@ -13,7 +13,6 @@ module simulation
+    use nasg_class,             only: nasg
+    use igmix_class,            only: igmix
+    use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
+-   use relax_igmix_nasg_void_class,           only: relax_igmix_nasg_void,NUC_SITES,NUC_CNT
+    implicit none
+    private
+ 
+@@ -51,7 +50,7 @@ module simulation
+    type(igmix), target :: gas
+ 
+    !> Relaxation model
+-   class(relax_igmix_nasg_max_ent_finite), pointer :: relax_model=>null()
++   type(relax_igmix_nasg_max_ent_finite), target :: relax_model
+    character(len=str_medium) :: relaxation_type,case_name
+ 
+    !> Ambient state: liquid and air at (p0,T0)
+@@ -76,12 +75,7 @@ module simulation
+    real(WP) :: xsurf,Wsurf,PLliq,xPLliq,Lgas
+    real(WP) :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP   !< Sum of the phasic total energies, its initial value and change
+    real(WP) :: PLrun=huge(1.0_WP),tPLrun=0.0_WP,xPLrun=0.0_WP
+-
+-   !> Growth-limited relief switch, void diagnostics behind the free surface, and run totals
+-   logical :: growth_relief=.false.
+-   real(WP) :: void_max=0.0_WP,void_int=0.0_WP
+-   real(WP) :: nrelax_total=0.0_WP
+-   real(WP), dimension(3) :: yM_lo=huge(1.0_WP),yM_hi=-huge(1.0_WP)
++   real(WP) :: nrelax_total=0.0_WP                      !< Mixed cells left unrelaxed, summed over the steps
+ 
+    !> Tagging parameter
+    real(WP) :: Rho_tag=huge(1.0_WP)
+@@ -351,28 +345,6 @@ contains
+       call amr%mfiter_destroy(mfi)
+       call MPI_ALLREDUCE(buf,Lgas,1,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
+       Lgas=Lgas/(amr%yhi-amr%ylo)
+-      ! Maximum and integrated void of the liquid cells more than 20 um left of the free surface
+-      if (growth_relief) then
+-         void_diag: block
+-            real(WP) :: mymax
+-            mymax=0.0_WP; buf=0.0_WP
+-            call amr%mfiter_build(lvl,mfi)
+-            do while (mfi%next())
+-               pVF=>fs%VF%mf(lvl)%dataptr(mfi)
+-               bx=mfi%tilebox()
+-               do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
+-                  if (pVF(i,j,k,1).lt.VFliq) cycle
+-                  if (amr%xlo+(real(i,WP)+0.5_WP)*dx.ge.xsurf-20.0e-6_WP) cycle
+-                  mymax=max(mymax,1.0_WP-pVF(i,j,k,1))
+-                  buf=buf+(1.0_WP-pVF(i,j,k,1))*dx*dy
+-               end do; end do; end do
+-            end do
+-            call amr%mfiter_destroy(mfi)
+-            call MPI_ALLREDUCE(mymax,void_max,1,MPI_REAL_WP,MPI_MAX,amr%comm,ierr)
+-            call MPI_ALLREDUCE(buf,void_int,1,MPI_REAL_WP,MPI_SUM,amr%comm,ierr)
+-            void_int=void_int/(amr%yhi-amr%ylo)
+-         end block void_diag
+-      end if
+    end subroutine get_surface_diagnostics
+ 
+    !> Running minimum of the liquid pressure over cells with VF>=0.5, on every level, and the time it occurred
+@@ -459,14 +431,6 @@ contains
+          call param_read('Air cv',CvA)
+          call gas%initialize(gamma=[GammaV,GammaA],cv=[CvV,CvA],q=[qV,0.0_WP],qp=[qpV,0.0_WP],species_names=['vapor','air  '],name='gas')
+          call liquid%initialize(gamma=GammaL,pinf=PinfL,b=bL,cv=CvL,q=qL,qp=qpL,name='water')
+-         ! Growth-limited relief: the liquid transports the bubble moments M0,M1,M2 as species 1-3
+-         call param_read('Growth-limited relief',growth_relief,default=.false.)
+-         if (growth_relief) then
+-            liquid%ns=4
+-            if (allocated(liquid%species_names)) deallocate(liquid%species_names)
+-            allocate(liquid%species_names(4))
+-            liquid%species_names(1)='M0'; liquid%species_names(2)='M1'; liquid%species_names(3)='M2'; liquid%species_names(4)='water'
+-         end if
+          ! Max-ent pTg requires the unclamped NASG liquid
+          liquid%brhomax=1.0_WP
+          ! Ambient state of liquid and air
+@@ -553,27 +517,7 @@ contains
+          ! Split-remix only: cells with abs(VF-0.5)<VFrb relax whole
+          call param_read('VF relaxation band',fs%VFrb,default=0.0_WP)
+          ! Relaxation model: species 1=vapor (transported), 2=air (carrier)
+-         if (growth_relief) then
+-            if (.not.fs%relax_whole_cell) call die('[simulation_init] Growth-limited relief requires Whole-cell relaxation : .true.')
+-            allocate(relax_igmix_nasg_void::relax_model)
+-         else
+-            allocate(relax_igmix_nasg_max_ent_finite::relax_model)
+-         end if
+          call relax_model%initialize(liq=liquid,gas=gas,indV=1,indA=2)
+-         ! Nucleation rate and hand-over void fraction of the growth-limited relief
+-         select type (r=>relax_model)
+-         class is (relax_igmix_nasg_void)
+-            void_keys: block
+-               character(len=str_short) :: nuc_name
+-               call param_read('Nucleation rate',nuc_name,default='sites')
+-               select case (trim(nuc_name))
+-               case ('sites'); r%nuc_model=NUC_SITES
+-               case ('CNT');   r%nuc_model=NUC_CNT
+-               case default; call die('[simulation_init] Nucleation rate must be sites or CNT')
+-               end select
+-               call param_read('Hand-over void fraction',r%alpha_h,default=0.1_WP)
+-            end block void_keys
+-         end select
+          select case (trim(relaxation_type))
+          case ('p');   relax_model%model=Prelax
+          case ('pT');  relax_model%model=PTrelax
+@@ -595,6 +539,8 @@ contains
+                ! Activity factor Psi=a-b*T[K] of the water (default: De Andrade 2021 eq. 17)
+                call param_read('Cavitation Psi a',relax_model%cav_psi_a,default=relax_model%cav_psi_a)
+                call param_read('Cavitation Psi b',relax_model%cav_psi_b,default=relax_model%cav_psi_b)
++               ! Tension rate E [1/s]: twice the unloading strain rate of the pulse; 0: threshold of De Andrade alone
++               call param_read('Cavitation tension rate',relax_model%cav_rate,default=0.0_WP)
+             case default
+                read(pl_cav,*) relax_model%p_cav
+             end select
+@@ -682,12 +628,6 @@ contains
+          call viz%add_scalar(fs%Yg,1,'Yv')
+          call viz%add_scalar(PLMIN,1,'PLMIN')
+          call viz%add_scalar(TPLMIN,1,'TPLMIN')
+-         ! Scaled bubble moments
+-         if (growth_relief) then
+-            call viz%add_scalar(fs%Yl,1,'yM0')
+-            call viz%add_scalar(fs%Yl,2,'yM1')
+-            call viz%add_scalar(fs%Yl,3,'yM2')
+-         end if
+          viz_evt=event(time=time,name='Visualization output')
+          call param_read('Output period',viz_evt%tper)
+          if (viz_evt%occurs()) call viz%write(time=time%t)
+@@ -723,10 +663,6 @@ contains
+          call sfile%add_column(tPLrun,'Running PLmin t')
+          call sfile%add_column(xPLrun,'Running PLmin x')
+          call sfile%add_column(Lgas,'Interior gas length')
+-         if (growth_relief) then
+-            call sfile%add_column(void_max,'Max void')
+-            call sfile%add_column(void_int,'Void volume')
+-         end if
+          call sfile%write()
+          ! Create CFL monitor
+          cflfile=monitor(amRoot=amr%amRoot,name='cfl')
+@@ -854,30 +790,12 @@ contains
+          call consfile%write()
+          call cflfile%write()
+ 
+-         ! Run totals: unrelaxed mixed cells of the last sub-iteration, range of the moment species
++         ! Mixed cells left unrelaxed by the last sub-iteration
+          nrelax_total=nrelax_total+fs%nrelax_fail
+-         if (growth_relief) then
+-            yM_lo=min(yM_lo,fs%Ylmin); yM_hi=max(yM_hi,fs%Ylmax)
+-         end if
+ 
+       end do
+ 
+-      ! Report the whole-cell and growth-limited relief totals
+       if (fs%relax_whole_cell.and.amr%amRoot) print '(a,i0)','[whole-cell relaxation] nrelax_fail summed over steps=',nint(nrelax_total)
+-      select type (r=>relax_model)
+-      class is (relax_igmix_nasg_void)
+-         report_void: block
+-            use mpi_f08, only: MPI_ALLREDUCE,MPI_INTEGER,MPI_SUM
+-            integer, dimension(2) :: mycnt,cnt
+-            integer :: ierr
+-            mycnt=[r%n_void,r%n_parent_fail]
+-            call MPI_ALLREDUCE(mycnt,cnt,2,MPI_INTEGER,MPI_SUM,amr%comm,ierr)
+-            if (amr%amRoot) then
+-               print '(a,i0,a,i0)','[growth-limited relief] n_void=',cnt(1),' n_parent_fail=',cnt(2)
+-               print '(a,3(1x,es12.5),a,3(1x,es12.5))','[growth-limited relief] yM min=',yM_lo,' max=',yM_hi
+-            end if
+-         end block report_void
+-      end select
+ 
+    end subroutine simulation_run
+ 
+@@ -914,7 +832,6 @@ contains
+       call amr%finalize()
+       call regrid_evt%finalize()
+       call fs%finalize()
+-      if (associated(relax_model)) deallocate(relax_model)
+       call dQdt%finalize(); call drhoUdt%finalize(); call drhoVdt%finalize(); call drhoWdt%finalize()
+       call PLMIN%finalize(); call TPLMIN%finalize()
+       call liquid%finalize()
+diff --git a/src/thermo/Make.package b/src/thermo/Make.package
+index d999702..f151f2d 100644
+--- a/src/thermo/Make.package
++++ b/src/thermo/Make.package
+@@ -2,7 +2,7 @@ f90EXE_sources += ideal_gas_class.f90 stiffened_gas_class.f90 nasg_class.f90 igm
+ f90EXE_sources += relax_ig_sg_class.f90 relax_ig_nasg_class.f90 relax_igmix_sg_class.f90 relax_igmix_nasg_class.f90
+ f90EXE_sources += relax_igmix_max_ent_inst_class.f90 relax_igmix_nasg_max_ent_inst_class.f90
+ f90EXE_sources += relax_igmix_nasg_finite_class.f90
+-f90EXE_sources += relax_igmix_max_ent_finite_class.f90 relax_igmix_nasg_max_ent_finite_class.f90 relax_igmix_nasg_void_class.f90
++f90EXE_sources += relax_igmix_max_ent_finite_class.f90 relax_igmix_nasg_max_ent_finite_class.f90
+ f90EXE_sources += relax_numerical_class.f90
+ f90EXE_sources += hem_mixture_class.f90 cj_front.f90
+ 
+diff --git a/src/thermo/relax_igmix_nasg_void_class.f90 a/src/thermo/relax_igmix_nasg_void_class.f90
+deleted file mode 100644
+index 6673f23..0000000
+--- a/src/thermo/relax_igmix_nasg_void_class.f90
++++ /dev/null
+@@ -1,235 +0,0 @@
+-!> Growth-limited relief of nucleated vapour (relief.tex): relax_igmix_nasg_max_ent_finite with a finite void transfer in bubbly
+-!> liquid. The liquid carries the bubble moments M0,M1,M2 as species 1-3 (liq%ns=4); every other cell is relaxed by the parent
+-module relax_igmix_nasg_void_class
+-   use precision,                             only: WP
+-   use relax_igmix_max_ent_inst_class,        only: phasic_state
+-   use relax_igmix_nasg_max_ent_finite_class, only: relax_igmix_nasg_max_ent_finite
+-   use thermorelax_class,                     only: RELAX_OK
+-   implicit none
+-   private
+-
+-   public :: relax_igmix_nasg_void,NUC_SITES,NUC_CNT
+-
+-   !> Nucleation rate: finite site density (Herbert et al. 2006 eq. 15) or the CNT prefactor (De Andrade et al. 2021 eq. 8)
+-   integer, parameter :: NUC_SITES=1,NUC_CNT=2
+-   real(WP), parameter :: Pi=acos(-1.0_WP),kB=1.380649e-23_WP,hP=6.62607015e-34_WP,NAv=6.02214076e23_WP,Mw=18.015268e-3_WP
+-
+-   type, extends(relax_igmix_nasg_max_ent_finite) :: relax_igmix_nasg_void
+-      integer  :: nuc_model=NUC_SITES
+-      real(WP) :: n0=-1.0_WP                  !< Site density [1/m^3], negative: n0(T) of Herbert et al. (2006)
+-      real(WP) :: alpha_h=0.1_WP              !< Void fraction of the hand-over to the parent relaxation (dilute limit)
+-      real(WP) :: void_min=1.0e-5_WP          !< Pure liquid opens void once its bubbles relieve this fraction of the tension
+-      real(WP) :: Yair_max=1.0e-3_WP          !< Air fraction of the gas above which a mixed cell is an interface cell
+-      real(WP), dimension(3) :: Sm=[1.0e14_WP,1.0e10_WP,1.0e6_WP]   !< M_k=Sm(k+1)*Q(8+k): scales that keep the species in [0,1]
+-      integer  :: n_void=0,n_parent_fail=0    !< Void steps and failed parent calls, accumulated until the caller resets them
+-      real(WP) :: J=0.0_WP,s=0.0_WP           !< Nucleation rate and start tension of the last void step
+-   contains
+-      procedure :: apply
+-      procedure :: nuc_rate
+-      procedure :: void_step
+-   end type relax_igmix_nasg_void
+-
+-contains
+-
+-   !> Bubbly liquid under tension takes the void step; every other cell takes the parent relaxation
+-   subroutine apply(this,dt,VF,Q,Pjump,ierr)
+-      implicit none
+-      class(relax_igmix_nasg_void), intent(inout) :: this
+-      real(WP),                     intent(in)    :: dt
+-      real(WP),                     intent(inout) :: VF
+-      real(WP), dimension(:),       intent(inout) :: Q
+-      real(WP),                     intent(in)    :: Pjump
+-      integer,  optional,           intent(out)   :: ierr
+-      real(WP) :: a0,a1,r
+-      logical  :: done,dn
+-      integer  :: ier
+-      ier=RELAX_OK
+-      done=.false.
+-      a0=1.0_WP-VF
+-      if (a0.lt.this%alpha_h.and.Q(1).gt.0.0_WP) call this%void_step(dt,VF,Q,Pjump,done)
+-      if (.not.done) then
+-         ! Seeding belongs to the void step
+-         dn=this%do_nucleate
+-         if (VF.gt.0.5_WP) this%do_nucleate=.false.
+-         call this%relax_igmix_nasg_max_ent_finite%apply(dt,VF,Q,Pjump,ier)
+-         this%do_nucleate=dn
+-         if (ier.ne.RELAX_OK.and.VF.gt.0.0_WP.and.VF.lt.1.0_WP) this%n_parent_fail=this%n_parent_fail+1
+-         ! A shrinking void keeps its bubble count and scales every radius by the same factor
+-         a1=1.0_WP-VF
+-         if (a0.gt.0.0_WP.and.a1.lt.a0) then
+-            r=(max(a1,0.0_WP)/a0)**(1.0_WP/3.0_WP)
+-            Q(9)=Q(9)*r; Q(10)=Q(10)*r**2
+-            if (a1.le.0.0_WP) Q(8:10)=0.0_WP
+-         end if
+-      end if
+-      if (present(ierr)) ierr=ier
+-   end subroutine apply
+-
+-   !> Nucleation rate per unit liquid volume at tension s and temperature T, one event in Vtau at the threshold tension
+-   subroutine nuc_rate(this,s,T,rhol,n,J)
+-      implicit none
+-      class(relax_igmix_nasg_void), intent(inout) :: this
+-      real(WP), intent(in)  :: s,T,rhol,n   !< n: bubbles per unit liquid volume
+-      real(WP), intent(out) :: J
+-      real(WP) :: psat,scav,J0,sites,tau,sig,m,L
+-      logical  :: conv
+-      J=0.0_WP
+-      if (s.le.0.0_WP) return
+-      call this%get_psat(T,psat,conv)
+-      if (.not.conv) return
+-      scav=psat-this%get_p_cav(T)
+-      if (scav.le.0.0_WP) return
+-      select case (this%nuc_model)
+-      case (NUC_SITES)
+-         ! Herbert et al. (2006): 1.4e16 and 9.1e13 1/m^3 at 0.1 and 80 C, log-linear in T, constant outside
+-         sites=this%n0
+-         if (sites.le.0.0_WP) sites=1.4e16_WP*(9.1e13_WP/1.4e16_WP)**min(max((T-273.25_WP)/79.9_WP,0.0_WP),1.0_WP)
+-         J0=sites*kB*T/hP
+-         sites=max(1.0_WP-n/sites,0.0_WP)
+-      case default
+-         tau=1.0_WP-T/647.096_WP
+-         sig=235.8e-3_WP*tau**1.256_WP*(1.0_WP-0.625_WP*tau)
+-         m=Mw/NAv
+-         J0=rhol/m*sqrt(2.0_WP*(this%cav_psi_a-this%cav_psi_b*min(T,383.15_WP))*sig/(Pi*m))
+-         sites=1.0_WP
+-      end select
+-      L=log(J0*this%cav_Vtau)
+-      J=sites*J0*exp(max(-L*(scav/s)**2,-600.0_WP))
+-   end subroutine nuc_rate
+-
+-   !> One step of the void transfer (relief.tex): vapour held saturated, births and growth at U=sqrt(2*s/(3*rho_l)), void limited by
+-   !> the equilibrium void of the cell, instantaneous collapse. done=.false.: the parent relaxes the cell
+-   subroutine void_step(this,dt,VF,Q,Pjump,done)
+-      use amrvof_class, only: VFhi
+-      implicit none
+-      class(relax_igmix_nasg_void), intent(inout) :: this
+-      real(WP),               intent(in)    :: dt
+-      real(WP),               intent(inout) :: VF
+-      real(WP), dimension(:), intent(inout) :: Q
+-      real(WP),               intent(in)    :: Pjump
+-      logical,                intent(out)   :: done
+-      type(phasic_state) :: st,st1
+-      real(WP), dimension(this%gas%ns) :: yv,ya
+-      real(WP), dimension(size(Q)) :: Q0
+-      real(WP) :: a,pvs,rv,ev,ma,ea,mt,Et,s0,U,D,D0,dfree,da,dam,x,f,fp,dpda,a0
+-      real(WP), dimension(0:2) :: M
+-      integer :: iV,it,ier
+-      done=.false.
+-      iV=this%iVQ()
+-      Q0=Q
+-      a=max(1.0_WP-VF,0.0_WP)
+-      ! Pure liquid: the round-off gas left by transport returns to it before any void opens
+-      if (VF.gt.VFhi) then
+-         a=0.0_WP; VF=1.0_WP
+-         Q(1)=Q(1)+Q(2); Q(3)=Q(3)+Q(4)
+-         Q(2)=0.0_WP; Q(iV)=0.0_WP; Q(4)=0.0_WP
+-      end if
+-      yv=0.0_WP; yv(this%indV)=1.0_WP
+-      ya=0.0_WP; ya(this%indA)=1.0_WP
+-      st%Vl=1.0_WP-a; st%ml=Q(1); st%El=Q(3)
+-      call this%liq_state(st,ier)
+-      if (ier.ne.RELAX_OK) return
+-      pvs=this%get_pvsat(st%pl,st%Tl)
+-      s0=pvs+Pjump-st%pl
+-      ! Pure liquid without tension
+-      if (a.le.0.0_WP.and.s0.le.0.0_WP) return
+-      ! Saturated vapour of the bubbles at (p_vs,T_l); mass and energy exchanged with the liquid at fixed volumes
+-      rv=this%gas%get_rho_from_p_T(p=pvs,T=st%Tl,y=yv)
+-      ev=this%gas%get_e_from_p_T(p=pvs,T=st%Tl,y=yv)
+-      if (a.gt.0.0_WP) then
+-         ! Interface cell: its air is not negligible against the saturated vapour
+-         ma=max(Q(2)-Q(iV),0.0_WP)
+-         if (ma.gt.this%Yair_max*rv*a) return
+-         ea=0.0_WP
+-         if (ma.gt.0.0_WP) ea=this%gas%get_e_from_p_T(p=pvs,T=st%Tl,y=ya)
+-         mt=Q(1)+Q(2); Et=Q(3)+Q(4)
+-         Q(iV)=rv*a; Q(2)=Q(iV)+ma; Q(1)=mt-Q(2)
+-         Q(4)=Q(iV)*ev+ma*ea; Q(3)=Et-Q(4)
+-         st%ml=Q(1); st%El=Q(3)
+-         call this%liq_state(st,ier)
+-         if (ier.ne.RELAX_OK) then
+-            Q=Q0
+-            return
+-         end if
+-         s0=pvs+Pjump-st%pl
+-      end if
+-      done=.true.
+-      ! Births, wall velocity and void swept over dt at the start tension
+-      M=max(Q(8:10),0.0_WP)*this%Sm
+-      this%s=s0
+-      call this%nuc_rate(s0,st%Tl,st%ml/st%Vl,M(0)/st%Vl,this%J)
+-      this%J=this%J*st%Vl
+-      U=sqrt(2.0_WP*max(s0,0.0_WP)/(3.0_WP*st%ml/st%Vl))
+-      D0=U*dt
+-      dfree=sweep(D0)
+-      ! Equilibrium void: p_l=p_vs+p_j along the saturated-vapour direction, Newton on the liquid state
+-      dam=0.0_WP
+-      st1=st
+-      do it=1,20
+-         dpda=-(st1%Zl(1,1)+st1%Zl(1,2)*(rv*ev-Pjump)+st1%Zl(1,3)*rv)
+-         x=(pvs+Pjump-st1%pl)/dpda
+-         dam=dam+x
+-         st1%Vl=st%Vl-dam; st1%ml=st%ml-rv*dam; st1%El=st%El-dam*(rv*ev-Pjump)
+-         call this%liq_state(st1,ier)
+-         if (ier.ne.RELAX_OK) exit
+-         if (abs(x).le.1.0e-10_WP*abs(dam)) exit
+-      end do
+-      if (ier.ne.RELAX_OK.or.dam*s0.lt.0.0_WP) then
+-         done=.false.
+-         Q=Q0
+-         return
+-      end if
+-      this%n_void=this%n_void+1
+-      ! Compressed bubbles shrink to the equilibrium void at once, every radius by the same factor, or condense completely
+-      if (s0.le.0.0_WP) then
+-         if (dam.le.-a) then
+-            Q(1)=Q(1)+Q(2); Q(3)=Q(3)+Q(4)-Pjump*a
+-            Q(2)=0.0_WP; Q(iV)=0.0_WP; Q(4)=0.0_WP; Q(8:10)=0.0_WP
+-            VF=1.0_WP
+-         else
+-            x=((a+dam)/a)**(1.0_WP/3.0_WP)
+-            Q(9)=Q(9)*x; Q(10)=Q(10)*x**2
+-            call add_void(dam)
+-         end if
+-         return
+-      end if
+-      ! Void of the bubbles still held in the moments of a pure cell, M3=3/2*M2^2/M1 for exponential growth
+-      a0=0.0_WP
+-      if (a.le.0.0_WP.and.M(1).gt.0.0_WP) a0=min(2.0_WP*Pi*M(2)**2/M(1),this%void_min*dam)
+-      ! Exponential step with the secant stiffness s0/dam: da=dfree for slow growth, da=dam for fast growth
+-      da=dam*(1.0_WP-exp(-dfree/dam))
+-      ! Distance that sweeps da, Newton from the free distance on a convex increasing function
+-      D=D0
+-      if (dfree.gt.0.0_WP) then
+-         do it=1,50
+-            f=sweep(D)-da
+-            fp=4.0_WP*Pi*(M(2)+2.0_WP*M(1)*D+M(0)*D**2+0.25_WP*this%J*dt*D**2)
+-            if (fp.le.0.0_WP) exit
+-            x=f/fp
+-            D=D-x
+-            if (abs(x).le.1.0e-12_WP*D0) exit
+-         end do
+-      end if
+-      M(2)=M(2)+2.0_WP*D*M(1)+D**2*M(0)+this%J*dt*D**2/3.0_WP
+-      M(1)=M(1)+D*M(0)+0.5_WP*this%J*dt*D
+-      M(0)=M(0)+this%J*dt
+-      Q(8:10)=M/this%Sm
+-      ! Bubbles too small to act on the tension stay in the moments: the cell remains pure liquid
+-      if (a.le.0.0_WP.and.a0+dfree.lt.this%void_min*dam) return
+-      call add_void(da+a0)
+-   contains
+-      !> Void da_ filled with saturated vapour: conserves mass and Q(3)+Q(4)+p_j*VF
+-      subroutine add_void(da_)
+-         real(WP), intent(in) :: da_
+-         Q(1)=Q(1)-rv*da_; Q(2)=Q(2)+rv*da_; Q(iV)=Q(iV)+rv*da_
+-         Q(3)=Q(3)-da_*(rv*ev-Pjump); Q(4)=Q(4)+da_*rv*ev
+-         VF=VF-da_
+-      end subroutine add_void
+-      !> Void swept when every wall moves by D_, births of the step included
+-      real(WP) function sweep(D_)
+-         real(WP), intent(in) :: D_
+-         sweep=4.0_WP*Pi*(M(2)*D_+M(1)*D_**2+M(0)*D_**3/3.0_WP+this%J*dt*D_**3/12.0_WP)
+-      end function sweep
+-   end subroutine void_step
+-
+-end module relax_igmix_nasg_void_class
+diff --git a/src/thermo/relax_igmix_sg_class.f90 b/src/thermo/relax_igmix_sg_class.f90
+index e03202b..72c8746 100644
+--- a/src/thermo/relax_igmix_sg_class.f90
++++ b/src/thermo/relax_igmix_sg_class.f90
+@@ -83,6 +83,7 @@ module relax_igmix_sg_class
+       real(WP) :: cav_Vtau=8.65e-17_WP     !< CNT stretched volume times tension duration [m^3 s] (De Andrade 2021 V0*tN)
+       real(WP) :: cav_psi_a=0.4869_WP      !< CNT activity factor Psi=a-b*T[K] (De Andrade 2021 eq. 17): intercept
+       real(WP) :: cav_psi_b=6.1425e-4_WP   !< CNT activity factor slope b [1/K]
++      real(WP) :: cav_rate=0.0_WP          !< Tension rate E [1/s] of the case; >0 deepens the CNT threshold to the relief tension, 0 = CNT threshold alone
+       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
+       logical  :: pure_stability=.true.    !< Test near-pure cells for single-phase stability in pTg_relax
+@@ -1540,7 +1541,36 @@ contains
+          J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
+          ! Eq. 11: p_cav=p_sat-(1/zeta)*[16*pi*(Psi*sigma)^3/(3*kB*T*ln(J0*Vtau))]^(1/2)
+          pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*kB*T*log(J0*this%cav_Vtau)))/zeta
++         ! Rate dependence: the deeper of the CNT threshold and the relief tension
++         if (this%cav_rate.gt.0.0_WP) pcav=psat-relief_tension(scav=psat-pcav,pcav=pcav)
+       end function cnt_p_cav
++      !> Tension at which nucleation and inertial growth relieve a liquid stretched at the rate E, not below the CNT threshold tension scav:
++      !> 8*pi*u^3*J=E*b^3, u=sqrt(2*s/(3*rho)), J=Js*exp(-B), B=L*(scav/s)^2, b=2*B*K*E/s
++      real(WP) function relief_tension(scav,pcav) result(s)
++         real(WP), intent(in) :: scav,pcav
++         real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,hP=6.62607015e-34_WP
++         real(WP) :: rho,K,n0,Js,L,B,f,dlns
++         integer  :: it
++         s=scav
++         ! Density and bulk modulus of the liquid at the CNT threshold
++         rho=this%liq%get_rho_from_p_T(p=pcav,T=T,y=[1.0_WP])
++         K=rho*this%liq%get_c_from_p_rho(p=pcav,rho=rho,y=[1.0_WP])**2
++         ! Site density of Herbert et al. (2006): 1.4e16 1/m^3 at 0.1 C, 9.1e13 1/m^3 at 80 C, log-linear in T
++         n0=1.4e16_WP*(9.1e13_WP/1.4e16_WP)**((T-273.25_WP)/79.9_WP)
++         ! Site attempt rate Js=n0*kB*T/h; L from the condition J(scav)*Vtau=1
++         Js=n0*kB*T/hP
++         L=log(Js*this%cav_Vtau)
++         if (L.le.0.0_WP) return
++         ! Newton in ln(s) from s=scav: f is increasing and concave, the iterates stay below the root
++         do it=1,50
++            B=L*(scav/s)**2
++            f=log(8.0_WP*Pi*Js/this%cav_rate)+1.5_WP*log(2.0_WP*s/(3.0_WP*rho))-B-3.0_WP*log(2.0_WP*B*K*this%cav_rate/s)
++            if (it.eq.1.and.f.ge.0.0_WP) return
++            dlns=-f/(10.5_WP+2.0_WP*B)
++            s=s*exp(dlns)
++            if (abs(dlns).lt.1.0e-10_WP) exit
++         end do
++      end function relief_tension
+    end function get_p_cav
+ 
+    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)

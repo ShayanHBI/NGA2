@@ -1,0 +1,22 @@
+\section{Implementation in NGA2}\label{sec:impl}
+NGA2 solves the compressible two-phase equations with a volume-of-fluid interface, separate phasic masses and total energies, and momentum on cell faces. The liquid follows the Noble--Abel stiffened-gas equation of state, and the gas is an ideal mixture of vapour and air. Transfers of volume, heat and mass between the phases take place in a relaxation step after the transport step.
+
+\paragraph{Threshold.} The function \texttt{get\_p\_cav} of the relaxation classes evaluates $\pcav(T_l,E)$. The threshold $\scav$ is computed first. If $E>0$, eq.~\eqref{eq:law} is then solved for $\ln s_r$ by Newton iteration from $s=\scav$. The logarithmic residual is increasing and concave in $\ln s$, so the iterates approach the root monotonically. If the residual at $\scav$ is not negative, $\scav$ is returned. The density and the speed of sound of the liquid are obtained from its equation of state.
+
+\paragraph{Onset.} A cell of nearly pure liquid is seeded with vapour if two conditions hold: the liquid is metastable, i.e.\ the pressure of the vapour in chemical equilibrium with it exceeds the liquid pressure, and $p_l<\pcav(T_l,E)$. The seed is taken at the liquid temperature and at that vapour pressure; it conserves mass and energy. The cell is then relaxed to equal pressure, temperature and chemical potential. Liquid that does not satisfy the criterion remains metastable. Table~\ref{tab:keys} lists the inputs.
+\begin{table}[H]\centering\small
+\caption{Inputs of the threshold model.}\label{tab:keys}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Input & Symbol & Value for water\\
+\midrule
+\texttt{Cavitation pressure threshold} & model & \texttt{CNT}\\
+\texttt{Cavitation Vtau} & $V\tau$ & \SI{8.65e-17}{\metre\cubed\second}\\
+\texttt{Cavitation Psi a}, \texttt{Cavitation Psi b} & $\Psi=a-bT$ & 0.4869, \SI{6.1425e-4}{\per\kelvin}\\
+\texttt{Cavitation tension rate} & $E$ & from the loading of the case; 0: $\scav$ only\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Resolution.} The threshold contains no grid scale and no quantity that must be stored or transported. The tension to which it is applied may depend on the grid, and a comparison with an experiment is meaningful only where the tension field without phase change has converged.
+

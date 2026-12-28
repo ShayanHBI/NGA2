@@ -1,0 +1,60 @@
+\section{Cavitation onset in compressible multiphase simulations}\label{sec:cfd}
+
+\subsection{Families of onset treatments}\label{sec:cfd:families}
+Compressible solvers decide when and where vapour or void appears in a few distinct ways.
+
+\paragraph{No phase change, a posteriori judgement.} The simplest approach omits phase change: a stiffened-gas liquid can take any tension, ``the phase transition is not considered'' \citep[p.~830]{Xiang2017}, and cavitation is judged afterwards by comparing the computed minimum pressure with a chosen threshold, or by matching a simulated isobar to an observed cloud \citep{Kondo2016,Oguri2018,Rossello2023}. \citet{BiasioriPoulanges2021} used this approach for a spherical water drop struck by shocks of Mach 1.1--6.0, with a CNT limit of $-134$~MPa and the value $-2.3$~MPa attributed to Sembian, and noted that such results are valid only ``up to the instant at which the first inception of cavitation is observed'' (p.~097104-7). In their axisymmetric simulations the minimum pressure inside the drop crossed $-2.3$~MPa for $M_s>1.7$ and $-134$~MPa for $M_s>5$.
+
+\paragraph{Equilibrium models.} Barotropic or homogeneous-equilibrium models, and instantaneous pressure--temperature--chemical (pTg) relaxation applied everywhere, put the liquid on the saturation curve as soon as $p_l<\psat$ \citep{Chiapolino2017a,Chiapolino2017b,LeMetayer2013,Kyriazis2018,Caze2024}; in these models ``the bulk liquid tension cannot be captured'' \citep[p.~54]{Kyriazis2018}.
+
+\paragraph{Relaxation solvers with an activation band.} The relaxation solvers of the Saurel--Pelanti family \citep{Saurel2008,Pelanti2014,Flatten2018,Pelanti2019,Pelanti2026,Sirianni2026} retain metastable liquid by activating heat and mass transfer only where the liquid is superheated, $T_l>T_\mathrm{sat}(p)$, and only inside an interface band $\varepsilon\le\alpha\le1-\varepsilon$ of the volume fraction $\alpha$, with $\varepsilon=10^{-6}$ \citep[p.~333]{Saurel2008} or $10^{-4}$ \citep[eq.~10]{Pelanti2014}. The band ``has to be chosen in order that evaporation occurs only in the interfacial zone and not during expansion waves'' \citep[p.~333]{Saurel2008}, and ``an initial vapor content in the liquid is numerically necessary to model cavitation'' \citep[p.~8]{Pelanti2026}; cavitation-tube benchmarks start with a vapour fraction of $10^{-2}$. \citet[p.~9]{Caze2024} argue that such volume-fraction thresholds, ``being not based on physical neither mathematical considerations'', may change the vapour production substantially. None of these papers defines a tensile strength. Finite-rate relaxation \citep{Zein2010,DeLorenzo2019,Pelanti2022,Sirianni2026} lets a metastable liquid persist for a time set by a rate constant, since ``the activation of instantaneous mass transfer does not allow the description of metastable states'' \citep[p.~16]{Pelanti2022}; the rates are tuned to depressurisation data or varied parametrically.
+
+\paragraph{Fixed thresholds.} A fixed cavitation pressure triggers relaxation in the model of \citet{Wu2018}: a linear function of temperature through $-115$~MPa at \SI{273.15}{\kelvin} and $-100$~MPa at \SI{288.15}{\kelvin}, described as ``a linear approximation of the curve of the cavitation pressure of water over the temperature, as per Caupin \& Herbert (2006)'' \citep[p.~857]{Wu2018} and extrapolated to runs at \SI{300}{\kelvin}. Neither value appears in that source: at 0--\SI{15}{\celsius} its homogeneous predictions range from $-130$ to $-187$~MPa and its measured thresholds from $-17$ to $-28$~MPa \citep[Figs.~1 and 3]{Caupin2006}. \citet{Zhao2026} set $-2.3$~MPa ``according to the experiment'' of \citet{Sembian2016}.
+
+\paragraph{Pre-seeded gas with finite pressure relaxation.} A uniform free-gas fraction in the liquid, with finite-rate pressure relaxation, keeps the pressure positive by expanding the gas \citep{Saurel2009,Niu2016,Neron2023}. \citet{BiasioriPoulanges2023} seeded a gas fraction of $10^{-6}$ and calibrated the relaxation rate on Sembian's cloud, a value they state is ``only valid for the two configurations \ldots\ and for an initial gas volume fraction $\alpha_g=10^{-6}$'' (p.~013312-15). \citet[p.~7]{Damianos2026} report that ``at high relaxation rates \ldots\ the negative pressure peak completely disappears, regardless of the GVF'' (gas volume fraction).
+
+\paragraph{Mass-transfer models and nuclei tracking.} Transport-equation mass-transfer models from incompressible cavitation \citep{Singhal2002,SchnerrSauer2001,Zwart2004} assume that ``there are plenty of nuclei'' \citep[p.~618]{Singhal2002} and start evaporation at $\psat$. \citet{PardoVigil2026} transport a nuclei population in an incompressible two-equation model that activates nuclei from a power-law spectrum at their Blake pressure and keeps a peak-tension history, so that nuclei-depleted water sustains tension. Euler--Lagrange and one-way bubble methods follow prescribed nuclei with Rayleigh--Plesset-type equations \citep{Hsiao2005,Maeda2018,Kondo2016}; the one-way bubbles of \citet{Hsiao2005} and \citet{Kondo2016} do not relieve the tension.
+
+\subsection{Simulations of drops, columns and impacts}\label{sec:cfd:drops}
+Table~\ref{tab:cfd} summarises simulations of shocked or impacting drops and columns that treat cavitation onset. Three features stand out.
+
+\emph{The onset values have different origins.} They are the saturation pressure \citep{Xiang2017,Kyriazis2018,Forehand2023,Zhang2025,LiuY2026}, homogeneous CNT limits \citep{BiasioriPoulanges2021}, a temperature function attributed to a review that does not contain its values \citep{Wu2018,Wu2021}, values obtained by matching a simulation to a photograph \citep{Kondo2016,Oguri2018,Rossello2023,Reese2024}, or seeds without a threshold \citep{Niu2016,BiasioriPoulanges2023,Schmidmayer2023,Damianos2026}.
+
+\emph{Simulated values are reused as material data.} The $-2.3$~MPa threshold is Sembian's computed focal minimum at Mach 2.4 ($-23.29$~bar, their Table~IV), obtained without a cavitation model on a volume-of-fluid grid of about 440 cells per diameter. It reappears as an ``experimental'' threshold \citep{BiasioriPoulanges2021}, as ``the cavitation threshold pressure of $-2.3$\,MPa of unpurified water reported by Sembian'' \citep[p.~A12-17]{Xu2023}, and as an activation pressure \citep{Zhao2026}. The $-4.5$~MPa of \citet{Rossello2023} is matched to the authors' own field, which they note ``may underestimate the pressures reached'', and is reused by \citet{Reese2024}. The $-20$~MPa of \citet{Kondo2016} comes from an overlay of their simulated pressure contours on frame j of \citet{Field1989}; the most negative pressure recorded at their Lagrangian markers was $-33$~MPa (their Fig.~7).
+
+\emph{Agreement with experiments is judged on cloud shape and position, schlieren fronts and positive sensor peaks.} Equilibrium models place the vapour incorrectly: \citet[pp.~53--54]{Kyriazis2018} found vapour on the upper sides of the impacted drop of \citet{Field1989}, where the experiment shows it at the centre, and \citet{BiasioriPoulanges2023} note that equilibrium ``significantly overestimates the size of the bubble cloud''. The only quantitative cavitation-side comparison, the attenuation of Sembian's downstream sensor signal, is best reproduced by \citet{Damianos2026} with a gas fraction of $10^{-3}$, a regime in which they find that ``cavitation is absent due to the strong attenuation of the rarefaction wave'' (p.~9). Onset is deterministic in all of these simulations, whereas experiments define it statistically.
+
+\begin{table}[p]
+\centering
+\caption{Simulations of shocked or impacting drops and columns that treat cavitation onset. ``Mesh study'' states the quantity whose grid convergence was examined; none examines the negative-pressure minimum. $\alpha_g$: initial gas volume fraction; $\mu$: pressure-relaxation rate.}
+\label{tab:cfd}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm} L L L L@{}}
+\toprule
+Study & Configuration & Onset criterion and value & Origin of the value & Mesh study\\
+\midrule
+\citet{Sembian2016} & \SI{22}{\milli\metre} column, $M_s=1.75$, 2.4 & none; focal minima $-0.42$, \SI{-2.33}{\mega\pascal} & own simulation & blast wave without column\\
+\citet{Kondo2016} & \SI{10}{\milli\metre} gelatine drop, \SI{110}{\metre\per\second} & \SI{-20}{\mega\pascal} contour; one-way Gilmore bubbles & overlay on photographs & none\\
+\citet{Xiang2017} & \SI{9.6}{\milli\metre} column, $M_s=1.47$--2.4 & a posteriori, $p<\psat$ & saturation & contours\\
+\citet{Wu2018,Wu2021} & \SI{10}{\milli\metre} cylinder, \SI{5}{\milli\metre} drop on walls & $p<-115$ to \SI{-100}{\mega\pascal} & linear in $T$; values not in the cited source & pressure behind the shock\\
+\citet{Kyriazis2018} & \SI{10}{\milli\metre} drop, \SI{110}{\metre\per\second} & $p<\psat$ (barotropic) & saturation & wall pressure, vapour line\\
+\citet{BiasioriPoulanges2021} & sphere, $M_s=1.1$--6.0 & $p_\mathrm{min}$ vs.\ $-134$ or \SI{-2.3}{\mega\pascal} & CNT; Sembian simulation & none\\
+\citet{BiasioriPoulanges2023,Schmidmayer2023} & \SI{22}{\milli\metre} column; gelatine drop & growth of $\alpha_g=10^{-6}$, $\mu$ calibrated & Sembian cloud position and collapse time & cloud radius at fixed $\mu$\\
+\citet{Forehand2023} & \SI{22}{\milli\metre} column; \SI{2}{\milli\metre} sphere & $p<p_v$; seeded nuclei & tap-water nucleus size & positive peak at a probe\\
+\citet{Xu2023} & \SI{4.8}{\milli\metre} column, $M_0=1.2$--4.5 & a posteriori vs.\ \SI{-2.3}{\mega\pascal} & Sembian simulation & profiles before full focus\\
+\citet{Rossello2023,Reese2024} & laser shock in \SI{2.84}{\milli\metre} drop & \SI{-4.5}{\mega\pascal} isobar & own simulation matched to clouds & none\\
+\citet{Zhang2025} & drops with internal bubble & $p<\SI{2340}{\pascal}$ & saturation & none\\
+\citet{Damianos2026} & \SI{22}{\milli\metre} column, $M_s=2.4$ & growth of $\alpha_g=10^{-6}$--$10^{-2}$; $\mu$ varied & sensor attenuation & sensor history\\
+\citet{LiuY2026} & \SI{0.9}{\milli\metre} sphere, 50--\SI{750}{\metre\per\second} & $p<\psat$ proxy & saturation & schlieren, shock front\\
+\citet{Zhao2026} & \SI{4.8}{\milli\metre} column with rod & $p<\SI{-2.3}{\mega\pascal}$ & Sembian; Briggs & line profile\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Grid convergence of the tension field}\label{sec:cfd:conv}
+The quantity that decides onset in all these simulations is the computed tension, yet none of the studies in Table~\ref{tab:cfd} tests its grid convergence. \citet[p.~830]{Xiang2017} report ``a slight variation of the negative peak pressure, which will not affect the following analysis'', the grid comparison of \citet{Xu2023} precedes the complete focus, and \citet[p.~013312-8]{BiasioriPoulanges2023} find that the admissible range of their relaxation rate extends toward zero as the mesh is refined. This matters because focusing amplifies the tension in a region that shrinks with the width of the focused front. A pointwise threshold $p_l<\pcav$ contains no grid scale, but the tension to which it is applied may, and a threshold inferred from an under-resolved focal minimum, such as the $-2.3$~MPa above, inherits the resolution of the grid on which it was computed.
+
+\subsection{Summary of the gaps}\label{sec:cfd:gaps}
+The onset values used for drops and columns are the saturation pressure, homogeneous limits, or values inferred from simulations without phase change. The relaxation solvers that retain metastable liquid contain no tensile limit. Relief limited by the growth of bubbles is represented in zero- and one-dimensional models of spall and bubbly liquids \citep{Kedrinskii2005,Kuksin2010,Stan2016}, and in flow solvers for metal melts \citep{Mayer2014} and carbon dioxide \citep{Log2024} that carry variables of the bubble population. The threshold of the next section represents this relief without such variables.
+

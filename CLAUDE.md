@@ -126,7 +126,7 @@ All store EOS objects as `liq`/`gas` pointers (pass `target` objects) and share 
 | `relax_igmix_nasg_max_ent_finite` | `relax_igmix_max_ent_finite` | same | SG/NASG liquid: the closed forms and `admissible` of `relax_igmix_nasg_max_ent_inst` |
 | `relax_numerical` | `thermorelax` | `(liq,gas)` | Mechanical-only Newton, any `material` |
 
-`indV`/`indA` are the vapor/air species indices in the `igmix` gas. Model constants (`Prelax`, …) are exported by `relax_igmix_sg_class`.
+`indV`/`indA` are the vapor/air species indices in the `igmix` gas. Model constants (`Prelax`, …) are exported by `relax_igmix_sg_class`. `get_p_cav(T)` (`relax_igmix_sg`) is the cavitation threshold: `cav_model=CAV_CNT` = De Andrade 2021; `cav_rate`>0 (tension rate E [1/s], one input per case, 2×strain rate for planar spall) deepens it to the relief tension; nothing is transported.
 
 ---
 

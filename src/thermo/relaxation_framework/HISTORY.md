@@ -1,5 +1,5 @@
 # Relaxation framework: history of the work
-Started 2026-12-15, finished 2026-12-27 (47 sessions). The result is main.pdf (212 pages) and the code in NGA2, branch thermo. There is no handoff any more: nothing is running and no task is open. Details of every session, verbatim: HISTORY_detail.md (225 KB, read by section). File map: FILES.md. Code facts: CODE_NOTES.md.
+Started 2026-12-15, finished 2026-12-27 (47 sessions). The result is main.pdf (211 pages) and the code in NGA2, branch thermo. There is no handoff any more: nothing is running and no task is open. Details of every session, verbatim: HISTORY_detail.md (225 KB, read by section). File map: FILES.md. Code facts: CODE_NOTES.md.
 
 ## Result
 - One coupled finite-rate step for volume, heat and mass (M, T, C), derived from the entropy maximum, for any liquid equation of state and a gas of vapor and air; a leading set of the transfers may be instantaneous. Class `relax_igmix_max_ent_finite` and its NASG subclass.
@@ -18,6 +18,7 @@ Started 2026-12-15, finished 2026-12-27 (47 sessions). The result is main.pdf (2
 | 12-23 to 12-24 | Stefan problem, evaporating drop in still air, drop in a stream; committed by the user (9bd543f0) |
 | 12-24 to 12-26 | Low Sherwood number at 10 cells/D traced to the gas supply; option C failed, face values from the layer profile accepted at Re 0, 100 and 1000; port into the repository; impact case in 2D and a short 3D run; negative Y_v fixed |
 | 12-26 to 12-27 | Plane evaporation and condensation, Stefan problem with a conducting liquid, drop in a hot stream, drop at density ratio 30; verification repeated with the repository class; last consistency pass |
+| 12-27 | Review of the rate closures moved from the appendix app_rates into the introduction (Table tab_closures); app_rates removed, old text in backups/session48; sources of ~/Desktop/local_rates archived in refs/local_rates |
 
 ## Known limits (all stated in the document unless marked)
 - One frozen step far from equilibrium can lower the entropy (2 of 1616 one-step tests); two sub-steps remove it.

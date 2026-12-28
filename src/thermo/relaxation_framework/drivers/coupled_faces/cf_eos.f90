@@ -1,4 +1,4 @@
-!> EOS of examples/gas_over_liq_drop (setup as ~/Desktop/local_rates/s3_drivers/test_eos.f90) and one-cell steps: CF (eq. cf_step), FV+M, M5 part A + M
+!> EOS of examples/gas_over_liq_drop (setup as ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/test_eos.f90) and one-cell steps: CF (eq. cf_step), FV+M, M5 part A + M
 module cf_eos
    use precision,                             only: WP
    use nasg_class,                            only: nasg

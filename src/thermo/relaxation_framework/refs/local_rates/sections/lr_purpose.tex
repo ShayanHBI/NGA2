@@ -1,0 +1,29 @@
+\section{Purpose and scope}\label{lr_sec_purpose}
+The relaxation step takes the rates $\mathcal{R}_M$, $\mathcal{R}_T$, $\mathcal{R}_C$ of \eqref{rate_P10} as inputs. This
+document derives the thermal rate $\mathcal{R}_T$ of an interfacial cell, a cell crossed by the interface, from the
+interface geometry of the cell and from the gas flow around it. The method is the one of~\cite{lr_note2026}. When the
+mesh resolves the thermal layer of the gas, the rate follows from the interface geometry alone (the resolved flux,
+Section~\ref{lr_sec_resolved}). When it does not, the distance over which the gas conducts is replaced by the thickness
+of a laminar thermal boundary layer (the sub-grid thermal layer, Section~\ref{lr_sec_subgrid}), whose outer flow is
+obtained from a least-squares fit of the gas velocities around the cell (Section~\ref{lr_sec_fit}).
+Section~\ref{lr_sec_coupling} couples the rate with the relaxation and Section~\ref{lr_sec_chemical} treats the chemical
+rate. The method of~\cite{lr_note2026} has no phase change; in Sections~\ref{lr_sec_purpose}--\ref{lr_sec_coupling},
+$\mathcal{R}_C=0$. Where~\cite{lr_note2026} leaves a detail open, the choice made here is stated as a departure; Section~\ref{lr_sec_decisions} lists every such choice by number.
+
+\paragraph{A fixed relaxation time depends on the mesh}
+A prescribed thermal relaxation time $\tau_T$ sets $\mathcal{R}_T=1/(\tau_T\mathcal{S}_T)$ by \eqref{seq_T}. Let $\Sigma$
+be the interface area per unit cell volume. The heat given by the liquid per unit interface area is then, by
+\eqref{rate_P10},
+\begin{equation}\label{lr_flux_tau}
+\frac{\mathcal{Q}}{\Sigma}=\frac{T_l-T_g}{\Sigma\,\tau_T\,\mathcal{S}_T}.
+\end{equation}
+$\mathcal{S}_T$ of \eqref{S_T} is built from the phase volumes, heat capacities and moduli per unit cell volume; at a
+given volume fraction and given phase states it does not depend on the cell size $\Delta x$. The product
+$\Sigma\,\Delta x$ is of order one in an interfacial cell. At fixed $\tau_T$, \eqref{lr_flux_tau} therefore gives an
+interface heat flux proportional to $\Delta x/\tau_T$: it vanishes as the mesh is refined and contains no conductivity.
+The conductive flux through a resolved gas layer does not depend on $\Delta x$. A single $\tau_T$ can therefore match
+the conductive flux on one mesh at most. \lrlab{derived}
+
+In the instantaneous limit $\mathcal{R}_T\to\infty$ the cell takes whatever heat equalizes $T_l$ and $T_g$, so the heat
+exchanged in a step is set by the heat that the transport step brings to the cell; it also hardly depends on the
+conductivity~\cite{lr_note2026}.

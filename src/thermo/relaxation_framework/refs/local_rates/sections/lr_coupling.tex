@@ -1,0 +1,132 @@
+\section{Coupling with the relaxation}\label{lr_sec_coupling}
+The rate $\mathcal{R}_T$ of \eqref{lr_resolved} or \eqref{lr_modeled} can enter the relaxation in two ways: as the
+input $\mathcal{R}_T$ of the coupled scheme (Section~\ref{sec_coupled}), or through the heat step
+of~\cite{lr_note2026}, which exchanges heat between the phases together with conduction to the neighbouring cells. NGA2
+uses the heat step (decision~\ref{lr_dec_implicit}); it is described in Sections~\ref{lr_sec_seq}--\ref{lr_sec_cv}. The first way is an open item
+(Section~\ref{lr_sec_framework_mode}).
+
+\subsection{Sequence of a time step}\label{lr_sec_seq}
+As in~\cite{lr_note2026}, the mechanical relaxation comes first, because transport can leave a small liquid volume far
+from the pressure of its surroundings, and so at a wrong temperature; the heat step acts at fixed phase volumes; a last
+mechanical relaxation restores equal pressure.
+\begin{enumerate}
+\item Transport. In phase $k$, conduction across a face that touches an interfacial cell is left to step~3 (decision~\ref{lr_dec_faces}); all
+other faces conduct in the transport step as before.
+\item Mechanical relaxation: the coupled scheme with $\mathcal{I}=\{M\}$ and $\mathcal{R}_T=\mathcal{R}_C=0$
+(Section~\ref{sec_alg_sets}); nearly pure cells are relaxed in the split-remix reactor as before.
+\item Heat step (Section~\ref{lr_sec_heat}) on whole cells, nearly pure cells included, at fixed phase volumes and
+masses.
+\item Mechanical relaxation as in step~2.
+\end{enumerate}
+The phase change of the framework is not used ($\mathcal{R}_C=0$), as in~\cite{lr_note2026} (decision~\ref{lr_dec_rc0}).
+
+\subsection{Heat step}\label{lr_sec_heat}
+\paragraph{Energy at fixed volume}
+At fixed $V_k$ and fixed masses, the energy of phase $k$ per unit cell volume changes by $C_{v,k}\Delta T_k$ when its
+temperature changes by $\Delta T_k$, with $C_{v,k}$ of Section~\ref{lr_sec_resolved}. This is exact for the NASG liquid,
+whose specific energy at fixed specific volume is $c_{v,l}T_l$ plus a constant (\ref{app_nasg}), and for the ideal-gas mixture,
+whose specific energy is linear in $T_g$ at fixed composition. \lrlab{derived} The step below is written in temperature
+changes; the solver applies it as energy transfers, so that energy is conserved for any equation of state (decision~\ref{lr_dec_energy}).
+
+\paragraph{Face conduction}
+Let $i$ be a cell, $f$ one of its faces, $i_f$ the neighbour across $f$, and $T_{k,i}$, $C_{v,k,i}$ the temperature and
+heat capacity of phase $k$ in cell $i$ at the start of the step. In phase $k$, the conductance of face $f$ over the step
+per unit cell volume is
+\begin{equation}\label{lr_Hf}
+\mathcal{H}_{k,f}=\min\Bigl(\frac{\Delta t\,k_k\,w_{k,f}}{d_{k,f}\,\Delta x},\ \frac{C^{\mathrm{cap}}_{k,f}}{2\dim}\Bigr)
+\end{equation}
+on every face that touches an interfacial cell, with $\dim$ the number of space dimensions and $C^{\mathrm{cap}}_{k,f}$ equal to
+$\min(C_{v,k,i},C_{v,k,i_f})$ if both cells are interfacial and to $C_{v,k}$ of the pure cell if one of them is pure.
+$w_{k,f}$ is the fraction
+of the face wetted by phase $k$, the smaller of the values given by the PLIC planes of the two cells (1 or 0 for a pure
+cell); $d_{k,f}$ is the distance along $\bm{e}_f$ between the barycentres of phase $k$ in the two cells (the cell centre
+for a pure cell); $k_k$ is the harmonic mean of the conductivities of phase $k$ in the two cells. The first argument of
+\eqref{lr_Hf} is the two-point Fourier flux across the wetted part of the face, divided by the cell volume and multiplied
+by $\Delta t$; the second caps it. A face between two interfacial cells conducts explicitly, with the start temperatures:
+\begin{equation}\label{lr_Econd}
+\Delta E_{k,i}^{\mathrm{cond}}=\sum_{f:\ i_f\ \mathrm{interfacial}}\mathcal{H}_{k,f}\,\bigl(T_{k,i_f}-T_{k,i}\bigr).
+\end{equation}
+A face between an interfacial cell and a pure cell is implicit in the interfacial cell, together with the exchange
+below, and explicit in the pure cell. Each face flux is computed once and given with opposite signs to its two cells,
+so the step conserves energy. \cite{lr_note2026} caps the face conductance without giving the cap and treats the face
+heat implicitly in the temperature changes; \eqref{lr_Hf}, the split between implicit and explicit faces, $w_{k,f}$,
+$d_{k,f}$ and $k_k$ are the choices made here. \lrlab{hypothesis: departure, decisions~\ref{lr_dec_explicit}--\ref{lr_dec_k}}
+
+\paragraph{Exchange}
+In an interfacial cell the two temperature changes solve eq.~(3) of~\cite{lr_note2026}, written with the sign of
+\eqref{rate_P10}, with the heat \eqref{lr_Econd} explicit and the faces shared with pure cells implicit:
+\begin{equation}\label{lr_heat}
+\begin{aligned}
+C_{v,l}\,\Delta T_l&=\Delta E_l^{\mathrm{cond}}+\sum_{f:\ i_f\ \mathrm{pure}}\mathcal{H}_{l,f}\bigl(T_{l,i_f}-T_l^+\bigr)
+-\mathcal{H}_I\bigl(T_l^+-T_g^+\bigr),\\
+C_{v,g}\,\Delta T_g&=\Delta E_g^{\mathrm{cond}}+\sum_{f:\ i_f\ \mathrm{pure}}\mathcal{H}_{g,f}\bigl(T_{g,i_f}-T_g^+\bigr)
++\mathcal{H}_I\bigl(T_l^+-T_g^+\bigr),
+\end{aligned}
+\end{equation}
+with $\mathcal{H}_I=\mathcal{R}_T\Delta t$, $T_k^+=T_k+\Delta T_k$ and the cell index $i$ dropped. Let
+\begin{equation}\label{lr_heat_ab}
+a_k=C_{v,k}+\sum_{f:\ i_f\ \mathrm{pure}}\mathcal{H}_{k,f},\qquad
+b_k=C_{v,k}T_k+\Delta E_k^{\mathrm{cond}}+\sum_{f:\ i_f\ \mathrm{pure}}\mathcal{H}_{k,f}\,T_{k,i_f}.
+\end{equation}
+Then \eqref{lr_heat} reads $a_lT_l^+=b_l-\mathcal{Q}$, $a_gT_g^+=b_g+\mathcal{Q}$ with $\mathcal{Q}=\mathcal{H}_I(T_l^+-T_g^+)$
+the heat given by the liquid, and subtracting the two after dividing by $a_l$ and $a_g$ gives
+\begin{equation}\label{lr_heat_sol}
+\mathcal{Q}=\frac{b_l/a_l-b_g/a_g}{1/\mathcal{H}_I+1/a_l+1/a_g},\qquad T_l^+=\frac{b_l-\mathcal{Q}}{a_l},\qquad
+T_g^+=\frac{b_g+\mathcal{Q}}{a_g}.
+\end{equation}
+\lrlab{derived} The pure neighbour across $f$ then receives $\mathcal{H}_{k,f}(T_k^+-T_{k,i_f})$ in phase $k$; a pure
+cell sums these over its faces and changes its temperature by the sum over its capacity. Without conduction, $a_k=C_{v,k}$,
+$b_k/a_k=T_k$, and the gap is multiplied by $1/(1+\Delta t/\tau_T^V)$, since $\mathcal{H}_I\mathcal{K}_{TT}=\Delta
+t/\tau_T^V$ by \eqref{lr_tauV}: the backward-Euler step of \eqref{lr_tauV} and the reference of~\cite{lr_note2026} for an
+isolated cell. The solver uses \eqref{lr_heat_sol} (decision~\ref{lr_dec_closed}) and not a generic solve of
+\eqref{lr_heat}: with $\mathcal{H}_I/C_{v,k}$ up to $10^{14}$, the closed form satisfies \eqref{lr_heat} to
+$4\times10^{-16}$ while a generic $2\times2$ solve departs from it by up to $4\times10^{-3}$ of the temperature.
+\lrlab{verified: \texttt{s1\_checks\_fit\_heat.py}, check E1; \texttt{s3\_drivers}, check U1}
+
+\paragraph{Boundedness}
+After the heat step, the temperatures of an interfacial cell lie within the range of the start temperatures of both
+phases in the cell and its face neighbours, and those of a pure cell within the same range taken over its interfacial
+neighbours, for any $\Delta t$; total energy is conserved. \lrlab{derived} Proof: (i) a cell
+has at most $2\dim$ faces and each face shared with an interfacial cell has $\mathcal{H}_{k,f}\le C_{v,k}/(2\dim)$ by
+\eqref{lr_Hf}, so $C_{v,k}T_k+\Delta E_k^{\mathrm{cond}}$ is $C_{v,k}$ times a convex combination of start temperatures,
+and $b_k/a_k$ is a convex combination of that and of the start temperatures of the pure neighbours; (ii) by
+\eqref{lr_heat_sol}, $T_l^+=b_l/a_l-(b_l/a_l-b_g/a_g)\,(1/a_l)/(1/\mathcal{H}_I+1/a_l+1/a_g)$, where the factor lies in
+$[0,1)$, and likewise for $T_g^+$, so each $T_k^+$ lies between $b_l/a_l$ and $b_g/a_g$; (iii) a pure cell $j$ changes by
+$\sum_f(\mathcal{H}_{k,f}/C_{v,k,j})(T_{k}^+-T_{k,j})$ over its faces shared with interfacial cells, with
+$\sum_f\mathcal{H}_{k,f}/C_{v,k,j}\le1$ by the cap \eqref{lr_Hf}, a convex combination of its start temperature and
+of $T_k^+$ of its interfacial neighbours, which lie in their ranges by (i)--(ii); (iv) every face flux and the exchange
+enter their two receivers with opposite signs. Neither bound holds without the cap: in random two- and
+three-dimensional networks of $3.3\times10^4$ and $1.1\times10^5$ interfacial cells, with phase fractions down to
+$10^{-6}$, face diffusion numbers up to $10^5$ before the cap and $\Delta t/\tau_T^V$ above $10^8$, no temperature left
+its range and energy was conserved to $6\times10^{-18}$; with the cap removed, every network left its range.
+\lrlab{verified: \texttt{s3\_drivers}, test T4}
+
+The cap acts only where the explicit side of a face holds little of phase $k$. Faces between an interfacial and a pure
+cell are capped by the pure cell, whose capacity is that of a full cell, so in a cell nearly empty of one phase the heat
+reaches the neighbour through the exchange without loss. With the explicit treatment of all faces and the smaller
+capacity in the cap, the same flat slab lost $44\,\%$ of the heat with gas filling $10^{-3}$ of the interfacial cell at a
+gas diffusion number of $10^{-3}$ per step, and $99\,\%$ with $10^{-5}$; with \eqref{lr_heat} the error is that of the
+half-filled cell, $-2.3$, $-0.6$ and $-0.17\,\%$ at 2, 4 and 8 cells per gas diffusion length, for gas or liquid filling
+$10^{-3}$ to $10^{-5}$ of the cell. \lrlab{verified: \texttt{s3\_drivers}, test T3} \cite{lr_note2026} reports $-1.6$,
+$-2.2$ and $-32\,\%$ for gas filling $10^{-3}$, $10^{-4}$ and $10^{-5}$ of a cell, and 760 times the exact heat with
+uncapped explicit conduction.
+
+\subsection{Heat capacity at fixed volume and at equal pressure}\label{lr_sec_cv}
+The heat step relaxes the gap with $\mathcal{K}_{TT}$, the stiffness at fixed phase volumes. The thermal step of the
+framework with $\mathcal{I}=\{M\}$ relaxes it at equal pressure with $\mathcal{S}_T$ of \eqref{S_T}, whose last term is
+positive when both Gr\"uneisen coefficients are positive, as for the NASG liquid and the ideal gas. Then
+$\mathcal{S}_T<\mathcal{K}_{TT}$, and the same $\mathcal{R}_T$ gives $\tau_T=1/(\mathcal{R}_T\mathcal{S}_T)$ of
+\eqref{seq_T} longer than $\tau_T^V$. \lrlab{derived} In the heat step, the final mechanical relaxation moves volume after
+the exchange and reopens part of the gap; \cite{lr_note2026} reports up to $4\,\%$ of the initial gap in an isolated cell.
+\cite{lr_note2026} also reports that equal-pressure capacities inside \eqref{lr_heat}, coupled to conduction, gave
+unphysical temperatures in a small gas volume next to liquid, and therefore keeps $C_{v,k}$, as does NGA2 (decision~\ref{lr_dec_cv}); this is not examined here.
+
+\subsection{Open item: the rate as input of the coupled scheme}\label{lr_sec_framework_mode}
+Passing $\mathcal{R}_T$ to the coupled scheme needs no heat step, but conduction then stays in the transport step and
+nearly pure cells are relaxed in the split-remix reactor, which holds a fraction of the cell volume. Since $\mathcal{R}_T$
+is per unit volume of the cell, the reactor must receive $\mathcal{R}_T$ divided by that fraction; without the division the
+heat exchanged is multiplied by the fraction. With the division the reactor reproduces the whole-cell heat to $0.1\,\%$ at
+all $\Delta t$ in cells with little gas. In cells with little liquid it saturates, because the reactor holds only part of
+the gas: at a liquid fraction of 0.02 and a step equal to the exchange time of the whole cell, it exchanges $3\,\%$ of the
+whole-cell heat. \lrlab{verified: \texttt{s1\_checks/test\_sr\_rate.f90}, with the NASG max-ent finite class} This
+mode is postponed (decision~\ref{lr_dec_implicit}); the heat step of Section~\ref{lr_sec_heat} does not use the reactor.

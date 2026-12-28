@@ -75,6 +75,7 @@ module simulation
    real(WP) :: xsurf,Wsurf,PLliq,xPLliq,Lgas
    real(WP) :: Etot=0.0_WP,Etot0=0.0_WP,dEtot=0.0_WP   !< Sum of the phasic total energies, its initial value and change
    real(WP) :: PLrun=huge(1.0_WP),tPLrun=0.0_WP,xPLrun=0.0_WP
+   real(WP) :: nrelax_total=0.0_WP                      !< Mixed cells left unrelaxed, summed over the steps
 
    !> Tagging parameter
    real(WP) :: Rho_tag=huge(1.0_WP)
@@ -538,6 +539,8 @@ contains
                ! Activity factor Psi=a-b*T[K] of the water (default: De Andrade 2021 eq. 17)
                call param_read('Cavitation Psi a',relax_model%cav_psi_a,default=relax_model%cav_psi_a)
                call param_read('Cavitation Psi b',relax_model%cav_psi_b,default=relax_model%cav_psi_b)
+               ! Tension rate E [1/s]: twice the unloading strain rate of the pulse; 0: threshold of De Andrade alone
+               call param_read('Cavitation tension rate',relax_model%cav_rate,default=0.0_WP)
             case default
                read(pl_cav,*) relax_model%p_cav
             end select
@@ -787,7 +790,12 @@ contains
          call consfile%write()
          call cflfile%write()
 
+         ! Mixed cells left unrelaxed by the last sub-iteration
+         nrelax_total=nrelax_total+fs%nrelax_fail
+
       end do
+
+      if (fs%relax_whole_cell.and.amr%amRoot) print '(a,i0)','[whole-cell relaxation] nrelax_fail summed over steps=',nint(nrelax_total)
 
    end subroutine simulation_run
 

@@ -1,0 +1,46 @@
+\section{Resolved flux}\label{lr_sec_resolved}
+In an interfacial cell the interface is represented by a plane (the PLIC plane). $\Sigma$ is the area of the plane inside
+the cell divided by the cell volume. $d_l$ and $d_g$ are the distances from the barycentres of the liquid and the gas
+volumes of the cell to the plane, and $k_l$ and $k_g$ are the conductivities of the phases.
+
+\paragraph{Heat-transfer coefficient}
+Assume that in each phase the temperature is a linear function of the distance to the plane, with the value $T_I$ on
+the plane. The mean of a linear function over any volume equals its value at the barycentre of that volume, so the
+profile whose phase mean is $T_k$ reaches $T_k$ at the distance $d_k$, and the conductive flux at the plane is $k_k(T_k-T_I)/d_k$
+in phase $k$. Without phase change the interface stores no energy, so the heat that leaves the liquid enters the gas:
+\begin{equation}\label{lr_TI}
+\frac{k_l}{d_l}(T_l-T_I)=\frac{k_g}{d_g}(T_I-T_g),\qquad
+T_I=\frac{(k_l/d_l)\,T_l+(k_g/d_g)\,T_g}{k_l/d_l+k_g/d_g}.
+\end{equation}
+Eliminating $T_I$, the heat given by the liquid per unit interface area is $h(T_l-T_g)$ and, per unit cell volume,
+\begin{equation}\label{lr_resolved}
+\mathcal{Q}=\mathcal{R}_T(T_l-T_g),\qquad \mathcal{R}_T=\Sigma\,h,\qquad \frac1h=\frac{d_l}{k_l}+\frac{d_g}{k_g},
+\end{equation}
+two conduction resistances in series. \lrlab{derived} This is eq.~(1) of~\cite{lr_note2026}, written with the sign of
+\eqref{rate_P10}.
+
+\paragraph{Relaxation time at fixed phase volumes}
+At fixed phase volumes ($\delta\tilde{V}_l=0$ in \eqref{incr_T}) the heat $\delta\tilde{E}_l$ given by the liquid lowers
+$T_l$ by $\delta\tilde{E}_l/C_{v,l}$ and raises $T_g$ by $\delta\tilde{E}_l/C_{v,g}$, where $C_{v,l}=m_lc_{v,l}$ and
+$C_{v,g}=(m_v+m_a)\,c_{v,g}$ are the heat capacities of the phases per unit cell volume. With
+$d\tilde{E}_l/dt=\mathcal{Q}$ and \eqref{lr_resolved},
+\begin{equation}\label{lr_tauV}
+\frac{d(T_l-T_g)}{dt}=-\frac{T_l-T_g}{\tau_T^V},\qquad
+\frac1{\tau_T^V}=\mathcal{R}_T\,\mathcal{K}_{TT}=\Sigma\,h\Bigl(\frac1{C_{v,l}}+\frac1{C_{v,g}}\Bigr),
+\end{equation}
+with $\mathcal{K}_{TT}$ of \eqref{J_MT_block}. \lrlab{derived} This is eq.~(2) of~\cite{lr_note2026}. The relaxation time
+$\tau_T=1/(\mathcal{R}_T\mathcal{S}_T)$ of \eqref{seq_T} holds the phase pressures equal instead; $\mathcal{S}_T$ differs
+from $\mathcal{K}_{TT}$ by the mechanical term of \eqref{S_T}. Section~\ref{lr_sec_coupling} states which of the two the
+heat step uses.
+
+\paragraph{Mesh dependence}
+Consider a sequence of meshes on which the plane cuts the cell at the same relative position. Then $d_k\propto\Delta x$
+and $\Sigma\propto1/\Delta x$, so $h\propto1/\Delta x$ and $\mathcal{R}_T\propto1/\Delta x^2$. At a given volume fraction
+$C_{v,l}$ and $C_{v,g}$ do not change, and $\tau_T^V\propto\Delta x^2$: the relaxation time differs from cell to cell
+and falls as the mesh is refined, unlike a prescribed $\tau_T$. \lrlab{derived}
+
+\paragraph{Validity}
+The linear profile assumes that the gas temperature varies over a length larger than $d_g$, which is of the order of
+$\Delta x/2$. When the thermal layer of the gas is thinner than $d_g$, the gas temperature changes more steeply near the
+plane than the linear profile, and \eqref{lr_resolved} underestimates the flux. Section~\ref{lr_sec_subgrid} corrects
+the gas side for this case. The liquid side keeps the distance $d_l$, as in~\cite{lr_note2026}.

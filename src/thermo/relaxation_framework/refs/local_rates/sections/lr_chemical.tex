@@ -1,0 +1,45 @@
+\section{Chemical rate: outlook}\label{lr_sec_chemical}
+The method of~\cite{lr_note2026} has no phase change, and the heat step of Section~\ref{lr_sec_coupling} runs with
+$\mathcal{R}_C=0$. This section states how the earlier chemical rate law of this document maps onto the framework, and
+how the sub-grid layer would give $\mathcal{R}_C$. Nothing in it is implemented.
+
+\paragraph{The earlier rate law in the framework}
+The earlier version of this document (Appendix~\ref{lr_app_old}) wrote the mass transfer as $\nu(g_l-g_v)$, with $g_l$
+the specific Gibbs energy of the liquid at $(p_l,T_l)$ and $g_v$ that of the vapor at $(p_v,T_g)$, and $\nu\ge0$. These
+are $\hat{\mu}_l$ and $\hat{\mu}_v$ of \eqref{rate_P10}, and in both versions the transferred mass leaves the liquid
+($-1$ in the mass component of the direction), so
+\begin{equation}\label{lr_RC_nu}
+\mathcal{M}=\mathcal{R}_C(\hat{\mu}_l-\hat{\mu}_v),\qquad \mathcal{R}_C=\nu,
+\end{equation}
+with the same units, $\mathrm{kg^2/(J\,m^3\,s)}=\mathrm{kg\,s/m^5}$. \lrlab{derived} The two versions differ in what
+accompanies the mass. The earlier direction $[-v_l,-e_l,-1]^T$ removes liquid at its own specific volume and energy; the
+framework's is $\bm{d}_C=[0,-\hat{\mu}_I,-1]^T$, and by Section~\ref{sec_transfer}
+\begin{equation}\label{lr_dC_old}
+[-v_l,-e_l,-1]^T=\bm{d}_C-v_l\,\bm{d}_M-(\hat{\mu}_I-e_l-p_Iv_l)\,\bm{d}_T .
+\end{equation}
+The earlier law thus moved, with each unit of mass, a volume $v_l$ and a heat $-(\hat{\mu}_I-e_l-p_Iv_l)$ through the
+mechanical and thermal transfers. When the mechanical and thermal transfers are instantaneous
+($\mathcal{I}\supseteq\{M,T\}$), the state after a given mass transfer is fixed by $\hat{F}_M=\hat{F}_T=0$ and the
+conservation of volume and energy, whatever volume and heat accompany the mass; so are $\hat{F}_C$ along the step and the
+stiffness $\mathcal{S}_C$ of \eqref{S_C}. With \eqref{lr_RC_nu} the two laws then give the same step. \lrlab{derived} With a
+finite $\mathcal{R}_T$ they differ: \eqref{lr_RC_nu} keeps the mass flux, and the heat that the earlier law moved with the
+mass is left to the thermal transfer.
+
+\paragraph{Sherwood analogue}
+\cite{lr_note2026} points out that the same layer gives a Sherwood number, with the Schmidt number in place of the
+Prandtl number. Let $\mathrm{Sc}$ be the Schmidt number of the vapor in the gas, $\nu_g$ divided by the diffusivity of the
+vapor. For constant properties and a small mass flux, the vapor mass fraction obeys the equations of
+Section~\ref{lr_sec_subgrid} for the temperature with $\mathrm{Pr}$ replaced by $\mathrm{Sc}$, so the constants of
+\eqref{lr_ell} apply unchanged; for water vapor in air, $\mathrm{Sc}\approx0.6$ lies within the range of the fit
+(Table~\ref{lr_tab_frossling}). \lrlab{derived} The proposal is: a vapor layer thickness from \eqref{lr_ell} with
+$\mathrm{Sc}$ in place of $\mathrm{Pr}$; an effective distance from \eqref{lr_deff} with that thickness; the mass-transfer
+coefficient $k_m$ as the diffusivity of the vapor divided by that distance; and
+\begin{equation}\label{lr_RC_film}
+\mathcal{R}_C=\frac{\Sigma\,\rho_gk_m\,Y_{v,s}}{(1-x_{v,s})\,R_vT}
+\end{equation}
+from \eqref{RC_film} with $A_I=\Sigma$, or the secant \eqref{rate_secant} of the film flux far from saturation. The
+liquid is pure, so it has no mass-transfer resistance. \lrlab{hypothesis; not implemented, decision~\ref{lr_dec_rc0}} Open: the film models of~\ref{app_rates} set
+the interface at saturation at an interface temperature that couples heat and mass transfer. In the framework this
+coupling enters through the coupled scheme (the off-diagonal terms of $\bm{\mathcal{K}}$), with $\mathcal{R}_T$ and
+$\mathcal{R}_C$ as separate inputs. Whether this reproduces the coupled film, for example the wet-bulb temperature of an
+evaporating drop, is untested; the blowing correction of the Stefan flow is not included.

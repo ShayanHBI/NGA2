@@ -1,0 +1,50 @@
+
+################ class: agnostic
+states in scope: 50  out of scope (not tested): 0  ierr!=0: 0
+sanity: mu_v analytic vs 4th-order dG/dm_v max rel diff  1.19E-09;  class Phi_C (F_C-vl*F_M+sl*F_T) vs driver max rel diff  6.44E-09
+C1 thermal  (R_M huge, R_T finite, R_C=0; liquid energy gain/dt vs R_T(Tg-Tl) at the after-M state)
+   R_T*K_T*dt targets          :   1.00E-05  1.00E-04  1.00E-03
+   max rel diff, dEl/dt (Q3 only):   5.55E-03  5.60E-03  6.05E-03
+   max rel diff, (dQ3+p_l dVF)/dt:   5.17E-06  5.01E-05  5.00E-04
+   same / (R K dt)               :   5.17E-01  5.01E-01  5.00E-01
+C2a chemical, T instantaneous (R_M,R_T huge, R_C finite, RKdt=1e-6, roundoff-limited; dm_l/dt vs -R_C Phi_C at the after-M+T state)
+   max rel diff   3.05E-05   (|F_C-Phi_C|/|Phi_C| max   3.75E-12
+)
+C2b chemical, T not equilibrated (R_M huge, R_C finite, RKdt_C=1e-6)
+   T off          : max rel diff   3.08E-05   (|F_C-Phi_C|/|Phi_C| max   2.32E+01
+   T finite 1e-6  : max rel diff   3.05E-05   (|F_C-Phi_C|/|Phi_C| max   2.32E+01
+   T finite 0.3   : max rel diff   8.51E-05   (|F_C-Phi_C|/|Phi_C| max   1.22E+01
+C3 recast R_C=mdot/Phi_C, mdot=sign(Phi_C)*|mdot|: max rel diff of dm_l/dt vs -mdot; targets RKdt=1e-5,1e-4,1e-3 (|mdot| at 1e-4 in kg/m3/s: min/max in next line)
+   T mode 1 (1 off, 2 fin 1e-6, 3 fin 0.3):   1.15E-05  5.01E-05  5.00E-04   /RKdt:   1.15E+00  5.01E-01  5.00E-01
+   T mode 2 (1 off, 2 fin 1e-6, 3 fin 0.3):   1.18E-05  5.00E-05  5.00E-04   /RKdt:   1.18E+00  5.00E-01  5.00E-01
+   T mode 3 (1 off, 2 fin 1e-6, 3 fin 0.3):   7.32E-06  5.03E-05  5.00E-04   /RKdt:   7.32E-01  5.03E-01  5.00E-01
+   |mdot| range at RKdt=1e-4:   4.78E-04  1.15E+00
+   T-off states with Phi_C>0 (evaporating): 41  Phi_C<0 (condensing): 9
+   sign(Phi_C) /= sign(F_C) in 13 of 50
+   |Phi_C-F_C|/|F_C|: min, max   6.01E-02  2.11E+01   |Tl-Tg| range [K]     7.5   99.4
+C4 Phi_C/F_C over 50 states (T off, M inst): min, median, max =  -8.929E+00  6.317E-01  2.210E+01
+
+################ class: NASG    
+states in scope: 50  out of scope (not tested): 0  ierr!=0: 0
+sanity: mu_v analytic vs 4th-order dG/dm_v max rel diff  1.19E-09;  class Phi_C (F_C-vl*F_M+sl*F_T) vs driver max rel diff  6.44E-09
+C1 thermal  (R_M huge, R_T finite, R_C=0; liquid energy gain/dt vs R_T(Tg-Tl) at the after-M state)
+   R_T*K_T*dt targets          :   1.00E-05  1.00E-04  1.00E-03
+   max rel diff, dEl/dt (Q3 only):   5.55E-03  5.60E-03  6.05E-03
+   max rel diff, (dQ3+p_l dVF)/dt:   5.17E-06  5.01E-05  5.00E-04
+   same / (R K dt)               :   5.17E-01  5.01E-01  5.00E-01
+C2a chemical, T instantaneous (R_M,R_T huge, R_C finite, RKdt=1e-6, roundoff-limited; dm_l/dt vs -R_C Phi_C at the after-M+T state)
+   max rel diff   3.05E-05   (|F_C-Phi_C|/|Phi_C| max   4.09E-14
+)
+C2b chemical, T not equilibrated (R_M huge, R_C finite, RKdt_C=1e-6)
+   T off          : max rel diff   3.08E-05   (|F_C-Phi_C|/|Phi_C| max   2.32E+01
+   T finite 1e-6  : max rel diff   3.05E-05   (|F_C-Phi_C|/|Phi_C| max   2.32E+01
+   T finite 0.3   : max rel diff   8.51E-05   (|F_C-Phi_C|/|Phi_C| max   1.22E+01
+C3 recast R_C=mdot/Phi_C, mdot=sign(Phi_C)*|mdot|: max rel diff of dm_l/dt vs -mdot; targets RKdt=1e-5,1e-4,1e-3 (|mdot| at 1e-4 in kg/m3/s: min/max in next line)
+   T mode 1 (1 off, 2 fin 1e-6, 3 fin 0.3):   1.15E-05  5.01E-05  5.00E-04   /RKdt:   1.15E+00  5.01E-01  5.00E-01
+   T mode 2 (1 off, 2 fin 1e-6, 3 fin 0.3):   1.18E-05  5.00E-05  5.00E-04   /RKdt:   1.18E+00  5.00E-01  5.00E-01
+   T mode 3 (1 off, 2 fin 1e-6, 3 fin 0.3):   7.32E-06  5.03E-05  5.00E-04   /RKdt:   7.32E-01  5.03E-01  5.00E-01
+   |mdot| range at RKdt=1e-4:   4.78E-04  1.15E+00
+   T-off states with Phi_C>0 (evaporating): 41  Phi_C<0 (condensing): 9
+   sign(Phi_C) /= sign(F_C) in 13 of 50
+   |Phi_C-F_C|/|F_C|: min, max   6.01E-02  2.11E+01   |Tl-Tg| range [K]     7.5   99.4
+C4 Phi_C/F_C over 50 states (T off, M inst): min, median, max =  -8.929E+00  6.317E-01  2.210E+01

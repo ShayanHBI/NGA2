@@ -1,0 +1,159 @@
+\section{Outer flow from a least-squares fit}\label{lr_sec_fit}
+The speed $U_s$ and the spreading rate $a$ of \eqref{lr_ell} belong to the gas flow just outside the thermal layer. Next
+to the interface the computed flow is slowed by the numerical scheme: in the runs of~\cite{lr_note2026} the gas is slowed
+over two to three cells, at 10 and at 25 cells per diameter alike, so that the slowed region is a numerical layer and
+not the physical boundary layer. Velocities read a fixed number of cells from the interface fall inside it. Following
+\cite[eq.~(6)]{lr_note2026}, a model flow that contains this numerical layer is fitted to the gas velocities around the
+interfacial cell, and $U_s$ and $a$ are taken from the fitted outer flow.
+
+\paragraph{Local frame}
+Let $\bm{n}$ be the unit normal of the PLIC plane of the cell, pointing into the gas, and $\bm{x}_I$ the point of the plane
+nearest the cell centre. The tangent plane at $\bm{x}_I$ is spanned by $\bm{t}$ in two dimensions and by an orthonormal
+pair $\bm{t}_1,\bm{t}_2$ in three. Since $p_l-p_g=p_j=\sigma\kappa_c$ at mechanical equilibrium \eqref{inst_P11},
+$\kappa_c>0$ where the liquid is convex, as on a drop. Let $\kappa_1$ and $\kappa_2$ be the principal curvatures of the
+interface with the same sign convention, so that $\kappa_c=\kappa_1+\kappa_2$; their mean is $\kappa_c/2$.
+
+Near $\bm{x}_I$ the interface is represented by the circle (2D) or the sphere (3D) that touches the plane at $\bm{x}_I$
+and has the mean curvature of the cell: its signed radius is $r_c=1/\kappa_c$ in two dimensions and $r_c=2/\kappa_c$ in
+three, and its centre is $\bm{x}_c=\bm{x}_I-r_c\bm{n}$. A point $\bm{x}$ is located by its local normal $\bm{n}_x$, its
+height $\eta$ above the surface and its position $\bm{r}_t$ along the surface,
+\begin{equation}\label{lr_frame}
+\bm{n}_x=\mathrm{sgn}(r_c)\frac{\bm{x}-\bm{x}_c}{|\bm{x}-\bm{x}_c|},\qquad
+\eta=\mathrm{sgn}(r_c)\bigl(|\bm{x}-\bm{x}_c|-|r_c|\bigr),\qquad
+\bm{r}_t=|r_c|\,\vartheta\,\bm{e},
+\end{equation}
+where $\vartheta$ is the angle between $\bm{n}$ and $\bm{n}_x$ and $\bm{e}$ the unit vector along
+$\bm{n}_x-(\bm{n}\cdot\bm{n}_x)\bm{n}$ ($\bm{r}_t=\bm{0}$ if $\vartheta=0$): $\bm{r}_t$ lies in the tangent plane at
+$\bm{x}_I$, and its length is the arc length from $\bm{x}_I$ to the foot of $\bm{x}$ on the circle or sphere. The tangent
+basis at $\bm{x}$, $\bm{t}_x$ or $\bm{t}_{1,x},\bm{t}_{2,x}$, is the basis at $\bm{x}_I$ rotated by $\vartheta$ about
+$\bm{n}\times\bm{n}_x$. For $\kappa_c=0$, $\bm{n}_x=\bm{n}$, $\eta=\bm{n}\cdot(\bm{x}-\bm{x}_I)$, $\bm{r}_t$ is the projection
+of $\bm{x}-\bm{x}_I$ on the plane, and the basis does not rotate. \lrlab{decision~\ref{lr_dec_arc}}
+
+\paragraph{Model flow}
+The tangential gas velocity of the model is
+\begin{equation}\label{lr_ut}
+\begin{gathered}
+\bm{u}_t=\bigl(\bm{U}_s+\bm{\Lambda}\,\bm{r}_t\bigr)\frac{\Psi(\eta)}{1+\kappa_c\eta}\ \text{(2D)},\qquad
+\bm{u}_t=\bigl(\bm{U}_s+\bm{\Lambda}\,\bm{r}_t\bigr)\frac{\Psi(\eta)}{1+\kappa_c\eta/2}\ \text{(3D)},\\
+\Psi(\eta)=\mathrm{erf}\Bigl(\frac{\eta}{2\Delta x}\Bigr),
+\end{gathered}
+\end{equation}
+which is eq.~(6) of~\cite{lr_note2026} with its mean curvature written as $\kappa_c$ (2D) and $\kappa_c/2$ (3D), as in
+Section~\ref{lr_sec_subgrid}. $\bm{U}_s$ is the outer tangential velocity at $\bm{x}_I$, parallel to the tangent plane,
+and $\bm{\Lambda}$ the surface gradient of the outer tangential velocity: a scalar $\Lambda$ in two dimensions, a
+symmetric $2\times2$ tensor acting in the tangent plane in three. The factor $\Psi$ represents the numerical layer and
+tends to one a few cells from the plane, so $\bm{U}_s$ and $\bm{\Lambda}$ describe the flow outside it. Then
+\begin{equation}\label{lr_Us_a}
+U_s=|\bm{U}_s|,\qquad a=\max\bigl(0,\mathrm{tr}\,\bm{\Lambda}\bigr)
+\end{equation}
+enter \eqref{lr_ell}. At an axisymmetric stagnation point $\bm{\Lambda}$ is a multiple of the identity and
+$\mathrm{tr}\,\bm{\Lambda}$ is twice the radial strain rate, which includes the hoop term as required in
+Section~\ref{lr_sec_subgrid}. The width $2\Delta x$ of $\Psi$ is the value of~\cite{lr_note2026}, set by the numerical
+layer of their solver; that it fits the numerical layer of NGA2 is an assumption that the validation measures.
+\lrlab{hypothesis; decision~\ref{lr_dec_width}}
+
+\paragraph{Normal velocity from continuity}
+The gas is treated as incompressible over the few cells of the fit, and the velocities are taken relative to the
+interfacial cell (see below), so that the normal velocity vanishes on the plane. In two dimensions, let $s$ be the arc
+length along the interface; at height $\eta$ the length element along the interface is $(1+\kappa_c\eta)\,ds$, and
+continuity reads
+\begin{equation}\label{lr_cont2}
+\frac{\partial u_t}{\partial s}+\frac{\partial}{\partial\eta}\bigl[(1+\kappa_c\eta)\,u_n\bigr]=0,\qquad u_n(0)=0,
+\end{equation}
+with $u_t=\bm{t}\cdot\bm{u}_t$ and $u_n$ the velocity along $\bm{n}$. With \eqref{lr_ut},
+$\partial u_t/\partial s=\Lambda\Psi/(1+\kappa_c\eta)$ and
+\begin{equation}\label{lr_un2}
+u_n=-\frac{\Lambda}{1+\kappa_c\eta}\int_0^\eta\frac{\Psi(\eta')}{1+\kappa_c\eta'}\,d\eta'\qquad\text{(2D)},
+\end{equation}
+exact for a circular interface. \lrlab{derived; verified: \texttt{s1\_checks.py}, check C1, symbolic residual 0} The
+integral has no closed form; six-point Gauss--Legendre quadrature (decision~\ref{lr_dec_quad}) on $[0,\eta]$ gives it to a relative $10^{-6}$ for
+$-0.2\le\kappa_c\Delta x\le1$ and $\eta\le2.5\Delta x$, and to $3\times10^{-2}$ at $\kappa_c\Delta x=-0.39$, close to
+the value $-0.4$ at which the model is singular at $\eta=2.5\Delta x$. \lrlab{verified: \texttt{s1\_checks\_fit\_heat.py},
+check D2} In \eqref{lr_lsq} below, the arc length $s$ of a sample is $\bm{t}\cdot\bm{r}_t$, and in 3D the components of
+$\bm{r}_t$ on $\bm{t}_1,\bm{t}_2$ take the place of $s_1,s_2$ (decision~\ref{lr_dec_arc}).
+
+In three dimensions, take coordinates $s_1,s_2$ along the lines of curvature, on which the length elements at height
+$\eta$ are $(1+\kappa_1\eta)\,ds_1$ and $(1+\kappa_2\eta)\,ds_2$, and neglect the change of the curvatures over the
+stencil. Continuity,
+\begin{equation}\label{lr_cont3}
+\begin{gathered}
+\frac{\partial}{\partial s_1}\bigl[(1+\kappa_2\eta)u_1\bigr]+\frac{\partial}{\partial s_2}\bigl[(1+\kappa_1\eta)u_2\bigr]
++\frac{\partial}{\partial\eta}\bigl[(1+\kappa_1\eta)(1+\kappa_2\eta)u_n\bigr]=0,\\
+u_n(0)=0,
+\end{gathered}
+\end{equation}
+with $u_1,u_2$ the components of \eqref{lr_ut} along the lines of curvature, gives
+\begin{equation}\label{lr_un3_exact}
+u_n=-\frac{1}{(1+\kappa_1\eta)(1+\kappa_2\eta)}\int_0^\eta
+\bigl[(1+\kappa_2\eta')\Lambda_{11}+(1+\kappa_1\eta')\Lambda_{22}\bigr]\frac{\Psi(\eta')}{1+\kappa_c\eta'/2}\,d\eta',
+\end{equation}
+where $\Lambda_{11},\Lambda_{22}$ are the diagonal components of $\bm{\Lambda}$ along the two lines of curvature.
+\lrlab{derived; verified: \texttt{s1\_checks.py}, check C2, symbolic residual 0} NGA2 provides only the sum $\kappa_c$.
+With $\kappa_1=\kappa_2=\kappa_c/2$, \eqref{lr_un3_exact} becomes
+\begin{equation}\label{lr_un3}
+\begin{aligned}
+u_n&=-\frac{\mathrm{tr}\,\bm{\Lambda}}{(1+\kappa_c\eta/2)^2}\int_0^\eta\Psi(\eta')\,d\eta'\\
+&=-\frac{\mathrm{tr}\,\bm{\Lambda}}{(1+\kappa_c\eta/2)^2}\Bigl[\eta\,\Psi(\eta)+\frac{2\Delta x}{\sqrt\pi}\Bigl(e^{-\eta^2/(4\Delta x^2)}-1\Bigr)\Bigr]
+\qquad\text{(3D)},
+\end{aligned}
+\end{equation}
+which NGA2 uses (decision~\ref{lr_dec_un3}). It is exact on a sphere. \lrlab{derived; verified: \texttt{s1\_checks.py}, check C3, to $10^{-16}$; the
+closed form of the integral, \texttt{s1\_checks\_fit\_heat.py}, check D1, to $5\times10^{-14}$} On a cylinder it departs
+from \eqref{lr_un3_exact} by the amounts of Table~\ref{lr_tab_un}; the error is largest when the trace of $\bm{\Lambda}$
+is small compared with its components. Using instead the two-dimensional form \eqref{lr_un2} with $\kappa_c$ in place of
+the mean curvature violates continuity on a sphere by 12, 20 and 30\,\% of the normal velocity at radii of 20, 10 and 5
+cells. \lrlab{verified: \texttt{s1\_checks.py}, check C3}
+
+\begin{table}[ht]\centering
+\caption{Error of \eqref{lr_un3} against \eqref{lr_un3_exact} on a cylinder ($\kappa_2=0$): largest
+$|u_n-u_n^{\mathrm{exact}}|$ over $0<\eta\le2.5\Delta x$, divided by the largest $|u_n^{\mathrm{exact}}|$; the
+components of $\bm{\Lambda}$ are along the lines of curvature. \lrlab{verified: \texttt{s1\_checks.py}, check C3}}\label{lr_tab_un}
+\begin{tabular}{rrrr}
+\toprule
+radius $1/\kappa_1$ & $\bm{\Lambda}\propto\mathrm{diag}(1,1)$ & $\mathrm{diag}(1,0)$ & $\mathrm{diag}(1,-0.5)$\\
+\midrule
+$10\,\Delta x$ & 0.012 & 0.066 & 0.27\\
+$5\,\Delta x$ & 0.040 & 0.11 & 0.61\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Samples and frame}
+The samples are gas face velocities near the cell~\cite{lr_note2026}; NGA2 stores one velocity component per face. The
+set $\mathcal{N}$ contains every face $f$ within four cells of the interfacial cell whose two adjacent cells are pure
+gas and whose centre $\bm{x}_f$ satisfies $0<\eta_f\le2.5\Delta x$ and $|\bm{r}_{t,f}|\le2.5\Delta x$, with $\eta_f$ and
+$\bm{r}_{t,f}$ from \eqref{lr_frame}. Let $\bm{e}_f$ be the grid direction normal to face $f$. The sampled velocity $u_f$
+is the face velocity minus $\bm{e}_f\cdot\bm{u}_i$, where $\bm{u}_i$ is the velocity of the interfacial cell $i$: the
+solver has one velocity per cell, so the interface moves with the cell, and the fit is made in its frame.
+\lrlab{hypothesis: departure, decisions~\ref{lr_dec_samples} and~\ref{lr_dec_frame}}
+
+\paragraph{Least squares}
+With $u_n$ from \eqref{lr_un2} or \eqref{lr_un3}, the model velocity at a sample, $\bm{u}_t+u_n\bm{n}_f$ with $\bm{u}_t$
+expressed in the tangent basis at $\bm{x}_f$ and $\bm{n}_f=\bm{n}_{x_f}$, is linear in the unknowns: the
+component of $\bm{U}_s$ along $\bm{t}$ and $\Lambda$ in two dimensions (two unknowns); the two components of $\bm{U}_s$
+and $\Lambda_{11},\Lambda_{12},\Lambda_{22}$ in the basis $\bm{t}_1,\bm{t}_2$ in three (five unknowns). They minimize
+\begin{equation}\label{lr_lsq}
+\sum_{f\in\mathcal{N}}\Bigl[u_f-\bm{e}_f\cdot\bigl(\bm{u}_t(\bm{x}_f)+u_n(\bm{x}_f)\,\bm{n}_f\bigr)\Bigr]^2,
+\end{equation}
+a linear least-squares problem solved by its $2\times2$ or $5\times5$ normal equations (decision~\ref{lr_dec_lsq}). The five unknowns are the count
+of~\cite{lr_note2026}; they imply that $\bm{\Lambda}$ is symmetric. Its antisymmetric part, a rotation about $\bm{n}$,
+does not change $\mathrm{tr}\,\bm{\Lambda}$ and so does not enter $a$. \lrlab{hypothesis: reading of~\cite{lr_note2026}, decision~\ref{lr_dec_sym}}
+The samples of the normal component constrain $\mathrm{tr}\,\bm{\Lambda}$ through $u_n$; those of the tangential
+components constrain all unknowns.
+
+\paragraph{Safeguards}
+According to~\cite{lr_note2026}, the fit may not imply more motion than the velocities it was given, and a cell with too
+few samples falls back to the resolved flux. The note gives no numbers. NGA2 uses the resolved flux
+\eqref{lr_resolved} in a cell if $|\mathcal{N}|$ is less than twice the number of unknowns (4 in 2D, 10 in 3D), if the
+normal equations are singular, or if the denominator of \eqref{lr_ut} vanishes inside the sample region, that is
+$\kappa_c\Delta x\le-0.4$ in 2D or $\kappa_c\Delta x\le-0.8$ in 3D. \lrlab{hypothesis: departure,
+decision~\ref{lr_dec_fallback}} No limit is put on $U_s$ and $a$: on a convex interface the outer speed at the surface
+exceeds every sampled speed, since the samples lie in the slowed layer or where the outer flow has decayed, so a limit
+of $U_s$ by the sampled speeds removes correct values. \lrlab{departure, decision~\ref{lr_dec_limits}; verified:
+\texttt{test\_fit\_sphere.f90}}
+
+\paragraph{Cost}
+In three dimensions the sample region holds 130 to 210 faces on spheres of radius 8 to 3 cells (\texttt{test\_fit\_sphere.f90}). Assembling the normal equations costs
+$|\mathcal{N}|$ times the square of the number of unknowns, about $10^2$ and $5\times10^3$ operations, and the stencil
+scanned has $9^2$ or $9^3$ cells. This is done in interfacial cells only. \lrlab{derived (count)} In the solver
+of~\cite{lr_note2026} the fit adds about 8\,\% to the time per step.

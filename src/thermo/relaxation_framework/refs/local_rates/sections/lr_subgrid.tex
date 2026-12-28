@@ -1,0 +1,95 @@
+\section{Sub-grid thermal layer}\label{lr_sec_subgrid}
+When the gas flows along the interface, the gas temperature changes from $T_I$ to the outer value $T_\infty$ across a
+thermal boundary layer of thickness of order $\ell$. If $\ell$ is smaller than $d_g$, the resolved flux of
+Section~\ref{lr_sec_resolved} is too low. Following~\cite{lr_note2026}, $d_g$ in \eqref{lr_resolved} is replaced by an
+effective distance that gives the flux of an exponential layer of thickness $\ell$ with the same cell-mean gas
+temperature.
+
+\paragraph{Effective distance}
+Let $\eta$ be the height above the plane, measured into the gas. Represent the gas of the cell by a layer
+$0\le\eta\le2d_g$, whose barycentre is at the distance $d_g$ from the plane, and take the temperature profile
+\begin{equation}\label{lr_profile}
+T(\eta)=T_I+(T_\infty-T_I)\bigl(1-e^{-\eta/\ell}\bigr).
+\end{equation}
+Its mean over the layer is the cell-mean gas temperature,
+\begin{equation}\label{lr_mean}
+T_g-T_I=\frac{1}{2d_g}\int_0^{2d_g}\bigl(T(\eta)-T_I\bigr)\,d\eta=(T_\infty-T_I)\,\mathcal{G}\Bigl(\frac{2d_g}{\ell}\Bigr),
+\qquad \mathcal{G}(x)=1-\frac{1-e^{-x}}{x},
+\end{equation}
+and the conductive flux at the plane is $k_g(T_\infty-T_I)/\ell$. Eliminating $T_\infty$ with \eqref{lr_mean}, the flux is
+$k_g(T_g-T_I)/d_{g,\mathrm{eff}}$ with
+\begin{equation}\label{lr_deff}
+d_{g,\mathrm{eff}}=\ell\,\mathcal{G}\Bigl(\frac{2d_g}{\ell}\Bigr).
+\end{equation}
+\lrlab{derived} This is eq.~(4) of~\cite{lr_note2026}. The modeled flux is \eqref{lr_resolved} with $d_g$ replaced by
+$d_{g,\mathrm{eff}}$:
+\begin{equation}\label{lr_modeled}
+\mathcal{R}_T=\Sigma\,h,\qquad \frac1h=\frac{d_l}{k_l}+\frac{d_{g,\mathrm{eff}}}{k_g}.
+\end{equation}
+Since $\mathcal{G}(x)=x/2-x^2/6+O(x^3)$ and $\mathcal{G}(x)\to1$ as $x\to\infty$, $d_{g,\mathrm{eff}}\to d_g$ for a thick
+layer ($\ell\gg d_g$), which recovers the resolved flux, and $d_{g,\mathrm{eff}}\to\ell$ for a thin one ($\ell\ll d_g$).
+Moreover $\mathcal{G}(x)\le1$ and, since $e^{-x}\le1-x+x^2/2$ for $x\ge0$, $\mathcal{G}(x)\le x/2$; hence
+\begin{equation}\label{lr_deff_bound}
+d_{g,\mathrm{eff}}\le\min(d_g,\ell),
+\end{equation}
+and the modeled rate \eqref{lr_modeled} is never smaller than the resolved rate \eqref{lr_resolved}. \lrlab{derived}
+Quadrature of \eqref{lr_mean} reproduces \eqref{lr_deff} to a relative $2.5\times10^{-16}$ for $2d_g/\ell$ from
+$10^{-3}$ to $10^2$, and the two limits to $4\times10^{-9}$ at $2d_g/\ell=10^{-8}$ and $10^8$. \lrlab{verified:
+\texttt{s1\_checks.py}, check B}
+
+\paragraph{Layer thickness}
+$\ell$ is the thickness of the stronger of two laminar layers, a stagnation-point layer and a flat-plate
+layer~\cite[eq.~(5)]{lr_note2026}:
+\begin{equation}\label{lr_ell}
+\frac1\ell=\max\Bigl(c_F\,\mathrm{Pr}^{n_F}\sqrt{\frac{a}{\nu_g}},\;0.332\,\mathrm{Pr}^{1/3}\sqrt{\frac{U_s}{\nu_gL}}\Bigr).
+\end{equation}
+$\nu_g=\mu_g/\rho_g$ is the kinematic viscosity of the gas and $\mathrm{Pr}=\mu_gc_{p,g}/k_g$ its Prandtl number.
+$U_s$ is the gas speed along the surface just outside the layer and $a\ge0$ the rate at which that flow spreads along
+the surface, the surface divergence of the outer tangential velocity; at an axisymmetric stagnation point it includes
+the hoop term, so that $a$ is twice the radial strain rate. Both are obtained from the fit of
+Section~\ref{lr_sec_fit}. $L$ is the radius of curvature of the interface and at least one cell. The curvature $\kappa_c$
+of the framework, in the pressure jump $p_j=\sigma\kappa_c$, is the sum of the principal curvatures, and~\cite{lr_note2026}
+uses the mean curvature, which is $\kappa_c$ in two dimensions and $\kappa_c/2$ in three. Hence
+(decision~\ref{lr_dec_L})
+\begin{equation}\label{lr_L}
+L=\max\bigl(1/|\kappa_c|,\Delta x\bigr)\ \text{in 2D},\qquad L=\max\bigl(2/|\kappa_c|,\Delta x\bigr)\ \text{in 3D}.
+\end{equation}
+
+\emph{Stagnation-point branch.} Near a planar or an axisymmetric stagnation point, the laminar momentum and energy
+equations have self-similar solutions in which the conductive flux at the surface is $k_g(T_\infty-T_I)\sqrt{a/\nu_g}$
+times a coefficient that depends only on the Prandtl number and on the geometry; the conduction length is
+$\sqrt{\nu_g/a}$ divided by that coefficient. Fr\"ossling's fits $c_F\mathrm{Pr}^{n_F}$ of the coefficient give
+$c_F=0.5392$, $n_F=0.3825$ for an axisymmetric and $c_F=0.5707$, $n_F=0.3945$ for a planar stagnation
+point~\cite{lr_note2026}. Solving the two similarity problems numerically, with $a$ defined as above, and fitting
+$c_F\mathrm{Pr}^{n_F}$ over $0.6\le\mathrm{Pr}\le1$ reproduces these four constants to all printed digits;
+Table~\ref{lr_tab_frossling} gives the accuracy of the fits outside that range. \lrlab{verified: \texttt{s1\_checks.py},
+check A} At $\mathrm{Pr}=0.7$ the computed coefficients, $0.49587$ (planar) and $0.47049$ (axisymmetric), are the
+values used by the earlier film closures (Appendix~\ref{lr_app_closures}).
+
+\begin{table}[ht]\centering
+\caption{Stagnation-point coefficient from the numerical similarity solutions and the relative error
+of the fit $c_F\mathrm{Pr}^{n_F}$. \lrlab{verified: \texttt{s1\_checks.py}, check A}}\label{lr_tab_frossling}
+\begin{tabular}{rrrrr}
+\toprule
+& \multicolumn{2}{c}{planar} & \multicolumn{2}{c}{axisymmetric}\\
+$\mathrm{Pr}$ & coefficient & fit error & coefficient & fit error\\
+\midrule
+0.5 & 0.43336 & $+1.8\times10^{-3}$ & 0.41289 & $+1.8\times10^{-3}$\\
+0.7 & 0.49587 & $-1.5\times10^{-4}$ & 0.47049 & $-1.2\times10^{-4}$\\
+1.0 & 0.57047 & $+4.1\times10^{-4}$ & 0.53898 & $+4.1\times10^{-4}$\\
+2.0 & 0.74372 & $+8.7\times10^{-3}$ & 0.69735 & $+8.0\times10^{-3}$\\
+5.0 & 1.04343 & $+3.2\times10^{-2}$ & 0.97030 & $+2.9\times10^{-2}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Flat-plate branch.} At the distance $L$ from the leading edge of a laminar flat plate, the local Nusselt number
+based on $L$ is $0.332\,(U_sL/\nu_g)^{1/2}\mathrm{Pr}^{1/3}$~\cite{lr_Bergman2011}; the conduction length, $L$ divided by
+this Nusselt number, is the second branch of \eqref{lr_ell}. The radius of curvature stands for the distance the
+flow has run along the surface~\cite{lr_note2026}.
+
+\emph{Constants in NGA2.} Two-dimensional runs are planar and use the planar constants. In three dimensions the
+axisymmetric constants are used in every interfacial cell, as for the axisymmetric drops of~\cite{lr_note2026}. For a
+stagnation flow whose two principal surface strain rates differ, the coefficient lies between the planar and the
+axisymmetric values and depends on their ratio; this dependence is not included. \lrlab{hypothesis: departure,
+open item; decision~\ref{lr_dec_consts}}

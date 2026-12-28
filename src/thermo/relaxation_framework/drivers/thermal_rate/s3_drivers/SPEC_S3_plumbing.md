@@ -1,12 +1,12 @@
 # S3.2 + S4 spec — heat step in the repo (lead, 2026-12-17; user said "implement")
 
-Method: tex ~/Desktop/local_rates/sections/lr_coupling.tex sec. "Heat step" (eqs lr_Hf, lr_Econd, lr_heat, lr_heat_ab,
+Method: tex ~/Repositories/NGA2/src/thermo/relaxation_framework/refs/local_rates/sections/lr_coupling.tex sec. "Heat step" (eqs lr_Hf, lr_Econd, lr_heat, lr_heat_ab,
 lr_heat_sol) = method M4 of s3_drivers (`net_heat_b4` in heat_net.f90, verified). NGA2 coding rules (CLAUDE.md): real(WP),
 3-space indent, .eq./.ne., no spaces around operators, comments 1–2 lines, named blocks, local `use`, never delete
 existing comments, no commits. Build/run only as below.
 
 ## 1. src/amrmpsolvers/heat_rate_tools.f90 — append (pure)
-- `lr_kface`, `lr_Hface`, `lr_exchange`: copy verbatim from ~/Desktop/local_rates/s3_drivers/heat_step_tools.f90.
+- `lr_kface`, `lr_Hface`, `lr_exchange`: copy verbatim from ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/heat_step_tools.f90.
 - `pure real(WP) function lr_face_frac(g0,g1,g2)`: fraction of the unit square (u,v) ∈ [0,1]² where g0+g1·u+g2·v < 0.
   Reflect: if g1<0 then g0=g0+g1, g1=−g1; same for g2. s=g1+g2. If s ≤ 1e-12·|g0| (or s=0): return 1 if g0<0 else 0.
   e=−g0. If min(g1,g2) ≤ 1e-6·s: return clamp((e−0.5·min(g1,g2))/max(g1,g2),0,1). Else R(x)=max(x,0)²,

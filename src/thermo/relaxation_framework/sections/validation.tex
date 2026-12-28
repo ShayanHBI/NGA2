@@ -2,6 +2,7 @@
 % STATUS 2026-12-24 (session 29): new section, replaces the former validation subsection of thermal_rate.tex. Results on disk on 2026-12-24.
 % Rule (user): the conventional reference is always shown; a modified reference comes on top of it, never in its place. No results of the heat-flux note.
 % Figures: examples/stefan/plot_stefan.py, examples/evap_1d/plot_evap.py, examples/stefan_cond_liq/plot_stefan_cond.py, examples/drop_vap/plot_d2.py, examples/gas_over_liq_drop/plot_still.py and plot_Sh.py (copied to figures/).
+% Field figures fig_fld_*.pdf: drivers/fields/plot_fields.py, from the stored field outputs and profiles of the runs.
 Six problems are computed with the flow solver NGA2, with every interfacial cell relaxed as a whole cell: a drop heated in
 still gas (conduction in both phases, no phase change), the Stefan problem (phase change limited by conduction in pure
 vapor), plane evaporation into air and condensation from humid air (heat conduction and vapor diffusion at a high mass flux), the Stefan problem with a liquid that conducts heat (phase change limited by conduction in both phases), a drop that evaporates completely in air (heat and vapor diffusion together), and drops in a gas stream without and
@@ -14,7 +15,7 @@ profile \eqref{tr_exp} and the fit with $\Psi$, and the convection next to the i
 the profile \eqref{tr_profile}, the fit \eqref{tr_lam} and the correction of Section~\ref{sec_gf}. The drops in air of 800~K (Section~\ref{sec_val_hot}) are computed with that profile, fit and correction.
 
 Every problem is compared with its conventional reference solution or correlation. Where the gas density of the runs departs
-from the assumption of that reference, a second reference with the density of the equation of state is added.
+from the assumption of that reference, a second reference with the density of the equation of state is added. For every problem, fields of a run are shown next to the comparison. They are drawn cell by cell, without interpolation, and the line is the interface.
 
 \subsection{Drop in still gas}\label{sec_val_still}
 A liquid drop of diameter $D=1$~mm at 293.15~K is placed in air at $T_\infty=303.15$~K, without flow, gravity or phase
@@ -39,6 +40,14 @@ $\Delta t\to0$ is not explained; the start value held on the faces between inter
 \caption{Drop in still gas: (a) Nusselt number and (b) its error against the exact solution \eqref{val_still}. Each marker is the
 mean of the run over one interval of a uniform division of $\log t^*$.}
 \label{fig_still}
+\end{figure}
+
+Figure~\ref{fig_fld_still} shows the temperature in both phases. The thermal layer in the gas grows from a fraction of the diameter to about $2D$, while the liquid warms by less than $0.2$~K of the $10$~K between the phases.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_still.pdf}
+\caption{Drop in still gas, 25 cells per diameter: temperature of the gas and of the liquid in the plane $z=0$ at $t^*=0.075$, $0.52$ and $2.0$. The computed octant is mirrored. The two phases have different color scales.}
+\label{fig_fld_still}
 \end{figure}
 
 \subsection{Stefan problem}\label{sec_val_stefan}
@@ -93,6 +102,14 @@ vapor at 5~ms against the distance from the wall, (d) velocity of the interface.
 at constant vapor density; dashed line: $\rho_vT$ constant; dotted line: $\rho_vT$ constant and the interface at
 $T_{\mathrm{sat}}(p_I)$, with the momentum of the liquid \eqref{val_inertia}.}
 \label{fig_stefan}
+\end{figure}
+
+Figure~\ref{fig_fld_stefan} shows the temperature of the vapor and the velocity in the domain. The liquid moves as a block, and its velocity falls from $0.24$ to about $0.11$~m/s as the layer thickens. The vapor is nearly at rest.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_stefan.pdf}
+\caption{Stefan problem, 128 cells: (a) temperature of the vapor and (b) velocity $u$ in the whole domain at four times. The wall is at $x=0$ and the liquid on the right of the line. Each strip is one row of cells, stretched in height.}
+\label{fig_fld_stefan}
 \end{figure}
 
 \paragraph{Reach of the test}
@@ -177,6 +194,14 @@ of the gas at $2.5$~ms against the distance from the interface. Solid lines: sol
 \label{fig_evap1d}
 \end{figure}
 
+Figure~\ref{fig_fld_evap1d} shows the fields in the whole domain. The layers of temperature and vapor lie next to the interface, which moves into the liquid in evaporation and into the gas in condensation. The velocity in the gas alternates in sign after the start, by up to $0.17$~m/s in condensation, as much as the velocity of the liquid. The pressure in the gas varies by less than $0.1\,\%$ of $p$ in these profiles, and the root mean square values of the two are related within a factor of about $2.5$ as in a sound wave. The gas is closed by a wall and is computed without viscosity, so such waves are hardly damped. The temperature and the vapor mass fraction show no trace of them.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_evap1d.pdf}
+\caption{Plane evaporation into air (a--c) and condensation from humid air (d--f), 128 cells: temperature and vapor mass fraction of the gas and velocity $u$ in the whole domain at four times. The liquid is on the right of the line. Each strip is one row of cells, stretched in height.}
+\label{fig_fld_evap1d}
+\end{figure}
+
 \paragraph{Reach of the test}
 The problem tests heat conduction and vapor diffusion together at a high mass flux, in both directions of the phase change. The interface moves by 2 to 6 cells, and with two meshes no order of accuracy
 is given: the largest difference in time of the condensed mass falls from $0.71$ to $0.31\,\%$ of its final value, but its difference at the end does not. The passage of the interface from one cell to the next leaves
@@ -256,6 +281,14 @@ state.}
 \label{fig_stefan_cond}
 \end{figure}
 
+Figure~\ref{fig_fld_stefan_cond} shows the temperature of both phases and the velocity. The liquid is cooled next to the interface in the hot case and heated there in the cold case. The interface moves faster in the hot case, from $0.42$ to $0.82$~mm against $0.31$ to $0.60$~mm.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_stefan_cond.pdf}
+\caption{Stefan problem with a conducting liquid, 128 cells, with the far liquid 3~K hotter (a, b) and 3~K colder (c, d) than the interface: (a, c) temperature of the vapor, left of the line, and of the liquid, right of it, with different color scales, and (b, d) velocity $u$, in the whole domain at four times. Each strip is one row of cells, stretched in height.}
+\label{fig_fld_stefan_cond}
+\end{figure}
+
 \paragraph{Reach of the test}
 The problem tests the conduction in the liquid next to a moving interface, the balance \eqref{val_sc_bal} with heat from both sides, and evaporation into pure vapor from a superheated and from a subcooled liquid. The gas holds no air, so the vapor diffusion is
 not tested. With two meshes no order of accuracy is given. The flux over a twelfth of the run is less accurate than the sum: on 128 cells and after the first twelfth, the mass flux is within $0.7\,\%$ of the second reference and the heat flux from the liquid
@@ -312,6 +345,14 @@ against $\rho_g(p,T,Y_v)$ & $-0.5\,\%$ & $-0.2\,\%$ & $+0.1\,\%$ & $+0.1\,\%$ & 
 \end{tabular}
 \end{table}
 
+Figure~\ref{fig_fld_d2} shows the fields at the times of the profiles. The drop stays round: its radius along the axes and along the space diagonal differs from that of the sphere of the same volume by at most $3\,\%$ up to 140~\textmu s. The speed is largest at the interface, where the vapor leaves the drop. Farther out it has a pattern aligned with the mesh, which a radial flow would not have. The temperature and the vapor mass fraction do not show it.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_d2.pdf}
+\caption{Evaporating drop in still air, density ratio $1.5$, 37 cells per initial radius: (a--c) temperature of the gas and of the liquid, with different color scales, (d--f) vapor mass fraction and (g--i) speed in the plane $z=0$ at 20, 70 and 140~\textmu s. The computed octant is mirrored. Mass fractions below $10^{-3}$ have the color of $10^{-3}$.}
+\label{fig_fld_d2}
+\end{figure}
+
 \paragraph{Density ratio 30}
 In the second case the liquid is 30 times denser than the gas, so the drop lives long enough for the gas layer to develop, and the
 surface recedes slowly compared with the diffusion in the gas. The conductivity of the liquid is 15 times that of the gas; the other properties, the
@@ -365,6 +406,15 @@ cells per $R_0$ & $1.00$~ms & $1.62$~ms & $1.00$~ms & $1.62$~ms\\
 \end{tabular}
 \end{table}
 
+Figure~\ref{fig_fld_d2_X30} shows that the drop does not stay round in this run. It becomes flat across the axes of the mesh and bulges along the diagonals. Relative to the sphere of the same volume, its radius is $5\,\%$ smaller along the axes and $4\,\%$ larger along the space diagonal at $2$~ms, and 7 to $12\,\%$ smaller and $13\,\%$ larger at $3.5$~ms, where the radius is 10 cells. The speed of the vapor is largest at the corners of this shape. The exact solution is a sphere, and the runs have no surface tension that would restore it, so errors of the shape accumulate over the life of the drop, which is about 23 times longer than in the first case. Whether the shape causes a part of the error in $(d/d_0)^2$ was not examined.
+\reslab{verified: field outputs of \texttt{drp\_b16\_l2} and \texttt{drp\_b16\_l1\_X30}; the origin of the shape is not established}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_d2_X30.pdf}
+\caption{Evaporating drop in still air at the density ratio 30, 18 cells per initial radius: panels as in Figure~\ref{fig_fld_d2}, at $0.5$, $2$ and $3.5$~ms.}
+\label{fig_fld_d2_X30}
+\end{figure}
+
 \paragraph{Reach of the tests}
 At the density ratio of $1.5$ only one mesh was run. There the area of the interface planes is 13 to 20\,\% smaller than that of a sphere of the
 same volume during most of the run, because cells that the receding surface has just entered do not follow it; this area enters every
@@ -406,6 +456,14 @@ $\mathrm{Re}$ & layer & \multicolumn{2}{c}{NGA2, $tU/D$} & Ranz--Marshall & Whit
 \hline
 \end{tabular}
 \end{table}
+
+Figure~\ref{fig_fld_stream_heat} shows the flow and the gas temperature at the end of the runs. The flow separates from the drop and returns to it on the axis, up to $0.7D$ behind the drop at $\mathrm{Re}=100$ and $1.4D$ at $1000$. At $\mathrm{Re}=1000$ the cold gas is carried around this region, and the layer on the front of the drop is thin. The two symmetry planes keep the wake symmetric in all runs of this section, so it cannot shed vortices from side to side.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_stream_heat.pdf}
+\caption{Drop in a gas stream without evaporation, 25 cells per diameter, at $\mathrm{Re}=100$ (a, b) and $1000$ (c, d), $tU/D=10.5$: (a, c) speed divided by $U$, with streamlines, and (b, d) gas temperature in the symmetry plane. The computed half is mirrored.}
+\label{fig_fld_stream_heat}
+\end{figure}
 
 \paragraph{Evaporating drop}
 Water at its wet-bulb temperature, near 300~K, evaporates into dry air at 373.15~K, with $\mathrm{Sc}=0.6$ and the liquid at rest at the
@@ -450,6 +508,14 @@ Figure~\ref{fig_stream} and Table~\ref{tab_stream_evap} give the results. After 
 slowly; with the modeled layer it still falls at the end of the runs. The drops stay within 14\,\% of their initial length, and no cell was
 returned unchanged. From 25 to 10 cells per diameter the Sherwood number falls by $8\,\%$ with the resolved layer at
 $\mathrm{Re}=100$ and by $11\,\%$ with the modeled layer at $\mathrm{Re}=1000$. The results are not converged with the mesh.
+
+Figure~\ref{fig_fld_stream} shows the flow and the gas temperature of the same runs and at the same time as the vapor in Figure~\ref{fig_stream}. The returning flow on the axis reaches $0.9D$, $1.8D$ and $2.6D$ behind the drop at $\mathrm{Re}=100$, $1000$ and $10^4$. At $\mathrm{Re}=10^4$, with 10 cells per diameter, the cold gas fills only the first cells next to the interface, and the speed in the wake varies from cell to cell: neither the layer nor the wake is resolved there.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_stream.pdf}
+\caption{Evaporating drop in a gas stream at $\mathrm{Re}=100$ (a, b), $1000$ (c, d) and $10^4$ (e, f), $tU/D=19.8$: (a, c, e) speed divided by $U$, with streamlines, and (b, d, f) gas temperature in the symmetry plane, with 25 cells per diameter in (a--d) and 10 cells and the modeled layer in (e, f). The computed half is mirrored.}
+\label{fig_fld_stream}
+\end{figure}
 
 Figure~\ref{fig_NuRe} shows the Nusselt numbers of Tables~\ref{tab_stream_heat} and~\ref{tab_stream_evap} against the Reynolds
 number; the Nusselt number against time is given for the drop in still gas, in Figure~\ref{fig_still}. At 25 cells per diameter the
@@ -563,6 +629,14 @@ $\mathrm{Re}$ & $\mathrm{Re}_M$ & $\mathrm{Nu}_f$ & \eqref{val_hot_Nu} & differe
 
 Figure~\ref{fig_hot} and Table~\ref{tab_hot} give the results. After the start-up both numbers stay constant within a few percent. No cell was returned unchanged, the gas temperature stayed between 311 and 820~K, and the correction of the convection conserved vapor and energy to round-off. At $\mathrm{Re}=100$ the Nusselt number is close to the measurements. At
 $\mathrm{Re}=1000$ it is $20\,\%$ too high, and within $5\,\%$ of \eqref{val_hot_Nu} with $B_f=0$, that is without the effect of the vapor outflow.
+
+Figure~\ref{fig_fld_hot} shows the fields at the end of both runs. The drop is flattened in the direction of the stream. At $\mathrm{Re}=100$ the wake is cold and rich in vapor over the whole window, at $\mathrm{Re}=1000$ mainly in the region of returning flow, which reaches $1.5D$ and $2.1D$ behind the drop on the axis. Behind the drop the cells next to the interface form a patch with straight edges, a trace of the coarse mesh.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=1.0\textwidth]{figures/fig_fld_hot.pdf}
+\caption{Evaporating drop in air of 800~K, 10 cells per diameter, at $\mathrm{Re}=100$ (a--c) and $1000$ (d--f), $tU/D=20$: speed divided by $U$, with streamlines, gas temperature and vapor mass fraction in the symmetry plane. The computed half is mirrored. Mass fractions below $10^{-3}$ have the color of $10^{-3}$.}
+\label{fig_fld_hot}
+\end{figure}
 
 This effect is missing in the thickness $\ell$ of the modeled layer (Section~\ref{sec_cr_mass}), and its size can be derived for the profile \eqref{tr_profile}. The outflow velocity $v_I$ of the gas at the plane adds $v_I\rho_gc_p/k_g$ to $d\ln|dT/d\eta|/d\eta$. If the heat evaporates the liquid, $\rho_gv_IL=k_g\,dT/d\eta$ at the plane, and with $\ell_B$ the thickness of the layer with outflow,
 $dT/d\eta=(T_\infty-T_I)/\ell_B$ there, the added term is $B/\ell_B$ with $B=c_p(T_\infty-T_I)/L$. The condition that the temperature reaches $T_\infty$ then gives

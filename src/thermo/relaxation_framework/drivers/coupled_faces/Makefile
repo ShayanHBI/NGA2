@@ -7,7 +7,7 @@ HERE    = $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 PREC    = $(NGA)/src/libraries/precision_dp.f90
 FFLAGS  = -O2 -ffree-line-length-none -J$(BUILD)/mod -I$(BUILD)/mod
 
-# Repo thermo sources in dependency order (as ~/Desktop/local_rates/s3_drivers/Makefile)
+# Repo thermo sources in dependency order (as ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/Makefile)
 THERMO  = $(NGA)/src/libraries/string.f90 \
           $(NGA)/examples/eos_relax/messager_stub.f90 \
           $(NGA)/examples/eos_relax/amrvof_class.f90 \

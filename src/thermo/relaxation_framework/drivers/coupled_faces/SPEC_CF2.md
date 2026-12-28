@@ -1,7 +1,7 @@
 # SPEC_CF2 — driver round 2: closed form of the frozen step, CF-0 held-back heat, N_sub (lead, 2026-12-21)
 
 Round-1 files in this folder stay as they are (SPEC_CF.md rules apply: NGA2 style, real(WP), no edits under
-~/Repositories/NGA2 or ~/Desktop/local_rates, Write/Edit tools for files in ~/Desktop, foreground runs only, report numbers).
+~/Repositories/NGA2 or ~/Repositories/NGA2/src/thermo/relaxation_framework/refs/local_rates, Write/Edit tools for files in ~/Desktop, foreground runs only, report numbers).
 BUILD dir (objects, .mod, exes, output): `/private/tmp/claude-501/s/804938502396/scratchpad/cf_build` (absolute -J; never -J.).
 Theory: `sections/coupled_faces.tex`, labels cf_cl_ode, cf_cl_S, cf_cl_mean, cf_cl_phi, cf_cl_mu (subsection sec_cf_closed);
 also cf_step, cf_dQ, cf_SB_entries. Python prototype of the closed form: `/private/tmp/claude-501/s/804938502396/scratchpad/cf_closed_mp.py`

@@ -1,0 +1,240 @@
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_sg_class.f90	2026-12-22 14:38:52
++++ src/thermo/relax_igmix_sg_class.f90	2026-12-27 17:48:08
+@@ -82,6 +82,7 @@
+       integer  :: cav_model=CAV_CONSTANT   !< Cavitation threshold model; CAV_CONSTANT and CAV_FUNCTION use user_p_cav if set, p_cav otherwise
+       real(WP) :: cav_Vtau=8.65e-17_WP     !< CNT stretched volume times tension duration [m^3 s] (De Andrade 2021 V0*tN)
+       real(WP) :: cav_psi_a=0.4869_WP      !< CNT activity factor Psi=a-b*T[K] (De Andrade 2021 eq. 17): intercept
++      real(WP) :: cav_rate=0.0_WP          !< Local tension rate E [1/s] of the liquid; >0 deepens the CNT threshold to the relief tension
+       real(WP) :: cav_psi_b=6.1425e-4_WP   !< CNT activity factor slope b [1/K]
+       real(WP) :: Tctol=0.0_WP             !< Condensation temperature tolerance: nucleate only when TG < Tsat-Tctol (default: nucleate at Tsat)
+       real(WP) :: Tstol=0.0_WP             !< Cavitation superheat tolerance (max-ent nucleate): liquid nucleates only when TL-Tstol is still superheated
+@@ -1503,10 +1504,11 @@
+    end subroutine pTg_relax
+ 
+    !> Cavitation threshold at liquid temperature T: CNT if selected, else the case function if set, else the constant p_cav
+-   real(WP) function get_p_cav(this,T)
++   real(WP) function get_p_cav(this,T,rho,c)
+       implicit none
+       class(relax_igmix_sg), intent(inout) :: this
+       real(WP), intent(in) :: T
++      real(WP), intent(in), optional :: rho,c !< Liquid density and sound speed, needed by the rate-dependent threshold
+       if (this%cav_model.eq.CAV_CNT) then
+          get_p_cav=cnt_p_cav()
+       else if (associated(this%user_p_cav)) then
+@@ -1540,7 +1542,33 @@
+          J0=rhol/m*sqrt(2.0_WP*Psi*sig/(Pi*m))
+          ! Eq. 11: p_cav=p_sat-(1/zeta)*[16*pi*(Psi*sigma)^3/(3*kB*T*ln(J0*Vtau))]^(1/2)
+          pcav=psat-sqrt(16.0_WP*Pi*(Psi*sig)**3/(3.0_WP*kB*T*log(J0*this%cav_Vtau)))/zeta
++         ! Rate dependence: the deeper of the CNT threshold and the relief tension
++         if (this%cav_rate.gt.0.0_WP.and.present(rho).and.present(c)) pcav=psat-relief_tension(psat-pcav)
+       end function cnt_p_cav
++      !> Tension at which nucleation and inertial growth relieve a liquid stretched at the rate E, not below the CNT threshold tension scav
++      !> 8*pi*u^3*J=E*b^3, u=sqrt(2s/(3rho)), J=n0*(kB*T/h)*exp(-L*(scav/s)^2), b=2*L*(scav/s)^2*K*E/s
++      real(WP) function relief_tension(scav) result(s)
++         real(WP), intent(in) :: scav
++         real(WP), parameter :: Pi=3.1415926535897932385_WP,kB=1.380649e-23_WP,hP=6.62607015e-34_WP
++         real(WP) :: n0,J0,L,K,B,f,dx
++         integer :: it
++         s=scav
++         ! Site density of Herbert et al. (2006): 1.4e16 at 0.1 C, 9.1e13 at 80 C, log-linear in T
++         n0=1.4e16_WP*(9.1e13_WP/1.4e16_WP)**((T-273.25_WP)/79.9_WP)
++         J0=n0*kB*T/hP
++         L=log(J0*this%cav_Vtau)
++         if (L.le.0.0_WP) return
++         K=rho*c**2
++         ! Newton in ln(s) from the left: f increasing and concave, the iterates stay below the root
++         do it=1,50
++            B=L*(scav/s)**2
++            f=log(8.0_WP*Pi*J0/this%cav_rate)+1.5_WP*log(2.0_WP*s/(3.0_WP*rho))-B-3.0_WP*log(2.0_WP*B*K*this%cav_rate/s)
++            if (it.eq.1.and.f.ge.0.0_WP) return
++            dx=-f/(10.5_WP+2.0_WP*B)
++            s=s*exp(dx)
++            if (abs(dx).lt.1.0e-10_WP) exit
++         end do
++      end function relief_tension
+    end function get_p_cav
+ 
+    !> p-T saturation residual (general form: ES=0 for SG, ES=b/RV for NASG)
+--- /Users/shayanhbi/Repositories/NGA2/src/thermo/relax_igmix_max_ent_inst_class.f90	2026-12-27 12:35:15
++++ src/thermo/relax_igmix_max_ent_inst_class.f90	2026-12-27 17:48:08
+@@ -855,7 +855,7 @@
+          call this%liq_state(st,ier)
+          if (ier.ne.RELAX_OK) return
+          pvs=this%get_pvsat(st%pl,st%Tl)
+-         if (pvs.le.st%pl-Pjump.or.st%pl.ge.this%get_p_cav(st%Tl)) return
++         if (pvs.le.st%pl-Pjump.or.st%pl.ge.this%get_p_cav(st%Tl,rho=st%ml/st%Vl,c=this%liq%get_c_from_p_rho(p=st%pl,rho=st%ml/st%Vl,y=[1.0_WP]))) return
+          ! Superheat tolerance: the liquid must remain superheated at T_l-Tstol
+          if (this%Tstol.gt.0.0_WP) then
+             if (this%get_pvsat(st%pl,st%Tl-this%Tstol).le.st%pl-Pjump) return
+--- /Users/shayanhbi/Repositories/NGA2/src/amrmpsolvers/amrmpcomp_class.f90	2026-12-26 13:53:02
++++ src/amrmpsolvers/amrmpcomp_class.f90	2026-12-27 18:12:49
+@@ -220,6 +220,7 @@
+       procedure :: get_primitive             !< Get phasic and mixture primitive variables from conserved variables
+       procedure :: get_dQdt                  !< Compute dQdt and drhoUVWdt over a step
+       procedure :: get_energy                !< Set the phasic total energies of the new iterate from the transported internal energies, the phasic work, and the mixture work flux
++      procedure :: get_tension_rate          !< Local tension rate of the liquid for the rate-dependent cavitation threshold
+       procedure :: apply_relax_splitremix    !< Relaxation of the finest level, near-pure mixed cells through a VF=0.5 reactor
+       procedure :: add_viscartif             !< Add localized artificial bulk viscosity
+       procedure :: add_vreman                !< Add Vreman SGS eddy viscosity
+@@ -3380,12 +3381,61 @@
+          end select
+       end function dev
+    end subroutine get_energy
++
++   !> Local tension rate E=max(0,div(u)+c*|grad(p_l)|/(rho_l*c^2)) of pure liquid cells, zero elsewhere: the fastest rise of tension
++   !> along the acoustic paths through the cell; needs the primitive variables of the current iterate
++   subroutine get_tension_rate(this,E)
++      implicit none
++      class(amrmpcomp), intent(inout) :: this
++      type(amrdata), intent(inout) :: E
++      integer :: lvl,i,j,k
++      real(WP) :: divu,g(3),dxi(3)
++      type(amrex_mfiter) :: mfi
++      type(amrex_box) :: bx
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pE,pVF,pPL,pU,pV,pW,pC,pRHOL
++      logical, dimension(3) :: act
++      act=[this%amr%nx,this%amr%ny,this%amr%nz].gt.1
++      do lvl=0,this%amr%clvl()
++         dxi=1.0_WP/[this%amr%dx(lvl),this%amr%dy(lvl),this%amr%dz(lvl)]
++         call this%amr%mfiter_build(lvl,mfi)
++         do while (mfi%next())
++            pE=>E%mf(lvl)%dataptr(mfi); pVF=>this%VF%mf(lvl)%dataptr(mfi); pPL=>this%PL%mf(lvl)%dataptr(mfi)
++            pU=>this%U%mf(lvl)%dataptr(mfi); pV=>this%V%mf(lvl)%dataptr(mfi); pW=>this%W%mf(lvl)%dataptr(mfi)
++            pC=>this%C%mf(lvl)%dataptr(mfi); pRHOL=>this%RHOL%mf(lvl)%dataptr(mfi)
++            bx=mfi%tilebox()
++            do k=bx%lo(3),bx%hi(3); do j=bx%lo(2),bx%hi(2); do i=bx%lo(1),bx%hi(1)
++               pE(i,j,k,1)=0.0_WP
++               if (pVF(i,j,k,1).le.VFhi.or.pRHOL(i,j,k,1).le.0.0_WP) cycle
++               divu=(pU(i+1,j,k,1)-pU(i,j,k,1))*dxi(1)+(pV(i,j+1,k,1)-pV(i,j,k,1))*dxi(2)+(pW(i,j,k+1,1)-pW(i,j,k,1))*dxi(3)
++               g=0.0_WP
++               if (act(1)) g(1)=grad(pPL(i-1:i+1,j,k,1),pVF(i-1:i+1,j,k,1))*dxi(1)
++               if (act(2)) g(2)=grad(pPL(i,j-1:j+1,k,1),pVF(i,j-1:j+1,k,1))*dxi(2)
++               if (act(3)) g(3)=grad(pPL(i,j,k-1:k+1,1),pVF(i,j,k-1:k+1,1))*dxi(3)
++               pE(i,j,k,1)=max(0.0_WP,divu+norm2(g)/(pRHOL(i,j,k,1)*pC(i,j,k,1)))
++            end do; end do; end do
++         end do
++         call this%amr%mfiter_destroy(mfi)
++      end do
++   contains
++      !> Pressure difference per cell from the pure-liquid neighbours only: centred, one-sided or zero
++      pure real(WP) function grad(p,vf)
++         real(WP), dimension(3), intent(in) :: p,vf
++         grad=0.0_WP
++         if (vf(1).gt.VFhi.and.vf(3).gt.VFhi) then
++            grad=0.5_WP*(p(3)-p(1))
++         else if (vf(1).gt.VFhi) then
++            grad=p(2)-p(1)
++         else if (vf(3).gt.VFhi) then
++            grad=p(3)-p(2)
++         end if
++      end function grad
++   end subroutine get_tension_rate
+ 
+    !> Relaxation of the finest level after apply_relax_splitremix of the former collocated solver: pure cells, cells inside the VF band and cells with a
+    !> non-positive mass relax whole; other mixed cells are split into an inert part and a VF=0.5 reactor, relaxed, and remixed.
+    !> The model sees the relaxation Q layout with internal energies (total energies less their mass shares of the kinetic energy).
+    !> CHASE's positivity gate (gate_cell, floor_phase) and rhoG_min refusal are not ported: they may have to come back.
+-   subroutine apply_relax_splitremix(this,dt,time,R_C,R_T,tau_T,film_diag)
++   subroutine apply_relax_splitremix(this,dt,time,R_C,R_T,tau_T,film_diag,cav_rate)
+       use mpi_f08,                only: MPI_Wtime
+       use amrex_amr_module,       only: amrex_multifab_destroy
+       use messager,               only: die
+@@ -3403,6 +3453,8 @@
+       type(amrdata), intent(inout), optional :: R_C  !< Chemical rate per cell, loaded into the relaxation before each cell and stored back after it
+       type(amrdata), intent(inout), optional :: R_T  !< Thermal rate per cell, loaded and stored back like R_C
+       type(amrdata), intent(inout), optional :: tau_T !< Thermal relaxation time per cell, loaded and stored back like R_T (max-ent finite relaxation only)
++      type(amrdata), intent(in), optional :: cav_rate !< Local tension rate of get_tension_rate, for the rate-dependent cavitation threshold
++      real(WP), dimension(:,:,:,:), contiguous, pointer :: pE
+       type(amrdata), intent(inout), optional :: film_diag !< Film diagnostics per cell (11 comps): T(y1),y1,y_e,u1/U_e,eta1,h_inv,h_g,h_l,fT,branch(0 whole,1 reactor,2 nucleated),vr
+       real(WP), parameter :: VF_nuc=0.01_WP      !< Near-pure band where nucleation is attempted first (pTg_relax's VF_nuc)
+       integer :: lvl,i,j,k,n,ierr,model0
+@@ -3541,6 +3593,7 @@
+          pU=>this%U%mf(lvl)%dataptr(mfi); pV=>this%V%mf(lvl)%dataptr(mfi); pW=>this%W%mf(lvl)%dataptr(mfi)
+          if (present(R_C)) pR_C=>R_C%mf(lvl)%dataptr(mfi)
+          if (present(R_T)) pR_T=>R_T%mf(lvl)%dataptr(mfi)
++         if (present(cav_rate)) pE=>cav_rate%mf(lvl)%dataptr(mfi)
+          if (present(tau_T)) ptau_T=>tau_T%mf(lvl)%dataptr(mfi)
+          if (present(film_diag)) pFD=>film_diag%mf(lvl)%dataptr(mfi)
+          if (film) then
+@@ -3556,6 +3609,7 @@
+             ! Chemical rate of this cell
+             if (present(R_C)) rlx%R_C=pR_C(i,j,k,1)
+             if (present(R_T)) rlx%R_T=pR_T(i,j,k,1)
++            if (present(cav_rate)) rlx%cav_rate=pE(i,j,k,1)
+             if (present(tau_T)) rfin%tau_T=ptau_T(i,j,k,1)
+             ! Film conductances of the cell before its relaxation (zero outside cut cells)
+             if (present(film_diag)) pFD(i,j,k,:)=0.0_WP
+@@ -3576,6 +3630,8 @@
+                ! Whole-cell relaxation of every cell; a mixed cell returned unrelaxed is counted
+                ierr=RELAX_OK
+                call this%relax%apply(dt=dt,VF=pVF(i,j,k,1),Q=qc,Pjump=Pjump,ierr=ierr)
++               if (present(cav_rate).and..not.oldmix.and.rlx%nucleated.and.this%PL%mf(lvl)%ncomp().gt.0) call log_nuc()
++               if (oldmix.and.ierr.ne.RELAX_OK) print '(a,es14.6,es14.6,i3,99es12.4)','FAIL',time,(real(i,WP)+0.5_WP)*dx,ierr,1.0_WP-pVF(i,j,k,1),qc(1:4),qc(8:)
+                if (oldmix.and.ierr.ne.RELAX_OK) this%cnt%nrelax_fail=this%cnt%nrelax_fail+1.0_WP
+             else if (.not.oldmix.or.abs(pVF(i,j,k,1)-0.5_WP).lt.min(this%VFrb,0.5_WP-VF_nuc).or.any(qc(1:2).le.0.0_WP)) then
+                ! Pure cells, cells inside the band and cells with a non-positive phase quantity
+@@ -3702,6 +3758,12 @@
+       ! End timer
+       this%wt_relax=this%wt_relax+(MPI_Wtime()-tw0)
+    contains
++      !> Scratch diagnostic
++      subroutine log_nuc()
++         real(WP), dimension(:,:,:,:), contiguous, pointer :: p
++         p=>this%PL%mf(lvl)%dataptr(mfi)
++         print '(a,3es14.6,99es11.3)','NUC',time,(real(i,WP)+0.5_WP)*dx,rlx%cav_rate,p(max(i-3,lbound(p,1)):min(i+3,ubound(p,1)),j,k,1)
++      end subroutine log_nuc
+       !> Split a cell into the inert part i of the dominant phase (per cell volume) and the reactor
+       !> (per reactor volume vr_, VF=0.5): the whole minor phase and an equal volume of the dominant one
+       subroutine split(VF_,Q_,Qi_,Qr_,vr_)
+--- /Users/shayanhbi/Repositories/NGA2/examples/spall/src/simulation.f90	2026-12-27 16:34:31
++++ examples/spall/src/simulation.f90	2026-12-27 17:53:40
+@@ -79,6 +79,9 @@
+ 
+    !> Growth-limited relief switch, void diagnostics behind the free surface, and run totals
+    logical :: growth_relief=.false.
++   ! Rate-dependent cavitation threshold and the tension rate it uses
++   logical :: cav_rate_dep=.false.
++   type(amrdata) :: Erate
+    real(WP) :: void_max=0.0_WP,void_int=0.0_WP
+    real(WP) :: nrelax_total=0.0_WP
+    real(WP), dimension(3) :: yM_lo=huge(1.0_WP),yM_hi=-huge(1.0_WP)
+@@ -598,11 +601,14 @@
+             case default
+                read(pl_cav,*) relax_model%p_cav
+             end select
++            call param_read('Cavitation rate dependence',cav_rate_dep,default=.false.)
++            ! Tension rate of the case [1/s]: twice the unloading strain rate of the imposed pulse; 0: threshold of De Andrade alone
++            call param_read('Cavitation tension rate',relax_model%cav_rate,default=0.0_WP)
+             call param_read('Cavitation superheat tolerance',relax_model%Tstol,default=0.0_WP)
+             call param_read('Condensation temperature tolerance',relax_model%Tctol)
+          end if
+          call relax_model%get_psat(T0,psat0,conv)
+-         write(message,'("[Saturation] psat(T0)=",es12.5," p_cav(T0)=",es12.5)') psat0,relax_model%get_p_cav(T0); call log(message)
++         write(message,'("[Saturation] psat(T0)=",es12.5," p_cav(T0)=",es12.5)') psat0,relax_model%get_p_cav(T0,rho=liquid%get_rho_from_p_T(p=p0,T=T0,y=[1.0_WP]),c=liquid%get_c_from_p_rho(p=p0,rho=liquid%get_rho_from_p_T(p=p0,T=T0,y=[1.0_WP]),y=[1.0_WP])); call log(message)
+          relax_model%vol=amr%cell_vol(amr%maxlvl)
+          fs%relax=>relax_model
+          ! Set initial conditions
+@@ -622,6 +628,7 @@
+          call drhoUdt%initialize(amr,name='drhoUdt',ncomp=1,ng=0,nodal=[.true. ,.false.,.false.],interp=interp_none); call drhoUdt%register()
+          call drhoVdt%initialize(amr,name='drhoVdt',ncomp=1,ng=0,nodal=[.false.,.true. ,.false.],interp=interp_none); call drhoVdt%register()
+          call drhoWdt%initialize(amr,name='drhoWdt',ncomp=1,ng=0,nodal=[.false.,.false.,.true. ],interp=interp_none); call drhoWdt%register()
++         call Erate%initialize (amr,name='Erate' ,ncomp=1,ng=0,interp=interp_const); call Erate%register()
+          call PLMIN%initialize (amr,name='PLMIN' ,ncomp=1,ng=0,interp=interp_const); call PLMIN%register()
+          call TPLMIN%initialize(amr,name='TPLMIN',ncomp=1,ng=0,interp=interp_const); call TPLMIN%register()
+       end block create_workspace
+@@ -807,7 +814,14 @@
+             call fs%build_plic(time=time%t)
+ 
+             ! Relaxation: the last sub-iteration's relaxation is the end-of-step one
+-            call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
++            if (cav_rate_dep) then
++               ! Tension rate and liquid pressure of the same, not yet relaxed iterate
++               call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)
++               call fs%get_tension_rate(Erate)
++               call fs%apply_relax_splitremix(dt=time%dt,time=time%t,cav_rate=Erate)
++            else
++               call fs%apply_relax_splitremix(dt=time%dt,time=time%t)
++            end if
+ 
+             ! Get primitive variables of the new iterate
+             call fs%get_primitive(Q=fs%Q,rhoU=fs%rhoU,rhoV=fs%rhoV,rhoW=fs%rhoW,time=time%t)

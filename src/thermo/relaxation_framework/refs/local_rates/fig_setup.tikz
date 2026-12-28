@@ -1,0 +1,52 @@
+\begin{tikzpicture}[font=\small,>=Stealth,scale=0.92,every node/.style={transform shape}]
+% ---------- (a) the box
+\draw[thick,fill=orange!8] (0,0) rectangle (4.2,3.4);
+\foreach \x/\y in {0.5/0.5,1.4/0.6,2.3/0.45,3.2/0.55,3.8/1.2,0.6/1.4,1.5/1.5,2.4/1.35,3.25/1.75,0.45/2.3,1.3/2.4,2.2/2.5,3.0/2.6,3.85/2.45,0.9/3.0,1.9/3.05,3.6/3.1}
+   \fill[blue!60] (\x,\y) circle (0.09);
+\draw[dashed,red!70!black,thick] (2.4,1.35) circle (0.47);
+\node[align=center,below] at (2.1,-0.05) {(a) closed rigid box:\\air + vapor + identical drops};
+\draw[->,red!70!black,thick] (2.87,1.3) to[out=0,in=190] (5.95,1.45);
+\node[red!70!black,align=center,font=\footnotesize] at (4.95,2.45) {each drop's\\share of gas};
+% ---------- (b) the unit cell
+\coordinate (c) at (7.7,1.6);
+\fill[orange!15] (c) circle (1.75);
+\draw[dashed,thick] (c) circle (1.75);
+\fill[blue!22] (c) circle (0.82);
+\draw[thick,blue!70!black] (c) circle (0.82);
+\draw[->] (c) -- ++(-90:2.1) node[below] {$r$};
+\draw ($(c)+(-0.08,-0.82)$) -- ++(0.16,0); \node[left,font=\footnotesize] at ($(c)+(-0.05,-0.95)$) {$R$};
+\draw ($(c)+(-0.08,-1.75)$) -- ++(0.16,0); \node[left,font=\footnotesize] at ($(c)+(-0.05,-1.88)$) {$R_c$};
+\node[font=\footnotesize] at ($(c)+(0,0.42)$) {liquid};
+\node[font=\footnotesize] at ($(c)+(0,0.13)$) {$T(r,t)$};
+\node[font=\footnotesize] at ($(c)+(0,1.42)$) {gas}; \node[font=\footnotesize] at ($(c)+(0,1.12)$) {$T(r,t)$, $c(r,t)$};
+\draw[->,thick,green!45!black] ($(c)+(25:0.84)$) -- ($(c)+(25:1.5)$);
+\node[green!45!black,font=\footnotesize] at ($(c)+(15:1.3)$) {$j$};
+\draw[->,thick,red!70!black] ($(c)+(160:1.6)$) -- ($(c)+(160:0.86)$);
+\node[red!70!black,font=\footnotesize] at ($(c)+(172:1.3)$) {$q_g$};
+\draw[->,thick,red!70!black] ($(c)+(205:0.22)$) -- ($(c)+(205:0.78)$);
+\node[red!70!black,font=\footnotesize] at ($(c)+(232:0.5)$) {$q_l$};
+\node[below,align=center] at (7.7,-0.75) {(b) unit cell = one drop and its gas};
+% ---------- (b) conditions
+\node[right,align=left,font=\footnotesize,text width=4.2cm] at (9.65,1.6) {%
+\textbf{at $r=R$ (interface)}\\
+$\bullet$ one temperature $T_s$ on both sides\\
+$\bullet$ vapor saturated: $c=c_s(T_s)$\\
+$\bullet$ heat in $=$ $L\times$ vapor out:\\ \hspace*{0.6em}$q_l+q_g=L\,j$\\[3pt]
+\textbf{at $r=R_c$}: no heat or vapor flux\\
+\textbf{at $r=0$}: symmetry\\[3pt]
+\textbf{inside}: conduction in both phases, vapor diffusion in the gas; no flow};
+% ---------- (c) the 0D picture
+\begin{scope}[yshift=-4.3cm]
+\node[draw,thick,fill=blue!22,rounded corners,align=center,minimum width=2.6cm,minimum height=1.2cm] (L) at (1.4,1.2) {liquid bulk\\$T_l$, capacity $C_l$};
+\node[draw,thick,fill=orange!15,rounded corners,align=center,minimum width=2.6cm,minimum height=1.2cm] (G) at (11.9,1.2) {gas bulk\\$T_g$, $c$, capacity $C_g$};
+\node[draw,thick,circle,fill=white,inner sep=2pt] (I) at (6.6,1.2) {$T_I$};
+\draw[thick,decorate,decoration={zigzag,segment length=5,amplitude=3,pre length=0.6cm,post length=0.6cm}] (L) -- node[above=4pt] {liquid film $h_l$} node[below=4pt,red!70!black] {$q_l=h_l(T_l-T_I)$} (I);
+\draw[thick,decorate,decoration={zigzag,segment length=5,amplitude=3,pre length=0.6cm,post length=0.6cm}] (I) -- node[above=4pt] {gas film $h_g$} node[below=4pt,red!70!black] {$q_g=h_g(T_g-T_I)$} (G);
+\node[draw,thick,fill=green!8,rounded corners] (cI) at (6.6,-0.6) {$c_I=c_s(T_I)$};
+\draw[dotted,thick] (I) -- (cI);
+\coordinate (Gb) at (G.south |- cI);
+\draw[thick,green!45!black,decorate,decoration={zigzag,segment length=5,amplitude=3,pre length=0.6cm,post length=1.4cm}] (cI) -- node[above=4pt] {gas film $k_m$} node[below=4pt] {$j=k_m(c_I-c)$} (Gb);
+\draw[->,thick,green!45!black] (Gb) -- (G.south);
+\node[align=center] at (6.6,-1.85) {(c) what the rate formulas and the 0D models see: two well-mixed bulks, two thin films, one interface node.\\Exchanges per unit cell volume are $a_I\times$ the fluxes, with $a_I=4\pi R^2/V_c=3\alpha_l/R$.};
+\end{scope}
+\end{tikzpicture}

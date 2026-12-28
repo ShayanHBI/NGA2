@@ -1,0 +1,48 @@
+\section{Verification}\label{lr_sec_verification}
+Each part of the method was verified in standalone drivers against exact references, with the tests and acceptance
+numbers of~\cite{lr_note2026} where it gives them. Several tests were rerun with a deliberate mistake in the code, to
+confirm that the test then fails. The note gives no domain, boundary conditions or time step for its tests; the
+definitions below are ours, so its numbers are an indicative comparison only. Nothing was tuned to match them.
+
+\subsection{Rate and fit}
+The functions of \eqref{lr_resolved}--\eqref{lr_modeled} reproduce their closed forms to round-off, the sub-grid
+distance tends to $d_g$ for a thick layer and to the layer thickness for a thin one, and the modeled rate never falls
+below the resolved one. The model flow of Section~\ref{lr_sec_fit} is divergence free to $10^{-11}$ in three dimensions
+and $5\times10^{-8}$ in two. Fitted to the exact potential flow past a sphere of radius 3, 5 and 8 cells, which is not
+built from \eqref{lr_ut}, the largest error in $U_s$ is $0.18$, $0.095$ and $0.045$ of the stream speed, and in $a$
+$0.06$, $0.04$ and $0.03$ of its windward value; \cite{lr_note2026} accepts $0.21$, $0.09$, $0.05$ and $0.15$, $0.15$,
+$0.12$. The error in $U_s$ at radius 5 is $6\,\%$ above that limit. All twelve planted mistakes were caught.
+\lrlab{verified: \texttt{s2\_drivers}, drivers A, B, C}
+
+\subsection{Heat step}
+The tests use water and air property ratios, $\rho c_{v,l}/\rho c_{v,g}=4855$ and $k_l/k_g=23.1$, fixed phase volumes,
+and the exact solution for two semi-infinite media in contact. $N$ is the number of cells per gas diffusion length
+$\sqrt{\alpha_g t}$ at the end of the run, and $D=\alpha_g\Delta t/\Delta x^2$ the gas diffusion number of a step.
+\begin{itemize}
+\item Flat interface aligned with the mesh, interfacial cell half full: heat $-1.5$, $-0.29$ and $-0.03\,\%$ at
+$N=2,4,8$ ($D=10^{-2}$); \cite{lr_note2026}: $-1.6$, $-0.40$, $-0.06\,\%$.
+\item Interface tilted 1:2, mean over eight positions of the interface in the cell: $-6.7$, $-3.3$ and $-1.6\,\%$ at
+$N=2,4,8$, between $-0.8$ and $-3.8\,\%$ at $N=8$; \cite{lr_note2026}: $-4.2$, $-2.0\,\%$ at $N=2,4$, close to our best
+position.
+\item Gas or liquid filling $10^{-3}$ to $10^{-5}$ of the interfacial cell: $-2.3$, $-0.6$ and $-0.17\,\%$ at
+$N=2,4,8$, independent of the filling and of $D$ from $10^{-4}$ to $10^{-2}$; \cite{lr_note2026}: $-1.6$, $-2.2$,
+$-32\,\%$ for gas filling $10^{-3}$, $10^{-4}$, $10^{-5}$. With explicit fluxes on all faces and the smaller capacity in
+the cap, the same tests lost up to $99\,\%$ of the heat, which led to decision~\ref{lr_dec_explicit}.
+\item Random networks (Section~\ref{lr_sec_heat}): no temperature left its range, energy to $6\times10^{-18}$; with
+the cap removed, every network left its range.
+\item Heat budget: the energy lost by the liquid equals the exchanged heat, and total energy is conserved, to
+$4\times10^{-12}$ of the initial liquid energy after up to $6.4\times10^{5}$ steps (round-off accumulated at
+$5\times10^{-18}$ per step); \cite{lr_note2026}: $3\times10^{-8}$.
+\item Isolated cell with the NASG liquid and the gas mixture of the validation case: the gap is multiplied by
+$1/(1+\Delta t/\tau_T^V)$ to $10^{-15}$ for $\Delta t/\tau_T^V$ from $10^{-2}$ to $10^{8}$; the final mechanical
+relaxation reopens at most $3\times10^{-4}$ of the initial gap; \cite{lr_note2026}: up to $4\,\%$, with its own
+equation of state and state.
+\item 240\,000 random states (Section~\ref{lr_sec_seq}, steps 3 and 4), $210\,000$ of them below the critical
+temperature: all admissible, no relaxation failure, energy to $2\times10^{-16}$ in each step; \cite{lr_note2026}: all
+admissible, energy to $4\times10^{-16}$.
+\item The transport-step conduction of the earlier solver with instantaneous exchange, or with $\mathcal{R}_T$ through
+the coupled scheme, lost $22\,\%$ of the heat on the aligned interface with half-full cells and $99\,\%$ with gas filling
+$10^{-3}$ of the cell.
+\end{itemize}
+Five of six planted mistakes in the heat step were caught; the cap without the factor $1/\dim$ on the faces shared with
+pure cells was not. \lrlab{verified: \texttt{s3\_drivers}, tests T1--T7, U1--U2}

@@ -29,8 +29,6 @@ Among the works reviewed here, the entropy maximum has not been used to construc
 Where it is active, instantaneous mass transfer removes metastable states; Saurel et al.~\cite{Saurel2008} retain them by switching the transfers off away from interfaces.
 In flashing flows, evaporation starts with a delay after saturation is reached, and Downar-Zapolski et al.~\cite{DownarZapolski1996} correlate the relaxation time of the vapor quality with the flow conditions, as a first approximation verified only for water.
 In a fast depressurization, Pelanti~\cite{Pelanti2022} observes that instantaneous mass transfer does not allow the description of metastable states, which finite-rate mass transfer predicts, and James and Mathis~\cite{James2016} argue that metastable and coexistent states cannot both be recovered under instantaneous equilibrium.
-The rates themselves are difficult to determine~\cite{Saurel2008}; they depend on the interfacial area~\cite{LeMetayer2013}.
-Finite pressure-relaxation rates have been set from the interface thickness and the sound speed, because an infinite rate traps acoustic waves in diffused interfaces~\cite{Schmidmayer2023b}, left to the user~\cite{Re2022}, or calibrated against shock--droplet cavitation experiments~\cite{BiasioriPoulanges2023} and reused in other configurations~\cite{Schmidmayer2023}.
 With finite-rate pressure and temperature relaxation between gas nuclei and liquid in a shocked water column, the maximum attenuation of the pressure peak occurs at intermediate rates~\cite{Damianos2026}.
 In a four-equation model at pressure, temperature and velocity equilibrium, Collis et al.~\cite{Collis2026} use a finite mass-transfer rate bounded by the equilibrium state.
 Finite-rate relaxation procedures with more than one finite transfer fall into two groups.
@@ -81,12 +79,65 @@ This work & M, T, C (leading ones inst.) & coupled, exponential & arbitrary liqu
 \end{tabular}
 \end{table}
 
-% P4: present work
+% P4: closures of the rates (moved from the former appendix app_rates, 2026-12-27)
+% Extracts: LiaoLucas2018_6765, AbramzonSirignano1989_6795, HurisseQuibel2021_6769, BuresSato2021_6793, Chen2025_6784, VijayaKumar2021_6787,
+% SirianniThesis2026_6767, Sirianni2026_6688, DeLorenzo2019_6640, Pelanti2022_6398.
+The rates are inputs of these procedures.
+They are difficult to determine~\cite{Saurel2008} and depend on the interfacial area~\cite{LeMetayer2013}.
+Table~\ref{tab_closures} lists the closures reviewed here.
+Finite pressure-relaxation rates have been set from the interface thickness and the sound speed, because an infinite rate traps acoustic waves in diffused interfaces~\cite{Schmidmayer2023b}, left to the user~\cite{Re2022}, or calibrated against shock--droplet cavitation experiments~\cite{BiasioriPoulanges2023} and reused in other configurations~\cite{Schmidmayer2023}.
+For dispersed drops, Sirianni and Re~\cite{Sirianni2026} take the pressure rate from an estimate with the acoustic impedance of the liquid, which they attribute to Saurel et al.
+
+For heat and mass, the literature gives transfer laws rather than rates.
+Sirianni~\cite[eqs.~(5.6), (5.7)]{Sirianni2026thesis} obtains the rates by dividing the heat and mass fluxes of such laws by the differences of temperature and Gibbs free energy at the state after the hyperbolic step.
+In dispersed flows, the interface area follows from the diameter of the drops~\cite{Sirianni2026} or from a constant number concentration of spherical bubbles~\cite{LiaoLucas2018}, the heat flux from a Nusselt number correlation, and the mass flux from the energy balance of an interface at saturation~\cite{Sirianni2026,Sirianni2026thesis,LiaoLucas2018}.
+Liao and Lucas~\cite{LiaoLucas2018} compare such correlations for flashing bubbles and conclude that none is generally applicable: the correlation of Ranz and Marshall reproduces the transfer of solid spheres, drops and contaminated bubbles at high Reynolds number, but underpredicts that of clean bubbles.
+In metastable states both phases can give heat to a colder interface; the mapping of Sirianni then requires a negative thermal rate, a case left for further study~\cite[pp.~104--105]{Sirianni2026thesis}.
+For a drop that evaporates in a gas, the film model of Abramzon and Sirignano~\cite{Abramzon1989} gives the evaporation rate from the vapor mass fractions at the saturated surface and far from the drop, with a Sherwood number corrected for the outflow of the vapor.
+For condensation on a wall from a gas with noncondensable components, Vijaya Kumar et al.~\cite{VijayaKumar2021} compute the mass flux from the diffusion of the vapor to an interface at saturation, impermeable to the other components; the resistance of the liquid film is neglected against that of the diffusion layer.
+Chen~\cite{Chen2025} derives kinetic conditions at which temperature and vapor density are discontinuous across the interface, and finds that a noncondensable mole fraction of $10^{-5}$ hardly changes the evaporation rate but lowers the condensation rate to $60\,\%$ of that of the pure vapor.
+
+Other works prescribe the rate or a relaxation time.
+De Lorenzo et al.~\cite{DeLorenzo2019} write the heat exchange with a heat-transfer coefficient and an interface area, and the mass transfer with a relaxation time, all of them given.
+For blowdown experiments, Hurisse and Quibel~\cite{Hurisse2021} choose relaxation times of $10^{-5}$~s that reproduce the measured pressure undershoot, or an empirical law in the vapor fraction and the distance to saturation, and Pelanti~\cite[eq.~(84)]{Pelanti2022} uses an empirical chemical rate of the same kind.
+When the interface is resolved, no correlation is needed: in the incompressible method of Bure\v{s} and Sato~\cite{Bures2021}, the mass flux follows from the conductive heat fluxes on the two sides of a geometrically reconstructed interface.
+Among the works reviewed here, the heat and mass rates of a relaxation procedure rest on an assumed size or number of drops or bubbles, or on prescribed or fitted coefficients.
+A mesh cell crossed by a resolved interface has no such size, and a prescribed relaxation time gives a heat flux that depends on the mesh (Section~\ref{sec_thermal_rate}). The rates of such a cell have to follow from the interface in the cell and from the gas layer next to it, which the mesh may not resolve.
+
+\begin{table}[!htbp]
+\centering
+\scriptsize
+\caption{Closures of the transfer rates reviewed in Section~\ref{sec_intro}. M, T, C as in Table~\ref{tab_review}.}
+\label{tab_closures}
+\begin{tabular}{p{2.3cm}p{1.6cm}p{4.2cm}p{3.8cm}}
+\hline
+Reference & Transfer & Source of the rate or flux & Input \\
+\hline
+\cite{Schmidmayer2023b} & M & interface thickness and sound speed & --- \\
+\cite{BiasioriPoulanges2023,Schmidmayer2023} & M & calibration \cite{BiasioriPoulanges2023}, reused \cite{Schmidmayer2023} & experiment \\
+\cite{Sirianni2026,Sirianni2026thesis} & M, T, C & acoustic impedance; Nusselt number; energy balance of the interface & diameter or number of drops or bubbles; interface at saturation \\
+\cite{LiaoLucas2018} & heat, mass & Nusselt number; latent heat & number of bubbles; interface at saturation \\
+\cite{Abramzon1989} & heat, mass & film model with vapor outflow & drop radius, far field; surface at saturation \\
+\cite{VijayaKumar2021} & mass & vapor diffusion with impermeable noncondensable gas & interface at saturation at the wall temperature \\
+\cite{Chen2025} & heat, mass & kinetic theory & accommodation coefficients \\
+\cite{DeLorenzo2019} & T, C & heat-transfer coefficient; relaxation time & both prescribed \\
+\cite{Hurisse2021} & T, C & relaxation times & fitted to a blowdown \\
+\cite{Pelanti2022} & C & empirical function of volume fraction and pressure & one coefficient \\
+\cite{Bures2021} & mass & conductive heat fluxes at the interface & resolved temperature gradients \\
+This work & T, C & conduction, vapor diffusion and kinetics at the interface plane of the cell & interface geometry; surrounding gas flow when the layer is not resolved; accommodation coefficient \\
+\hline
+\end{tabular}
+\end{table}
+
+% P5: present work
 This work collects the relaxation step of the six-equation model with a liquid and a gas made of the vapor and a noncondensable component in one framework derived from the maximum of the mixture entropy.
 The liquid equation of state is arbitrary, and surface tension enters through the pressure jump across the interface.
 The instantaneous relaxation is the constrained maximum of the mixture entropy over the transfers of volume, energy and mass between the phases; it is computed by a Newton iteration in the transfer coordinates, with closed forms for a Noble--Abel stiffened-gas liquid.
 The finite-rate relaxation uses rate laws proportional to the pressure, temperature and chemical-potential differences, as in Pelanti~\cite{Pelanti2022}, with all three transfers acting together.
 With the transferred mass at the state of the liquid and the chemical force $\hat{\mu}_{l|g}-\hat{\mu}_v$ that belongs to it, the entropy production is a sum of squares of the three differences at every state and for any rates, of the same form as in the proof of Linga and Fl{\aa}tten~\cite{Linga2019} and consistent with the sufficient conditions stated by Pelanti~\cite{Pelanti2022}; the state of the transferred mass is a modeling choice, discussed in Section~\ref{sec_muI}.
 With the coefficients frozen at the start of the step, the relaxation system has an exponential solution; the leading transfers may be instantaneous and the following ones finite, and the stiffness coefficients of the sequential finite-rate steps of Pelanti~\cite{Pelanti2022} are recovered as limits of the coupled step.
+The thermal rate of an interfacial cell follows the method of~\cite{HeatFluxNote2026}: it is given by conduction between the barycentres of the phases and the interface plane, with the distance in the gas replaced by the thickness of a laminar layer when the mesh does not resolve it.
+The chemical rate is derived here at the same plane, where the latent heat is taken from the conduction of both phases and the vapor crosses the kinetic and the diffusion resistance in series; the interface is not assumed at saturation, and heat and mass transfer are coupled through the plane.
+Conduction and vapor diffusion across the faces of the interfacial cells act in the same relaxation step, so that cells with little of one phase take their state from their neighbours.
 The framework is verified on single cells against the equation-of-state routines of the NGA2 solver, with the test design of a recent simultaneous finite-rate solver, and validated in flow simulations.
 Section~\ref{sec_governing} gives the governing equations, Section~\ref{sec_thermo} the thermodynamics of the exchanges, Section~\ref{sec_linear} the response of the forces to the transfers, Section~\ref{sec_maxent} the instantaneous relaxation as an entropy maximum, Section~\ref{sec_coupled} the coupled finite-rate relaxation, Section~\ref{sec_algorithm} the algorithm, Section~\ref{sec_verification} the verification, Sections~\ref{sec_thermal_rate} to~\ref{sec_ii} the rates of heat and mass transfer and their coupling with the fluxes across the faces of the interfacial cells, Section~\ref{sec_gf} the convection next to the interface, Section~\ref{sec_validation} the validation, and Section~\ref{sec_conclusions} the conclusions.

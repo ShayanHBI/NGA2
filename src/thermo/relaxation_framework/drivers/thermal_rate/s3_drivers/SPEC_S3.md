@@ -1,10 +1,10 @@
 # S3.1 spec — standalone drivers for the heat step (lead, 2026-12-17)
 
-Theory: ~/Desktop/local_rates/sections/lr_coupling.tex (sec. lr_sec_heat: eqs. lr_Hf, lr_Econd, lr_heat, lr_heat_sol,
+Theory: ~/Repositories/NGA2/src/thermo/relaxation_framework/refs/local_rates/sections/lr_coupling.tex (sec. lr_sec_heat: eqs. lr_Hf, lr_Econd, lr_heat, lr_heat_sol,
 lr_convex) and sections/lr_decisions.tex (items lr_dec_explicit, _cap, _w, _d, _k, _faces, _closed, _energy, _cv).
 Fortran in NGA2 style (real(WP), 1.0_WP, 3-space indent, .eq./.ne., no spaces around operators, comments 1–2 lines).
 Build objects and .mod files ONLY in an absolute scratch dir (`-J <abs scratch>`), never in this folder or the repo.
-Sources, Makefile (`make results`), results_s3.txt and notes_s3.txt stay in ~/Desktop/local_rates/s3_drivers/.
+Sources, Makefile (`make results`), results_s3.txt and notes_s3.txt stay in ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/.
 Do NOT edit anything under ~/Repositories/NGA2 (read-only use of its sources).
 
 The note (heat_flux_note.pdf) gives no domain, boundary conditions or Δt for its tests: the definitions below are ours.

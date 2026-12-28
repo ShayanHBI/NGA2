@@ -1,5 +1,5 @@
 !> R3b (network part): SPEC_S3 T1-T5 with M5, CF (round 1), CF-0 (round 1, T4 only), CF3 and CF03 (unified closed form, net-heat update). Grid model, geometry and
-!> run structure as test_cf_net2 (copied from ~/Desktop/local_rates/s3_drivers/test_grids.f90 and test_t4.f90). Usage: test_cf_net3 [fault] [quick]
+!> run structure as test_cf_net2 (copied from ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/test_grids.f90 and test_t4.f90). Usage: test_cf_net3 [fault] [quick]
 program test_cf_net3
    use precision, only: WP
    use cf_tools,  only: cf_fault

@@ -1,5 +1,5 @@
 !> V2 networks (nondimensional, fixed phase volumes): T1 aligned slab, T2 tilted slab 1:2, T3 nearly empty phase, T4 random networks, T5 budget
-!> with M5 (reference heat step), CF and CF-0. Grid model, geometry and run structure copied from ~/Desktop/local_rates/s3_drivers/test_grids.f90
+!> with M5 (reference heat step), CF and CF-0. Grid model, geometry and run structure copied from ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/test_grids.f90
 !> and test_t4.f90. Usage: test_cf_net [fault 0..5] [quick]
 program test_cf_net
    use precision, only: WP

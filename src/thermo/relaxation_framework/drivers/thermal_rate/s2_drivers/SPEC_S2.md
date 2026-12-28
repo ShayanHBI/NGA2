@@ -1,6 +1,6 @@
 # S2.1 spec — standalone drivers for the local thermal rate and the velocity fit (lead, 2026-12-17)
 
-Theory: ~/Desktop/local_rates/sections/lr_resolved.tex, lr_subgrid.tex, lr_fit.tex, lr_decisions.tex (items 3–14).
+Theory: ~/Repositories/NGA2/src/thermo/relaxation_framework/refs/local_rates/sections/lr_resolved.tex, lr_subgrid.tex, lr_fit.tex, lr_decisions.tex (items 3–14).
 Everything here is nondimensional unless said: Δx = 1, U∞ = 1. Fortran in NGA2 style (real(WP), 1.0_WP, 3-space
 indent, .eq./.ne., no spaces around operators, 1–2 line comments). Link only
 ~/Repositories/NGA2/src/libraries/precision_dp.f90. Build objects and .mod files ONLY in an absolute scratch dir

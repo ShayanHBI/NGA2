@@ -1,0 +1,45 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{xr}
+\usepackage[hidelinks]{hyperref}
+\input{notation}
+% Framework labels (rate_P10, seq_T, J_MT_block, ...) resolve through the framework's aux file
+\externaldocument{main}
+% Result labels; move to the framework's notation.tex at the port
+\newcommand{\lrlab}[1]{\textcolor{blue!50!black}{\textsf{[#1]}}}
+% Standalone only: this document's equations are L1, L2, ...; plain numbers are the framework's
+\renewcommand{\theequation}{L\arabic{equation}}
+\makeatletter\def\ps@pprintTitle{\let\@oddhead\@empty\let\@evenhead\@empty\let\@oddfoot\@empty\let\@evenfoot\@empty}\makeatother
+
+\begin{document}
+\begin{frontmatter}
+\title{Local thermal relaxation rate of interfacial cells: resolved flux and sub-grid thermal layer}
+\author{}
+\address{}
+\end{frontmatter}
+
+\noindent Every result carries one label: \lrlab{derived} (derived here from the stated assumptions),
+\lrlab{verified} (checked numerically; the check is named), or \lrlab{hypothesis} (proposed, not tested).
+Equations numbered L1, L2, \dots\ are those of this document; plain equation numbers refer to the relaxation
+framework.
+
+\input{sections/lr_purpose}
+\input{sections/lr_resolved}
+\input{sections/lr_subgrid}
+\input{sections/lr_fit}
+\input{sections/lr_coupling}
+\input{sections/lr_chemical}
+\input{sections/lr_decisions}
+\input{sections/lr_verification}
+\input{sections/lr_validation}
+
+\appendix
+\input{sections/lr_app_closures}
+\input{sections/lr_app_old}
+
+\bibliographystyle{elsarticle-num}
+\bibliography{lr_ref,ref}
+\end{document}

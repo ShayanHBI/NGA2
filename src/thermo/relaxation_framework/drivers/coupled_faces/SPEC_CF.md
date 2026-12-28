@@ -8,7 +8,7 @@ Theory (read by label only: `grep -n` the label, then 40–80 lines around it):
 
 ## Rules
 - Fortran in NGA2 style: real(WP), 1.0_WP, 3-space indent, .eq./.ne., no spaces around operators, comments 1–2 lines.
-- Do NOT edit anything under ~/Repositories/NGA2 or ~/Desktop/local_rates (read and copy only).
+- Do NOT edit anything under ~/Repositories/NGA2 or ~/Repositories/NGA2/src/thermo/relaxation_framework/refs/local_rates (read and copy only).
 - Build objects, .mod files, executables and program output ONLY in
   `BUILD=/private/tmp/claude-501/s/148261005707/scratchpad/cf_build` (absolute `-J$(BUILD)/mod`; never `-J.`).
 - Sources, Makefile, `results_cf.txt`, `notes_cf.txt` go in `~/Desktop/relaxation_framework/drivers/coupled_faces/`.
@@ -17,7 +17,7 @@ Theory (read by label only: `grep -n` the label, then 40–80 lines around it):
 - Foreground runs only; no background processes. Report numbers and the pass flags defined here; no physics discussion.
 - Scope: every phase temperature below 647.096 K (skip and count states outside). Whole-cell relaxation: nearly pure
   cells ARE in scope here (gas or liquid fraction down to 1e-5).
-- Reuse by copying into this folder (cite the source in one comment line): from `~/Desktop/local_rates/s3_drivers/`
+- Reuse by copying into this folder (cite the source in one comment line): from `~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/`
   the Makefile THERMO list, `test_eos.f90` setup() (EOS of gas_over_liq_drop: igmix vapor/air, NASG water,
   brhomax=1e10), the grid model and geometry of `test_grids.f90` (build_1d, build_2d, geom2d, cell2d, wcell, Qexact,
   run_net structure), `heat_net.f90` network data, `SPEC_S3.md` §1–2 test definitions (T1–T5).

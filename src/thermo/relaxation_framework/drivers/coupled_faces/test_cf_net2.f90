@@ -1,5 +1,5 @@
 !> R2b (network part) and R2c: SPEC_S3 T1-T5 with M5, CF (round 1), CF(closed)=CFc and CF-0(closed)=CF0c; held-back heat of the receiver cap on the
-!> interfacial-interfacial faces. Grid model, geometry and run structure as test_cf_net (copied from ~/Desktop/local_rates/s3_drivers/test_grids.f90 and
+!> interfacial-interfacial faces. Grid model, geometry and run structure as test_cf_net (copied from ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/test_grids.f90 and
 !> test_t4.f90). Usage: test_cf_net2 [fault 0..14] [quick]
 program test_cf_net2
    use precision, only: WP

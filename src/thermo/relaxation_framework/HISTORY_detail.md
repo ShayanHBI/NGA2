@@ -338,7 +338,7 @@ Done 2026-12-17 (C1):
 - Not ported (agreed or judged): old NGA2 direction forces F~_C, C for d_C=[-v_l,-e_l,-1] (user did not pick; noted in
   CODE_NOTES); phase-variable intermediate closed forms (equivalent); Pelanti reduced models, 3-phase S coefficients, test
   numbers, errata; 57 unverified entries of literature_2026.md; drv_verif port to the repo class (user did not pick).
-- Relocated: cavitation-relief C2 block -> ~/Desktop/cavitation_review/onset/HANDOFF.md section C2; d² note ->
+- Relocated: cavitation-relief C2 block -> ~/Repositories/NGA2/src/thermo/cavitation_framework/archive/onset/HANDOFF.md section C2; d² note ->
   examples/drop_vap_stag/validation_handoff.md I.11.8 item 4; local-rate to-do -> ~/Desktop/local_rates/RESUME.md.
 - New here: CODE_NOTES.md (code facts checked 2026-12-17), drivers/ (coupled/, eos/, logs/ with make_verif_figs.py and
   cited logs). Build state: only drv_coupled builds (drv_verif's prototype extends the rewritten repo class).

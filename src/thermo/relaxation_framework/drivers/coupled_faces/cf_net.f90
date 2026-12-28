@@ -1,4 +1,4 @@
-!> Cell/face network (copied from ~/Desktop/local_rates/s3_drivers/heat_net.f90) and the heat step M5 and its coupled-faces variants CF, CF-0
+!> Cell/face network (copied from ~/Repositories/NGA2/src/thermo/relaxation_framework/drivers/thermal_rate/s3_drivers/heat_net.f90) and the heat step M5 and its coupled-faces variants CF, CF-0
 module cf_net
    use precision, only: WP
    use cf_tools,  only: cf_fault,cf_fixedV_step,cf_m5_partA,cf_closed,cf_closed2

@@ -1,0 +1,90 @@
+\section{Decisions and departures}\label{lr_sec_decisions}
+This section lists every choice made in Sections~\ref{lr_sec_purpose}--\ref{lr_sec_chemical} where~\cite{lr_note2026}
+leaves a detail open, where NGA2 differs from it, or where the implementation fixes a detail of the method. Each item
+gives the choice, where it is made, what~\cite{lr_note2026} says, the basis of the choice and how it is tested; the text
+refers to the items by number. No detail was requested from the author of~\cite{lr_note2026}: an item that the note leaves
+open is replaced if the author's code becomes available. All items were approved by the user on 2026-12-17.
+
+\paragraph{Sequence and scope}
+\begin{enumerate}
+\item\label{lr_dec_implicit} \emph{Heat step only.} $\mathcal{R}_T$ enters through the heat step of
+Section~\ref{lr_sec_heat}; the coupled scheme is used with $\mathcal{I}=\{M\}$ only (Section~\ref{lr_sec_seq}). Note:
+same sequence. Basis: user decision; the alternative, $\mathcal{R}_T$ as input of the coupled scheme with the split-remix
+scaling and its saturation, is postponed (Section~\ref{lr_sec_framework_mode}). Validation runs in this mode only.
+\item\label{lr_dec_rc0} \emph{No phase change.} $\mathcal{R}_C=0$ (Section~\ref{lr_sec_seq}). Note: none yet. The
+Sherwood analogue of Section~\ref{lr_sec_chemical} is not implemented.
+\end{enumerate}
+
+\paragraph{Rate and sub-grid layer}
+\begin{enumerate}\setcounter{enumi}{2}
+\item\label{lr_dec_consts} \emph{Stagnation constants.} Planar constants in two dimensions, axisymmetric constants in
+every three-dimensional cell (Section~\ref{lr_sec_subgrid}). Note: gives the two sets, no general three-dimensional
+value. Open: dependence on the ratio of the principal surface strain rates.
+\item\label{lr_dec_L} \emph{Radius of curvature.} $L$ of \eqref{lr_L}, from the framework curvature $\kappa_c$ (sum of
+the principal curvatures) and the note's mean curvature. Note: ``the radius of curvature of the interface, at least one
+cell''. Basis: derived from the curvature conventions.
+\end{enumerate}
+
+\paragraph{Velocity fit}
+\begin{enumerate}\setcounter{enumi}{4}
+\item\label{lr_dec_width} \emph{Width of the numerical layer.} $\Psi=\mathrm{erf}(\eta/2\Delta x)$ as in the note
+\eqref{lr_ut}. Note: value for its own solver. Test: the validation measures the slowed gas layer of NGA2 and reports it;
+the width is not tuned on the target simulation.
+\item\label{lr_dec_un3} \emph{Normal velocity in 3D.} Sphere form \eqref{lr_un3}, since NGA2 provides only $\kappa_c$.
+Note: normal velocity ``from mass conservation'', formula not given. Error on a cylinder: Table~\ref{lr_tab_un}.
+\item\label{lr_dec_quad} \emph{Quadrature in 2D.} The integral of \eqref{lr_un2} by six-point Gauss--Legendre (check D2).
+\item\label{lr_dec_arc} \emph{Coordinates of a sample.} Height, arc length and local tangent and normal directions on
+the circle or sphere of the cell's mean curvature that touches the PLIC plane at $\bm{x}_I$ \eqref{lr_frame}; in 3D the
+components of $\bm{r}_t$ on $\bm{t}_1,\bm{t}_2$ stand for the coordinates along the lines of curvature. Note: $s$ ``the
+position along the surface'', $\eta$ the height above it. Basis: the projections on the tangent plane, approved first,
+gave errors in $U_s$ about twice the acceptance of the note on spheres; user decision 2026-12-17.
+\item\label{lr_dec_samples} \emph{Sample set.} Faces within four cells of the interfacial cell whose two adjacent cells
+are pure gas, with $0<\eta_f\le2.5\Delta x$ and $|\bm{r}_{t,f}|\le2.5\Delta x$. Note: ``faces between two pure-gas
+cells, within 2.5 cells of the interface''; the lateral extent and the stencil are not given. Four cells, not three:
+the region reaches past three cells when $\bm{x}_I$ is away from the cell centre (user decision 2026-12-17).
+\item\label{lr_dec_frame} \emph{Frame.} Face velocities minus the velocity $\bm{u}_i$ of the interfacial cell. Note:
+not stated. Basis: one velocity per cell, so the interface moves with the cell.
+\item\label{lr_dec_sym} \emph{Unknowns.} $\bm{\Lambda}$ symmetric: five unknowns in 3D, two in 2D. Note: ``5 in 3D''.
+Basis: reading of the count; the antisymmetric part does not enter $a$.
+\item\label{lr_dec_lsq} \emph{Least squares.} Unweighted sum \eqref{lr_lsq}, solved by its normal equations. Note:
+``least-squares fit'', weights not given.
+\item\label{lr_dec_fallback} \emph{Fallback to the resolved flux.} If $|\mathcal{N}|$ is less than twice the number of
+unknowns, if the normal equations are singular, or if $\kappa_c\Delta x\le-0.4$ (2D) or $\le-0.8$ (3D). Note: ``with
+too few samples, the cell falls back to the resolved flux''; no number.
+\item\label{lr_dec_limits} \emph{No limit on the fitted flow.} Note: ``the fit may not imply more motion than the
+velocities it was given''; no formula. Basis: the limits first approved, $U_s$ by the largest sampled speed and $a$ by
+that speed over the largest $|\bm{r}_{t,f}|$, and a limit of the speed the model implies at the samples, removed
+correct values on spheres; user decision 2026-12-17.
+\end{enumerate}
+Test of items~\ref{lr_dec_width}--\ref{lr_dec_limits}: fit against an exact flow past a sphere of radius 3, 5 and 8
+cells that is not built from \eqref{lr_ut}, with the acceptance numbers of~\cite{lr_note2026}, and planted mistakes that
+must each fail the test.
+
+\paragraph{Heat step}
+\begin{enumerate}\setcounter{enumi}{14}
+\item\label{lr_dec_explicit} \emph{Implicit in the interfacial cell, explicit in a pure neighbour.} A face between an
+interfacial cell and a pure cell is implicit in the interfacial cell, jointly with the exchange \eqref{lr_heat}, and
+explicit in the pure cell; a face between two interfacial cells is explicit with the start temperatures \eqref{lr_Econd}.
+Note: face heat ``implicit in $\delta_k$''. Basis: user decision (2026-12-17) after the explicit scheme lost up to
+$99\,\%$ of the heat through cells nearly empty of one phase (verification); local, conservative and bounded in one
+pass (Section~\ref{lr_sec_heat}).
+\item\label{lr_dec_cap} \emph{Cap of the face conductance.} $C^{\mathrm{cap}}_{k,f}/(2\dim)$ in \eqref{lr_Hf}: the smaller
+capacity of the two cells if both are interfacial, the capacity of the pure cell otherwise. Note: ``the conductance of a face is capped'', value not given. Basis: the bounds of
+Section~\ref{lr_sec_heat}.
+\item\label{lr_dec_w} \emph{Wetted fraction.} $w_{k,f}$: the smaller of the values given by the PLIC planes of the two
+cells. Note: not given.
+\item\label{lr_dec_d} \emph{Distance across a face.} $d_{k,f}$ along $\bm{e}_f$ between the phase-$k$ barycentres (the
+cell centre in a pure cell). Note: not given.
+\item\label{lr_dec_k} \emph{Face conductivity.} Harmonic mean of the two cells. Note: not given.
+\item\label{lr_dec_faces} \emph{Faces conducted in the heat step.} Faces that touch an interfacial cell conduct in the
+heat step and not in transport (Section~\ref{lr_sec_seq}). Basis: no face is conducted twice.
+\item\label{lr_dec_closed} \emph{Solve of the exchange.} Closed form \eqref{lr_heat_sol}, not a generic $2\times2$ solve.
+Basis: check E1.
+\item\label{lr_dec_energy} \emph{Energy update.} The step is applied as energy transfers $C_{v,k}\Delta T_k$, so
+energy is conserved for any equation of state; exact in temperature for the NASG liquid and the ideal-gas mixture.
+\item\label{lr_dec_cv} \emph{Heat capacities.} $C_{v,k}$ at fixed volume, as in the note, not $\mathcal{S}_T$
+(Section~\ref{lr_sec_cv}).
+\end{enumerate}
+Test of items~\ref{lr_dec_explicit}--\ref{lr_dec_cv}: the slab, nearly empty cell and network tests of~\cite{lr_note2026}
+with its acceptance numbers, and the same tests with the transport-step conduction and the coupled scheme, to measure
+whether the heat step is needed.

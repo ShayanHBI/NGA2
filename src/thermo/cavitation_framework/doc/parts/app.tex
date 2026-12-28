@@ -1,0 +1,9 @@
+\appendix
+\section{A local estimate of the tension rate}\label{app:local}
+An estimate of $E$ from the local flow field was examined with the aim of removing the input of Section~\ref{sec:model:E}. In linear acoustics the tension of a liquid element rises at the rate $K_l\nabla\cdot\boldsymbol{u}$. For an observer who moves at the speed of sound, the pressure gradient adds at most $c_l|\nabla p_l|$. With $K_l=\rho_lc_l^2$, the largest rate along an acoustic path is therefore
+\begin{equation}\label{eq:Eloc}
+E_\mathrm{loc}=\max\left(0,\;\nabla\cdot\boldsymbol{u}+\frac{|\nabla p_l|}{\rho_lc_l}\right).
+\end{equation}
+For the pulse of Section~\ref{sec:model:E}, $E_\mathrm{loc}=2\dot\varepsilon$ behind the reflected front, large values in the front and zero in a relief wave. In the linear acoustic medium, this estimate reproduced the resolved strengths within 1 to 2~MPa on all grids.
+
+In the solver it failed. With \SI{2}{\micro\metre} cells, the strengths of tests 2, 3 and 5 were 30.2, 31.2 and 26.5~MPa, close to those of $\pcav(T_l)$; tests 6 and 7 gave 40.5 and 38.4~MPa. In tests 2, 3 and 5 the first cells to cavitate were located at a pressure minimum behind the front, at $-29$ to $-37$~MPa, where $E_\mathrm{loc}=0$. The minimum is a numerical undershoot, but the cause is general. At a minimum of the pressure the gradient vanishes, and when the liquid is recompressed the divergence is negative. The estimate then returns the threshold $\scav$, although the tension has been present for a short time only. An instantaneous quantity cannot distinguish a passing minimum from a tension that is held. This distinction requires the history of the liquid, which would have to be transported.
